@@ -305,15 +305,11 @@ ul.nav-links-mobile li a {
 
     <div id="CoachPayroll" class="hidden bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-6">
       <h2 class="text-xl font-semibold mb-4">Coach Payroll</h2>
-      <div id="coach-payroll-summary-container" class="mb-6"> {/* Added mb-6 for spacing */}
-        <p id="coach-payroll-loading">Loading coach payroll data...</p>
-        {/* Coach data will be populated here by JavaScript */}
-      </div>
-      <div class="overflow-x-auto"> {/* Added overflow for table responsiveness */}
-        <table id="coach-payroll-table" class="w-full table-auto">
-          <thead>
-            <tr class="bg-gray-100 text-left text-sm text-gray-600 uppercase">
-              <th class="px-4 py-2 text-left">Coach Name</th>
+      <div class="overflow-x-auto">
+        <table class="w-full table-auto">
+          <thead class="bg-gray-100 text-left text-sm text-gray-600 uppercase">
+            <tr>
+              <th class="px-4 py-2">Coach Name</th>
               <th class="px-4 py-2 text-right">Lessons Taught</th>
               <th class="px-4 py-2 text-right">Total Hours</th>
               <th class="px-4 py-2 text-right">Privates Pay</th>
@@ -321,19 +317,8 @@ ul.nav-links-mobile li a {
               <th class="px-4 py-2 text-right">Total Pay</th>
             </tr>
           </thead>
-          <tbody id="coach-payroll-table-body" class="text-gray-700">
-            <tr class="border-b hover:bg-gray-50"><td colspan="6" id="coach-table-loading" class="px-4 py-3 text-center">Loading table data...</td></tr>
-            {/* Coach data rows will be populated here by JavaScript.
-                Example of a data row:
-                <tr class="border-b hover:bg-gray-50">
-                  <td class="px-4 py-3 text-left">Coach Name</td>
-                  <td class="px-4 py-3 text-right">10</td>
-                  <td class="px-4 py-3 text-right">20.0 hrs</td>
-                  <td class="px-4 py-3 text-right">$500.00</td>
-                  <td class="px-4 py-3 text-right">$200.00</td>
-                  <td class="px-4 py-3 text-right">$700.00</td>
-                </tr>
-            */}
+          <tbody class="text-gray-700">
+            <!-- JS-populated rows go here -->
           </tbody>
         </table>
       </div>
