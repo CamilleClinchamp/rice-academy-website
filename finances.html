@@ -363,142 +363,55 @@ ul.nav-links-mobile li a {
       </div>
     </div>
 
-    <div id="Expenses" class="hidden bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-6">
-      <h2 class="text-xl font-semibold mb-4">Expenses</h2>
-      
-      <!-- Add New Expense Form - styled like new, IDs from original -->
-      <div class="mb-6 p-6 bg-gray-50 rounded-lg shadow-md"> <!-- Added mb-6 for spacing, adapted from new <section> -->
-        <h3 class="text-lg font-semibold mb-4">Add New Expense</h3> <!-- Kept h3, text from original -->
-        <!-- The original form did not have an ID, the button was the trigger -->
-        <div class="flex flex-wrap items-end gap-4"> <!-- Original structure for form elements -->
-            <div class="flex-1 min-w-[150px] sm:flex-grow-0 sm:w-auto"> <!-- Adapted from original and new for responsiveness -->
-                <label for="new_expense_date" class="block text-sm font-medium text-gray-700 mb-1">Date</label> <!-- Label text from new, for from original -->
-                <input
-                  id="new_expense_date" <!-- Original ID -->
-                  type="date"
-                  required
-                  class="w-full px-4 py-3 border border-gray-300 rounded-md shadow-sm focus:ring-green-500 focus:border-green-500 transition-all"
-                />
-            </div>
-            <div class="flex-1 min-w-[200px]">
-                <label for="new_expense_description" class="block text-sm font-medium text-gray-700 mb-1">Description</label> <!-- Label text from new, for from original -->
-                <input
-                  id="new_expense_description" <!-- Original ID -->
-                  type="text"
-                  placeholder="e.g., Racket strings"
-                  required
-                  class="w-full px-4 py-3 border border-gray-300 rounded-md shadow-sm focus:ring-green-500 focus:border-green-500 transition-all"
-                />
-            </div>
-            <div class="flex-1 min-w-[150px] sm:flex-grow-0 sm:w-auto"> <!-- Adapted from original and new for responsiveness -->
-                <label for="new_expense_amount" class="block text-sm font-medium text-gray-700 mb-1">Amount ($)</label> <!-- Label text from new, for from original -->
-                <input
-                  id="new_expense_amount" <!-- Original ID -->
-                  type="number"
-                  step="0.01"
-                  placeholder="e.g., 25"
-                  required
-                  class="w-full px-4 py-3 border border-gray-300 rounded-md shadow-sm focus:ring-green-500 focus:border-green-500 transition-all"
-                />
-            </div>
-            <button
-              type="button" id="add_expense_button" <!-- Original ID and type -->
-              class="bg-green-600 text-white py-3 px-6 rounded-md hover:bg-green-700 transition-colors shadow-md whitespace-nowrap" <!-- Styling from new, original had similar classes from tailwind -->
-            >
-              Add Expense
-            </button>
-        </div>
+   <div id="Expenses" class="hidden bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-6">
+  <h2 class="text-xl font-semibold mb-4">Expenses</h2>
+  
+  <!-- Add New Expense Form -->
+  <div class="mb-6 p-6 bg-gray-50 rounded-lg shadow-md">
+    <h3 class="text-lg font-semibold mb-4">Add New Expense</h3>
+    <form id="expenseForm" class="flex flex-wrap items-end gap-4">
+      <div class="flex-1 min-w-[200px]">
+        <label for="new_expense_date" class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+        <input id="new_expense_date" type="date" required
+               class="w-full px-4 py-3 border border-gray-300 rounded-md shadow-sm focus:ring-green-500 focus:border-green-500"/>
       </div>
-
-      <!-- Expenses Table - styled like new, IDs from original -->
-      <div id="expenses-table-container" class="p-6 bg-gray-50 rounded-lg shadow-md overflow-x-auto"> <!-- Kept original ID, styling from new <section> -->
-        <h3 class="text-lg font-semibold mb-4">Expenses for Selected Period</h3> <!-- h3 like new, text from new -->
-        <table id="expenses-table" class="min-w-full divide-y divide-gray-200"> <!-- Original ID -->
-          <thead class="bg-gray-100">
-            <tr>
-              <th>Description</th>
-              <th class="text-right">Amount ($)</th>
-              <th class="text-center">Actions</th>
-            </tr>
-          </thead>
-          <tbody id="expenseTableTbody" class="bg-white divide-y divide-gray-200"> <!-- Original ID -->
-            <!-- Rows will be inserted here by JS. -->
-          </tbody>
-        </table>
-        
-        <div id="totalSummary" class="mt-4 text-right font-semibold text-gray-800">
-          Total Expenses: <span id="totalAmount">$0.00</span>
-        </div>
+      <div class="flex-1 min-w-[200px]">
+        <label for="new_expense_description" class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+        <input id="new_expense_description" type="text" placeholder="e.g., Racket strings" required
+               class="w-full px-4 py-3 border border-gray-300 rounded-md shadow-sm focus:ring-green-500 focus:border-green-500"/>
       </div>
-    </div>
+      <div class="flex-1 min-w-[200px]">
+        <label for="new_expense_amount" class="block text-sm font-medium text-gray-700 mb-1">Amount ($)</label>
+        <input id="new_expense_amount" type="number" step="0.01" placeholder="e.g., 25" required
+               class="w-full px-4 py-3 border border-gray-300 rounded-md shadow-sm focus:ring-green-500 focus:border-green-500"/>
+      </div>
+      <button type="submit"
+              class="bg-green-600 text-white py-3 px-6 rounded-md hover:bg-green-700 transition-colors shadow-md whitespace-nowrap">
+        Add Expense
+      </button>
+    </form>
+  </div>
 
-    <!--
-    <div class="input-group full-width">
-      <fieldset>
-        <legend>Lesson Price Inputs</legend>
-        <div>
-          <label for="kids_group_fee">Kids Group Lesson Fee</label>
-          <input type="number" id="kids_group_fee" placeholder="$ per kid" min="0" step="0.01">
-        </div>
-        <div>
-          <label for="adult_group_fee">Adult Group Lesson Fee</label>
-          <input type="number" id="adult_group_fee" placeholder="$ per adult" min="0" step="0.01">
-        </div>
-        <div>
-          <label for="private_lesson_rate">Private Lesson Hourly Rate</label>
-          <input type="number" id="private_lesson_rate" placeholder="$ per hour" min="0" step="0.01">
-        </div>
-        <div>
-          <label for="clinic_camp_fee">Clinic/Camp Fee per Participant</label>
-          <input type="number" id="clinic_camp_fee" placeholder="$ per participant" min="0" step="0.01">
-        </div>
-      </fieldset>
+  <!-- Expenses Table -->
+  <div class="p-6 bg-gray-50 rounded-lg shadow-md overflow-x-auto">
+    <h3 class="text-lg font-semibold mb-4">Expenses for Selected Period</h3>
+    <table id="expenses-table" class="min-w-full divide-y divide-gray-200">
+      <thead class="bg-gray-100">
+        <tr>
+          <th class="px-4 py-3 text-left text-sm font-medium text-gray-700">Description</th>
+          <th class="px-4 py-3 text-right text-sm font-medium text-gray-700">Amount ($)</th>
+          <th class="px-4 py-3 text-center text-sm font-medium text-gray-700">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="expensesTableBody" class="bg-white divide-y divide-gray-200">
+        <!-- Rows injected by JS -->
+      </tbody>
+    </table>
+    <div id="totalSummary" class="mt-4 text-right font-semibold text-gray-800">
+      Total Expenses: <span id="totalAmount">$0.00</span>
     </div>
-    -->
-
-    <!--
-    <div class="input-group full-width">
-      <fieldset>
-        <legend>Enrollment / Hours Inputs</legend>
-        <div>
-          <label for="num_kids_enrolled">Number of kids enrolled</label>
-          <input type="number" id="num_kids_enrolled" placeholder="Total kids" min="0" step="1">
-        </div>
-        <div>
-          <label for="num_adults_enrolled">Number of adults enrolled</label>
-          <input type="number" id="num_adults_enrolled" placeholder="Total adults" min="0" step="1">
-        </div>
-        <div>
-          <label for="total_private_hours">Total private-lesson hours</label>
-          <input type="number" id="total_private_hours" placeholder="Total hours" min="0" step="0.01">
-        </div>
-        <div>
-          <label for="num_clinic_participants">Number of clinic/camp participants</label>
-          <input type="number" id="num_clinic_participants" placeholder="Total participants" min="0" step="1">
-        </div>
-      </fieldset>
-    </div>
-    -->
-    
-    <!--
-    <div class="input-group full-width">
-      <fieldset>
-        <legend>Coach Payout Rates</legend>
-        <div>
-          <label for="coach_kids_group_rate">Kids Group Lesson Coach Rate <span title="amount paid per enrolled kid to the coach.">(?)</span></label>
-          <input type="number" id="coach_kids_group_rate" placeholder="$ per kid" min="0" step="0.01">
-        </div>
-        <div>
-          <label for="coach_adult_group_rate">Adult Group Lesson Coach Rate <span title="amount paid per enrolled adult to the coach.">(?)</span></label>
-          <input type="number" id="coach_adult_group_rate" placeholder="$ per adult" min="0" step="0.01">
-        </div>
-        <div>
-          <label for="coach_clinic_camp_fee">Clinic/Camp Coach Fee <span title="flat or per-participant fee paid to coaches running clinics.">(?)</span></label>
-          <input type="number" id="coach_clinic_camp_fee" placeholder="$ per participant/camp" min="0" step="0.01">
-        </div>
-      </fieldset>
-    </div>
-    -->
+  </div>
+</div>
 
     <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-6">
       <h2 class="text-xl font-semibold mb-4">Fixed Overhead Inputs</h2>
