@@ -1156,9 +1156,9 @@ function renderExpensesList(expenses) {
         const addExpenseButton = document.getElementById('add_expense_button');
         if (addExpenseButton) {
           addExpenseButton.addEventListener('click', async () => {
-            const description = document.getElementById('new_expense_description').value;
-            const amount = document.getElementById('new_expense_amount').value;
-            const expenseDate = document.getElementById('new_expense_date').value;
+            const description = document.getElementById('description').value;
+            const amount = parseFloat(document.getElementById('amount').value);
+            const expenseDate = document.getElementById('date').value;
 
             if (!description.trim() || !amount.trim() || !expenseDate.trim()) {
               alert('Expense Date, Description, and Amount are required.');
