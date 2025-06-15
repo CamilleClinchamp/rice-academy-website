@@ -416,9 +416,9 @@ ul.nav-links-mobile li a {
         <table id="expenses-table" class="min-w-full divide-y divide-gray-200"> <!-- Original ID -->
           <thead class="bg-gray-100">
             <tr>
-              <th class="px-4 py-3 text-left text-sm font-medium text-gray-700">Description</th>
-              <th class="px-4 py-3 text-right text-sm font-medium text-gray-700">Amount ($)</th> <!-- Keep text-right from original for amount column -->
-              <th class="px-4 py-3 text-center text-sm font-medium text-gray-700">Actions</th> <!-- Keep text-center and "Actions" from original for action column -->
+              <th>Description</th>
+              <th class="text-right">Amount ($)</th>
+              <th class="text-center">Actions</th>
             </tr>
           </thead>
           <tbody id="expenseTableTbody" class="bg-white divide-y divide-gray-200"> <!-- Original ID -->
@@ -828,6 +828,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         expenseTableTbody.innerHTML = ''; // Clear existing rows
+        let totalExpensesAmount = 0; // Initialize total
 
         if (!expenses || expenses.length === 0) {
             const row = expenseTableTbody.insertRow();
@@ -835,10 +836,19 @@ document.addEventListener('DOMContentLoaded', () => {
             cell.colSpan = 3; // Span across all columns
             cell.textContent = 'No expenses for this period.';
             cell.style.textAlign = 'center';
+            // Even if no expenses, update total to $0.00
+            const totalAmountSpan = document.getElementById('totalAmount');
+            if (totalAmountSpan) {
+                totalAmountSpan.textContent = formatDollar(0);
+            }
             return;
         }
 
         expenses.forEach(exp => {
+            const numericAmount = parseFloat(exp.amount);
+            if (!isNaN(numericAmount)) {
+                totalExpensesAmount += numericAmount;
+            }
             const row = expenseTableTbody.insertRow();
             row.insertCell().textContent = exp.description || '—';
             const amountCell = row.insertCell();
@@ -857,6 +867,12 @@ document.addEventListener('DOMContentLoaded', () => {
             deleteButton.style.cursor = 'pointer';
             actionsCell.appendChild(deleteButton);
         });
+
+        // Display the total
+        const totalAmountSpan = document.getElementById('totalAmount');
+        if (totalAmountSpan) {
+            totalAmountSpan.textContent = formatDollar(totalExpensesAmount);
+        }
 
         // Attach event listeners after rows are created
         document.querySelectorAll('.delete-expense-btn').forEach(button => {
