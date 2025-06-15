@@ -4,25 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Financials - C2 Tennis Academy</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    html, body { height: 100%; margin: 0; display: flex; flex-direction: column; font-family: Arial, sans-serif; }
-    header, footer { background-color: #0c3c78; color: white; text-align: center; padding: 20px; }
-    nav { background-color: #092e5e; display: flex; justify-content: center; }
-    nav a { color: white; padding: 14px 20px; text-decoration: none; }
-    nav a:hover { background-color: #0f4fa0; }
-    section { flex: 1; padding: 40px 20px; max-width: 1400px; width: 90%; margin: auto; background: white; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
-    h2 { color: #0c3c78; }
-    form { margin-top: 30px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-    .full-width { grid-column: 1 / -1; }
-    label { display: block; font-weight: bold; color: #0c3c78; margin-bottom: 5px; }
-    input, select, button { width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #ccc; box-sizing: border-box; }
-    button { background-color: #0c3c78; color: white; cursor: pointer; grid-column: 1 / -1; margin-top: 20px; }
-    button:hover { background-color: #0f4fa0; }
-    #student-name-container { display: none; }
-    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-    th, td { padding: 8px; border:1px solid #ddd; }
-    thead th { background: #0c3c78; color: white; }
-/* === Global Header & Navigation Styles (Finalized Version) === */
+    /* === Global Header & Navigation Styles (Finalized Version) === */
      header {
        background-color: #0c3c78; 
        color: white; 
@@ -121,7 +105,6 @@
      }
 
      @media (max-width: 768px) {
-       body { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; } 
        header { padding: 10px 15px; } 
        .header-content {
          justify-content: space-between; 
@@ -134,25 +117,6 @@
        .nav-wrapper-desktop { display: none; }
        .auth-buttons-desktop { display: none; } 
        nav.main-navigation { padding: 0; background-color: transparent; }
-
-      /* Mobile-specific layout adjustments */
-      form {
-        grid-template-columns: 1fr; /* Change to single column layout */
-      }
-
-      h2 {
-        margin-bottom: 20px; /* Add bottom margin for h2 */
-      }
-
-      section {
-        padding: 20px 10px; /* Reduce padding for smaller screens */
-      }
-
-      #all-lessons-container,
-      #coach-payroll-table-fieldset { /* Targeting the fieldset for scroll */
-        overflow-x: auto; /* Allow horizontal scrolling only for the table container */
-        -webkit-overflow-scrolling: touch; /* Optional: for smoother scrolling on iOS */
-      }
     }
   /* Override the highlighted “Book” pill to be fully rounded */
 ul.nav-links-desktop li a.highlighted-nav {
@@ -178,118 +142,9 @@ ul.nav-links-mobile li a {
   border-radius: 9999px;
 }
 /* === End Global Header & Navigation Styles === */
-
-.explore-button {
-  font-family: Arial, sans-serif;
-  font-size: 1rem;
-  font-weight: 400;
-  background-color: #3b82f6; /* Blue background */
-  color: white !important; /* Ensure white text overrules other <a> styles */
-  padding: 0.75rem 2rem;
-  border: none;
-  border-radius: 9999px; /* Pill shape */
-  box-shadow:
-    0 10px 15px -3px rgba(0, 0, 0, 0.1),
-    0   4px  6px -2px rgba(0, 0, 0, 0.05);
-  cursor: pointer;
-  transform-origin: center center;
-  transition: background-color 0.2s ease, transform 0.2s ease;
-  text-decoration: none; /* Remove underline from <a> */
-  display: inline-block; /* Make <a> behave like a button */
-  text-align: center;
-  margin-top: 30px; /* Add some space above the button */
-}
-
-.explore-button:hover {
-  background-color: #2563eb; /* Darker blue on hover */
-  transform: scale(1.05);
-  color: white !important;
-  text-decoration: none;
-}
-fieldset {
-    border: 1px solid #ccc;
-    padding: 20px;
-    margin-bottom: 20px;
-    border-radius: 8px;
-}
-legend {
-    font-weight: bold;
-    color: #0c3c78;
-    padding: 0 10px;
-}
-.input-group div {
-    margin-bottom: 15px;
-}
-.input-group label {
-    margin-bottom: 5px;
-}
-.input-group input[type="number"] {
-    width: 100%;
-}
-.display-group div {
-    margin-bottom: 10px;
-    font-size: 1.1em;
-}
-.display-group label {
-    font-weight: bold;
-    color: #0c3c78;
-}
-.display-group span {
-    font-weight: normal;
-    color: #333;
-    margin-left: 10px;
-}
-.dashboard-item {
-    padding: 10px;
-    border: 1px solid #eee;
-    border-radius: 5px;
-    margin-bottom: 10px;
-    background-color: #f9f9f9;
-}
-.dashboard-item span {
-    display: inline-block;
-    min-width: 200px;
-}
-.dashboard-item .value {
-    font-weight: bold;
-    margin-left: 5px;
-}
-.coach-summary-item {
-    margin-bottom: 10px;
-    padding: 10px;
-    border: 1px solid #eee;
-    border-radius: 5px;
-    background-color: #f9f9f9;
-}
-.coach-summary-item p {
-    margin: 5px 0;
-}
-
-/* Loading messages styling */
-#coach-payroll-loading, 
-#coach-table-loading { /* This ID is on a TD */
-    text-align: center;
-    padding: 15px;
-    color: #555;
-    font-style: italic;
-}
-/* Ensure the loading TD spans columns if its parent TR is still there */
-#coach-table-loading[colspan="4"] {
-    text-align: center;
-}
-
-/* Table cell alignment for Coach Payroll Table */
-#coach-payroll-table-body td:nth-child(1) { /* Coach Name */
-    text-align: left;
-}
-#coach-payroll-table-body td:nth-child(2), /* Lessons Taught */
-#coach-payroll-table-body td:nth-child(3), /* Total Hours */
-#coach-payroll-table-body td:nth-child(4) { /* Total Pay */
-    text-align: right;
-}
   </style>
 </head>
-<body>
+<body class="bg-gray-100 p-6 min-h-screen">
 
 <header>
   <div class="header-content">
@@ -333,29 +188,228 @@ legend {
 </nav>
 
 <section>
-  <div id="error-banner" style="display: none; background-color: #dc3545; color: white; text-align: center; padding: 10px; margin-bottom: 15px; border-radius: 5px;"></div>
-  <div id="loading-message" style="display: none; text-align: center; padding: 20px; font-size: 1.2em; color: #0c3c78;">Loading financial data...</div>
+  <div class="max-w-6xl mx-auto">
+    <h1 class="text-3xl font-bold text-center mb-8">Finance Dashboard</h1>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+        <h3 class="text-lg font-semibold text-gray-600 mb-2">Total Revenue</h3>
+        <p class="text-2xl font-bold text-gray-800"><span id="display_total_revenue">$0.00</span></p>
+      </div>
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+        <h3 class="text-lg font-semibold text-gray-600 mb-2">Total Expenses</h3>
+        <p class="text-2xl font-bold text-gray-800"><span id="display_total_expenses">$0.00</span></p>
+      </div>
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+        <h3 class="text-lg font-semibold text-gray-600 mb-2">Net Profit</h3>
+        <p class="text-2xl font-bold text-gray-800"><span id="display_net_profit">$0.00</span></p>
+      </div>
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+        <h3 class="text-lg font-semibold text-gray-600 mb-2">Coach Payouts</h3>
+        <p class="text-2xl font-bold text-gray-800"><span id="display_total_coach_payroll">$0.00</span></p>
+      </div>
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+        <h3 class="text-lg font-semibold text-gray-600 mb-2">Profit Margin</h3>
+        <p class="text-2xl font-bold text-gray-800"><span id="display_profit_margin">0.00%</span></p>
+      </div>
+    </div>
+
+    <div id="error-banner" class="hidden bg-red-600 text-white text-center p-3 mb-4 rounded-md"></div>
+    <div id="loading-message" class="hidden text-center p-5 text-lg text-blue-700">Loading financial data...</div>
   
-  <h2>Financial Overview</h2>
+    <h2>Financial Overview</h2>
 
   <form id="financials-form" class="full-width">
-    <div class="input-group full-width">
-        <fieldset>
-            <legend>Select Data Period</legend>
-            <div style="display: flex; gap: 10px; align-items: center;">
-                <div style="flex: 1;">
-                    <label for="start_date">Start Date:</label>
-                    <input type="date" id="start_date">
-                </div>
-                <div style="flex: 1;">
-                    <label for="end_date">End Date:</label>
-                    <input type="date" id="end_date">
-                </div>
-                <div style="align-self: flex-end; flex-basis: 200px;">
-                    <button type="button" id="load_period_data_button" style="margin-top: 0;">Load Data for Selected Period</button>
-                </div>
+    <!-- Filter Section -->
+    <div class="mb-6 flex flex-wrap items-end gap-4 p-4 bg-white rounded-xl shadow-sm border border-gray-200">
+      <div class="flex-1 min-w-[150px]"> <!-- Added min-width for better wrapping -->
+        <label for="start_date" class="block text-sm font-medium text-gray-700 mb-1">Start Date:</label>
+        <input type="date" id="start_date" class="px-4 py-2 bg-white border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm w-full">
+      </div>
+      <div class="flex-1 min-w-[150px]"> <!-- Added min-width for better wrapping -->
+        <label for="end_date" class="block text-sm font-medium text-gray-700 mb-1">End Date:</label>
+        <input type="date" id="end_date" class="px-4 py-2 bg-white border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm w-full">
+      </div>
+      <div>
+        <button type="button" id="load_period_data_button" class="px-4 py-2 bg-blue-600 text-white border border-transparent rounded-lg shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 whitespace-nowrap">Load Data for Selected Period</button>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="flex flex-wrap justify-center gap-3 mb-8">
+      <button id="tab-RevenueStreams" onclick="switchTab('RevenueStreams')" class="px-4 py-2 rounded-lg capitalize bg-blue-600 text-white">
+        Revenue Streams
+      </button>
+      <button id="tab-CoachPayroll" onclick="switchTab('CoachPayroll')" class="px-4 py-2 rounded-lg capitalize bg-white text-gray-700 border border-gray-300">
+        Coach Payroll
+      </button>
+      <button id="tab-AcademyProfit" onclick="switchTab('AcademyProfit')" class="px-4 py-2 rounded-lg capitalize bg-white text-gray-700 border border-gray-300">
+        Academy Profit
+      </button>
+      <button id="tab-Expenses" onclick="switchTab('Expenses')" class="px-4 py-2 rounded-lg capitalize bg-white text-gray-700 border border-gray-300">
+        Expenses
+      </button>
+    </div>
+
+    <!-- Tab Content -->
+    <div id="RevenueStreams" class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-6">
+      <h2 class="text-xl font-semibold mb-4">Revenue Streams</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full table-auto">
+          <thead>
+            <tr class="bg-gray-100 text-left text-sm text-gray-600 uppercase">
+              <th class="px-4 py-2">Program</th>
+              <th class="px-4 py-2">Total Collected</th>
+              <th class="px-4 py-2">Coach Payouts</th>
+              <th class="px-4 py-2">Academy Share</th>
+            </tr>
+          </thead>
+          <tbody class="text-gray-700">
+            <tr class="border-b hover:bg-gray-50">
+              <td class="px-4 py-3 text-left">Summer Camp</td>
+              <td class="px-4 py-3 text-right"><span id="display_summer_camp_revenue">$0.00</span></td>
+              <td class="px-4 py-3 text-right"><span id="placeholder_summer_camp_payout">$0.00</span></td>
+              <td class="px-4 py-3 text-right font-medium"><span id="placeholder_summer_camp_share">$0.00</span></td>
+            </tr>
+            <tr class="border-b hover:bg-gray-50">
+              <td class="px-4 py-3 text-left">Kids Camp</td>
+              <td class="px-4 py-3 text-right"><span id="display_kids_camp_revenue">$0.00</span></td>
+              <td class="px-4 py-3 text-right"><span id="display_kids_group_coach_pay">$0.00</span></td>
+              <td class="px-4 py-3 text-right font-medium"><span id="placeholder_kids_camp_share">$0.00</span></td>
+            </tr>
+            <tr class="border-b hover:bg-gray-50">
+              <td class="px-4 py-3 text-left">Adult Clinics</td>
+              <td class="px-4 py-3 text-right"><span id="display_adult_group_revenue">$0.00</span></td>
+              <td class="px-4 py-3 text-right"><span id="display_adult_group_coach_pay">$0.00</span></td>
+              <td class="px-4 py-3 text-right font-medium"><span id="placeholder_adult_clinics_share">$0.00</span></td>
+            </tr>
+            <tr class="border-b hover:bg-gray-50">
+              <td class="px-4 py-3 text-left">Private Lessons</td>
+              <td class="px-4 py-3 text-right"><span id="display_private_lesson_revenue">$0.00</span></td>
+              <td class="px-4 py-3 text-right"><span id="display_private_lesson_coach_pay">$0.00</span></td>
+              <td class="px-4 py-3 text-right font-medium"><span id="display_academy_commission_privates_alt">$0.00</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="CoachPayroll" class="hidden bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-6">
+      <h2 class="text-xl font-semibold mb-4">Coach Payroll</h2>
+      <div id="coach-payroll-summary-container" class="mb-6"> {/* Added mb-6 for spacing */}
+        <p id="coach-payroll-loading">Loading coach payroll data...</p>
+        {/* Coach data will be populated here by JavaScript */}
+      </div>
+      <div class="overflow-x-auto"> {/* Added overflow for table responsiveness */}
+        <table id="coach-payroll-table" class="w-full table-auto">
+          <thead>
+            <tr class="bg-gray-100 text-left text-sm text-gray-600 uppercase">
+              <th class="px-4 py-2 text-left">Coach Name</th>
+              <th class="px-4 py-2 text-right">Lessons Taught</th>
+              <th class="px-4 py-2 text-right">Total Hours</th>
+              <th class="px-4 py-2 text-right">Privates Pay</th>
+              <th class="px-4 py-2 text-right">Camps Pay</th>
+              <th class="px-4 py-2 text-right">Total Pay</th>
+            </tr>
+          </thead>
+          <tbody id="coach-payroll-table-body" class="text-gray-700">
+            <tr class="border-b hover:bg-gray-50"><td colspan="6" id="coach-table-loading" class="px-4 py-3 text-center">Loading table data...</td></tr>
+            {/* Coach data rows will be populated here by JavaScript.
+                Example of a data row:
+                <tr class="border-b hover:bg-gray-50">
+                  <td class="px-4 py-3 text-left">Coach Name</td>
+                  <td class="px-4 py-3 text-right">10</td>
+                  <td class="px-4 py-3 text-right">20.0 hrs</td>
+                  <td class="px-4 py-3 text-right">$500.00</td>
+                  <td class="px-4 py-3 text-right">$200.00</td>
+                  <td class="px-4 py-3 text-right">$700.00</td>
+                </tr>
+            */}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="AcademyProfit" class="hidden bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-6">
+      <h2 class="text-xl font-semibold mb-4">Academy Profit</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full table-auto">
+          <thead>
+            <tr class="bg-gray-100 text-left text-sm text-gray-600 uppercase">
+              <th class="px-4 py-2 text-left">Program Area</th>
+              <th class="px-4 py-2 text-right">Academy Share</th>
+            </tr>
+          </thead>
+          <tbody class="text-gray-700">
+            <tr class="border-b hover:bg-gray-50">
+              <td class="px-4 py-3 text-left">Private Lessons Commission</td>
+              <td class="px-4 py-3 text-right font-medium"><span id="display_academy_commission_privates">$0.00</span></td>
+            </tr>
+            <tr class="border-b hover:bg-gray-50">
+              <td class="px-4 py-3 text-left">Total Camp Academy Earnings</td>
+              <td class="px-4 py-3 text-right font-medium"><span id="display_total_camp_academy_earnings">$0.00</span></td>
+            </tr>
+            </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="Expenses" class="hidden bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-6">
+      <h2 class="text-xl font-semibold mb-4">Expenses</h2>
+      <div class="mb-6 p-4 border border-gray-200 rounded-lg">
+        <h3 class="text-lg font-medium text-gray-800 mb-3">Add New Expense</h3>
+        <div class="flex flex-wrap items-end gap-4">
+            <div class="flex-grow sm:flex-grow-0 sm:w-auto">
+                <label for="new_expense_date" class="block text-sm font-medium text-gray-700 mb-1">Expense Date:</label>
+                <input type="date" id="new_expense_date" class="px-3 py-2 bg-white border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm w-full">
             </div>
-        </fieldset>
+            <div class="flex-grow min-w-[200px]">
+                <label for="new_expense_description" class="block text-sm font-medium text-gray-700 mb-1">Description:</label>
+                <input type="text" id="new_expense_description" placeholder="Expense description" class="px-3 py-2 bg-white border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm w-full">
+            </div>
+            <div class="flex-grow sm:flex-grow-0 sm:w-auto">
+                <label for="new_expense_amount" class="block text-sm font-medium text-gray-700 mb-1">Amount:</label>
+                <input type="number" id="new_expense_amount" placeholder="Amount" class="px-3 py-2 bg-white border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm w-full">
+            </div>
+            <button type="button" id="add_expense_button" class="px-4 py-2 bg-green-600 text-white border border-transparent rounded-lg shadow-sm hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 whitespace-nowrap">Add Expense</button>
+        </div>
+      </div>
+      <div id="expenses-table-container" class="overflow-x-auto">
+          <table id="expenses-table" class="w-full table-auto">
+              <thead>
+                  <tr class="bg-gray-100 text-left text-sm text-gray-600 uppercase">
+                      <th class="px-4 py-2">Description</th>
+                      <th class="px-4 py-2 text-right">Amount</th>
+                      <th class="px-4 py-2 text-center">Actions</th>
+                  </tr>
+              </thead>
+              <tbody id="expenseTableTbody" class="text-gray-700">
+                  {/* Expense rows will be inserted here by JavaScript.
+                      Each <tr> should have class="border-b hover:bg-gray-50".
+                      Each <td> should have class="px-4 py-3".
+                      Description <td>: text-left (default)
+                      Amount <td>: text-right
+                      Actions <td>: text-center
+                      Example:
+                      <tr class="border-b hover:bg-gray-50">
+                        <td class="px-4 py-3">Office Supplies</td>
+                        <td class="px-4 py-3 text-right">$75.00</td>
+                        <td class="px-4 py-3 text-center">
+                          <button class="text-red-500 hover:text-red-700 delete-expense-btn" data-id="EXPENSE_ID_HERE">🗑</button>
+                        </td>
+                      </tr>
+                  */}
+                  {/* <tr class="border-b hover:bg-gray-50">
+                        <td class="px-4 py-3">Office Supplies</td>
+                        <td class="px-4 py-3 text-right">$75.00</td>
+                        <td class="px-4 py-3 text-center">
+                          <button class="text-red-500 hover:text-red-700">🗑</button>
+                        </td>
+                      </tr> */}
+              </tbody>
+          </table>
+      </div>
     </div>
 
     <!--
@@ -426,136 +480,28 @@ legend {
     </div>
     -->
 
-    <div class="input-group full-width">
-      <fieldset>
-        <legend>Fixed Overhead Inputs (Populated from API)</legend>
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-6">
+      <h2 class="text-xl font-semibold mb-4">Fixed Overhead Inputs</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
-          <label for="director_salary">Head Coach/Director Salary</label>
-          <input type="number" id="director_salary" placeholder="$ monthly" min="0" step="0.01" readonly>
+          <label for="director_salary" class="block text-sm font-medium text-gray-700 mb-1">Head Coach/Director Salary</label>
+          <input type="number" id="director_salary" placeholder="$ monthly" min="0" step="0.01" readonly class="px-3 py-2 bg-gray-100 border border-gray-300 rounded-lg shadow-sm w-full sm:text-sm focus:outline-none">
         </div>
         <div>
-          <label for="admin_expenses">Office/Admin Expenses</label>
-          <input type="number" id="admin_expenses" placeholder="$ monthly" min="0" step="0.01" readonly>
+          <label for="admin_expenses" class="block text-sm font-medium text-gray-700 mb-1">Office/Admin Expenses</label>
+          <input type="number" id="admin_expenses" placeholder="$ monthly" min="0" step="0.01" readonly class="px-3 py-2 bg-gray-100 border border-gray-300 rounded-lg shadow-sm w-full sm:text-sm focus:outline-none">
         </div>
-        <div>
-          <label>Total Overhead <span title="sums all monthly non-coach costs (Director salary + admin)">(?)</span>:</label> 
-          <span id="display_total_overhead">$0.00</span>
-        </div>
-      </fieldset>
+      </div>
+      <div class="mt-4"> {/* Adjusted margin for Total Overhead display */}
+        <label class="text-sm font-medium text-gray-700">Total Overhead <span title="sums all monthly non-coach costs (Director salary + admin)">(?)</span>:</label> 
+        <span id="display_total_overhead" class="ml-2 text-sm text-gray-900 font-semibold">$0.00</span>
+      </div>
     </div>
   </form>
+  <!-- Old fieldsets related to Financial Summary, Coach Payroll, Dashboard, and Expenses are removed as their content is now in tabs -->
+  <!-- The "Fixed Overhead Inputs" fieldset remains part of the main form, outside/after the tab content -->
 
-  <div class="display-group full-width">
-    <fieldset>
-      <legend>Financial Summary</legend>
-      <div><label>Summer Camp Revenue:</label> <span id="display_summer_camp_revenue">$0.00</span></div>
-      <div><label>Kids Camp Revenue:</label> <span id="display_kids_camp_revenue">$0.00</span></div>
-      <div><label>Adult Clinic Revenue:</label> <span id="display_adult_group_revenue">$0.00</span></div>
-      <div><label>Private Lesson Revenue:</label> <span id="display_private_lesson_revenue">$0.00</span></div>
-      <div><label>Total Revenue:</label> <span id="display_total_revenue">$0.00</span></div>
-      <hr>
-      <div><label>Kids Group Coach Pay:</label> <span id="display_kids_group_coach_pay">$0.00</span></div>
-      <div><label>Adult Group Coach Pay:</label> <span id="display_adult_group_coach_pay">$0.00</span></div>
-      <div><label>Private Lesson Coach Pay:</label> <span id="display_private_lesson_coach_pay">$0.00</span></div>
-      <div><label>Total Camp Coach Payroll:</label> <span id="display_total_camp_coach_payout">$0.00</span></div>
-      <div><label>Total Coach Payroll:</label> <span id="display_total_coach_payroll">$0.00</span></div>
-      <div><label>Total Expenses:</label> <span id="display_total_expenses">$0.00</span></div>
-      <hr>
-      <div><label>Academy Commission (Private Lessons):</label> <span id="display_academy_commission_privates">$0.00</span></div>
-      <div><label>Total Camp Academy Earnings:</label> <span id="display_total_camp_academy_earnings">$0.00</span></div>
-      <hr>
-      <div><label>Gross Profit (Revenue - Coach Payroll):</label> <span id="display_gross_profit">$0.00</span></div>
-      <div><label>Net Profit (Gross Profit - Total Overhead):</label> <span id="display_net_profit">$0.00</span></div>
-      <div><label>Profit Margin:</label> <span id="display_profit_margin">0.00%</span></div>
-    </fieldset>
   </div>
-
-  <fieldset class="display-group full-width">
-    <legend>Coach Payroll Summary</legend>
-    <div id="coach-payroll-summary-container">
-      <p id="coach-payroll-loading">Loading coach payroll data...</p>
-      <!-- Coach data will be populated here by JavaScript -->
-    </div>
-  </fieldset>
-
-  <fieldset class="display-group full-width" id="coach-payroll-table-fieldset">
-    <legend>Coach Payroll Table</legend>
-    <table id="coach-payroll-table">
-      <thead>
-        <tr>
-          <th>Coach Name</th>
-          <th>Lessons Taught</th>
-          <th>Total Hours</th>
-          <th>Privates Pay</th>
-          <th>Camps Pay</th>
-          <th>Total Pay</th>
-        </tr>
-      </thead>
-      <tbody id="coach-payroll-table-body">
-        <tr><td colspan="6" id="coach-table-loading" style="text-align: center;">Loading table data...</td></tr>
-        <!-- Coach data rows will be populated here by JavaScript -->
-      </tbody>
-    </table>
-  </fieldset>
-
-  <div class="display-group full-width">
-    <fieldset>
-      <legend>Dashboard</legend>
-      <div class="dashboard-item"><span>Kids Group Revenue:</span> <span class="value" id="dash_kids_revenue">$0.00</span> | <span>Kids Group Coach Pay:</span> <span class="value" id="dash_kids_coach_pay">$0.00</span></div>
-      <div class="dashboard-item"><span>Adult Group Revenue:</span> <span class="value" id="dash_adult_revenue">$0.00</span> | <span>Adult Group Coach Pay:</span> <span class="value" id="dash_adult_coach_pay">$0.00</span></div>
-      <div class="dashboard-item"><span>Private Lesson Revenue:</span> <span class="value" id="dash_private_revenue">$0.00</span> | <span>Private Lesson Coach Pay:</span> <span class="value" id="dash_private_coach_pay">$0.00</span></div>
-      <div class="dashboard-item"><span>Academy Commission (Private Lessons):</span> <span class="value" id="dash_academy_commission_privates">$0.00</span></div>
-      <div class="dashboard-item"><span>Camp Revenue:</span> <span class="value" id="dash_camp_revenue">$0.00</span> | <span>Camp Coach Pay:</span> <span class="value" id="dash_camp_coach_pay">$0.00</span></div>
-      <div class="dashboard-item"><span>Camp Academy Earnings:</span> <span class="value" id="dash_camp_academy_earnings">$0.00</span></div>
-      <hr>
-      <div class="dashboard-item"><span>Total Revenue:</span> <span class="value" id="dash_total_revenue">$0.00</span> | <span>Total Coach Payroll:</span> <span class="value" id="dash_total_payroll">$0.00</span></div>
-      <div class="dashboard-item"><span>Gross Profit:</span> <span class="value" id="dash_gross_profit">$0.00</span> | <span>Fixed Overhead:</span> <span class="value" id="dash_fixed_overhead">$0.00</span> | <span>Net Profit:</span> <span class="value" id="dash_net_profit">$0.00</span></div>
-      <div class="dashboard-item"><span>Total Expenses:</span> <span class="value" id="dash_total_expenses">$0.00</span></div>
-      <div class="dashboard-item"><span>Profit Margin (%):</span> <span class="value" id="dash_profit_margin">0.00%</span></div>
-    </fieldset>
-  </div>
-  <!-- Note: The div with id="financial-dashboard" that was previously populated by renderFinancialDashboard is removed 
-       as its content is now directly part of the "Dashboard" fieldset above using specific span IDs.
-       If it was used for something else, it would need to be re-evaluated.
-       For this task, assuming the detailed spans in "Dashboard" fieldset replace its purpose.
-  -->
-  <!-- <div id="financial-dashboard" style="margin-top: 20px;"></div> -->
-
-  <!-- New Expenses Section HTML -->
-  <fieldset style="margin-top: 20px;">
-    <legend>Expenses for Selected Period</legend>
-    <div style="display: flex; gap: 10px; margin-bottom: 10px; align-items: flex-end;">
-        <div>
-            <label for="new_expense_date" style="display: block; font-weight: bold; color: #0c3c78; margin-bottom: 5px;">Expense Date:</label>
-            <input type="date" id="new_expense_date" style="width: 150px; padding: 10px; border-radius: 5px; border: 1px solid #ccc; box-sizing: border-box;">
-        </div>
-        <div style="flex-grow: 1;">
-            <label for="new_expense_description" style="display: block; font-weight: bold; color: #0c3c78; margin-bottom: 5px;">Description:</label>
-            <input type="text" id="new_expense_description" placeholder="Expense description" style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #ccc; box-sizing: border-box;">
-        </div>
-        <div>
-            <label for="new_expense_amount" style="display: block; font-weight: bold; color: #0c3c78; margin-bottom: 5px;">Amount:</label>
-            <input type="number" id="new_expense_amount" placeholder="Amount" style="width: 100px; padding: 10px; border-radius: 5px; border: 1px solid #ccc; box-sizing: border-box;">
-        </div>
-        <button type="button" id="add_expense_button" style="background-color:#4CAF50; color:white; width: auto; padding: 10px 15px; margin-bottom:0px; height: 40px; box-sizing: border-box;">Add Expense</button>
-    </div>
-    <div id="expenses-table-container">
-        <table id="expenses-table" style="width:100%; border-collapse:collapse;">
-            <thead>
-                <tr>
-                    <th style="text-align:left; border-bottom: 1px solid #ddd; padding: 8px;">Description</th>
-                    <th style="text-align:right; border-bottom: 1px solid #ddd; padding: 8px;">Amount</th>
-                    <th style="text-align:center; border-bottom: 1px solid #ddd; padding: 8px;">Actions</th>
-                </tr>
-            </thead>
-            <tbody id="expenseTableTbody">
-                <!-- Expense rows will be inserted here by JavaScript -->
-            </tbody>
-        </table>
-    </div>
-  </fieldset>
-  <!-- expenses-list div is effectively replaced by the fieldset above -->
-
 </section>
 
 <footer>
@@ -687,6 +633,31 @@ legend {
   </script>
 
 <script>
+const tabs = ['RevenueStreams', 'CoachPayroll', 'AcademyProfit', 'Expenses']; // Use IDs without spaces
+let activeTab = 'RevenueStreams'; // Default active tab
+
+function switchTab(tabName) {
+  activeTab = tabName;
+
+  // Update tab buttons
+  tabs.forEach(name => {
+    const button = document.getElementById('tab-' + name);
+    if (name === tabName) {
+      button.classList.remove('bg-white', 'text-gray-700', 'border-gray-300');
+      button.classList.add('bg-blue-600', 'text-white');
+    } else {
+      button.classList.remove('bg-blue-600', 'text-white');
+      button.classList.add('bg-white', 'text-gray-700', 'border', 'border-gray-300');
+    }
+  });
+
+  // Show/hide tab content
+  tabs.forEach(name => {
+    const content = document.getElementById(name); // Content div ID
+    content.classList.toggle('hidden', name !== tabName);
+  });
+}
+
 function updateElement(id, value, isCurrency = true, isPercentage = false) {
     const el = document.getElementById(id);
     if (!el) return;
