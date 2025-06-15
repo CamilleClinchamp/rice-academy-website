@@ -9,7 +9,8 @@
     "build": "next build",
     "start": "next start",
     "export": "next build && next export",
-    "test": "mocha test_financials.js"
+    "test": "mocha test_financials.js",
+    "build:css": "tailwindcss -i ./src/styles/tailwind.css -o ./public/output.css --minify"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.2.3",
@@ -49,9 +50,11 @@
     "@rollup/plugin-replace": "^6.0.2",
     "@types/node": "^24.0.1",
     "@types/react": "^19.1.8",
+    "autoprefixer": "^10.4.21",
     "chai": "^5.2.0",
     "mocha": "^11.6.0",
     "nodemon": "^3.1.10",
+    "postcss": "^8.5.5",
     "rollup": "^4.43.0",
     "rollup-plugin-postcss": "^4.0.2",
     "supertest": "^7.1.1",
