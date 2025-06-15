@@ -317,7 +317,7 @@ ul.nav-links-mobile li a {
               <th class="px-4 py-2 text-right">Total Pay</th>
             </tr>
           </thead>
-          <tbody class="text-gray-700">
+          <tbody id="coach-payroll-table-body" class="text-gray-700">
             <!-- JS-populated rows go here -->
           </tbody>
         </table>
@@ -1049,12 +1049,8 @@ function renderExpensesList(expenses) {
             
             // Populate Coach Payroll Table
             const coachTableBody = document.getElementById('coach-payroll-table-body');
-            const coachTableLoadingRow = document.getElementById('coach-table-loading'); // This is a TD, parent TR needs to be removed
 
             if (coachTableBody) {
-                if (coachTableLoadingRow && coachTableLoadingRow.parentNode) {
-                     coachTableLoadingRow.parentNode.remove(); // Remove the loading row
-                }
                 coachTableBody.innerHTML = ''; // Clear any previous content
 
                 if (data.coachDetails && Array.isArray(data.coachDetails)) {
