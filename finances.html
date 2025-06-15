@@ -409,9 +409,9 @@ ul.nav-links-mobile li a {
         <!-- Rows will be injected by JS -->
       </tbody>
     </table>
+    </div>
     <div id="totalSummary" class="mt-4 text-right font-semibold text-gray-800">
       Total Expenses: <span id="totalAmount">$0.00</span>
-    </div>
     </div>
   </section>
 </div>
@@ -737,105 +737,77 @@ document.addEventListener('DOMContentLoaded', () => {
         return isNaN(num) ? '$0.00' : `$${num.toFixed(2)}`;
     }
 
-    function renderExpensesList(expenses) {
-        const expenseTableTbody = document.getElementById('expensesTableBody');
-        if (!expenseTableTbody) {
-            console.error('Error: expenseTableTbody not found.');
-            return;
-        }
-        expenseTableTbody.innerHTML = ''; // Clear existing rows
-        let totalExpensesAmount = 0; // Initialize total
+function renderExpensesList(expenses) {
+    const tbody = document.getElementById('expensesTableBody');
+    tbody.innerHTML = ''; // Clear existing rows
+    let totalExpensesAmount = 0;
 
-        if (!expenses || expenses.length === 0) {
-            const row = expenseTableTbody.insertRow();
-            const cell = row.insertCell();
-            cell.colSpan = 3; // Span across all columns (Description, Amount, Delete)
-            cell.textContent = 'No expenses for this period.';
-            cell.style.textAlign = 'center';
-            // Even if no expenses, update total to $0.00
-            const totalAmountSpan = document.getElementById('totalAmount');
-            if (totalAmountSpan) {
-                totalAmountSpan.textContent = formatDollar(0);
-            }
-            return;
-        }
+    if (!expenses || expenses.length === 0) {
+        const row = tbody.insertRow();
+        row.className = 'text-center'; // Tailwind class for centering text
+        const cell = row.insertCell();
+        cell.colSpan = 3; // Adjusted colspan if date column is removed
+        cell.textContent = 'No expenses for this period.';
+        cell.className = 'px-4 py-4 text-sm text-gray-500'; // Tailwind classes for styling
+    } else {
+        expenses.forEach(expense => {
+            const row = tbody.insertRow();
+            // Apply Tailwind classes for hover effect and transition
+            row.className = 'hover:bg-gray-50 transition-colors';
 
-        expenses.forEach(exp => {
-            const numericAmount = parseFloat(exp.amount);
-            if (!isNaN(numericAmount)) {
-                totalExpensesAmount += numericAmount;
-            }
-            const row = expenseTableTbody.insertRow();
-            // Date cell removed: row.insertCell().textContent = exp.date || '—'; 
-            row.insertCell().textContent = exp.description || '—';
-            const amountCell = row.insertCell();
-            amountCell.textContent = formatDollar(exp.amount);
-            amountCell.style.textAlign = 'right';
-            
-            const actionsCell = row.insertCell();
-            actionsCell.style.textAlign = 'center';
-            const deleteButton = document.createElement('button');
-            deleteButton.className = 'delete-expense-btn text-red-600 hover:text-red-800 hover:scale-110 transform transition-all';
-            deleteButton.setAttribute('data-id', exp.id);
-            deleteButton.setAttribute('title', 'Delete expense');
-            deleteButton.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg"
-             width="20" height="20"
-             viewBox="0 0 24 24"
-             fill="none"
-             stroke="currentColor"
-             stroke-width="2"
-             stroke-linecap="round"
-             stroke-linejoin="round">
-          <polyline points="3 6 5 6 21 6"></polyline>
-          <path d="M19 6v14a2 2 0 0 1-2 2H7
-                   a2 2 0 0 1-2-2V6m3 0V4
-                   a2 2 0 0 1 2-2h4
-                   a2 2 0 0 1 2 2v2"></path>
-        </svg>`;
-            // Removed inline styles:
-            // deleteButton.style.background = 'none';
-            // deleteButton.style.border = 'none';
-            // deleteButton.style.color = '#dc3545';
-            // deleteButton.style.cursor = 'pointer';
-            actionsCell.appendChild(deleteButton);
-        });
-
-        // Display the total
-        const totalAmountSpan = document.getElementById('totalAmount');
-        if (totalAmountSpan) {
-            totalAmountSpan.textContent = formatDollar(totalExpensesAmount);
-        }
-
-        // Attach event listeners after rows are created
-        document.querySelectorAll('.delete-expense-btn').forEach(button => {
-            button.addEventListener('click', async (event) => {
-                const expenseId = event.target.closest('button').dataset.id;
-                if (confirm(`Are you sure you want to delete expense ID ${expenseId}?`)) {
-                    setLoadingState(true);
-                    try {
-                        const response = await fetch(`/api/admin/expenses/${expenseId}`, {
-                            method: 'DELETE',
-                            credentials: 'include'
-                        });
-                        if (!response.ok) {
-                            const errData = await response.json().catch(() => ({ message: 'Failed to delete expense.' }));
-                            alert(`Error: ${errData.message || response.statusText}`);
-                        } else {
-                            alert('Expense deleted successfully.');
-                            if (currentPeriod) { // currentPeriod should be defined in a higher scope
-                                loadExpensesForPeriod(currentPeriod); // Refresh list
-                            }
-                        }
-                    } catch (networkError) {
-                        console.error('Network error deleting expense:', networkError);
-                        alert('Network error: ' + networkError.message);
-                    } finally {
-                        setLoadingState(false);
-                    }
-                }
-            });
+            // Using innerHTML to easily add Tailwind classes to TDs
+            row.innerHTML = `
+                <td class="px-4 py-4 text-sm text-gray-800">${expense.description}</td>
+                <td class="px-4 py-4 text-sm text-gray-800 text-right">${formatDollar(expense.amount)}</td>
+                <td class="px-4 py-4 text-right">
+                    <button class="delete-expense-btn text-red-600 hover:text-red-800 hover:scale-110 transform transition-all" data-id="${expense.id}" title="Delete expense">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                    </button>
+                </td>
+            `;
+            totalExpensesAmount += parseFloat(expense.amount || 0);
         });
     }
+
+    // Update total amount display
+    const totalAmountSpan = document.getElementById('totalAmount');
+    if (totalAmountSpan) {
+        totalAmountSpan.textContent = formatDollar(totalExpensesAmount);
+    }
+
+    // Re-attach event listeners to delete buttons
+    document.querySelectorAll('.delete-expense-btn').forEach(button => {
+        button.addEventListener('click', async (event) => {
+            const expenseId = event.currentTarget.dataset.id; // Use currentTarget
+            if (confirm(`Are you sure you want to delete expense ID ${expenseId}?`)) {
+                setLoadingState(true); // Function defined elsewhere
+                try {
+                    const response = await fetch(`/api/admin/expenses/${expenseId}`, {
+                        method: 'DELETE',
+                        credentials: 'include'
+                    });
+                    if (!response.ok) {
+                        const errData = await response.json().catch(() => ({ message: 'Failed to delete expense.' }));
+                        alert(`Error: ${errData.message || response.statusText}`);
+                    } else {
+                        alert('Expense deleted successfully.');
+                        if (window.currentPeriod) { // Assuming currentPeriod is global
+                            loadExpensesForPeriod(window.currentPeriod); // Refresh list
+                        }
+                    }
+                } catch (networkError) {
+                    console.error('Network error deleting expense:', networkError);
+                    alert('Network error: ' + networkError.message);
+                } finally {
+                    setLoadingState(false); // Function defined elsewhere
+                }
+            }
+        });
+    });
+}
 
 
     function updateFinancialDashboard_OLD(apiData = null) { // Renamed old function to avoid conflict
