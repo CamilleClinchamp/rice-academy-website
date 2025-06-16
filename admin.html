@@ -902,7 +902,6 @@ ul.nav-links-mobile li a {
     const studentDiv = document.getElementById('student-name-container');
     const referralSourceDiv = document.getElementById('referral-source-container');
     const referralSourceSelect = document.getElementById('referral_source');
-    // const studentNamesList = document.getElementById('student-names-list');
     // const addStudentBtn = document.getElementById('add-student-btn');
 
     // Coach selection elements
@@ -917,37 +916,46 @@ ul.nav-links-mobile li a {
 
     const updatePrice = () => {
       const selectedProgram = programEl.value;
-      const studentEntries = studentNamesList.querySelectorAll('.student-name-entry');
-      const numStudents = studentEntries.length;
+      // Fix: Assume 1 student if a student name is entered, or default to manual pricing for camps.
+      // For now, let's make multi-student program prices default to manual input to avoid incorrect calculations.
+      let numStudents = 1; // Default assumption for single entry.
+      // Or, more robustly, check if student-search has a value.
+      // const studentNameValue = document.getElementById('student-search').value.trim();
+      // numStudents = studentNameValue ? 1 : 0; // This could set price to 0 if no student, may not be desired.
+
       let calculatedPrice = 0;
 
       switch (selectedProgram) {
         case 'Summer Camp - Day Pass':
-          calculatedPrice = 30 * numStudents;
-          break;
         case 'Summer Camp - Week Pass':
-          calculatedPrice = 130 * numStudents;
-          break;
         case 'Kids Camp - Day Pass':
-          calculatedPrice = 30 * numStudents;
-          break;
         case 'Kids Camp - Week Pass':
-          calculatedPrice = 80 * numStudents;
-          break;
+          // Price for these were per student. With single student input,
+          // behavior needs clarification. For now, allow manual input.
+          priceInputEl.value = ''; // Allow manual input
+          // priceInputEl.readOnly = false; // Ensure editable
+          return; 
         case 'Adult Clinics':
-          calculatedPrice = 20; // Flat rate
+          calculatedPrice = 20; // Flat rate, numStudents doesn't matter
+          priceInputEl.value = calculatedPrice.toFixed(2);
+          // priceInputEl.readOnly = true;
           break;
         case 'Private Lesson':
-          priceInputEl.value = ''; // Clear for private lessons, admin sets manually
-          // priceInputEl.readOnly = false; // Ensure editable
-          return; // Exit early for private lessons
+          priceInputEl.value = ''; 
+          // priceInputEl.readOnly = false;
+          return; 
         default:
-          priceInputEl.value = ''; // Clear for any other program or if none selected
-          // priceInputEl.readOnly = false; // Ensure editable
-          return; // Exit if no specific pricing
+          priceInputEl.value = ''; 
+          // priceInputEl.readOnly = false;
+          return;
       }
-      priceInputEl.value = calculatedPrice.toFixed(2);
-      // priceInputEl.readOnly = true; // Make it read-only after auto-calculation for non-private
+      // If a price was calculated (e.g., for Adult Clinics), set it.
+      // For other cases, it will have returned early.
+      // This check prevents trying to call toFixed(2) on an uninitialized calculatedPrice
+      // if none of the cases matched and didn't return.
+      if (calculatedPrice > 0 || selectedProgram === 'Adult Clinics') { // Ensure 0.00 is also set if needed
+          priceInputEl.value = calculatedPrice.toFixed(2);
+      }
     };
 
     const addStudentEntry = () => {
