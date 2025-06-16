@@ -778,8 +778,23 @@ function renderExpensesList(expenses) {
                         credentials: 'include'
                     });
                     if (!response.ok) {
-                        const errData = await response.json().catch(() => ({ message: 'Failed to delete expense.' }));
-                        alert(`Error: ${errData.message || response.statusText}`);
+                        let alertMessage = `Error: ${response.statusText}`; // Default message
+                        try {
+                            const errData = await response.json();
+                            if (errData && errData.message) {
+                                alertMessage = `Error: ${errData.message}`;
+                            }
+                        } catch (e) {
+                            // JSON parsing failed.
+                            // If it's a 404, we can be a bit more specific than just response.statusText
+                            if (response.status === 404) {
+                                alertMessage = "Error: The requested item was not found. It might have been already deleted.";
+                            } else {
+                                // For other non-JSON errors, stick to a general server error.
+                                alertMessage = `Error: The server returned an unexpected response (Status: ${response.status}).`;
+                            }
+                        }
+                        alert(alertMessage);
                     } else {
                         alert('Expense deleted successfully.');
                         if (window.currentPeriod) { // Assuming currentPeriod is global
