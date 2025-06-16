@@ -2290,8 +2290,8 @@ app.post('/api/admin/lessons', async (req, res) => {
       for (const currentCoach of coachesToProcess) {
         await pool.query(
           `INSERT INTO bookings (email, program, coach, date, time, student, student_id, paid, session_id, referral_source, lesson_cost, linked_student_id, parent_user_id) 
-           VALUES ($1, $2, $3, $4, $5, $6, NULL, $7, $8, $9, $10, $11, $12)`, // student_id (users.id) is NULL here
-          ['', program, currentCoach, date, time, studentValueForDb, false, null, referralSourceForDb, costForDb, linkedStudentIdForDb, parentUserIdForDb]
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+          ['', program, currentCoach, date, time, studentValueForDb, parentUserIdForDb, false, null, referralSourceForDb, costForDb, linkedStudentIdForDb, parentUserIdForDb]
         );
         lessonsAddedCount++;
       }
@@ -2308,8 +2308,8 @@ app.post('/api/admin/lessons', async (req, res) => {
     try {
       await pool.query(
         `INSERT INTO bookings (email, program, coach, coach2, coach3, date, time, student, student_id, paid, session_id, referral_source, lesson_cost, linked_student_id, parent_user_id) 
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULL, $9, $10, $11, $12, $13, $14)`, // student_id (users.id) is NULL here
-        ['', program, coachName || null, coachName2 || null, coachName3 || null, date, time, studentValueForDb, false, null, referralSourceForDb, costForDb, linkedStudentIdForDb, parentUserIdForDb]
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
+        ['', program, coachName || null, coachName2 || null, coachName3 || null, date, time, studentValueForDb, parentUserIdForDb, false, null, referralSourceForDb, costForDb, linkedStudentIdForDb, parentUserIdForDb]
       );
       res.status(200).send('Lesson added successfully');
     } catch (err) {
