@@ -2,178 +2,1229 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Payment – Rice Tennis Academy</title>
-
-  <meta name="description" content="C2 Tennis Academy in Texas offers elite tennis training, junior programs, and high-performance coaching using AI and video analysis.">
-  <meta name="keywords" content="C2 Tennis Academy, tennis lessons Texas, UTR tennis, junior tennis, adult clinics, tennis training academy">
-  <meta name="author" content="C2 Tennis Academy">
-  <meta property="og:title" content="C2 Tennis Academy | Elite Tennis Training in Texas">
-  <meta property="og:description" content="Boost your UTR with expert coaching, AI video feedback, and elite tennis programs at C2 Tennis Academy.">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://c2tennisacademy.com/">
-
-
-  <!-- Stripe.js -->
-  <script src="https://js.stripe.com/v3/"></script>
-
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Financials - C2 Tennis Academy</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    body { font-family: Arial, sans-serif; margin:0; padding:0; }
-    header, footer { background:#0c3c78; color:#fff; text-align:center; padding:20px; }
-    nav { background:#092e5e; display:flex; justify-content:center; }
-    nav a { color:white; padding:14px 20px; text-decoration:none; }
-    nav a:hover { background:#0f4fa0; }
+    /* === Global Header & Navigation Styles (Finalized Version) === */
+     header {
+       background-color: #0c3c78; 
+       color: white; 
+       padding: 30px 20px; 
+       position: relative; 
+       text-align: center; 
+     }
+     .header-content { 
+       display: flex; justify-content: center; align-items: center; 
+       max-width: 1200px; margin: 0 auto;
+       position: relative; 
+     }
+     .site-title { text-align: center; } 
+     .site-title h1 { 
+       font-size: 2.2em;    
+       margin-top: 0;
+       margin-bottom: 0; /* Adjusted for portal pages with no subtitle */
+       color: white; 
+     } 
+     .site-title p { 
+       font-size: 1em;    
+       margin-top: 0;
+       margin-bottom: 0;
+       color: #f0f0f0;
+       /* display: none; /* Subtitle can be shown or hidden based on page */
+     }
+     
+     .mobile-menu-toggle { display: none; background: none; border: none; color: white; font-size: 28px; cursor: pointer; padding: 5px; }
+     nav.main-navigation { background-color: #092e5e; }
+     .nav-wrapper-desktop { 
+         display: flex; justify-content: center; align-items: center;
+         width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 20px; box-sizing: border-box;
+     }
+     ul.nav-links-desktop { list-style: none; margin: 0; padding: 0; display: flex; }
+     ul.nav-links-desktop li a { color: white; padding: 14px 20px; text-decoration: none; display: block; } 
+     ul.nav-links-desktop li a:hover { background-color: #0f4fa0; }
+     ul.nav-links-desktop li a.highlighted-nav, ul.nav-links-desktop li a.current-page { 
+        background-color: #d8f352; color: black; font-weight: bold; border-radius: 5px; 
+     }
+     ul.nav-links-desktop li a.highlighted-nav:hover, ul.nav-links-desktop li a.current-page:hover { background-color: #c1da3b; }
+     
+     .auth-buttons-desktop { 
+       position: absolute;
+       top: 20px; 
+       right: 20px; 
+       display: flex;
+       align-items: center;
+       gap: 15px; /* Added gap property */
+     }
+     .auth-buttons-desktop a button, .auth-buttons-desktop button {
+       background-color: white; color: #0c3c78; border: none; padding: 10px 20px; 
+       /* margin-left: 15px; */ /* Removed margin-left */
+       border-radius: 5px; font-weight: bold; cursor: pointer;
+       transition: all 0.3s ease; white-space: nowrap;
+     }
+     .auth-buttons-desktop a button:hover, .auth-buttons-desktop button:hover { background-color: #0f4fa0; color: white; }
+     .mobile-menu-container {
+       display: none; background-color: #092e5e; position: fixed;
+       top: 0; left: 0; width: 100%; height: 100%;
+       z-index: 1000; padding-top: 20px;
+       box-sizing: border-box; overflow-y: auto; text-align: center;
+     }
+     nav.main-navigation.mobile-menu--open .mobile-menu-container { display: block; }
+     .mobile-menu-close {
+        display: block; 
+        position: absolute; 
+        top: 10px; /* Adjusted */
+        right: 10px; /* Adjusted */
+        left: auto; /* Explicitly set */
+        bottom: auto; /* Explicitly set */
+        background: none; 
+        border: none; 
+        color: white; 
+        font-size: 28px; 
+        cursor: pointer;
+        z-index: 10; /* Optionally add a z-index */
+     }
+     ul.nav-links-mobile { list-style: none; padding: 0; margin: 50px 0 20px; }
+     ul.nav-links-mobile li a {
+       color: white; padding: 15px 20px; text-decoration: none; display: block;
+       border-bottom: 1px solid #0c3c78;
+     }
+     ul.nav-links-mobile li:last-child a { border-bottom: none; }
+     ul.nav-links-mobile li a:hover { background-color: #0f4fa0; }
+     .auth-buttons-mobile { padding: 20px; }
+     .auth-buttons-mobile a button, .auth-buttons-mobile button {
+       background-color: #d8f352; color: #0c3c78; border: none; padding: 12px 20px;
+       border-radius: 5px; font-weight: bold; cursor: pointer; display: block;
+       width: 80%; max-width: 250px; margin: 10px auto; box-sizing: border-box;
+     }
+     .auth-buttons-mobile a button:hover, .auth-buttons-mobile button:hover { background-color: #c1da3b; }
+     
+     
+     footer { /* Global footer style */
+        background-color: #0c3c78; color: white; text-align: center; padding: 20px; margin-top:auto; /* Pushes to bottom in flex if body is flex column */
+     }
 
-    main { padding:40px 20px; }
-    .card {
-      max-width:450px;
-      margin:0 auto;
-      background:#fff;
-      padding:30px;
-      border-radius:10px;
-      box-shadow:0 0 10px rgba(0,0,0,0.1);
+     @media (max-width: 768px) {
+       header { padding: 10px 15px; } 
+       .header-content {
+         justify-content: space-between; 
+         width:100%; 
+       }
+       .site-title { text-align: left; }
+       .site-title h1 { font-size: 1.2em; margin-bottom: 0; }
+       .site-title p { display: none; } 
+       .mobile-menu-toggle { display: block; }
+       .nav-wrapper-desktop { display: none; }
+       .auth-buttons-desktop { display: none; } 
+       nav.main-navigation { padding: 0; background-color: transparent; }
     }
-    .card h1 { margin-top:0; color:#0c3c78; }
-    label { display:block; margin-top:15px; font-weight:bold; }
-    input, select, button {
-      width:100%; padding:10px; margin-top:5px; box-sizing:border-box;
-    }
-    button {
-      background:#0c3c78; color:#fff; border:none; margin-top:20px; cursor:pointer;
-      font-size:1.1em;
-    }
-    button:hover { background:#0f4fa0; }
+  /* Override the highlighted “Book” pill to be fully rounded */
+ul.nav-links-desktop li a.highlighted-nav {
+  border-radius: 9999px;
+}
 
-    /* Stripe Element styling */
-    #card-element {
-      padding:10px;
-      border:1px solid #ccc;
-      border-radius:4px;
-      margin-top:5px;
-    }
-    #card-errors {
-      color: red;
-      margin-top:10px;
-    }
+/* If you also want the mobile “Book” link rounded, do: */
+ul.nav-links-mobile li a.highlighted-nav {
+  border-radius: 9999px;
+}
+/* Make desktop nav links more pill-shaped */
+ul.nav-links-desktop li a {
+  border-radius: 9999px;
+}
+
+/* Ensure highlighted tab stays pill-shaped */
+ul.nav-links-desktop li a.highlighted-nav {
+  border-radius: 9999px;
+}
+
+/* Make mobile nav links match */
+ul.nav-links-mobile li a {
+  border-radius: 9999px;
+}
+/* === End Global Header & Navigation Styles === */
   </style>
 </head>
-<body>
+<body class="bg-gray-100 p-6 min-h-screen">
 
-  <header>
-    <h1>Rice Tennis Academy</h1>
-    <p>Developing Champions On and Off the Court</p>
-  </header>
-
-  <nav>
-    <a href="index.html">Home</a>
-    <a href="about.html">About</a>
-    <a href="programs.html">Programs</a>
-    <a href="schedule.html">Schedule</a>
-    <a href="contact.html">Contact</a>
-  </nav>
-
-  <main>
-    <div class="card">
-      <h1>Payment Information</h1>
-      <form id="payment-form">
-        <label for="email">Email</label>
-        <input type="email" id="email" required />
-
-        <label for="program">Program</label>
-        <select id="program" required>
-          <option value="private" data-amount="7000">Private Lessons — $70</option>
-          <option value="camp"    data-amount="3000">Summer Camp Group — $30</option>
-        </select>
-
-        <div id="coach-container" style="display:none;">
-          <label for="coach">Coach</label>
-          <select id="coach">
-            <option>Ricardo Carvajalino</option>
-            <option>Zachary Capone</option>
-            <option>Jacob Capone</option>
-          </select>
-        </div>
-
-        <label for="card-element">Credit or debit card</label>
-        <div id="card-element"><!-- Stripe Element will go here --></div>
-        <div id="card-errors" role="alert"></div>
-
-        <button type="submit">Submit Payment</button>
-      </form>
+<header>
+  <div class="header-content">
+    <div class="site-title">
+      <h1>Admin Portal</h1> <!-- Specific title -->
+      <p>C2 Tennis Academy</p> <!-- Consistent subtitle -->
     </div>
-  </main>
+    <button class="mobile-menu-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mainNavigation">
+      &#9776; <!-- Hamburger icon -->
+    </button>
+  </div>
+  <div class="auth-buttons-desktop" id="authContainerDesktop">
+    <!-- Populated by checkSession JS - will show Logout, Admin Home etc. -->
+  </div>
+</header>
 
-  <footer>
-    <p>&copy; 2025 Rice Tennis Academy. All rights reserved.</p>
-  </footer>
+<nav class="main-navigation" id="mainNavigation">
+  <div class="nav-wrapper-desktop"> 
+     <ul class="nav-links-desktop">
+       <li><a href="index.html">Home</a></li>
+       <li><a href="about.html">About</a></li>
+       <li><a href="programs.html">Programs</a></li>
+       <li><a href="schedule.html">Schedule</a></li>
+       <li><a href="contact.html">Contact</a></li>
+     </ul>
+  </div>
+  <div class="mobile-menu-container">
+    <button class="mobile-menu-close" aria-label="Close navigation menu">&times;</button>
+    <ul class="nav-links-mobile">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="about.html">About</a></li>
+      <li><a href="programs.html">Programs</a></li>
+      <li><a href="schedule.html">Schedule</a></li>
+      <li><a href="contact.html">Contact</a></li>
+      <li><a href="admin.html" class="current-page">Admin Home</a></li>
+    </ul>
+    <div class="auth-buttons-mobile" id="authContainerMobile">
+      <!-- Populated by checkSession JS -->
+    </div>
+  </div>
+</nav>
 
-  <script>
-    // 1) Initialize Stripe.js
-    const stripe = Stripe('pk_test_YOUR_PUBLISHABLE_KEY');
+<section>
+  <div class="max-w-6xl mx-auto">
+    <h1 class="text-3xl font-bold text-center mb-8">Finance Dashboard</h1>
 
-    // 2) Set up Stripe Elements
-    const elements = stripe.elements();
-    const cardElement = elements.create('card', {
-      style: {
-        base: {
-          fontSize: '16px',
-          color: '#32325d',
-        }
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+        <h3 class="text-lg font-semibold text-gray-600 mb-2">Total Revenue</h3>
+        <p class="text-2xl font-bold text-gray-800"><span id="display_total_revenue">$0.00</span></p>
+      </div>
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+        <h3 class="text-lg font-semibold text-gray-600 mb-2">Total Expenses</h3>
+        <p class="text-2xl font-bold text-gray-800"><span id="display_total_expenses">$0.00</span></p>
+      </div>
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+        <h3 class="text-lg font-semibold text-gray-600 mb-2">Net Profit</h3>
+        <p class="text-2xl font-bold text-gray-800"><span id="display_net_profit">$0.00</span></p>
+      </div>
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+        <h3 class="text-lg font-semibold text-gray-600 mb-2">Coach Payouts</h3>
+        <p class="text-2xl font-bold text-gray-800"><span id="display_total_coach_payroll">$0.00</span></p>
+      </div>
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+        <h3 class="text-lg font-semibold text-gray-600 mb-2">Profit Margin</h3>
+        <p class="text-2xl font-bold text-gray-800"><span id="display_profit_margin">0.00%</span></p>
+      </div>
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+        <h3 class="text-lg font-semibold text-gray-600 mb-2">Gross Profit</h3>
+        <p class="text-2xl font-bold text-gray-800"><span id="display_gross_profit">$0.00</span></p>
+      </div>
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+        <h3 class="text-lg font-semibold text-gray-600 mb-2">Total Overhead</h3>
+        <p class="text-2xl font-bold text-gray-800"><span id="display_total_overhead_card">$0.00</span></p>
+      </div>
+    </div>
+
+    <div id="error-banner" class="hidden bg-red-600 text-white text-center p-3 mb-4 rounded-md"></div>
+    <div id="loading-message" class="hidden text-center p-5 text-lg text-blue-700">Loading financial data...</div>
+  
+    <h2>Financial Overview</h2>
+
+  <div id="financials-form" class="full-width">
+    <!-- Filter Section -->
+    <div class="mb-6 flex flex-wrap items-end gap-4 p-4 bg-white rounded-xl shadow-sm border border-gray-200">
+      <div class="flex-1 min-w-[150px]"> <!-- Added min-width for better wrapping -->
+        <label for="start_date" class="block text-sm font-medium text-gray-700 mb-1">Start Date:</label>
+        <input type="date" id="start_date" class="px-4 py-2 bg-white border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm w-full">
+      </div>
+      <div class="flex-1 min-w-[150px]"> <!-- Added min-width for better wrapping -->
+        <label for="end_date" class="block text-sm font-medium text-gray-700 mb-1">End Date:</label>
+        <input type="date" id="end_date" class="px-4 py-2 bg-white border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm w-full">
+      </div>
+      <div>
+        <button type="button" id="load_period_data_button" class="px-4 py-2 bg-blue-600 text-white border border-transparent rounded-lg shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 whitespace-nowrap">Load Data for Selected Period</button>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="flex flex-wrap justify-center gap-3 mb-8">
+      <button id="tab-RevenueStreams" type="button" onclick="switchTab('RevenueStreams')" class="px-4 py-2 rounded-lg capitalize bg-blue-600 text-white">
+        Revenue Streams
+      </button>
+      <button id="tab-CoachPayroll" type="button" onclick="switchTab('CoachPayroll')" class="px-4 py-2 rounded-lg capitalize bg-white text-gray-700 border border-gray-300">
+        Coach Payroll
+      </button>
+      <button id="tab-AcademyProfit" type="button" onclick="switchTab('AcademyProfit')" class="px-4 py-2 rounded-lg capitalize bg-white text-gray-700 border border-gray-300">
+        Academy Profit
+      </button>
+      <button id="tab-Expenses" type="button" onclick="switchTab('Expenses')" class="px-4 py-2 rounded-lg capitalize bg-white text-gray-700 border border-gray-300">
+        Expenses
+      </button>
+    </div>
+
+    <!-- Tab Content -->
+    <div id="RevenueStreams" class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-6">
+      <h2 class="text-xl font-semibold mb-4">Revenue Streams</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full table-auto">
+          <thead>
+            <tr class="bg-gray-100 text-left text-sm text-gray-600 uppercase">
+              <th class="px-4 py-2">Program</th>
+              <th class="px-4 py-2">Total Collected</th>
+              <th class="px-4 py-2">Coach Payouts</th>
+              <th class="px-4 py-2">Academy Share</th>
+            </tr>
+          </thead>
+          <tbody class="text-gray-700">
+            <tr class="border-b hover:bg-gray-50">
+              <td class="px-4 py-3 text-left">Summer Camp</td>
+              <td class="px-4 py-3 text-right"><span id="display_summer_camp_revenue">$0.00</span></td>
+              <td class="px-4 py-3 text-right"><span id="placeholder_summer_camp_payout">$0.00</span></td>
+              <td class="px-4 py-3 text-right font-medium"><span id="placeholder_summer_camp_share">$0.00</span></td>
+            </tr>
+            <tr class="border-b hover:bg-gray-50">
+              <td class="px-4 py-3 text-left">Kids Camp</td>
+              <td class="px-4 py-3 text-right"><span id="display_kids_camp_revenue">$0.00</span></td>
+              <td class="px-4 py-3 text-right"><span id="display_kids_group_coach_pay">$0.00</span></td>
+              <td class="px-4 py-3 text-right font-medium"><span id="placeholder_kids_camp_share">$0.00</span></td>
+            </tr>
+            <tr class="border-b hover:bg-gray-50">
+              <td class="px-4 py-3 text-left">Adult Clinics</td>
+              <td class="px-4 py-3 text-right"><span id="display_adult_group_revenue">$0.00</span></td>
+              <td class="px-4 py-3 text-right"><span id="display_adult_group_coach_pay">$0.00</span></td>
+              <td class="px-4 py-3 text-right font-medium"><span id="placeholder_adult_clinics_share">$0.00</span></td>
+            </tr>
+            <tr class="border-b hover:bg-gray-50">
+              <td class="px-4 py-3 text-left">Private Lessons</td>
+              <td class="px-4 py-3 text-right"><span id="display_private_lesson_revenue">$0.00</span></td>
+              <td class="px-4 py-3 text-right"><span id="display_private_lesson_coach_pay">$0.00</span></td>
+              <td class="px-4 py-3 text-right font-medium"><span id="display_academy_commission_privates_alt">$0.00</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="CoachPayroll" class="hidden bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-6">
+      <h2 class="text-xl font-semibold mb-4">Coach Payroll</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full table-auto">
+          <thead class="bg-gray-100 text-left text-sm text-gray-600 uppercase">
+            <tr>
+              <th class="px-4 py-2">Coach Name</th>
+              <th class="px-4 py-2 text-right">Lessons Taught</th>
+              <th class="px-4 py-2 text-right">Total Hours</th>
+              <th class="px-4 py-2 text-right">Privates Pay</th>
+              <th class="px-4 py-2 text-right">Camps Pay</th>
+              <th class="px-4 py-2 text-right">Total Pay</th>
+            </tr>
+          </thead>
+          <tbody class="text-gray-700">
+            <!-- JS-populated rows go here -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="AcademyProfit" class="hidden bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-6">
+      <h2 class="text-xl font-semibold mb-4">Academy Profit</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full table-auto">
+          <thead>
+            <tr class="bg-gray-100 text-left text-sm text-gray-600 uppercase">
+              <th class="px-4 py-2 text-left">Program Area</th>
+              <th class="px-4 py-2 text-right">Academy Share</th>
+            </tr>
+          </thead>
+          <tbody class="text-gray-700">
+            <tr class="border-b hover:bg-gray-50">
+              <td class="px-4 py-3 text-left">Private Lessons Commission</td>
+              <td class="px-4 py-3 text-right font-medium"><span id="display_academy_commission_privates">$0.00</span></td>
+            </tr>
+            <tr class="border-b hover:bg-gray-50">
+              <td class="px-4 py-3 text-left">Total Camp Academy Earnings</td>
+              <td class="px-4 py-3 text-right font-medium"><span id="display_total_camp_academy_earnings">$0.00</span></td>
+            </tr>
+            </tbody>
+        </table>
+      </div>
+    </div>
+
+   <!-- Expenses Tab -->
+<div id="Expenses" class="hidden bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-6">
+  <h2 class="text-xl font-semibold mb-4">Expenses</h2>
+  
+  <!-- Add New Expense Form -->
+  <section class="p-6 bg-gray-50 rounded-lg shadow-md">
+    <h2 class="text-lg font-semibold mb-4">Add New Expense</h2>
+    <form id="expenseForm" class="w-full flex flex-wrap sm:flex-nowrap gap-4 items-end">
+      <div class="flex-1 min-w-[200px]">
+        <label for="date" class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+        <input id="date" type="date" required
+               class="w-full px-4 py-3 border border-gray-300 rounded-md shadow-sm focus:ring-green-500 focus:border-green-500 transition-all"/>
+      </div>
+      <div class="flex-1 min-w-[200px]">
+        <label for="description" class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+        <input id="description" type="text" placeholder="e.g., Racket strings" required
+               class="w-full px-4 py-3 border border-gray-300 rounded-md shadow-sm focus:ring-green-500 focus:border-green-500 transition-all"/>
+      </div>
+      <div class="flex-1 min-w-[200px]">
+        <label for="amount" class="block text-sm font-medium text-gray-700 mb-1">Amount ($)</label>
+        <input id="amount" type="number" step="0.01" placeholder="e.g., 25" required
+               class="w-full px-4 py-3 border border-gray-300 rounded-md shadow-sm focus:ring-green-500 focus:border-green-500 transition-all"/>
+      </div>
+          <button
+            type="button"
+            id="add_expense_button"
+            class="bg-green-600 text-white py-3 px-6 rounded-md hover:bg-green-700 transition-colors shadow-md whitespace-nowrap"
+          >
+        Add Expense
+      </button>
+    </form>
+  </section>
+
+  <!-- Expenses Table -->
+  <section class="p-6 bg-gray-50 rounded-lg shadow-md">
+    <h2 class="text-lg font-semibold mb-4">Expenses for Selected Period</h2>
+    <div class="overflow-x-auto">
+      <table id="expenses-table" class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-100">
+          <tr>
+          <th class="px-4 py-3 text-left text-sm font-medium text-gray-700">Description</th>
+          <th class="px-4 py-3 text-left text-sm font-medium text-gray-700">Amount ($)</th>
+          <th class="px-4 py-3 text-right text-sm font-medium text-gray-700">Delete</th>
+        </tr>
+      </thead>
+      <tbody id="expensesTableBody" class="bg-white divide-y divide-gray-200">
+        <!-- Rows will be injected by JS -->
+      </tbody>
+    </table>
+    </div>
+    <div id="totalSummary" class="mt-4 text-right font-semibold text-gray-800">
+      Total Expenses: <span id="totalAmount">$0.00</span>
+    </div>
+  </section>
+</div>
+
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-6">
+      <h2 class="text-xl font-semibold mb-4">Fixed Overhead Inputs</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <label for="director_salary" class="block text-sm font-medium text-gray-700 mb-1">Head Coach/Director Salary</label>
+          <input type="number" id="director_salary" placeholder="$ monthly" min="0" step="0.01" readonly class="px-3 py-2 bg-gray-100 border border-gray-300 rounded-lg shadow-sm w-full sm:text-sm focus:outline-none">
+        </div>
+        <div>
+          <label for="admin_expenses" class="block text-sm font-medium text-gray-700 mb-1">Office/Admin Expenses</label>
+          <input type="number" id="admin_expenses" placeholder="$ monthly" min="0" step="0.01" readonly class="px-3 py-2 bg-gray-100 border border-gray-300 rounded-lg shadow-sm w-full sm:text-sm focus:outline-none">
+        </div>
+      </div>
+      <div class="mt-4"> {/* Adjusted margin for Total Overhead display */}
+        <label class="text-sm font-medium text-gray-700">Total Overhead <span title="sums all monthly non-coach costs (Director salary + admin)">(?)</span>:</label> 
+        <span id="display_total_overhead" class="ml-2 text-sm text-gray-900 font-semibold">$0.00</span>
+      </div>
+    </div>
+  </div>
+  <!-- Old fieldsets related to Financial Summary, Coach Payroll, Dashboard, and Expenses are removed as their content is now in tabs -->
+  <!-- The "Fixed Overhead Inputs" fieldset remains part of the main form, outside/after the tab content -->
+
+  </div>
+</section>
+
+<footer>
+  <p>&copy; 2025 C2 Tennis Academy. All rights reserved.</p>
+</footer>
+
+<script>
+  // This entire block to be added as a new script, or integrated if a single DOMContentLoaded is preferred.
+  document.addEventListener('DOMContentLoaded', () => {
+      // --- Mobile Menu Toggle Script --- 
+      const menuToggle = document.querySelector('.mobile-menu-toggle');
+      const mobileMenuClose = document.querySelector('.mobile-menu-close');
+      const mainNav = document.querySelector('nav.main-navigation');
+
+      if (menuToggle && mainNav && mobileMenuClose) {
+          menuToggle.addEventListener('click', () => {
+              const isMenuOpen = mainNav.classList.toggle('mobile-menu--open');
+              menuToggle.setAttribute('aria-expanded', isMenuOpen);
+              if (isMenuOpen) {
+                  menuToggle.innerHTML = '&times;'; 
+                  menuToggle.setAttribute('aria-label', 'Close navigation menu');
+              } else {
+                  menuToggle.innerHTML = '&#9776;'; 
+                  menuToggle.setAttribute('aria-label', 'Open navigation menu');
+              }
+          });
+
+          mobileMenuClose.addEventListener('click', () => {
+              mainNav.classList.remove('mobile-menu--open');
+              if (menuToggle) {
+                 menuToggle.setAttribute('aria-expanded', 'false');
+                 menuToggle.innerHTML = '&#9776;'; 
+                 menuToggle.setAttribute('aria-label', 'Open navigation menu');
+              }
+          });
       }
-    });
-    cardElement.mount('#card-element');
 
-    // 3) Show/hide coach dropdown
-    const programEl = document.getElementById('program');
-    const coachDiv  = document.getElementById('coach-container');
-    programEl.addEventListener('change', () => {
-      coachDiv.style.display = (
-        programEl.value === 'private' ? 'block' : 'none'
-      );
-    });
-
-    // 4) Handle form submission
-    const form = document.getElementById('payment-form');
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-
-      // Gather fields
-      const email       = document.getElementById('email').value;
-      const programText = programEl.options[programEl.selectedIndex].text;
-      const amountCents = parseInt(
-        programEl.options[programEl.selectedIndex].dataset.amount, 10
-      );
-      const coach       = programEl.value === 'private'
-                         ? document.getElementById('coach').value
-                         : '';
-
-      // 5) Create PaymentIntent on the server
-      const { clientSecret, error: backendError } = await fetch('/api/create-payment-intent', {
-        method: 'POST',
-        headers: { 'Content-Type':'application/json' },
-        body: JSON.stringify({ email, program:programText, coach, amountCents })
-      }).then(r => r.json());
-
-      if (backendError) {
-        document.getElementById('card-errors').textContent = backendError;
-        return;
+      const mobileNavLinks = document.querySelectorAll('.mobile-menu-container a');
+      if (mainNav && mobileNavLinks.length > 0) {
+          mobileNavLinks.forEach(link => {
+              link.addEventListener('click', () => {
+                  if (mainNav.classList.contains('mobile-menu--open')) {
+                      mainNav.classList.remove('mobile-menu--open');
+                      if (menuToggle) {
+                          menuToggle.setAttribute('aria-expanded', 'false');
+                          menuToggle.innerHTML = '&#9776;';
+                          menuToggle.setAttribute('aria-label', 'Open navigation menu');
+                      }
+                  }
+              });
+          });
       }
 
-      // 6) Confirm the card payment
-      const { paymentIntent, error } = await stripe.confirmCardPayment(clientSecret, {
-        payment_method: {
-          card: cardElement,
-          billing_details: { email }
-        }
-      });
+      // --- checkSession and logout functions for Admin Portal --- 
+      async function checkSession() {
+          // Ensure existing greetings are removed before adding a new one to prevent duplicates from multiple calls
+          const existingGreeting = document.querySelector('.welcome-greeting');
+          if (existingGreeting) existingGreeting.remove();
+           
+          // Original admin.html had <p>Admin Portal: Welcome Admin</p> in header.
+          // New header has "Admin Portal" as h1, "C2 Tennis Academy" as p.
+          // Greeting banner will add "Welcome, [firstName]" if available, or just "Welcome, Admin".
 
-      if (error) {
-        document.getElementById('card-errors').textContent = error.message;
-      } else if (paymentIntent && paymentIntent.status === 'succeeded') {
-        // Redirect to a success page:
-        window.location.href = 'thank-you.html';
+          try {
+              const res = await fetch('/api/check-session', { credentials: 'include' });
+              const data = await res.json(); 
+
+              const authContainerDesktop = document.getElementById('authContainerDesktop');
+              const authContainerMobile = document.getElementById('authContainerMobile');
+              
+              if (data && data.loggedIn === true && data.isAdmin === true) {
+                  // Corrected logic for portal button text
+                  const portalButtonText = data.firstName ? 'Admin (' + data.firstName + ')' : 'Admin Portal';
+                  
+                  const loggedInHTML = '<a href="admin.html"><button>' + portalButtonText + '</button></a><button onclick="logout()">Logout</button>';
+                  const loggedInMobileHTML = loggedInHTML; // Assuming it's the same
+
+                  if (authContainerDesktop) authContainerDesktop.innerHTML = loggedInHTML;
+                  if (authContainerMobile) authContainerMobile.innerHTML = loggedInMobileHTML;
+
+                  // Corrected logic for welcome message text
+                  const welcomeMessageText = data.firstName ? 'Welcome, ' + data.firstName + '!' : 'Welcome, Admin!';
+                  
+                  const greeting = document.createElement('div');
+                  greeting.className = 'welcome-greeting';
+                  greeting.textContent = welcomeMessageText;
+                  greeting.style.cssText = 'background:#0c3c78;color:white;padding:10px;text-align:center;font-weight:bold;';
+                  
+                  // This logic for inserting the greeting is already here.
+                  // Ensure existing greetings are removed before adding a new one to prevent duplicates from multiple calls
+                  const existingGreeting = document.querySelector('.welcome-greeting');
+                  if (existingGreeting) existingGreeting.remove();
+
+                  if(document.body.firstChild) { // Attempt to insert before first child of body
+                      document.body.insertBefore(greeting, document.body.firstChild);
+                  } else { // Fallback if body has no children
+                      document.body.appendChild(greeting);
+                  }
+              } else {
+                  // Not logged in as an Admin
+                  window.location.href = 'login.html'; 
+                  const loggedOutHTML = `<a href="login.html"><button>Login</button></a>`;
+                  if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
+                  if (authContainerMobile) authContainerMobile.innerHTML = loggedOutHTML;
+              }
+          } catch (err) {
+              console.error('Session check failed, redirecting to login:', err);
+              window.location.href = 'login.html'; 
+              const authContainerDesktop = document.getElementById('authContainerDesktop');
+              const authContainerMobile = document.getElementById('authContainerMobile');
+              const loggedOutHTML = `<a href="login.html"><button>Login</button></a>`;
+              if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
+              if (authContainerMobile) authContainerMobile.innerHTML = loggedOutHTML;
+          }
       }
-    });
+
+      window.logout = function() { // Make logout globally accessible
+          fetch('/api/logout', { method: 'POST', credentials: 'include' })
+              .then(() => {
+                  const existingGreeting = document.querySelector('.welcome-greeting');
+                  if (existingGreeting) existingGreeting.remove();
+                  document.cookie = "userFirstName=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+                  window.location.href = 'login.html'; 
+              });
+      }
+
+      checkSession(); 
+  });
   </script>
+
+<script>
+const tabs = ['RevenueStreams', 'CoachPayroll', 'AcademyProfit', 'Expenses']; // Use IDs without spaces
+let activeTab = 'RevenueStreams'; // Default active tab
+
+function switchTab(tabName) {
+  activeTab = tabName;
+
+  // Update tab buttons
+  tabs.forEach(name => {
+    const button = document.getElementById('tab-' + name);
+    if (name === tabName) {
+      button.classList.remove('bg-white', 'text-gray-700', 'border-gray-300');
+      button.classList.add('bg-blue-600', 'text-white');
+    } else {
+      button.classList.remove('bg-blue-600', 'text-white');
+      button.classList.add('bg-white', 'text-gray-700', 'border', 'border-gray-300');
+    }
+  });
+
+  // Show/hide tab content
+  tabs.forEach(name => {
+    const content = document.getElementById(name); // Content div ID
+    content.classList.toggle('hidden', name !== tabName);
+  });
+}
+
+function updateElement(id, value, isCurrency = true, isPercentage = false) {
+    const el = document.getElementById(id);
+    if (!el) return;
+
+    let formattedValue = value;
+    if (typeof value === 'number') {
+        if (isCurrency) {
+            formattedValue = `$${value.toFixed(2)}`;
+        } else if (isPercentage) {
+            formattedValue = `${value.toFixed(2)}%`;
+        } else {
+            formattedValue = value.toFixed(2);
+        }
+    }
+
+    el.textContent = formattedValue;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const financialsForm = document.getElementById('financials-form');
+    const loadingMessage = document.getElementById('loading-message');
+    const errorBanner = document.getElementById('error-banner');
+    
+    // Period selection elements
+    // const selectYear = document.getElementById('select_year'); // Old input
+    // const selectMonth = document.getElementById('select_month'); // Old input
+    const startDateInput = document.getElementById('start_date');
+    const endDateInput = document.getElementById('end_date');
+    const loadPeriodDataButton = document.getElementById('load_period_data_button');
+
+    // Adjusted formInputs to exclude the load period button from general disabling if needed,
+    // but for simplicity, it will also be disabled during loading.
+    const formInputs = financialsForm ? financialsForm.querySelectorAll('input[type="number"], select, button') : [];
+
+
+    function setLoadingState(isLoading) {
+        if (loadingMessage) {
+            loadingMessage.style.display = isLoading ? 'block' : 'none';
+        }
+        formInputs.forEach(input => {
+            input.disabled = isLoading;
+        });
+    }
+
+    function displayError(message) {
+        if (errorBanner) {
+            errorBanner.textContent = message;
+            errorBanner.style.display = 'block';
+        }
+    }
+
+    const inputFieldIds = [
+        // These are commented out as the corresponding HTML fieldsets are commented out.
+        // 'kids_group_fee', 'adult_group_fee', 'private_lesson_rate', 'clinic_camp_fee',
+        // 'num_kids_enrolled', 'num_adults_enrolled', 'total_private_hours', 'num_clinic_participants',
+        // 'coach_kids_group_rate', 'coach_adult_group_rate', 'coach_clinic_camp_fee',
+        'director_salary', 'admin_expenses' // These are kept as they are made read-only and populated by API
+    ];
+
+    // getFormValues is likely no longer needed if all display values come directly from API.
+    // If any calculation still relies on it, it would need to be reassessed.
+    // For now, commenting out its direct usage for calculations.
+    /*
+    function getFormValues() {
+        const values = {};
+        inputFieldIds.forEach(id => {
+            const element = document.getElementById(id);
+            const value = parseFloat(element ? element.value : 0);
+            values[id.replace(/_([a-z])/g, (g) => g[1].toUpperCase())] = isNaN(value) ? 0 : value; // Convert to camelCase keys
+        });
+        return values;
+    }
+    */
+
+    function renderFinancialDashboard(data) {
+        // Populate Financial Summary Spans directly from API data
+        updateElement('display_summer_camp_revenue', data.summer_camp_revenue);
+        updateElement('display_kids_camp_revenue', data.kids_camp_revenue);
+        updateElement('display_adult_group_revenue', data.adult_group_revenue);
+        updateElement('display_private_lesson_revenue', data.private_lesson_revenue);
+        updateElement('display_total_revenue', data.totalRevenue);
+
+        updateElement('display_kids_group_coach_pay', data.kids_group_coach_pay);
+        updateElement('display_adult_group_coach_pay', data.adult_group_coach_pay);
+        updateElement('display_private_lesson_coach_pay', data.total_private_coach_pay);
+        // updateElement('display_clinic_camp_coach_pay', data.clinic_camp_coach_pay); // Old field
+        updateElement('display_total_camp_coach_payout', data.totalCampCoachPayout); // New field
+        updateElement('display_total_coach_payroll', data.totalCoachPayroll);
+        
+        updateElement('display_academy_commission_privates', data.total_academy_commission_from_privates);
+        updateElement('display_total_camp_academy_earnings', data.totalCampAcademyEarnings); // New field
+
+        updateElement('display_total_expenses', data.totalExpenses); // Added for total expenses
+
+        updateElement('display_gross_profit', data.grossProfit);
+        // display_total_overhead is updated when director_salary or admin_expenses inputs change,
+        // or could be updated here directly: updateElement('display_total_overhead', data.totalOverhead);
+        // For now, let's explicitly update it from data.totalOverhead.
+        updateElement('display_total_overhead_card', data.totalOverhead); 
+        updateElement('display_net_profit', data.netProfit);
+        updateElement('display_profit_margin', data.profitMargin, false, true);
+
+        // Populate Dashboard Spans directly from API data
+        updateElement('dash_kids_revenue', data.kids_group_revenue);
+        updateElement('dash_kids_coach_pay', data.kids_group_coach_pay);
+        updateElement('dash_adult_revenue', data.adult_group_revenue);
+        updateElement('dash_adult_coach_pay', data.adult_group_coach_pay);
+        updateElement('dash_private_revenue', data.private_lesson_revenue);
+        updateElement('dash_private_coach_pay', data.total_private_coach_pay);
+        updateElement('dash_academy_commission_privates', data.total_academy_commission_from_privates);
+        // updateElement('dash_camp_revenue', data.clinic_camp_revenue); // Old field
+        updateElement('dash_camp_revenue', data.totalCampRevenue); // New field, re-using dash_camp_revenue ID as per typical pattern
+        // updateElement('dash_camp_coach_pay', data.clinic_camp_coach_pay); // Old field
+        updateElement('dash_camp_coach_pay', data.totalCampCoachPayout); // New field, re-using dash_camp_coach_pay ID
+        updateElement('dash_camp_academy_earnings', data.totalCampAcademyEarnings); // New field
+        
+        updateElement('dash_total_revenue', data.totalRevenue);
+        updateElement('dash_total_payroll', data.totalCoachPayroll);
+        updateElement('dash_total_expenses', data.totalExpenses);
+        updateElement('dash_gross_profit', data.grossProfit);
+        updateElement('dash_fixed_overhead', data.totalOverhead);
+        updateElement('dash_net_profit', data.netProfit);
+        updateElement('dash_profit_margin', data.profitMargin, false, true);
+
+        // Populate enrollment/informational data if spans exist (optional based on requirements)
+        // Example: updateElement('display_num_kids', data.num_kids_enrolled, false, false); // If a span with id 'display_num_kids' exists
+        // updateElement('display_num_adults', data.num_adults_enrolled, false, false);
+        // updateElement('display_private_lessons_count', data.total_private_hours, false, false); // 'total_private_hours' is lesson count
+        // updateElement('display_clinic_participants', data.num_clinic_participants, false, false);
+    }
+    
+    // updateFinancialDashboard_OLD is no longer needed as renderFinancialDashboard now uses API data.
+    // Remove or comment out updateFinancialDashboard_OLD and its calls.
+    /*
+    function updateFinancialDashboard_OLD(apiData = null) { ... }
+    */
+
+    // This is the new renderExpensesList
+    function formatDollar(value) {
+        const num = parseFloat(value);
+        return isNaN(num) ? '$0.00' : `$${num.toFixed(2)}`;
+    }
+
+function renderExpensesList(expenses) {
+    const tbody = document.getElementById('expensesTableBody');
+    tbody.innerHTML = ''; // Clear existing rows
+    let totalExpensesAmount = 0;
+
+    if (!expenses || expenses.length === 0) {
+        const row = tbody.insertRow();
+        row.className = 'text-center'; // Tailwind class for centering text
+        const cell = row.insertCell();
+        cell.colSpan = 3; // Adjusted colspan if date column is removed
+        cell.textContent = 'No expenses for this period.';
+        cell.className = 'px-4 py-4 text-sm text-gray-500'; // Tailwind classes for styling
+    } else {
+        expenses.forEach(expense => {
+            const row = tbody.insertRow();
+            // Apply Tailwind classes for hover effect and transition
+            row.className = 'hover:bg-gray-50 transition-colors';
+
+            // Using innerHTML to easily add Tailwind classes to TDs
+            row.innerHTML = `
+                <td class="px-4 py-4 text-sm text-gray-800">${expense.description}</td>
+                <td class="px-4 py-4 text-sm text-gray-800 text-right">${formatDollar(expense.amount)}</td>
+                <td class="px-4 py-4 text-right">
+                    <button class="delete-expense-btn text-red-600 hover:text-red-800 hover:scale-110 transform transition-all" data-id="${expense.id}" title="Delete expense">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                    </button>
+                </td>
+            `;
+            totalExpensesAmount += parseFloat(expense.amount || 0);
+        });
+    }
+
+    // Update total amount display
+    const totalAmountSpan = document.getElementById('totalAmount');
+    if (totalAmountSpan) {
+        totalAmountSpan.textContent = formatDollar(totalExpensesAmount);
+    }
+
+    // Re-attach event listeners to delete buttons
+    document.querySelectorAll('.delete-expense-btn').forEach(button => {
+        button.addEventListener('click', async (event) => {
+            const expenseId = event.currentTarget.dataset.id; // Use currentTarget
+            if (confirm(`Are you sure you want to delete expense ID ${expenseId}?`)) {
+                setLoadingState(true); // Function defined elsewhere
+                try {
+                    const response = await fetch(`/api/admin/expenses/${expenseId}`, {
+                        method: 'DELETE',
+                        credentials: 'include'
+                    });
+                    if (!response.ok) {
+                        const errData = await response.json().catch(() => ({ message: 'Failed to delete expense.' }));
+                        alert(`Error: ${errData.message || response.statusText}`);
+                    } else {
+                        alert('Expense deleted successfully.');
+                        if (window.currentPeriod) { // Assuming currentPeriod is global
+                            loadExpensesForPeriod(window.currentPeriod); // Refresh list
+                        }
+                    }
+                } catch (networkError) {
+                    console.error('Network error deleting expense:', networkError);
+                    alert('Network error: ' + networkError.message);
+                } finally {
+                    setLoadingState(false); // Function defined elsewhere
+                }
+            }
+        });
+    });
+}
+
+
+    function updateFinancialDashboard_OLD(apiData = null) { // Renamed old function to avoid conflict
+        const values = getFormValues();
+
+        // Calculations for other items (Kids, Adult, Clinic/Camp) remain the same
+        const kidsGroupRevenue = values.kidsGroupFee * values.numKidsEnrolled;
+        const adultGroupRevenue = values.adultGroupFee * values.numAdultsEnrolled;
+        // const privateLessonRevenue = values.privateLessonRate * values.totalPrivateHours; // OLD
+        const clinicCampRevenue = values.clinicCampFee * values.numClinicParticipants;
+        
+        // Use direct values from API for private lessons if available
+        const privateLessonRevenue = apiData?.private_lesson_revenue ?? (values.privateLessonRate * values.totalPrivateHours);
+        
+        const totalRevenue = kidsGroupRevenue + adultGroupRevenue + privateLessonRevenue + clinicCampRevenue;
+
+        const kidsGroupCoachPay = values.coachKidsGroupRate * values.numKidsEnrolled;
+        const adultGroupCoachPay = values.coachAdultGroupRate * values.numAdultsEnrolled;
+        // const privateLessonCoachPay = values.coachPrivateHourlyPay * values.totalPrivateHours; // OLD - coach_private_hourly_pay is removed
+        const clinicCampCoachPay = values.coachClinicCampFee * values.numClinicParticipants;
+
+        // Use direct values from API for private lesson coach pay if available
+        const privateLessonCoachPay = apiData?.total_private_coach_pay ?? 0; // Default to 0 if not in apiData and input removed
+
+        const totalCoachPayroll = kidsGroupCoachPay + adultGroupCoachPay + privateLessonCoachPay + clinicCampCoachPay;
+
+        // Rest of the calculations (grossProfit, totalOverhead, netProfit, profitMargin) remain the same
+        const grossProfit = totalRevenue - totalCoachPayroll;
+        const totalOverhead = values.directorSalary + values.adminExpenses;
+        const netProfit = grossProfit - totalOverhead;
+        const profitMargin = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
+
+            // Update Financial Summary Spans (private lesson ones will use the new variables)
+        updateElement('display_kids_group_revenue', kidsGroupRevenue);
+        updateElement('display_adult_group_revenue', adultGroupRevenue);
+            updateElement('display_private_lesson_revenue', privateLessonRevenue); // Will use API data if provided
+        updateElement('display_clinic_camp_revenue', clinicCampRevenue);
+        updateElement('display_total_revenue', totalRevenue);
+        updateElement('display_kids_group_coach_pay', kidsGroupCoachPay);
+        updateElement('display_adult_group_coach_pay', adultGroupCoachPay);
+            updateElement('display_private_lesson_coach_pay', privateLessonCoachPay); // Will use API data if provided
+        updateElement('display_clinic_camp_coach_pay', clinicCampCoachPay);
+        updateElement('display_total_coach_payroll', totalCoachPayroll);
+        updateElement('display_gross_profit', grossProfit);
+            updateElement('display_total_overhead', totalOverhead);
+        updateElement('display_net_profit', netProfit);
+        updateElement('display_profit_margin', profitMargin, false, true);
+
+            // Update Dashboard Spans (private lesson ones will use the new variables)
+        updateElement('dash_kids_revenue', kidsGroupRevenue);
+        updateElement('dash_kids_coach_pay', kidsGroupCoachPay);
+            // ... (similar updates for dash_adult, dash_camp)
+        updateElement('dash_adult_revenue', adultGroupRevenue);
+        updateElement('dash_adult_coach_pay', adultGroupCoachPay);
+            updateElement('dash_private_revenue', privateLessonRevenue); // Will use API data if provided
+            updateElement('dash_private_coach_pay', privateLessonCoachPay); // Will use API data if provided
+        updateElement('dash_camp_revenue', clinicCampRevenue);
+        updateElement('dash_camp_coach_pay', clinicCampCoachPay);
+        updateElement('dash_total_revenue', totalRevenue);
+        updateElement('dash_total_payroll', totalCoachPayroll);
+        updateElement('dash_gross_profit', grossProfit);
+        updateElement('dash_fixed_overhead', totalOverhead);
+        updateElement('dash_net_profit', netProfit);
+        updateElement('dash_profit_margin', profitMargin, false, true);
+    }
+
+    // The updateElement function that was previously nested here is now defined globally above.
+    // Calls to updateElement from within updateFinancialDashboard_OLD will now use the global function.
+
+    let currentPeriod = null; // To store YYYY-MM string, derived from start_date
+
+    async function loadExpensesForPeriod(period) { // period is expected to be YYYY-MM
+        if (!period) {
+            console.warn('loadExpensesForPeriod called without a period.');
+            renderExpensesList([]); // Render empty list if no period
+            return;
+        }
+        // currentPeriod is already set before this function is called, typically from start date
+        // No need to set currentPeriod = period here, it's set in fetchFinancialData
+        setLoadingState(true);
+        try {
+            const response = await fetch(`/api/admin/expenses?period=${period}`, { credentials: 'include' });
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => ({ message: 'Failed to load expenses.' }));
+                displayError(`Error loading expenses: ${errorData.message || response.statusText}`);
+                renderExpensesList([]); // Render empty on error
+                return;
+            }
+            const exList = await response.json();
+            renderExpensesList(exList);
+        } catch (error) {
+            console.error('Error fetching expenses:', error);
+            displayError('Network error while fetching expenses.');
+            renderExpensesList([]);
+        } finally {
+            setLoadingState(false);
+        }
+    }
+
+    async function fetchFinancialData(selectedPeriod = null, customApiUrl = null) { // selectedPeriod can be deprecated or derived
+        setLoadingState(true);
+        if (errorBanner) errorBanner.style.display = 'none';
+
+        let periodToLoad; // This will be YYYY-MM, derived from start_date for summary update and expenses
+        let apiUrl = customApiUrl;
+
+        if (!apiUrl) { // Logic for initial load or if customApiUrl is not provided
+            const now = new Date();
+            const firstDayCurrentMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+            const lastDayCurrentMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+
+            const defaultStartDate = firstDayCurrentMonth.toISOString().split('T')[0];
+            const defaultEndDate = lastDayCurrentMonth.toISOString().split('T')[0];
+
+            if (startDateInput) startDateInput.value = defaultStartDate;
+            if (endDateInput) endDateInput.value = defaultEndDate;
+            
+            periodToLoad = defaultStartDate.substring(0, 7); // YYYY-MM for summary and expenses
+            apiUrl = `/api/financials?start_date=${defaultStartDate}&end_date=${defaultEndDate}`;
+        } else {
+            // If customApiUrl is provided, derive periodToLoad from the start_date input for summary and expenses
+            const startDateValue = startDateInput ? startDateInput.value : null;
+            if (startDateValue) {
+                periodToLoad = startDateValue.substring(0, 7); // YYYY-MM
+            } else {
+                // Fallback or error if start date isn't available when a custom URL is used
+                // This case should ideally not happen if UI ensures start_date is populated
+                const now = new Date();
+                periodToLoad = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+                console.warn("fetchFinancialData called with customApiUrl but start_date input was empty. Defaulting periodToLoad.");
+            }
+        }
+        
+        currentPeriod = periodToLoad; // Update currentPeriod global (YYYY-MM)
+
+        try {
+            // Step 1: Update enrollments summary for the derived periodToLoad (YYYY-MM)
+            const summaryUpdateResponse = await fetch('/api/admin/update-enrollments-summary', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                credentials: 'include',
+                body: JSON.stringify({ period: periodToLoad }) // period is YYYY-MM
+            });
+
+            if (!summaryUpdateResponse.ok) {
+                const errorData = await summaryUpdateResponse.json().catch(() => ({ message: 'Summary update failed, and error response was not valid JSON.' }));
+                let errorMessage = `Failed to update financial summaries for period ${periodToLoad}.`;
+                if (errorData && errorData.message) {
+                    errorMessage += ` Details: ${errorData.message}`;
+                } else {
+                    const textError = await summaryUpdateResponse.text().catch(() => '');
+                    if (textError) errorMessage += ` Raw error: ${textError}`;
+                }
+                displayError(errorMessage);
+                setLoadingState(false);
+                return; 
+            }
+            
+            // Step 2: Fetch financial data for the target period
+            // apiUrl is now either customApiUrl or the default constructed one.
+            const financialsResponse = await fetch(apiUrl, { credentials: 'include' });
+
+            if (financialsResponse.status === 401) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            if (!financialsResponse.ok) {
+                const errorData = await financialsResponse.json().catch(() => null);
+                displayError(errorData?.message || `Error ${financialsResponse.status}: Failed to load financial data for period ${periodToLoad}.`);
+                setLoadingState(false);
+                return;
+            }
+
+            const data = await financialsResponse.json();
+
+            // Populate the read-only input fields from the API response.
+            // The inputFieldIds array now primarily lists these.
+            inputFieldIds.forEach(id => {
+                const element = document.getElementById(id);
+                if (element && data[id] !== undefined) {
+                    element.value = data[id];
+                } else if (element) {
+                    // If data for a read-only field is not in API, clear it or set to default.
+                    // element.value = ''; // Or 0, or some placeholder
+                }
+            });
+            
+            // The main function to update all display spans using API data.
+            renderFinancialDashboard(data); 
+            
+            // Populate Coach Payroll Summary
+            const coachPayrollContainer = document.getElementById('coach-payroll-summary-container');
+            const coachLoadingP = document.getElementById('coach-payroll-loading');
+
+            if (coachPayrollContainer) {
+                if (coachLoadingP) coachLoadingP.style.display = 'none'; // Hide loading message
+                coachPayrollContainer.innerHTML = ''; // Clear any previous content (or just the loading message)
+
+                if (data.coachDetails && Array.isArray(data.coachDetails)) {
+                    if (data.coachDetails.length > 0) {
+                        data.coachDetails.forEach(coach => {
+                            const coachDiv = document.createElement('div');
+                            coachDiv.className = 'coach-summary-item'; // For styling
+                            coachDiv.style.marginBottom = '10px';
+                            coachDiv.style.padding = '10px';
+                            coachDiv.style.border = '1px solid #eee';
+                            coachDiv.style.borderRadius = '5px';
+
+                            const nameP = document.createElement('p');
+                            nameP.innerHTML = `<strong>Coach:</strong> ${coach.coachName}`;
+                            nameP.style.margin = '5px 0';
+                            
+                            const lessonsP = document.createElement('p');
+                            lessonsP.innerHTML = `<strong>Lessons Taught:</strong> ${coach.lessonsTaught}`;
+                            lessonsP.style.margin = '5px 0';
+
+                            const hoursP = document.createElement('p');
+                            hoursP.innerHTML = `<strong>Total Hours:</strong> ${coach.totalHours.toFixed(1)} hrs`;
+                            hoursP.style.margin = '5px 0';
+
+                            const privatesPayP = document.createElement('p');
+                            privatesPayP.innerHTML = `<strong>Privates Pay:</strong> $${(coach.privatesPay || 0).toFixed(2)}`;
+                            privatesPayP.style.margin = '5px 0';
+
+                            const campsPayP = document.createElement('p');
+                            campsPayP.innerHTML = `<strong>Camps Pay:</strong> $${(coach.campsPay || 0).toFixed(2)}`;
+                            campsPayP.style.margin = '5px 0';
+
+                            const payP = document.createElement('p');
+                            payP.innerHTML = `<strong>Total Pay:</strong> $${coach.totalPay.toFixed(2)}`;
+                            payP.style.margin = '5px 0';
+
+                            coachDiv.appendChild(nameP);
+                            coachDiv.appendChild(lessonsP);
+                            coachDiv.appendChild(hoursP);
+                            coachDiv.appendChild(privatesPayP);
+                            coachDiv.appendChild(campsPayP);
+                            coachDiv.appendChild(payP);
+                            coachPayrollContainer.appendChild(coachDiv);
+                        });
+                    } else {
+                        coachPayrollContainer.textContent = 'No coach payroll data available for this period.';
+                    }
+                } else {
+                    coachPayrollContainer.textContent = 'Coach payroll data is not available or in an unexpected format.';
+                }
+            }
+            
+            // Populate Coach Payroll Table
+            const coachTableBody = document.getElementById('coach-payroll-table-body');
+            const coachTableLoadingRow = document.getElementById('coach-table-loading'); // This is a TD, parent TR needs to be removed
+
+            if (coachTableBody) {
+                if (coachTableLoadingRow && coachTableLoadingRow.parentNode) {
+                     coachTableLoadingRow.parentNode.remove(); // Remove the loading row
+                }
+                coachTableBody.innerHTML = ''; // Clear any previous content
+
+                if (data.coachDetails && Array.isArray(data.coachDetails)) {
+                    if (data.coachDetails.length > 0) {
+                        data.coachDetails.forEach(coach => {
+                            const row = coachTableBody.insertRow();
+                            
+                            const nameCell = row.insertCell();
+                            nameCell.textContent = coach.coachName;
+                            nameCell.style.textAlign = 'left';
+
+                            const lessonsCell = row.insertCell();
+                            lessonsCell.textContent = coach.lessonsTaught;
+                            lessonsCell.style.textAlign = 'right';
+
+                            const hoursCell = row.insertCell();
+                            hoursCell.textContent = `${coach.totalHours.toFixed(1)} hrs`;
+                            hoursCell.style.textAlign = 'right';
+
+                            const privatesPayCell = row.insertCell();
+                            privatesPayCell.textContent = `$${(coach.privatesPay || 0).toFixed(2)}`;
+                            privatesPayCell.style.textAlign = 'right';
+
+                            const campsPayCell = row.insertCell();
+                            campsPayCell.textContent = `$${(coach.campsPay || 0).toFixed(2)}`;
+                            campsPayCell.style.textAlign = 'right';
+
+                            const payCell = row.insertCell();
+                            payCell.textContent = `$${coach.totalPay.toFixed(2)}`;
+                            payCell.style.textAlign = 'right';
+                        });
+                    } else {
+                        const row = coachTableBody.insertRow();
+                        const cell = row.insertCell();
+                        cell.colSpan = 6;
+                        cell.textContent = 'No coach payroll data available for this period.';
+                        cell.style.textAlign = 'center';
+                    }
+                } else {
+                    const row = coachTableBody.insertRow();
+                    const cell = row.insertCell();
+                    cell.colSpan = 6;
+                    cell.textContent = 'Coach payroll table data is not available or in an unexpected format.';
+                    cell.style.textAlign = 'center';
+                }
+            }
+
+            // After financial data is fetched and dashboard rendered, load expenses for the same period
+            await loadExpensesForPeriod(periodToLoad);
+
+        } catch (error) {
+            console.error('Error during financial data processing:', error);
+            displayError(`A network or processing error occurred: ${error.message}. Please try again.`);
+        } finally {
+            setLoadingState(false);
+        }
+    }
+
+    if (financialsForm) {
+        // Initial load: fetchFinancialData will set default dates and call itself
+        fetchFinancialData(); // No arguments needed, it will use its default date logic
+
+        // Remove event listeners from input fields that were for live recalculation,
+        // as calculations are now primarily from the API.
+        // The remaining input fields ('director_salary', 'admin_expenses') are read-only.
+        // If there was any specific live update tied to them (e.g. display_total_overhead),
+        // it's now handled by renderFinancialDashboard using data.totalOverhead from API.
+        /*
+        inputFieldIds.forEach(id => {
+            const inputElement = document.getElementById(id);
+            if (inputElement) {
+                inputElement.removeEventListener('input', relevantHandlerFunction); // Need to ensure handler is referenceable
+            }
+        });
+        */
+        // For simplicity, the old 'input' event listeners on the few remaining (now readonly)
+        // inputFieldIds will not fire user-driven 'input' events. If they were for other event types,
+        // they might need explicit removal if they cause issues.
+        // The display_total_overhead span is updated by renderFinancialDashboard.
+
+        // Event listener for the "Load Data" button
+        if (loadPeriodDataButton) {
+            loadPeriodDataButton.addEventListener('click', () => {
+                const startDateValue = startDateInput ? startDateInput.value : '';
+                const endDateValue = endDateInput ? endDateInput.value : '';
+
+                if (!startDateValue || !endDateValue) {
+                    displayError('Please select both a start and end date.');
+                    return;
+                }
+                // Basic validation for YYYY-MM-DD can be added if necessary, but type="date" helps.
+                
+                const apiUrl = `/api/financials?start_date=${startDateValue}&end_date=${endDateValue}`;
+                fetchFinancialData(null, apiUrl); // Pass null for selectedPeriod, use customApiUrl
+            });
+        }
+
+        // Find the “Add Expense” button directly, without checking for #save_expense_button
+        const addExpenseButton = document.getElementById('add_expense_button');
+        if (addExpenseButton) {
+          addExpenseButton.addEventListener('click', async () => {
+            const dateStr = document.getElementById('date').value.trim();
+            const descriptionStr = document.getElementById('description').value.trim();
+            const amountStr = document.getElementById('amount').value.trim();
+
+            if (!dateStr || !descriptionStr || !amountStr) {
+              alert('Date, description and amount are all required.');
+              return;
+            }
+
+            const amountValue = parseFloat(amountStr);
+            if (isNaN(amountValue)) {
+              alert('Please enter a valid number for amount.');
+              return;
+            }
+
+            // Console logs for debugging
+            console.log("Expense Date:", dateStr);
+            console.log("Description:", descriptionStr);
+            console.log("Amount:", amountValue);
+            console.log("Current Period:", currentPeriod);
+
+            // New check for currentPeriod, placed after console.logs
+            if (!currentPeriod) {
+              alert('Please select or load a financial period before adding an expense.');
+              return; // Prevent further execution
+            }
+
+            setLoadingState(true);
+            try {
+              const response = await fetch('/api/admin/expenses', {
+                method: 'POST',
+                headers: { 
+                  'Content-Type': 'application/json'
+                },
+                credentials: 'include',
+                body: JSON.stringify({
+                  description: descriptionStr,
+                  amount: amountValue,
+                  period: currentPeriod,
+                  expense_date: dateStr
+                })
+              });
+              if (!response.ok) {
+                const errData = await response.json().catch(() => ({ message: 'Failed to add expense.' }));
+                alert(`Error: ${errData.message || response.statusText}`);
+              } else {
+                alert('Expense added successfully.');
+                document.getElementById('date').value = '';
+                document.getElementById('description').value = '';
+                document.getElementById('amount').value = '';
+                loadExpensesForPeriod(currentPeriod); // Refresh the table
+              }
+            } catch (networkError) {
+              console.error('Network error adding expense:', networkError);
+              alert('Network error: ' + networkError.message);
+            } finally {
+              setLoadingState(false);
+            }
+          });
+        }
+        // Remove old save_expense_button listener if it was different
+        // const oldSaveExpenseButton = document.getElementById('save_expense_button'); // This line is commented out as save_expense_button is no longer used here.
+        // if (oldSaveExpenseButton) { // This block is also commented out.
+            // To fully remove, you'd need to replace its clone or use AbortController if added with one.
+            // For simplicity, if its functionality is replaced by add_expense_button, ensure it's not active
+            // or remove the old button HTML element itself. The HTML replacement already handled this.
+        // }
+  }
+});
+</script>
 </body>
 </html>
