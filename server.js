@@ -2213,122 +2213,177 @@ app.post('/api/admin/lessons', async (req, res) => {
     return res.status(403).json({ message: 'Forbidden' });
   }
   
-  let { program, coachName, coachName2, coachName3, date, time, student_name, student_id: received_student_id, referral_source, lesson_cost } = req.body;
+  let { program, coachName, coachName2, coachName3, date, time, students, referral_source, lesson_cost } = req.body;
 
-  if (program === 'Tennis Private') {
-    program = 'Private Lesson'; 
+  console.log('ADMIN LESSON ADD (MULTI-STUDENT): Raw req.body:', req.body);
+
+  if (!program || !date || !time) { // Primary coach validation will happen per student type / program type
+    return res.status(400).json({ message: 'Program, date, and time are required.' });
   }
 
-  let studentValueForDb = student_name || ''; 
-  let linkedStudentIdForDb = null;
-  let parentUserIdForDb = null;
-  let providedStudentIdNotFound = false; // Flag to track if ID was given but not found
-
-  // Explicitly check if received_student_id is empty, undefined, or results in NaN after parsing.
-  if (received_student_id === undefined || received_student_id === null || String(received_student_id).trim() === '') {
-    // If it is, ensure linkedStudentIdForDb, parentUserIdForDb are NULL.
-    linkedStudentIdForDb = null;
-    parentUserIdForDb = null;
-  } else {
-    const parsedReceivedStudentId = parseInt(received_student_id, 10);
-    if (isNaN(parsedReceivedStudentId)) {
-      // If parsing results in NaN, ensure linkedStudentIdForDb, parentUserIdForDb are NULL.
-      linkedStudentIdForDb = null;
-      parentUserIdForDb = null;
-      providedStudentIdNotFound = true; // Mark as not found because it's invalid
-    } else {
-      // If it's a valid number, attempt to fetch student details
-      try {
-        const studentResult = await pool.query('SELECT user_id FROM students WHERE id = $1', [parsedReceivedStudentId]);
-        if (studentResult.rows.length > 0) {
-          linkedStudentIdForDb = parsedReceivedStudentId;
-          parentUserIdForDb = studentResult.rows[0].user_id;
-        } else {
-          // Student ID was provided but not found in the database.
-          linkedStudentIdForDb = null; // Ensure null if not found
-          parentUserIdForDb = null;  // Ensure null if not found
-          providedStudentIdNotFound = true; 
-        }
-      } catch (dbError) {
-        console.error('Error fetching student details for admin lesson booking:', dbError);
-        // Treat DB error during lookup as 'not found' for logging purposes
-        linkedStudentIdForDb = null; // Ensure null on error
-        parentUserIdForDb = null;  // Ensure null on error
-        providedStudentIdNotFound = true; 
-        // Optionally, you might still want to return a server error depending on desired behavior
-        // return res.status(500).json({ message: 'Server error fetching student details.' });
-      }
-    }
+  if (!students || !Array.isArray(students) || students.length === 0) {
+    return res.status(400).json({ message: 'Students array is required and cannot be empty.' });
   }
 
-  // Add the warning log here if a student_id was provided but led to issues
-  if (providedStudentIdNotFound && received_student_id && String(received_student_id).trim() !== '') {
-    console.warn(`Warning: Booking created for student name '${studentValueForDb}' but provided student_id '${received_student_id}' was not found or was invalid. linked_student_id and parent_user_id will be null.`);
+  // Normalize program names
+  if (program === "Tennis Private") program = "Private Lesson";
+
+  if ((program === "Private Lesson") && students.length > 1) {
+    return res.status(400).json({ message: 'Private lessons can only have one student.' });
   }
 
-  // If student_name was not provided but we found a linked student,
-  // we might want to populate studentValueForDb from the students table.
-  // For now, it relies on student_name being sent from the client.
-  // console.log('Admin Lesson: Student Name (from input):', student_name, 'Received Student ID:', received_student_id);
-  // console.log('Admin Lesson: studentValueForDb:', studentValueForDb, 'linkedStudentIdForDb:', linkedStudentIdForDb, 'parentUserIdForDb:', parentUserIdForDb);
-
-
-  const campLikePrograms = ["Summer Camp - Day Pass", "Summer Camp - Week Pass", "Kids Camp - Day Pass", "Kids Camp - Week Pass", "Adult Clinics"];
-  const isCampLikeProgram = campLikePrograms.includes(program);
-
-  const referralSourceForDb = referral_source && referral_source.trim() !== '' ? referral_source.trim() : null;
+  const isCampLikeProgram = [
+      "Summer Camp / Group Lessons", // This specific string might need review if it's still in use or if new specific camp names cover it
+      "High Performance Training", 
+      "Adult Clinics",
+      "Summer Camp - Day Pass",
+      "Summer Camp - Week Pass",
+      "Kids Camp - Day Pass",
+      "Kids Camp - Week Pass"
+  ].includes(program);
+  
+  const referralSourceForDb = (referral_source && referral_source.trim() !== '') ? referral_source.trim() : null;
   
   let costForDb = null;
-  if (lesson_cost !== undefined && lesson_cost !== null) {
+  if (lesson_cost !== undefined && lesson_cost !== null && String(lesson_cost).trim() !== '') { // Check for empty string too
       const parsedCost = parseFloat(lesson_cost);
-      if (!isNaN(parsedCost)) {
+      if (!isNaN(parsedCost)) { // Ensure it's a valid number
           costForDb = parsedCost;
+      } else {
+        // Potentially return an error if lesson_cost is provided but invalid
+        // console.warn(`Invalid lesson_cost received: ${lesson_cost}. Will be treated as null.`);
       }
   }
 
-  if (isCampLikeProgram) {
-    const coachesToProcess = [];
-    if (coachName && coachName.trim() !== '') coachesToProcess.push(coachName.trim());
-    if (coachName2 && coachName2.trim() !== '') coachesToProcess.push(coachName2.trim());
-    if (coachName3 && coachName3.trim() !== '') coachesToProcess.push(coachName3.trim());
 
-    if (coachesToProcess.length === 0) {
-      return res.status(400).json({ message: 'At least one coach is required for camp-like programs.' });
-    }
+  let lessonsAddedCount = 0;
+  const client = await pool.connect();
 
-    console.log('🎾 Adding camp-like lesson via admin for program:', program, 'Coaches:', coachesToProcess.join(', '));
-    try {
-      let lessonsAddedCount = 0;
-      for (const currentCoach of coachesToProcess) {
-        await pool.query(
-          `INSERT INTO bookings (email, program, coach, date, time, student, student_id, paid, session_id, referral_source, lesson_cost, linked_student_id, parent_user_id) 
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
-          ['', program, currentCoach, date, time, studentValueForDb, parentUserIdForDb, false, null, referralSourceForDb, costForDb, linkedStudentIdForDb, parentUserIdForDb]
-        );
+  try {
+    await client.query('BEGIN');
+
+    for (const studentObj of students) {
+      const student_name_from_obj = studentObj.name;
+      const received_student_id_from_obj = studentObj.id;
+
+      if (!student_name_from_obj || student_name_from_obj.trim() === '') {
+        console.warn('Skipping student entry with no name:', studentObj);
+        continue; 
+      }
+      
+      let studentValueForDb = student_name_from_obj.trim();
+      let linkedStudentIdForDb = null; 
+      let actualParentUserIdDb = null; 
+      let providedStudentIdNotFound = false;
+
+      if (received_student_id_from_obj === undefined || received_student_id_from_obj === null || String(received_student_id_from_obj).trim() === '') {
+        linkedStudentIdForDb = null;
+        actualParentUserIdDb = null;
+      } else {
+        const parsedReceivedStudentId = parseInt(received_student_id_from_obj, 10);
+        if (isNaN(parsedReceivedStudentId)) {
+          linkedStudentIdForDb = null;
+          actualParentUserIdDb = null;
+          providedStudentIdNotFound = true; 
+        } else {
+          const studentResult = await client.query('SELECT id AS student_table_id, user_id FROM students WHERE id = $1', [parsedReceivedStudentId]);
+          if (studentResult.rows.length > 0) {
+            linkedStudentIdForDb = studentResult.rows[0].student_table_id; 
+            actualParentUserIdDb = studentResult.rows[0].user_id;       
+          } else {
+            linkedStudentIdForDb = null;
+            actualParentUserIdDb = null;
+            providedStudentIdNotFound = true;
+          }
+        }
+      }
+      
+      if (providedStudentIdNotFound && received_student_id_from_obj && String(received_student_id_from_obj).trim() !== '') {
+          console.warn(`Warning: Booking for student name '${studentValueForDb}' but provided student_id '${received_student_id_from_obj}' was not found or invalid. linked_student_id and parent_user_id will be null.`);
+      }
+
+      if (isCampLikeProgram) {
+        const coachesToProcess = [];
+        if (coachName && coachName.trim() !== '') coachesToProcess.push(coachName.trim());
+        if (coachName2 && coachName2.trim() !== '') coachesToProcess.push(coachName2.trim());
+        if (coachName3 && coachName3.trim() !== '') coachesToProcess.push(coachName3.trim());
+
+        if (coachesToProcess.length === 0) {
+          // Rollback transaction before throwing error to ensure DB state is clean
+          await client.query('ROLLBACK');
+          // Release client before returning response, or ensure it's done in a finally block if error is caught outside
+          client.release();
+          return res.status(400).json({ message: `At least one coach is required for camp-like program '${program}' for student ${studentValueForDb}.` });
+        }
+
+        for (const currentCoach of coachesToProcess) {
+          const insertQuery = `
+            INSERT INTO bookings (email, program, coach, date, time, student, student_id, paid, session_id, referral_source, lesson_cost, linked_student_id, parent_user_id, coach2, coach3)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+          `;
+          // For camp-like programs, each coach booking is distinct. coach2 and coach3 are null.
+          const values = ['', program, currentCoach, date, time, studentValueForDb, actualParentUserIdDb, false, null, referralSourceForDb, costForDb, linkedStudentIdForDb, actualParentUserIdDb, null, null];
+          await client.query(insertQuery, values);
+          lessonsAddedCount++;
+        }
+      } else { // Not isCampLikeProgram (e.g., Private Lesson)
+        if (!coachName || coachName.trim() === '') {
+           // Rollback transaction before throwing error
+           await client.query('ROLLBACK');
+           client.release();
+           return res.status(400).json({ message: `Primary coach name (coachName) is required for program type '${program}' for student ${studentValueForDb}.` });
+        }
+        const insertQuery = `
+          INSERT INTO bookings (email, program, coach, coach2, coach3, date, time, student, student_id, paid, session_id, referral_source, lesson_cost, linked_student_id, parent_user_id)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+        `;
+        const values = [
+          '', 
+          program,
+          coachName.trim(), 
+          (coachName2 && coachName2.trim() !== '' ? coachName2.trim() : null), 
+          (coachName3 && coachName3.trim() !== '' ? coachName3.trim() : null), 
+          date,
+          time,
+          studentValueForDb,      
+          actualParentUserIdDb,   // This is parent's users.id, goes into bookings.student_id
+          false, 
+          null,  
+          referralSourceForDb,
+          costForDb,
+          linkedStudentIdForDb, // This is child's students.id
+          actualParentUserIdDb  // This is parent's users.id, also goes into bookings.parent_user_id
+        ];
+        await client.query(insertQuery, values);
         lessonsAddedCount++;
       }
-      // Success response remains as is, or could be JSON if preferred for consistency
-      res.status(200).send(`${lessonsAddedCount} lesson(s) added successfully for program: ${program}`);
-    } catch (err) {
-      console.error('Error adding admin camp-like lesson:', err);
-      res.status(500).json({ message: 'Error adding camp-like lesson(s)' });
+    } // End of for (const studentObj of students)
+
+    await client.query('COMMIT');
+    res.status(200).json({ message: `${lessonsAddedCount} lesson booking(s) added successfully.` });
+  } catch (err) {
+    // Ensure rollback is attempted only if not already done
+    // This simple check might not be robust for all scenarios (e.g. error before BEGIN)
+    // A more robust way is to check client.activeTransaction, but that's not standard.
+    // For now, assume if an error occurs within the try block after BEGIN, rollback is needed.
+    if (client) { // Check if client is defined
+        try {
+            await client.query('ROLLBACK');
+        } catch (rollbackError) {
+            console.error('Error during ROLLBACK:', rollbackError);
+        }
     }
-  } else { 
-    if (!coachName || coachName.trim() === '') {
-      return res.status(400).json({ message: 'Coach name is required for this program type.' });
+    console.error('Error adding admin lesson with multiple students:', err);
+    // Send error specific message if available, otherwise generic
+    // Check if err.message is already a JSON string (less common for typical errors)
+    let errorMessage = 'Error adding lesson(s). Transaction rolled back.';
+    if (err.message) {
+        errorMessage = err.message;
     }
-    console.log('🎾 Adding non-camp lesson via admin for coach(es):', coachName, coachName2, coachName3, 'Program:', program, 'Student Name:', studentValueForDb, 'Linked Student ID:', linkedStudentIdForDb, 'Parent User ID:', parentUserIdForDb, 'Referral:', referral_source, 'Cost:', costForDb);
-    try {
-      await pool.query(
-        `INSERT INTO bookings (email, program, coach, coach2, coach3, date, time, student, student_id, paid, session_id, referral_source, lesson_cost, linked_student_id, parent_user_id) 
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
-        ['', program, coachName || null, coachName2 || null, coachName3 || null, date, time, studentValueForDb, parentUserIdForDb, false, null, referralSourceForDb, costForDb, linkedStudentIdForDb, parentUserIdForDb]
-      );
-      // Success response remains as is, or could be JSON if preferred for consistency
-      res.status(200).send('Lesson added successfully');
-    } catch (err) {
-      console.error('Error adding admin non-camp lesson:', err);
-      res.status(500).json({ message: 'Error adding lesson' });
+    res.status(500).json({ message: errorMessage });
+  } finally {
+    if (client) { // Ensure client is released
+        client.release();
     }
   }
 });

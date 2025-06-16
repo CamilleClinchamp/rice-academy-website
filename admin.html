@@ -723,11 +723,13 @@ ul.nav-links-mobile li a {
         </div>
         <button type="button" id="add-student-btn" style="display: none;">+ Add Student</button> -->
 
-        <label for="student-search">Student</label>
-        <input id="student-search" name="student_name" type="text" placeholder="Start typing a name..." autocomplete="off" style="width: 100%;" />
-        <div id="user-suggestions" class="user-suggestions-container"></div> 
-        <input type="hidden" id="student-id" name="student_id" />
+        <label for="student-search_0">Student</label>
+        <input id="student-search_0" name="student_name_0" type="text" placeholder="Start typing a name..." autocomplete="off" style="width: 100%;" />
+        <div id="user-suggestions_0" class="user-suggestions-container"></div> 
+        <input type="hidden" id="student-id_0" name="student_id_0" />
       </div>
+      <button type="button" id="add-another-student-btn" style="margin-top: 10px;">+ Add Another Student</button>
+      <div id="additional-students-container"></div>
 
       <!-- Referral Source (for Private Lessons) -->
       <div id="referral-source-container" class="full-width" style="display: none;">
@@ -913,14 +915,15 @@ ul.nav-links-mobile li a {
     const coach3Select = document.getElementById('coach3');
     const priceInputEl = document.getElementById('lesson-price');
     // const studentNameEl = document.getElementById('student-name'); // Old element, replaced by studentNamesList
+    let studentRowCounter = 0; // Counter for additional student rows
 
     const updatePrice = () => {
       const selectedProgram = programEl.value;
       // Fix: Assume 1 student if a student name is entered, or default to manual pricing for camps.
       // For now, let's make multi-student program prices default to manual input to avoid incorrect calculations.
       let numStudents = 1; // Default assumption for single entry.
-      // Or, more robustly, check if student-search has a value.
-      // const studentNameValue = document.getElementById('student-search').value.trim();
+      // Or, more robustly, check if student-search_0 has a value.
+      // const studentNameValue = document.getElementById('student-search_0').value.trim();
       // numStudents = studentNameValue ? 1 : 0; // This could set price to 0 if no student, may not be desired.
 
       let calculatedPrice = 0;
@@ -988,19 +991,19 @@ ul.nav-links-mobile li a {
       }
 
       // The old logic for studentNamesList and addStudentEntry is now largely irrelevant
-      // as those elements are replaced by the student-search autocomplete.
+      // as those elements are replaced by the student-search_0 autocomplete.
       // If 'student-names-list' was entirely removed (not just its content),
       // then studentNamesList.children operations would fail.
       // For this step, we assume student-name-container now holds the autocomplete.
 
       // If we need to interact with the new elements based on program type:
-      const studentSearchInput = document.getElementById('student-search');
+      const studentSearchInput = document.getElementById('student-search_0');
       // studentNamesList.innerHTML = ''; // Clear old student entries
 
       if (isPrivateLesson) {
         // For private lessons, ensure only one student name entry if studentNamesList is still used
-        // For now, assuming student-search replaces this.
-        if (studentSearchInput) studentSearchInput.required = true;
+        // For now, assuming student-search_0 replaces this.
+        if (studentSearchInput) studentSearchInput.required = true; // This might need adjustment with multiple students logic
         // if (addStudentBtn) addStudentBtn.style.display = 'none';
       } else {
         // For group lessons, allow multiple entries
@@ -1086,20 +1089,42 @@ ul.nav-links-mobile li a {
       const isPrivateLesson = privateLessonPrograms.includes(selectedProgram);
       const referralSourceValue = referralSourceSelect.value;
 
-      // Use the new student input fields
-      const studentNameValue = document.getElementById('student-search').value.trim();
-      const studentIdValue = document.getElementById('student-id').value;
+      const studentsData = [];
+      // Process the first student (index 0)
+      const studentNameValue_0 = document.getElementById('student-search_0').value.trim();
+      const studentIdValue_0 = document.getElementById('student-id_0').value;
 
-      if (!studentNameValue) {
-        alert('Student name is required.');
+      if (studentNameValue_0) {
+        studentsData.push({ name: studentNameValue_0, id: studentIdValue_0 });
+      }
+
+      // Process additional students
+      for (let i = 1; i <= studentRowCounter; i++) {
+        const studentNameInput = document.getElementById(`student-search_${i}`);
+        if (studentNameInput) { // Check if the row still exists (might have been removed)
+          const studentNameValue = studentNameInput.value.trim();
+          const studentIdValue = document.getElementById(`student-id_${i}`).value;
+          if (studentNameValue) {
+            studentsData.push({ name: studentNameValue, id: studentIdValue });
+          }
+        }
+      }
+
+      if (studentsData.length === 0) {
+        alert('At least one student name is required.');
         return;
       }
 
+      if (isPrivateLesson && studentsData.length > 1) {
+        alert('Private lessons can only have one student. Please remove additional students or change the program type.');
+        return;
+      }
+      
       if (isPrivateLesson && !referralSourceValue) {
         alert('Please select a referral source for private lessons.');
         return;
       }
-
+      
       const payload = {
         program: selectedProgram,
         coachName: document.getElementById('coach').value,
@@ -1108,45 +1133,59 @@ ul.nav-links-mobile li a {
         date: document.getElementById('hiddenDate').value,
         time: document.getElementById('hiddenTime').value,
         lesson_cost: document.getElementById('lesson-price').valueAsNumber || 0,
-        student_name: studentNameValue, // Use single student_name
-        student_id: studentIdValue,     // Send the student_id (students.id)
-        referral_source: isPrivateLesson ? referralSourceValue : null // Send null if not private
+        students: studentsData, // Use the array of students
+        referral_source: isPrivateLesson ? referralSourceValue : null
       };
+
       const res = await fetch('/api/admin/lessons', {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
+
       if (res.ok) {
-        if (!studentIdValue) { // Check if student-id (hidden input) was empty
-            alert('Lesson saved. Note: This student was entered manually and is not linked to a parent account.');
+        let unlinkedStudentWarning = false;
+        studentsData.forEach(student => {
+          if (!student.id) {
+            unlinkedStudentWarning = true;
+          }
+        });
+        if (unlinkedStudentWarning) {
+            alert('Lesson saved. Note: One or more students were entered manually and are not linked to a parent account.');
         } else {
             alert('Lesson saved');
         }
         loadAllLessons();
-        e.target.reset(); 
+        e.target.reset(); // This will trigger the reset event listener
       } else {
-        const errorData = await res.json(); // Attempt to get JSON error
+        const errorData = await res.json();
         alert('Save failed: ' + (errorData.message || await res.text()));
       }
     });
 
     // Handle form reset event
     document.getElementById('lesson-form').addEventListener('reset', () => {
-        studentDiv.style.display = 'block'; // Student container is always visible
+        studentDiv.style.display = 'block'; 
 
-        // Clear the new autocomplete fields
-        if (document.getElementById('student-search')) {
-            document.getElementById('student-search').value = '';
+        // Clear and reset the first student input (index 0)
+        if (document.getElementById('student-search_0')) {
+            document.getElementById('student-search_0').value = '';
         }
-        if (document.getElementById('student-id')) {
-            document.getElementById('student-id').value = '';
+        if (document.getElementById('student-id_0')) {
+            document.getElementById('student-id_0').value = '';
         }
-        if (document.getElementById('user-suggestions')) {
-            document.getElementById('user-suggestions').innerHTML = '';
-            document.getElementById('user-suggestions').style.display = 'none';
+        if (document.getElementById('user-suggestions_0')) {
+            document.getElementById('user-suggestions_0').innerHTML = '';
+            document.getElementById('user-suggestions_0').style.display = 'none';
         }
+
+        // Clear additional student rows
+        const additionalStudentsContainer = document.getElementById('additional-students-container');
+        if (additionalStudentsContainer) {
+            additionalStudentsContainer.innerHTML = '';
+        }
+        studentRowCounter = 0; // Reset the counter
         
         // The old studentNamesList is commented out.
         // const studentNamesList = document.getElementById('student-names-list');
@@ -2565,11 +2604,11 @@ function handleAttendanceChange(bookingId, dayIndex, isChecked) {
 </script>
 
 <script>
-  // Autocomplete for Student Search
-  document.addEventListener('DOMContentLoaded', () => {
-    const searchInput = document.getElementById('student-search');
-    const suggestionsDiv = document.getElementById('user-suggestions');
-    const hiddenIdInput = document.getElementById('student-id');
+  // Autocomplete for Student Search - Extracted and Modified
+  function initializeAutocomplete(searchInputId, suggestionsDivId, hiddenIdInputId) {
+    const searchInput = document.getElementById(searchInputId);
+    const suggestionsDiv = document.getElementById(suggestionsDivId);
+    const hiddenIdInput = document.getElementById(hiddenIdInputId);
 
     if (searchInput && suggestionsDiv && hiddenIdInput) {
       searchInput.addEventListener('input', async () => {
@@ -2583,16 +2622,16 @@ function handleAttendanceChange(bookingId, dayIndex, isChecked) {
         }
 
         try {
-          const response = await fetch(`/api/students/search?query=${encodeURIComponent(query)}`); // Updated URL
+          const response = await fetch(`/api/students/search?query=${encodeURIComponent(query)}`);
           if (!response.ok) {
             console.error('Error fetching students:', response.statusText);
             suggestionsDiv.innerHTML = '';
             suggestionsDiv.style.display = 'none';
             return;
           }
-          const students = await response.json(); // Expecting {id, name, user_id}
+          const students = await response.json();
 
-          suggestionsDiv.innerHTML = ''; // Clear previous suggestions
+          suggestionsDiv.innerHTML = ''; 
 
           if (!students || students.length === 0) {
             suggestionsDiv.style.display = 'none';
@@ -2601,12 +2640,10 @@ function handleAttendanceChange(bookingId, dayIndex, isChecked) {
 
           students.forEach(student => {
             const option = document.createElement('div');
-            option.textContent = student.name; // Use student.name
-            // option.className = 'suggestion-item'; 
-
+            option.textContent = student.name; 
             option.addEventListener('click', () => {
-              searchInput.value = student.name; // Set input to student.name
-              hiddenIdInput.value = student.id; // Set hidden input to student.id (this is students.id)
+              searchInput.value = student.name; 
+              hiddenIdInput.value = student.id; 
               suggestionsDiv.innerHTML = '';
               suggestionsDiv.style.display = 'none';
             });
@@ -2621,7 +2658,7 @@ function handleAttendanceChange(bookingId, dayIndex, isChecked) {
         }
       });
 
-      // Global click listener to hide suggestions
+      // Global click listener to hide suggestions for this specific autocomplete instance
       document.addEventListener('click', (event) => {
         if (event.target !== searchInput && !suggestionsDiv.contains(event.target)) {
           suggestionsDiv.innerHTML = '';
@@ -2629,7 +2666,67 @@ function handleAttendanceChange(bookingId, dayIndex, isChecked) {
         }
       });
     } else {
-      console.warn('Autocomplete DOM elements not found. Student search will not work.');
+      console.warn(`Autocomplete DOM elements not found for ${searchInputId}. Search will not work for this input.`);
+    }
+  }
+
+  // Function to add a new student input row
+  function addStudentInputRow() {
+    studentRowCounter++;
+    const originalStudentGroup = document.getElementById('student-name-container'); // This is the template (group 0)
+    const newStudentGroup = originalStudentGroup.cloneNode(true);
+
+    // Update IDs and names for the new row
+    newStudentGroup.querySelector('label').setAttribute('for', `student-search_${studentRowCounter}`);
+    
+    const nameInput = newStudentGroup.querySelector('input[type="text"]');
+    nameInput.id = `student-search_${studentRowCounter}`;
+    nameInput.name = `student_name_${studentRowCounter}`;
+    nameInput.value = ""; // Clear value
+    nameInput.placeholder = "Start typing a name...";
+
+
+    const suggestionsDiv = newStudentGroup.querySelector('.user-suggestions-container');
+    suggestionsDiv.id = `user-suggestions_${studentRowCounter}`;
+    suggestionsDiv.innerHTML = ""; // Clear suggestions
+    suggestionsDiv.style.display = "none"; // Hide suggestions
+
+    const idInput = newStudentGroup.querySelector('input[type="hidden"]');
+    idInput.id = `student-id_${studentRowCounter}`;
+    idInput.name = `student_id_${studentRowCounter}`;
+    idInput.value = ""; // Clear value
+
+    // Add a "Remove" button
+    const removeBtn = document.createElement('button');
+    removeBtn.type = "button";
+    removeBtn.textContent = "Remove";
+    removeBtn.style.marginLeft = "10px";
+    removeBtn.style.marginTop = "5px"; // Add some top margin for spacing
+    removeBtn.onclick = function() { 
+        this.parentElement.remove(); 
+        // Optional: If you need to re-index or manage studentRowCounter on removal, add logic here.
+        // For now, submission logic handles non-contiguous IDs by checking if element exists.
+    };
+    newStudentGroup.appendChild(removeBtn);
+    
+    // Append the new group to the container
+    document.getElementById('additional-students-container').appendChild(newStudentGroup);
+
+    // Initialize autocomplete for the new row
+    initializeAutocomplete(`student-search_${studentRowCounter}`, `user-suggestions_${studentRowCounter}`, `student-id_${studentRowCounter}`);
+  }
+
+
+  document.addEventListener('DOMContentLoaded', () => {
+    // Initialize autocomplete for the first student input field
+    initializeAutocomplete('student-search_0', 'user-suggestions_0', 'student-id_0');
+
+    // Attach event listener to the "Add Another Student" button
+    const addStudentBtn = document.getElementById('add-another-student-btn');
+    if (addStudentBtn) {
+      addStudentBtn.addEventListener('click', addStudentInputRow);
+    } else {
+      console.warn('"Add Another Student" button not found.');
     }
   });
 </script>
