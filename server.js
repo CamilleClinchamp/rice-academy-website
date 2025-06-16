@@ -2224,9 +2224,20 @@ app.post('/api/admin/lessons', async (req, res) => {
   let parentUserIdForDb = null;
   let providedStudentIdNotFound = false; // Flag to track if ID was given but not found
 
-  if (received_student_id && String(received_student_id).trim() !== '') {
+  // Explicitly check if received_student_id is empty, undefined, or results in NaN after parsing.
+  if (received_student_id === undefined || received_student_id === null || String(received_student_id).trim() === '') {
+    // If it is, ensure linkedStudentIdForDb, parentUserIdForDb are NULL.
+    linkedStudentIdForDb = null;
+    parentUserIdForDb = null;
+  } else {
     const parsedReceivedStudentId = parseInt(received_student_id, 10);
-    if (!isNaN(parsedReceivedStudentId)) {
+    if (isNaN(parsedReceivedStudentId)) {
+      // If parsing results in NaN, ensure linkedStudentIdForDb, parentUserIdForDb are NULL.
+      linkedStudentIdForDb = null;
+      parentUserIdForDb = null;
+      providedStudentIdNotFound = true; // Mark as not found because it's invalid
+    } else {
+      // If it's a valid number, attempt to fetch student details
       try {
         const studentResult = await pool.query('SELECT user_id FROM students WHERE id = $1', [parsedReceivedStudentId]);
         if (studentResult.rows.length > 0) {
@@ -2234,24 +2245,25 @@ app.post('/api/admin/lessons', async (req, res) => {
           parentUserIdForDb = studentResult.rows[0].user_id;
         } else {
           // Student ID was provided but not found in the database.
+          linkedStudentIdForDb = null; // Ensure null if not found
+          parentUserIdForDb = null;  // Ensure null if not found
           providedStudentIdNotFound = true; 
         }
       } catch (dbError) {
         console.error('Error fetching student details for admin lesson booking:', dbError);
         // Treat DB error during lookup as 'not found' for logging purposes
+        linkedStudentIdForDb = null; // Ensure null on error
+        parentUserIdForDb = null;  // Ensure null on error
         providedStudentIdNotFound = true; 
         // Optionally, you might still want to return a server error depending on desired behavior
         // return res.status(500).json({ message: 'Server error fetching student details.' });
       }
-    } else {
-      // received_student_id was provided but was not a valid number
-      providedStudentIdNotFound = true; 
     }
   }
 
-  // Add the warning log here
+  // Add the warning log here if a student_id was provided but led to issues
   if (providedStudentIdNotFound && received_student_id && String(received_student_id).trim() !== '') {
-    console.warn(`Warning: Booking created for student name '${studentValueForDb}' but provided student_id '${received_student_id}' was not found or was invalid. linked_student_id will be null.`);
+    console.warn(`Warning: Booking created for student name '${studentValueForDb}' but provided student_id '${received_student_id}' was not found or was invalid. linked_student_id and parent_user_id will be null.`);
   }
 
   // If student_name was not provided but we found a linked student,
@@ -2295,10 +2307,11 @@ app.post('/api/admin/lessons', async (req, res) => {
         );
         lessonsAddedCount++;
       }
+      // Success response remains as is, or could be JSON if preferred for consistency
       res.status(200).send(`${lessonsAddedCount} lesson(s) added successfully for program: ${program}`);
     } catch (err) {
       console.error('Error adding admin camp-like lesson:', err);
-      res.status(500).send('Error adding camp-like lesson(s)');
+      res.status(500).json({ message: 'Error adding camp-like lesson(s)' });
     }
   } else { 
     if (!coachName || coachName.trim() === '') {
@@ -2311,10 +2324,11 @@ app.post('/api/admin/lessons', async (req, res) => {
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
         ['', program, coachName || null, coachName2 || null, coachName3 || null, date, time, studentValueForDb, parentUserIdForDb, false, null, referralSourceForDb, costForDb, linkedStudentIdForDb, parentUserIdForDb]
       );
+      // Success response remains as is, or could be JSON if preferred for consistency
       res.status(200).send('Lesson added successfully');
     } catch (err) {
       console.error('Error adding admin non-camp lesson:', err);
-      res.status(500).send('Error adding lesson');
+      res.status(500).json({ message: 'Error adding lesson' });
     }
   }
 });
@@ -2333,7 +2347,7 @@ app.get('/api/admin/lessons', async (req, res) => {
     res.json(rows);
   } catch (err) {
     console.error('Error fetching all lessons for admin:', err);
-    res.status(500).send('Error fetching lessons');
+    res.status(500).json({ message: 'Error fetching lessons' });
   }
 });
 
@@ -2343,10 +2357,10 @@ app.delete('/api/admin/lessons/:id', async (req, res) => {
   }
   try {
     await pool.query('DELETE FROM bookings WHERE id = $1', [req.params.id]);
-    res.sendStatus(200);
+    res.sendStatus(200); // This is fine, no content on successful delete
   } catch (err) {
     console.error('Error deleting booking by admin:', err);
-    res.status(500).send('Error deleting booking');
+    res.status(500).json({ message: 'Error deleting booking' });
   }
 });
 
