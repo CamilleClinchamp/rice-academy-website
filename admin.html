@@ -390,6 +390,10 @@
       .student-input-group-half-width {
         width: 100%; /* Override the desktop 50% width */
       }
+
+      .half-width-input {
+        width: 100% !important; /* Ensures that inputs styled as half-width on desktop become full-width on mobile */
+      }
     }
   /* Override the highlighted “Book” pill to be fully rounded */
 ul.nav-links-desktop li a.highlighted-nav {
@@ -517,61 +521,52 @@ ul.nav-links-mobile li a {
 }
 /* End Styles for View Contact Modal Content */
 
-    .student-section-wrapper {
-      display: grid;
-      grid-template-columns: auto 1fr; /* Left column auto-sized, right column flexible */
-      gap: 20px;                       /* Space between the two columns */
-      align-items: end;                /* Aligns items (columns) to the bottom of their grid area, helping bottom-align the button */
-      margin-bottom: 20px;             /* Overall spacing after this section */
-    }
-
-    .student-inputs-column {
-      display: flex;
-      flex-direction: column;
-      gap: 20px; /* Provides spacing between its direct children: #student-name-container and #additional-students-container */
-    }
-
     #student-name-container {
-      margin-bottom: 0; /* Now handled by gap in .student-inputs-column */
+      margin-bottom: 20px;
     }
 
     #additional-students-container > div {
       margin-bottom: 20px;
-      padding-bottom: 10px; /* Optional: for better visual separation if needed */
-      border-bottom: 1px dashed #eee; /* Optional: for visual separation */
+      padding-bottom: 10px; /* Optional, for internal structure */
+      border-bottom: 1px dashed #eee; /* Optional, for internal structure */
     }
     #additional-students-container > div:last-child {
-      margin-bottom: 0; /* Remove margin from the last item before the 'Add Another Student' button */
-      border-bottom: none; /* Remove border from the last item */
+      margin-bottom: 0;
+      border-bottom: none;
     }
 
     #add-another-student-btn {
-      display: inline-block;
-      width: auto; 
-      padding: 6px 12px;      /* Compact padding */
-      border-radius: 9999px;  /* Pill-shape */
+      display: block; /* For left alignment and own line */
+      width: auto;
+      max-width: fit-content; /* Prevent growth */
+      padding: 6px 12px;
+      border-radius: 9999px;   /* Pill-shape */
       background-color: white;
-      color: #0c3c78;         /* Blue text, matching other similar buttons */
-      border: 1px solid #0c3c78; /* Blue border */
-      font-size: 0.9em;       /* Slightly smaller font */
+      color: #0c3c78;
+      border: 1px solid #0c3c78;
+      font-size: 0.9em;
       text-align: center;
       cursor: pointer;
-      
-      /* Margins: margin-top is already 20px from previous step. */
-      /* Add/ensure other margins for precise left-alignment and spacing. */
-      margin: 0; /* Resetting margins, as positioning is handled by grid parent */
-      max-width: fit-content;   /* Strongly suggest button not to grow */
-      /* justify-self: start; /* Removed as grid cell itself is auto now */
+      margin-top: 20px;
+      margin-left: 0;      /* Ensures left alignment */
+      margin-right: auto;  /* Assists left alignment for block element */
+      margin-bottom: 15px;
     }
 
     #add-another-student-btn:hover {
-      background-color: #0f4fa0; /* Standard blue hover */
+      background-color: #0f4fa0;
       color: white;
-      border-color: #0f4fa0;     /* Match border to background */
+      border-color: #0f4fa0;
     }
 
-    .student-input-group-half-width { /* This class will be added by JavaScript to the DIVs of added students */
-      width: 50%;
+    .student-input-group-half-width { /* This class is added by JavaScript to the DIVs of added students */
+      /* This class is intended for the PARENT div of the input, not the input itself. */
+      /* If you want the text input to be half-width, that's handled differently. */
+      /* For now, this rule is a placeholder if the DIV itself needs to be 50% */
+    }
+    
+    .half-width-input {
+      width: 50% !important; /* Applied to the <input type="text"> elements themselves */
     }
 
     :root {
@@ -794,32 +789,28 @@ ul.nav-links-mobile li a {
         </select>
       </div>
 
-      <!-- Student Section Wrapper -->
-      <div class="student-section-wrapper full-width">
-        <div class="student-button-column">
-          <button type="button" id="add-another-student-btn">+ Add Another Student</button>
+      <!-- Student (for Private Lessons) -->
+      <div id="student-name-container" class="full-width"> <!-- Restored full-width -->
+        <!-- <label for="student-names-list">Student Name(s)</label>
+        <div id="student-names-list">
+          <div>
+            <input type="text" class="student-name-entry" name="student_names[]" required placeholder="Student Name">
+            <button type="button" class="remove-student-btn" style="display: none;">🗑</button>
+          </div>
         </div>
-        <div class="student-inputs-column">
-          <div id="student-name-container"> <!-- full-width class removed -->
-            <!-- <label for="student-names-list">Student Name(s)</label>
-            <div id="student-names-list">
-              <div>
-                <input type="text" class="student-name-entry" name="student_names[]" required placeholder="Student Name">
-                <button type="button" class="remove-student-btn" style="display: none;">🗑</button>
-              </div>
-            </div>
-            <button type="button" id="add-student-btn" style="display: none;">+ Add Student</button> -->
+        <button type="button" id="add-student-btn" style="display: none;">+ Add Student</button> -->
 
-            <label for="student-search_0">Student</label>
-            <input id="student-search_0" name="student_name_0" type="text" placeholder="Start typing a name..." autocomplete="off" style="width: 100%;" />
-            <div id="user-suggestions_0" class="user-suggestions-container"></div> 
-            <input type="hidden" id="student-id_0" name="student_id_0" />
-          </div>
-          <div id="additional-students-container">
-            <!-- Dynamically added student inputs will go here -->
-          </div>
-        </div>
+        <label for="student-search_0">Student</label>
+        <input id="student-search_0" name="student_name_0" type="text" placeholder="Start typing a name..." autocomplete="off" style="width: 100%;" />
+        <div id="user-suggestions_0" class="user-suggestions-container"></div> 
+        <input type="hidden" id="student-id_0" name="student_id_0" />
       </div>
+
+    <div id="additional-students-container" class="full-width">
+        <!-- Dynamically added student inputs will go here -->
+      </div>
+
+      <button type="button" id="add-another-student-btn">+ Add Another Student</button>
 
       <!-- Referral Source (for Private Lessons) -->
       <div id="referral-source-container" class="full-width" style="display: none;">
@@ -2774,6 +2765,7 @@ function handleAttendanceChange(bookingId, dayIndex, isChecked) {
     nameInput.name = `student_name_${studentRowCounter}`;
     nameInput.value = ""; // Clear value
     nameInput.placeholder = "Start typing a name...";
+    nameInput.classList.add('half-width-input');
 
 
     const suggestionsDiv = newStudentGroup.querySelector('.user-suggestions-container');
@@ -2798,9 +2790,6 @@ function handleAttendanceChange(bookingId, dayIndex, isChecked) {
     };
     newStudentGroup.appendChild(removeBtn);
     
-    // Add class for half-width styling
-    newStudentGroup.classList.add('student-input-group-half-width');
-
     // Append the new group to the container
     document.getElementById('additional-students-container').appendChild(newStudentGroup);
 
