@@ -492,6 +492,20 @@ ul.nav-links-mobile li a {
 }
 /* End Styles for View Contact Modal Content */
 
+    #student-name-container {
+      margin-bottom: 15px;
+    }
+
+    #additional-students-container > div {
+      margin-bottom: 15px;
+      padding-bottom: 10px; /* Optional: for better visual separation if needed */
+      border-bottom: 1px dashed #eee; /* Optional: for visual separation */
+    }
+    #additional-students-container > div:last-child {
+      margin-bottom: 0; /* Remove margin from the last item before the 'Add Another Student' button */
+      border-bottom: none; /* Remove border from the last item */
+    }
+
     :root {
       --primary-color: #4F46E5;
       --accent-color: #6366F1;
@@ -728,8 +742,8 @@ ul.nav-links-mobile li a {
         <div id="user-suggestions_0" class="user-suggestions-container"></div> 
         <input type="hidden" id="student-id_0" name="student_id_0" />
       </div>
-      <button type="button" id="add-another-student-btn" style="margin-top: 10px;">+ Add Another Student</button>
       <div id="additional-students-container"></div>
+      <button type="button" id="add-another-student-btn" style="margin-top: 10px;">+ Add Another Student</button>
 
       <!-- Referral Source (for Private Lessons) -->
       <div id="referral-source-container" class="full-width" style="display: none;">
