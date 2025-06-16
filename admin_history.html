@@ -732,10 +732,30 @@ function renderPastLessonsTable(lessonsArray, containerId, placeholderMessage) {
     return;
   }
 
-  let individualLessonsToRender = [];
+  // Deduplication logic starts here
+  const seenBookings = new Set();
+  const uniqueLessonsToRender = [];
+  if (lessonsArray && lessonsArray.length > 0) {
+    lessonsArray.forEach(les => {
+      const studentName = les.student ? String(les.student).trim().toLowerCase() : "N/A";
+      const datePart = les.date ? String(les.date).substring(0, 10) : "nodate";
+      const timePart = les.time ? String(les.time).substring(0, 5) : "notime";
+      
+      const bookingKey = `${studentName}-${datePart}-${timePart}`;
+
+      if (!seenBookings.has(bookingKey)) {
+        seenBookings.add(bookingKey);
+        uniqueLessonsToRender.push(les);
+      }
+    });
+  }
+  // Deduplication logic ends here
+
+  let individualLessonsToRender = []; // This will be populated from uniqueLessonsToRender
   const groupedLessons = {};
 
-  if (lessonsArray.length === 0) {
+  // Use uniqueLessonsToRender instead of lessonsArray for further processing
+  if (uniqueLessonsToRender.length === 0) {
     container.innerHTML = `<p>${placeholderMessage}</p>`;
     return;
   }
@@ -766,15 +786,19 @@ function renderPastLessonsTable(lessonsArray, containerId, placeholderMessage) {
       <tbody>
   `;
 
-  lessonsArray.forEach(les => {
+  // Iterate over uniqueLessonsToRender instead of lessonsArray
+  uniqueLessonsToRender.forEach(les => {
     if (isPrivateLesson(les.program)) {
+      // If it's a private lesson, it's already unique by student, date, time due to the initial filter.
+      // We add it directly to individualLessonsToRender.
       individualLessonsToRender.push(les);
-      return; // Skip grouping for private lessons
+      return; // Skip grouping for private lessons, as they are handled by individualLessonsToRender
     }
 
-    // This path is for non-private lessons
+    // This path is for non-private lessons (groupable lessons)
     const originalDate = les.date ? les.date.substring(0, 10) : 'nodate';
     const timeForGroupingKey = les.time ? les.time.substring(0, 5) : 'notime'; // HH:MM for grouping key
+    // The compositeKey for grouping should NOT include student, as we group by program, date, time
     const compositeKey = `${les.program}-${originalDate}-${timeForGroupingKey}`;
     const isLessonPaid = les.paid === true || String(les.paid).toLowerCase() === 'true';
 
@@ -782,51 +806,90 @@ function renderPastLessonsTable(lessonsArray, containerId, placeholderMessage) {
       groupedLessons[compositeKey] = {
         program: les.program,
         date: originalDate, // YYYY-MM-DD
-        time: les.time || 'notime', // Store full original time (e.g., HH:MM:SS or HH:MM) from first lesson for display
-        studentDetailsList: [],
-        // _tempStudentSet: new Set(), // Removed: For uniqueness check
-        lesson_cost: les.lesson_cost,
-        referral_source: les.referral_source || '—',
-        coaches: new Set(),
-        originalBookingIds: [les.id],
-        paid: isLessonPaid,
+        time: les.time || 'notime', // Store full original time from the first unique lesson in this group
+        studentDetailsList: [], // This will store unique students for this group
+        lesson_cost: les.lesson_cost, // From the first unique lesson
+        referral_source: les.referral_source || '—', // From the first unique lesson
+        coaches: new Set(), // Coaches will be aggregated from all original lessons belonging to this group
+        originalBookingIds: [], // Will store all original booking IDs that form this group
+        paid: isLessonPaid, // Initial paid status from the first unique lesson
         displayDate: les.date ? new Date(les.date).toLocaleDateString() : 'N/A',
-        // displayTime for grouped rows will be formatted using group.time and formatTime_12hr()
       };
     }
 
+    // Add student details from the current unique lesson to the group
+    // The initial deduplication ensures `les` is the first unique booking for this student at this time.
+    // Now we are grouping these unique first bookings by program/date/time.
     if (les.student && les.student.trim() !== '') {
       const studentObj = { name: les.student.trim(), email: les.email || null, phone: les.phone || null, bookingId: les.id };
-      // Check if a student with this bookingId already exists in this group's list
-      const studentExists = groupedLessons[compositeKey].studentDetailsList.some(
-        existingStudent => existingStudent.bookingId === studentObj.bookingId
-      );
-      if (!studentExists) {
-        groupedLessons[compositeKey].studentDetailsList.push(studentObj);
-      }
+      // Since `les` itself is unique by student-date-time, we just add its student info here.
+      // Further checks for student uniqueness within the group are implicitly handled
+      // because `uniqueLessonsToRender` only contains one entry per student-date-time.
+      // However, if multiple unique student-date-time entries fall into the same program-date-time group,
+      // they should all be added.
+      groupedLessons[compositeKey].studentDetailsList.push(studentObj);
     }
     
+    // Aggregate coaches and originalBookingIds from the lesson `les`
+    // (which is one of the unique lessons from uniqueLessonsToRender)
     const lessonCoaches = [les.coach, les.coach2, les.coach3].filter(Boolean);
     lessonCoaches.forEach(c => groupedLessons[compositeKey].coaches.add(c));
     
-    // Add new lesson id to originalBookingIds if it's not the first one (already added during initialization)
-    if (groupedLessons[compositeKey].originalBookingIds[0] !== les.id && !groupedLessons[compositeKey].originalBookingIds.includes(les.id)) {
-      groupedLessons[compositeKey].originalBookingIds.push(les.id);
+    // Add the ID of this unique lesson to the group's originalBookingIds
+    // This is important because `les.id` is the ID of the *representative* unique lesson.
+    // If we need to capture ALL original IDs that were duplicates of this one,
+    // that would require modifying the initial deduplication logic to store them.
+    // For now, `originalBookingIds` will effectively list the IDs of the unique lessons forming the group.
+    if (!groupedLessons[compositeKey].originalBookingIds.includes(les.id)) {
+        groupedLessons[compositeKey].originalBookingIds.push(les.id);
     }
     
-    // Ensure 'paid' status is true if any lesson in the group is paid
+    // Update 'paid' status: if this unique lesson is paid, the group is marked as paid.
     if (isLessonPaid) {
       groupedLessons[compositeKey].paid = true;
     }
+    // Note: If other original (now-deduplicated) lessons had different coaches or costs,
+    // this logic currently takes those from the *first* unique lesson that forms the group.
+    // Aggregating all coaches is done with the Set. Cost is taken from the first.
   });
 
-  // Clean up temporary sets - _tempStudentSet was removed, so this is no longer needed.
-  // Object.values(groupedLessons).forEach(group => {
-  // delete group._tempStudentSet;
-  // });
+
+  // After processing uniqueLessonsToRender for grouping,
+  // we now iterate through the original lessonsArray again to correctly populate
+  // coaches and originalBookingIds for the groups. This is because the first pass
+  // only used the *representative* unique lesson.
+  if (lessonsArray && lessonsArray.length > 0) {
+    lessonsArray.forEach(originalLes => {
+      if (isPrivateLesson(originalLes.program)) {
+        // Private lessons are handled by individualLessonsToRender, skip here.
+        return;
+      }
+      const originalDate = originalLes.date ? originalLes.date.substring(0, 10) : 'nodate';
+      const timeForGroupingKey = originalLes.time ? originalLes.time.substring(0, 5) : 'notime';
+      const compositeKey = `${originalLes.program}-${originalDate}-${timeForGroupingKey}`;
+
+      if (groupedLessons[compositeKey]) {
+        // Add all original booking IDs to the group
+        if (!groupedLessons[compositeKey].originalBookingIds.includes(originalLes.id)) {
+          groupedLessons[compositeKey].originalBookingIds.push(originalLes.id);
+        }
+        // Aggregate all coaches from all original lessons in the group
+        const lessonCoaches = [originalLes.coach, originalLes.coach2, originalLes.coach3].filter(Boolean);
+        lessonCoaches.forEach(c => groupedLessons[compositeKey].coaches.add(c));
+        
+        // Ensure 'paid' status is true if any original lesson in the group is paid
+        const isOriginalLessonPaid = originalLes.paid === true || String(originalLes.paid).toLowerCase() === 'true';
+        if (isOriginalLessonPaid) {
+          groupedLessons[compositeKey].paid = true;
+        }
+      }
+    });
+  }
+  // End of second pass
+
 
   Object.values(groupedLessons).forEach(group => {
-    const rowDataId = group.originalBookingIds[0]; 
+    const rowDataId = group.originalBookingIds.length > 0 ? group.originalBookingIds[0] : (group.program + '-' + group.date + '-' + group.time); // Fallback ID if no original IDs
     const coachesDisplay = Array.from(group.coaches).join(', ');
     const dateStr = group.displayDate; 
     const formattedTime = formatTime_12hr(group.time); // Use group.time (original full time string)
@@ -837,53 +900,29 @@ function renderPastLessonsTable(lessonsArray, containerId, placeholderMessage) {
     let studentDisplay = '—'; // Default display
 
     if (editing && group.studentDetailsList && group.studentDetailsList.length > 0) {
-      // In editing mode for a grouped row with students
       let studentsHtml = '<ul class="student-list-editing">';
-      // Add a de-duplication step here as a safeguard
-      const uniqueStudentDetails = [];
-      const seenBookingIds = new Set();
-      for (const student of group.studentDetailsList) {
-        if (student.bookingId && !seenBookingIds.has(student.bookingId)) {
-          uniqueStudentDetails.push(student);
-          seenBookingIds.add(student.bookingId);
-        } else if (!student.bookingId) {
-          // Handle students with no bookingId if necessary, perhaps add them if names are unique
-          // For now, prioritize those with bookingId for uniqueness.
-          // Or, if entries with null/undefined bookingId should also be displayed once:
-          // Add a more complex check here, e.g., a composite key of name+email if bookingId is null.
-          // However, the problem description implies bookingId is key.
-          // Let's assume for now that entries without bookingId are less common or not the source of this specific issue.
-          // A simple approach: add if bookingId is null, but this might add multiple if many have null bookingId.
-          // For safety and to address the user's problem, we focus on ensuring bookingId-based uniqueness.
-          // If student.bookingId is null/undefined, it will currently be skipped by this logic.
-          // This might hide some students but would prevent errors if bookingId is expected by buttons.
-        }
-      }
-
-      uniqueStudentDetails.forEach(student => { // Iterate over the de-duplicated list
-        const studentBookingId = student.bookingId; 
-        if (studentBookingId) {
+      // The studentDetailsList for a group now contains unique students (by their original booking ID)
+      // that belong to this program-date-time group, thanks to the initial deduplication pass.
+      group.studentDetailsList.forEach(student => {
+        const studentBookingId = student.bookingId; // This is the ID of the student's unique lesson
+        if (studentBookingId) { // Should always have a bookingId here
             studentsHtml += `<li>${student.name}`; 
             studentsHtml += ` <button class="delete-student-btn" 
                                        data-student-booking-id="${studentBookingId}" 
                                        data-group-id="${rowDataId}">Delete Student</button>`;
             studentsHtml += `</li>`;
         } else {
-            // Student has no bookingId, render differently and make it clear.
-            studentsHtml += `<li>${student.name} <span style="color: #777; font-size: 0.9em;">(No Booking ID)</span></li>`;
+            // This case should ideally not happen if all lessons have IDs.
+            studentsHtml += `<li>${student.name} <span style="color: #777; font-size: 0.9em;">(Error: Missing Booking ID)</span></li>`;
         }
       });
       studentsHtml += '</ul>';
       studentDisplay = studentsHtml;
     } else if (studentCount > 0) {
-      // Not in editing mode, or no studentDetailsList, but there are students (original behavior)
       studentDisplay = group.studentDetailsList.map(s => s.name).filter(name => name && name.trim() !== '').join(', ');
       if (studentDisplay === '') studentDisplay = '—';
     }
     
-    // Determine the value for data-original-value for the student cell.
-    // If in editing mode, it should be the comma-separated list of names for comparison/revert purposes.
-    // Otherwise, it's just the studentDisplay (which would be the same comma-separated list or '—').
     const originalStudentDisplayValue = group.studentDetailsList && group.studentDetailsList.length > 0 
       ? group.studentDetailsList.map(s => s.name).filter(name => name && name.trim() !== '').join(', ') 
       : '—';
@@ -895,7 +934,7 @@ function renderPastLessonsTable(lessonsArray, containerId, placeholderMessage) {
           data-program="${group.program || ''}"
           data-date="${group.date || ''}" /* YYYY-MM-DD */
           data-time="${group.time || ''}" /* Original full time, e.g., HH:MM:SS or HH:MM */
-          data-student="${originalStudentDisplayValue}" // This studentDisplay is for the "Student" column's original value
+          data-student="${originalStudentDisplayValue}" 
           data-lesson-cost="${group.lesson_cost !== null && group.lesson_cost !== undefined ? group.lesson_cost : ''}">
         <td data-label="Program" class="history-cell" data-id="${rowDataId}" data-field="program" data-original-value="${group.program || ''}">${group.program || '—'}</td>
         <td data-label="Coach" class="history-cell" data-id="${rowDataId}" data-field="coach" data-original-value="${coachesDisplay}">${coachesDisplay || '—'}</td>
@@ -913,6 +952,7 @@ function renderPastLessonsTable(lessonsArray, containerId, placeholderMessage) {
     `;
   });
 
+  // individualLessonsToRender now contains unique private lessons
   individualLessonsToRender.forEach(les => {
     const dateStr = les.date ? new Date(les.date).toLocaleDateString() : 'N/A';
     const referralSourceDisplay = les.referral_source || '—';
