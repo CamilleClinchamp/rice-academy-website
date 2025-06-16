@@ -68,7 +68,7 @@
       font-family: 'Segoe UI', sans-serif; /* Match sample */
       background-color: var(--bg-color);
       margin: 0;
-      padding: 2rem; /* Match sample */
+      padding: 0;
       color: var(--text-color);
     }
     html { height: 100%; } /* Ensure html also takes full height if body is flex column */
@@ -79,13 +79,8 @@
     nav a:hover { background-color: var(--accent-color); }
     section { 
       flex: 1; 
-      /* padding: 40px 20px;  Original padding */
-      /* max-width: 1400px; Original max-width */
       width: 90%; 
-      /* margin: auto; Original margin */
-      /* background: white; Original background */
-      /* border-radius: 10px; Original border-radius */
-      /* box-shadow: 0 0 10px rgba(0,0,0,0.1); Original box-shadow */
+      
 
       /* New styles from dashboard-card */
       max-width: 1200px;
@@ -532,19 +527,19 @@ ul.nav-links-mobile li a {
 }
   </style>
 </head>
-<body>
 
-<header>
-  <div class="header-content">
-    <div class="site-title">
-      <h1>Lesson History</h1> 
-      <p>C2 Tennis Academy</p> 
+<body class="min-h-screen bg-gray-100 text-gray-800">
+  <header class="bg-[var(--primary-color)] text-white p-4">
+    <div class="header-content flex justify-between items-center">
+      <div class="site-title">
+        <h1>Lesson History</h1> 
+        <p>C2 Tennis Academy</p> 
+      </div>
+      <button class="mobile-menu-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mainNavigation">
+        &#9776; 
+      </button>
     </div>
-    <button class="mobile-menu-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mainNavigation">
-      &#9776; 
-    </button>
-  </div>
-  <div class="auth-buttons-desktop" id="authContainerDesktop">
+    <div class="auth-buttons-desktop" id="authContainerDesktop"></div>
   </div>
 </head>
 <body class="min-h-screen bg-gray-100 text-gray-800 m-0 p-0">
