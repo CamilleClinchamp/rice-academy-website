@@ -493,17 +493,43 @@ ul.nav-links-mobile li a {
 /* End Styles for View Contact Modal Content */
 
     #student-name-container {
-      margin-bottom: 15px;
+      margin-bottom: 20px;
     }
 
     #additional-students-container > div {
-      margin-bottom: 15px;
+      margin-bottom: 20px;
       padding-bottom: 10px; /* Optional: for better visual separation if needed */
       border-bottom: 1px dashed #eee; /* Optional: for visual separation */
     }
     #additional-students-container > div:last-child {
       margin-bottom: 0; /* Remove margin from the last item before the 'Add Another Student' button */
       border-bottom: none; /* Remove border from the last item */
+    }
+
+    #add-another-student-btn {
+      display: inline-block;
+      width: auto; 
+      padding: 6px 12px;      /* Compact padding */
+      border-radius: 9999px;  /* Pill-shape */
+      background-color: white;
+      color: #0c3c78;         /* Blue text, matching other similar buttons */
+      border: 1px solid #0c3c78; /* Blue border */
+      font-size: 0.9em;       /* Slightly smaller font */
+      text-align: center;
+      cursor: pointer;
+      
+      /* Margins: margin-top is already 20px from previous step. */
+      /* Add/ensure other margins for precise left-alignment and spacing. */
+      margin-left: 0;
+      margin-bottom: 15px; /* Or adjust if more/less space is needed below button */
+      margin-right: 0; /* Explicitly set if no right margin is desired */
+      margin-top: 20px; /* This should already be in the rule */
+    }
+
+    #add-another-student-btn:hover {
+      background-color: #0f4fa0; /* Standard blue hover */
+      color: white;
+      border-color: #0f4fa0;     /* Match border to background */
     }
 
     :root {
@@ -743,7 +769,7 @@ ul.nav-links-mobile li a {
         <input type="hidden" id="student-id_0" name="student_id_0" />
       </div>
       <div id="additional-students-container"></div>
-      <button type="button" id="add-another-student-btn" style="margin-top: 10px;">+ Add Another Student</button>
+      <button type="button" id="add-another-student-btn">+ Add Another Student</button>
 
       <!-- Referral Source (for Private Lessons) -->
       <div id="referral-source-container" class="full-width" style="display: none;">
@@ -2713,9 +2739,8 @@ function handleAttendanceChange(bookingId, dayIndex, isChecked) {
     // Add a "Remove" button
     const removeBtn = document.createElement('button');
     removeBtn.type = "button";
-    removeBtn.textContent = "Remove";
-    removeBtn.style.marginLeft = "10px";
-    removeBtn.style.marginTop = "5px"; // Add some top margin for spacing
+    removeBtn.innerHTML = '&#128465;'; // Trash icon
+    removeBtn.classList.add('remove-student-btn');
     removeBtn.onclick = function() { 
         this.parentElement.remove(); 
         // Optional: If you need to re-index or manage studentRowCounter on removal, add logic here.
