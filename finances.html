@@ -1426,44 +1426,57 @@ function renderExpensesList(expenses) {
             // --- BEGIN DE-DUPLICATION LOGIC ---
             if (data.allRawLessons && Array.isArray(data.allRawLessons)) {
                 console.log("Found data.allRawLessons. Proceeding with de-duplication.");
-                const processedLessonKeys = new Set();
-                const deDupCoachStats = {}; // Stores { coachName: { lessonsTaught: 0, totalHours: 0 } }
+                const processedCoachLessons = new Set(); // Stores uniqueCoachLessonKey strings
+                const deDupCoachStats = {}; // Stores { coachName: { lessonsTaught: 0, totalHours: 0, privatesPay: 0, campsPay: 0, totalPay: 0 } }
 
                 data.allRawLessons.forEach(lesson => {
-                    // Try to create a robust key. Adjust fields based on actual lesson object structure.
-                    // Assuming lesson.date, lesson.time, lesson.studentIdentifier (e.g., student_id or studentName),
-                    // lesson.coachName, and lesson.lessonType are available.
                     const studentIdentifier = lesson.student_id || lesson.studentName || 'UnknownStudent';
                     const lessonType = lesson.lessonType || 'UnknownType';
-                    const lessonKey = `${lesson.date}|${lesson.time}|${studentIdentifier}|${lesson.coachName}|${lessonType}`;
+                    const coachName = lesson.coachName || 'UnknownCoach'; // Ensure coachName is available
 
-                    if (!processedLessonKeys.has(lessonKey)) {
-                        processedLessonKeys.add(lessonKey);
+                    const lessonPartKey = lesson.lesson_id ? lesson.lesson_id : `${lesson.date}|${lesson.time}|${studentIdentifier}|${lessonType}`;
+                    const uniqueCoachLessonKey = `${lessonPartKey}|${coachName}`;
 
-                        if (!deDupCoachStats[lesson.coachName]) {
-                            deDupCoachStats[lesson.coachName] = { lessonsTaught: 0, totalHours: 0 };
+                    if (!processedCoachLessons.has(uniqueCoachLessonKey)) {
+                        processedCoachLessons.add(uniqueCoachLessonKey);
+
+                        if (!deDupCoachStats[coachName]) {
+                            deDupCoachStats[coachName] = { lessonsTaught: 0, totalHours: 0, privatesPay: 0, campsPay: 0, totalPay: 0 };
                         }
-                        deDupCoachStats[lesson.coachName].lessonsTaught++;
-                        deDupCoachStats[lesson.coachName].totalHours += (parseFloat(lesson.duration) || 1); // Assume 1 hr if duration is missing/invalid
+                        deDupCoachStats[coachName].lessonsTaught++;
+                        deDupCoachStats[coachName].totalHours += (parseFloat(lesson.duration) || 1);
+                        
+                        const lessonPay = parseFloat(lesson.pay_for_coach) || 0; // ASSUMED FIELD
+
+                        if (lessonType && lessonType.toLowerCase().includes('private')) {
+                             deDupCoachStats[coachName].privatesPay += lessonPay;
+                        } else if (lessonType && (lessonType.toLowerCase().includes('camp') || lessonType.toLowerCase().includes('clinic'))) {
+                             deDupCoachStats[coachName].campsPay += lessonPay;
+                        }
+                        // totalPay will be summed when updating data.coachDetails
                     }
                 });
 
-                // Update data.coachDetails with de-duplicated values
                 if (data.coachDetails && Array.isArray(data.coachDetails)) {
                     data.coachDetails.forEach(coach => {
-                        if (deDupCoachStats[coach.coachName]) {
-                            coach.lessonsTaught = deDupCoachStats[coach.coachName].lessonsTaught;
-                            coach.totalHours = deDupCoachStats[coach.coachName].totalHours;
+                        const stats = deDupCoachStats[coach.coachName];
+                        if (stats) {
+                            coach.lessonsTaught = stats.lessonsTaught;
+                            coach.totalHours = stats.totalHours;
+                            coach.privatesPay = stats.privatesPay;
+                            coach.campsPay = stats.campsPay;
+                            coach.totalPay = stats.privatesPay + stats.campsPay;
                         } else {
-                            // If a coach in coachDetails had no unique lessons in allRawLessons (or wasn't in allRawLessons)
                             coach.lessonsTaught = 0;
                             coach.totalHours = 0;
+                            coach.privatesPay = 0;
+                            coach.campsPay = 0;
+                            coach.totalPay = 0;
                         }
                     });
-                    console.log("data.coachDetails after de-duplication:", JSON.stringify(data.coachDetails, null, 2));
+                    console.log("data.coachDetails after de-duplication (allRawLessons path):", JSON.stringify(data.coachDetails, null, 2));
                 }
             } else if (data.coachDetails && Array.isArray(data.coachDetails)) {
-                // Alternative: Check if individual lessons are nested directly under each coach
                 let foundNestedLessons = false;
                 data.coachDetails.forEach(coach => {
                     if (coach.individualLessonsList && Array.isArray(coach.individualLessonsList)) {
@@ -1471,21 +1484,33 @@ function renderExpensesList(expenses) {
                         const coachLessonKeys = new Set();
                         let newLessonsTaught = 0;
                         let newTotalHours = 0;
+                        let newPrivatesPay = 0;
+                        let newCampsPay = 0;
 
                         coach.individualLessonsList.forEach(lesson => {
                             const studentIdentifier = lesson.student_id || lesson.studentName || 'UnknownStudent';
                             const lessonType = lesson.lessonType || 'UnknownType';
-                            // coachName is implicit here, so not needed in the key if it's per-coach de-duplication
-                            const lessonKey = `${lesson.date}|${lesson.time}|${studentIdentifier}|${lessonType}`;
+                            
+                            const lessonPartKey = lesson.lesson_id ? lesson.lesson_id : `${lesson.date}|${lesson.time}|${studentIdentifier}|${lessonType}`;
 
-                            if (!coachLessonKeys.has(lessonKey)) {
-                                coachLessonKeys.add(lessonKey);
+                            if (!coachLessonKeys.has(lessonPartKey)) {
+                                coachLessonKeys.add(lessonPartKey);
                                 newLessonsTaught++;
                                 newTotalHours += (parseFloat(lesson.duration) || 1);
+
+                                const lessonPay = parseFloat(lesson.pay_for_coach) || 0; // ASSUMED FIELD
+                                if (lessonType && lessonType.toLowerCase().includes('private')) {
+                                     newPrivatesPay += lessonPay;
+                                } else if (lessonType && (lessonType.toLowerCase().includes('camp') || lessonType.toLowerCase().includes('clinic'))) {
+                                     newCampsPay += lessonPay;
+                                }
                             }
                         });
                         coach.lessonsTaught = newLessonsTaught;
                         coach.totalHours = newTotalHours;
+                        coach.privatesPay = newPrivatesPay;
+                        coach.campsPay = newCampsPay;
+                        coach.totalPay = newPrivatesPay + newCampsPay;
                     }
                 });
                 if (foundNestedLessons) {
