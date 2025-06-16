@@ -1156,14 +1156,15 @@ function renderExpensesList(expenses) {
         if (addExpenseButton) {
           addExpenseButton.addEventListener('click', async () => {
             const description = document.getElementById('description').value;
-            const amount = parseFloat(document.getElementById('amount').value);
+            const amountStr = document.getElementById('amount').value;
+            const amount = parseFloat(amountStr);
             const expenseDate = document.getElementById('date').value;
 
-            if (!description.trim() || !amount.trim() || !expenseDate.trim()) {
+            if (!description.trim() || !amountStr.trim() || !expenseDate.trim()) {
               alert('Expense Date, Description, and Amount are required.');
               return;
             }
-            if (isNaN(parseFloat(amount))) {
+            if (isNaN(amount)) {
               alert('Invalid amount format.');
               return;
             }
