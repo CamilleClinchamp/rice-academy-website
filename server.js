@@ -2222,6 +2222,7 @@ app.post('/api/admin/lessons', async (req, res) => {
   let studentValueForDb = student_name || ''; 
   let linkedStudentIdForDb = null;
   let parentUserIdForDb = null;
+  let providedStudentIdNotFound = false; // Flag to track if ID was given but not found
 
   if (received_student_id && String(received_student_id).trim() !== '') {
     const parsedReceivedStudentId = parseInt(received_student_id, 10);
@@ -2230,16 +2231,29 @@ app.post('/api/admin/lessons', async (req, res) => {
         const studentResult = await pool.query('SELECT user_id FROM students WHERE id = $1', [parsedReceivedStudentId]);
         if (studentResult.rows.length > 0) {
           linkedStudentIdForDb = parsedReceivedStudentId;
-          parentUserIdForDb = studentResult.rows[0].user_id; // This could be null if student has no parent user_id
+          parentUserIdForDb = studentResult.rows[0].user_id;
         } else {
-          return res.status(404).json({ message: 'Student not found for the provided student ID.' });
+          // Student ID was provided but not found in the database.
+          providedStudentIdNotFound = true; 
         }
       } catch (dbError) {
         console.error('Error fetching student details for admin lesson booking:', dbError);
-        return res.status(500).json({ message: 'Server error fetching student details.' });
+        // Treat DB error during lookup as 'not found' for logging purposes
+        providedStudentIdNotFound = true; 
+        // Optionally, you might still want to return a server error depending on desired behavior
+        // return res.status(500).json({ message: 'Server error fetching student details.' });
       }
+    } else {
+      // received_student_id was provided but was not a valid number
+      providedStudentIdNotFound = true; 
     }
   }
+
+  // Add the warning log here
+  if (providedStudentIdNotFound && received_student_id && String(received_student_id).trim() !== '') {
+    console.warn(`Warning: Booking created for student name '${studentValueForDb}' but provided student_id '${received_student_id}' was not found or was invalid. linked_student_id will be null.`);
+  }
+
   // If student_name was not provided but we found a linked student,
   // we might want to populate studentValueForDb from the students table.
   // For now, it relies on student_name being sent from the client.
