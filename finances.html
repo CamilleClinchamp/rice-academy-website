@@ -1201,8 +1201,9 @@ function renderExpensesList(expenses) {
                 alert(`Error: ${errData.message || response.statusText}`);
               } else {
                 alert('Expense added successfully.');
-                document.getElementById('new_expense_description').value = '';
-                document.getElementById('new_expense_amount').value = '';
+                document.getElementById('description').value = '';
+                document.getElementById('amount').value = '';
+                document.getElementById('date').value = '';
                 loadExpensesForPeriod(currentPeriod); // Refresh the table
               }
             } catch (networkError) {
