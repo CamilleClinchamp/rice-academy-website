@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>C2 Tennis Academy - Change Schedule</title>
+  <script src="https://cdn.tailwindcss.com"></script> 
+  <style>
+    :root {
+      --primary-color: #0c3c78;
+      --accent-color:  #1252a8;
+      --bg-color:      #f9f9f9;
+      --text-color:    #333;
+    }
+    body {
+      color: var(--text-color);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gray-100 p-4 md:p-8">
+  <header>
+    <div class="header-content">
+      <div class="site-title">
+        <h1>C2 Tennis Academy</h1>
+        <p>Developing Champions On and Off the Court</p>
+      </div>
+      <button class="mobile-menu-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mainNavigation">
+        &#9776; <!-- Hamburger icon -->
+      </button>
+    </div>
+    <div class="auth-buttons-desktop" id="authContainerDesktop">
+      <a href="register.html"><button id="registerBtnDesktop">Register</button></a>
+      <a href="login.html"><button id="loginBtnDesktop">Login</button></a>
+    </div>
+  </header>
+
+  <nav class="main-navigation" id="mainNavigation">
+    <div class="nav-wrapper-desktop"> 
+       <ul class="nav-links-desktop">
+         <li><a href="/index.html">Home</a></li>
+         <li><a href="/about.html">About</a></li>
+         <li><a href="/programs.html">Programs</a></li>
+         <li><a href="/schedule.html">Schedule</a></li>
+         <li><a href="/contact.html">Contact</a></li>
+         <li><a href="booking.html" class="highlighted-nav">Book</a></li>
+       </ul>
+       <!-- Auth buttons desktop div removed from here -->
+    </div>
+
+    <div class="mobile-menu-container">
+      <button class="mobile-menu-close" aria-label="Close navigation menu">&times;</button>
+      <ul class="nav-links-mobile">
+        <li><a href="/index.html">Home</a></li>
+        <li><a href="/about.html">About</a></li>
+        <li><a href="/programs.html">Programs</a></li>
+        <li><a href="/schedule.html">Schedule</a></li>
+        <li><a href="/contact.html">Contact</a></li>
+        <li><a href="booking.html">Book</a></li>
+      </ul>
+      <div class="auth-buttons-mobile" id="authContainerMobile">
+        <a href="register.html"><button id="registerBtnMobile">Register</button></a>
+        <a href="login.html"><button id="loginBtnMobile">Login</button></a>
+      </div>
+    </div>
+  </nav>
+  <div class="max-w-6xl mx-auto bg-white rounded-lg shadow-md overflow-hidden">
+    <main class="p-4 md:p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+      <!-- Left Pane: Calendar -->
+      <div class="md:col-span-1 border rounded-lg p-4">
+        <div class="flex justify-between items-center mb-4">
+          <button onclick="changeMonth(-1)" class="text-sm px-2 py-1 rounded hover:bg-gray-200">Previous</button>
+          <span id="monthYear" class="font-semibold"></span>
+          <button onclick="changeMonth(1)" class="text-sm px-2 py-1 rounded hover:bg-gray-200">Next</button>
+        </div>
+        <div class="grid grid-cols-7 gap-1 text-center text-xs font-semibold mb-2">
+          <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+        </div>
+        <div id="calendarDays" class="grid grid-cols-7 gap-1 text-center text-sm"></div>
+      </div>
+      <!-- Right Pane: Time Slots -->
+      <div class="md:col-span-1 border rounded-lg p-4">
+        <h2 class="font-semibold mb-2">Available Time Slots</h2>
+        <div id="timeSlotsContainer" class="max-h-64 overflow-y-auto space-y-1"></div>
+        <p id="noDateSelected" class="text-sm text-gray-500 italic hidden">Select a date to view time slots.</p>
+      </div>
+      <!-- Schedule Management Form -->
+      <div class="md:col-span-1 border rounded-lg p-4">
+        <h2 id="formTitle" class="font-semibold mb-3">Add New Slot</h2>
+        <form onsubmit="saveSchedule(event)" class="space-y-3">
+          <div>
+            <label class="block text-sm font-medium mb-1">Program</label>
+            <select id="program" class="w-full border rounded px-3 py-2 text-sm" required>
+              <option value="">-- Select Program --</option>
+              <option value="Summer Camp">Summer Camp</option>
+              <option value="Kids Camp">Kids Camp</option>
+              <option value="Adult Clinics">Adult Clinics</option>
+              <option value="Private Lesson">Private Lesson</option>
+            </select>
+          </div>
+          <div class="flex space-x-2 pt-2">
+            <button type="submit" id="saveButton" class="flex-1 bg-[var(--primary-color)] text-white py-2 px-4 rounded hover:bg-[var(--accent-color)] transition">
+              Add Slot
+            </button>
+            <button type="button" id="cancelButton" onclick="resetForm()" class="bg-gray-300 text-gray-800 py-2 px-4 rounded hover:bg-gray-400 transition hidden">
+              Cancel
+            </button>
+          </div>
+        </form>
+
+        <!-- Schedules Table -->
+        <div class="mt-6">
+          <h3 class="font-semibold mb-2">Current Weekly Schedules</h3>
+          <p id="emptyState" class="text-sm text-gray-500 italic">No schedules added yet.</p>
+          <table id="schedulesTable" class="w-full text-sm hidden">
+            <thead>
+              <tr class="border-b">
+                <th class="text-left pb-2">Program</th>
+                <th class="text-right pb-2">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="scheduleRows" class="divide-y divide-gray-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+  <footer class="site-footer">
+  <div class="footer-wrapper">
+   <!-- Contact Details -->
+<div class="footer-col">
+  <img src="C2white.png" alt="C2 Tennis Academy logo" class="footer-logo" />
+  <h4>Contact Us</h4>
+
+  <p class="contact-item">
+    <!-- Phone icon (Heroicon phone) -->
+    <svg xmlns="http://www.w3.org/2000/svg" class="contact-icon" viewBox="0 0 24 24">
+      <path d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l.82 2.464a1 1 0 01-.161.995l-2.16 2.16a16.025 16.025 0 006.586 6.586l2.16-2.16a1 1 0 01.995-.161l2.464.82a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.715 21 3 14.285 3 6V5z"/>
+    </svg>
+    <a href="tel:6827022027">682-702-2027</a>
+  </p>
+
+  <p class="contact-item">
+  <!-- Mail icon (Material Design envelope) -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="contact-icon" viewBox="0 0 24 24">
+    <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16
+             c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+  </svg>
+  <a href="mailto:c2tennisacademy@gmail.com">c2tennisacademy@gmail.com</a>
+</p>
+</div>
+
+    <!-- Newsletter Signup Form -->
+    <div class="footer-col newsletter-signup">
+      <h4>Subscribe to our Newsletter</h4>
+      <form id="newsletterForm">
+        <input type="email" id="newsletterEmail" name="email" placeholder="Enter your email" required>
+        <button type="submit">Subscribe</button>
+      </form>
+      <div id="newsletterMessage" class="newsletter-message" style="display: none;"></div>
+    </div>
+
+    <!-- Social Icons -->
+    <div class="footer-col social">
+      <h4>Follow Us</h4>
+      <a href="https://www.instagram.com" target="_blank" rel="noopener">
+        <img src="https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/instagram.svg" alt="Instagram" class="social-icon">
+      </a>
+      <a href="https://www.facebook.com" target="_blank" rel="noopener">
+        <img src="https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/facebook.svg" alt="Facebook" class="social-icon">
+      </a>
+    </div>
+
+    <!-- Branding -->
+    <div class="footer-col">
+      <p>© <span id="year"></span> C2 Tennis Academy. All Rights Reserved.<br>
+      Developing Champions On &amp; Off the Court</p>
+    </div>
+  </div>
+</footer>
+  <script>
+    const PRIMARY_COLOR = '#0c3c78';
+    const ACCENT_COLOR = '#1252a8';
+
+    let currentMonth = new Date();
+    let selectedDate = null;
+    let timeSlots = [];
+    let selectedTimeSlots = [];
+    let editingIndex = null;
+    const programs = ['Summer Camp','Kids Camp','Adult Clinics','Private Lesson'];
+    let schedules = [];
+
+    function getCalendarDays() {
+      const y = currentMonth.getFullYear(), m = currentMonth.getMonth();
+      const firstDay = new Date(y,m,1).getDay();
+      const lastDate = new Date(y,m+1,0).getDate();
+      const days = [];
+      for(let i=0;i<firstDay;i++) days.push({date:null});
+      for(let i=1;i<=lastDate;i++) days.push({date:new Date(y,m,i)});
+      return days;
+    }
+
+    function renderCalendar(){
+      const cal = document.getElementById('calendarDays');
+      cal.innerHTML = '';
+      getCalendarDays().forEach(d=>{
+        const div=document.createElement('div');
+        div.className=`py-2 cursor-pointer rounded-full
+          ${d.date?'hover:bg-[var(--accent-color)] hover:text-white':''}
+          ${selectedDate&&d.date&&selectedDate.toDateString()===d.date.toDateString()?'bg-[var(--primary-color)] text-white':''}`;
+        div.textContent=d.date?d.date.getDate():'';
+        if(d.date) div.onclick=()=>handleDateClick(d.date);
+        cal.appendChild(div);
+      });
+    }
+
+    function changeMonth(dir){
+      currentMonth.setMonth(currentMonth.getMonth()+dir);
+      document.getElementById('monthYear').textContent=
+        currentMonth.toLocaleString('default',{month:'long',year:'numeric'});
+      renderCalendar();
+    }
+
+    function handleDateClick(date){
+      selectedDate=date;
+      // When a date is clicked, also re-render calendar to update selection style
+      renderCalendar(); 
+      generateTimeSlots(date);
+      renderTimeSlots();
+    }
+
+    function generateTimeSlots(date){
+      timeSlots=[];
+      let h=9,m=0;
+      while(h<17||(h===17&&m===0)){
+        const slot=new Date(date);
+        slot.setHours(h,m,0,0);
+        timeSlots.push(slot);
+        m+=30;
+        if(m>=60){m=0;h++;}
+      }
+    }
+
+    function formatTime(d){
+      return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    }
+
+    function toggleTimeSlot(t){
+      const ft=formatTime(t);
+      const idx=selectedTimeSlots.indexOf(ft);
+      if(idx>-1) selectedTimeSlots.splice(idx,1);
+      else selectedTimeSlots.push(ft);
+      renderTimeSlots();
+    }
+
+    function renderTimeSlots(){
+      const c=document.getElementById('timeSlotsContainer');
+      const no=document.getElementById('noDateSelected');
+      c.innerHTML='';
+      if(!selectedDate || timeSlots.length === 0){ // Also check if timeSlots array is empty
+        no.classList.remove('hidden');
+        c.classList.add('hidden');
+        return;
+      }
+      no.classList.add('hidden');
+      c.classList.remove('hidden');
+      timeSlots.forEach(s=>{
+        const ft=formatTime(s);
+        const div=document.createElement('div');
+        div.className=`px-3 py-2 rounded cursor-pointer transition-colors
+          ${selectedTimeSlots.includes(ft)?'bg-[var(--primary-color)] text-white':'hover:bg-gray-100'}`;
+        div.textContent=ft;
+        div.onclick=()=>toggleTimeSlot(s);
+        c.appendChild(div);
+      });
+    }
+
+    function resetForm(){
+      document.getElementById('program').value='';
+      selectedTimeSlots = []; // Clear selected time slots when resetting form
+      editingIndex=null;
+      updateFormUI();
+      if(selectedDate) renderTimeSlots(); // Re-render time slots to clear selection highlights
+    }
+
+    function saveSchedule(e){
+      e.preventDefault();
+      const prog=document.getElementById('program').value;
+      if(!prog || selectedTimeSlots.length === 0) {
+        alert("Please select a program and at least one time slot.");
+        return;
+      }
+      
+      // For simplicity, this example saves the program for each selected time slot individually.
+      // A more complex implementation might group them or handle time ranges.
+      selectedTimeSlots.forEach(ts => {
+        const slotData = { 
+          program: prog, 
+          time: ts, 
+          date: selectedDate.toISOString().split('T')[0] // Store date for clarity
+        };
+
+        if(editingIndex !== null){
+          // If editing, we might replace a specific schedule or update based on a more complex logic.
+          // For this version, let's assume editing replaces the item at editingIndex
+          // and it was for a single time slot originally. This part might need refinement
+          // based on how "editing" is truly intended to work with multiple time slots.
+          // For now, let's simplify: editing applies to the first selected time slot if multiple are selected.
+          schedules[editingIndex] = { program: prog, time: selectedTimeSlots[0], date: selectedDate.toISOString().split('T')[0] };
+        } else {
+          schedules.push(slotData);
+        }
+      });
+
+      if(editingIndex !== null) {
+        // If we were editing, we've handled one slot.
+        // The other selectedTimeSlots are treated as new additions.
+        // This is a simplification. A real edit might only allow editing one item.
+        const firstEditedTime = selectedTimeSlots[0];
+        selectedTimeSlots.slice(1).forEach(ts => {
+            schedules.push({ program: prog, time: ts, date: selectedDate.toISOString().split('T')[0] });
+        });
+      }
+      
+      editingIndex = null; // Always reset editing index after save
+      resetForm(); // Resets form fields and selectedTimeSlots
+      renderSchedules();
+      // No need to call renderTimeSlots here, resetForm does it.
+    }
+
+    function editSchedule(i){
+      const s=schedules[i];
+      document.getElementById('program').value=s.program;
+      
+      // When editing, we need to set selectedDate and selectedTimeSlots
+      // This assumes 's.date' and 's.time' are stored in the schedule object
+      // If s.date is not stored, this part will fail.
+      // For now, let's assume 's.date' is the ISO string 'YYYY-MM-DD' and 's.time' is 'HH:MM'
+      if (s.date) {
+        selectedDate = new Date(s.date + 'T00:00:00'); // Ensure it's treated as local date
+        changeMonth(0); // To re-render calendar for the correct month if needed
+        handleDateClick(selectedDate); // To generate time slots for this date
+      }
+      
+      selectedTimeSlots = [s.time]; // Set the time slot being edited
+      
+      editingIndex=i;
+      updateFormUI();
+      renderTimeSlots(); // Re-render time slots to show the one being edited as selected
+    }
+
+    function deleteSchedule(i){
+      schedules.splice(i,1);
+      renderSchedules();
+    }
+
+    function updateFormUI(){
+      const title=document.getElementById('formTitle');
+      const saveBtn=document.getElementById('saveButton');
+      const cancelBtn=document.getElementById('cancelButton');
+      if(editingIndex!==null){
+        title.textContent='Edit Slot';
+        saveBtn.textContent='Save Changes'; // Changed from 'Save Slot' for clarity
+        cancelBtn.classList.remove('hidden');
+      } else {
+        title.textContent='Add New Slot(s)'; // Changed for clarity
+        saveBtn.textContent='Add Selected Slots'; // Changed for clarity
+        cancelBtn.classList.add('hidden');
+      }
+    }
+
+    function renderSchedules(){
+      const empty=document.getElementById('emptyState');
+      const table=document.getElementById('schedulesTable');
+      const tbody=document.getElementById('scheduleRows');
+      tbody.innerHTML='';
+      if(schedules.length===0){
+        empty.classList.remove('hidden');
+        table.classList.add('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      table.classList.remove('hidden');
+      schedules.forEach((s,i)=>{
+        const tr=document.createElement('tr');
+        tr.className=i%2===0?'bg-gray-50':'';
+        // Display date along with program and time
+        tr.innerHTML=`
+          <td class="py-2">${s.program} (${s.date} at ${s.time})</td>
+          <td class="py-2 text-right space-x-1">
+            <button onclick="editSchedule(${i})" class="text-blue-600 hover:underline">Edit</button>
+            <button onclick="deleteSchedule(${i})" class="text-red-600 hover:underline">Delete</button>
+          </td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // init
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('year').textContent=new Date().getFullYear();
+      changeMonth(0); // This sets the month label and renders the initial calendar
+      renderTimeSlots(); // Initially, no date is selected, so this will show the "Select a date" message.
+      renderSchedules(); // Render any existing schedules (initially none)
+      updateFormUI(); // Set initial form title and button text
+    });
+  </script>
+</body>
+</html>
