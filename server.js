@@ -204,6 +204,104 @@ ensureBookingsStudentIdSchema().catch(err => {
   // process.exit(1); // Optionally exit if schema setup is critical
 });
 
+// START: ensureBookingsLinkedStudentParentIdSchema function
+async function ensureBookingsLinkedStudentParentIdSchema() {
+  const client = await pool.connect();
+  try {
+    // 1. Check and add 'linked_student_id' column
+    const checkLinkedStudentIdColQuery = `
+      SELECT column_name 
+      FROM information_schema.columns 
+      WHERE table_schema = 'public' AND table_name='bookings' AND column_name='linked_student_id';
+    `;
+    let { rows: linkedStudentIdColRows } = await client.query(checkLinkedStudentIdColQuery);
+
+    if (linkedStudentIdColRows.length === 0) {
+      console.log('Schema Update: "linked_student_id" column not found in "bookings". Adding column...');
+      await client.query('ALTER TABLE bookings ADD COLUMN linked_student_id INTEGER;');
+      console.log('Schema Update: "linked_student_id" column added successfully to "bookings".');
+    } else {
+      console.log('Schema Update: "linked_student_id" column already exists in "bookings".');
+    }
+
+    // 2. Check and add 'fk_bookings_linked_student' foreign key
+    const checkLinkedStudentFkQuery = `
+      SELECT constraint_name
+      FROM information_schema.table_constraints
+      WHERE table_name = 'bookings' AND constraint_name = 'fk_bookings_linked_student' AND constraint_type = 'FOREIGN KEY';
+    `;
+    let { rows: linkedStudentFkRows } = await client.query(checkLinkedStudentFkQuery);
+
+    if (linkedStudentFkRows.length === 0) {
+      console.log('Schema Update: "fk_bookings_linked_student" constraint not found on "bookings.linked_student_id". Adding constraint...');
+      // Assuming 'students' table exists with 'id SERIAL PRIMARY KEY'
+      await client.query(`
+        ALTER TABLE bookings 
+        ADD CONSTRAINT fk_bookings_linked_student 
+        FOREIGN KEY(linked_student_id) 
+        REFERENCES students(id) 
+        ON DELETE SET NULL;
+      `);
+      console.log('Schema Update: "fk_bookings_linked_student" constraint added successfully.');
+    } else {
+      console.log('Schema Update: "fk_bookings_linked_student" constraint already exists.');
+    }
+
+    // 3. Check and add 'parent_user_id' column
+    const checkParentUserIdColQuery = `
+      SELECT column_name 
+      FROM information_schema.columns 
+      WHERE table_schema = 'public' AND table_name='bookings' AND column_name='parent_user_id';
+    `;
+    let { rows: parentUserIdColRows } = await client.query(checkParentUserIdColQuery);
+
+    if (parentUserIdColRows.length === 0) {
+      console.log('Schema Update: "parent_user_id" column not found in "bookings". Adding column...');
+      await client.query('ALTER TABLE bookings ADD COLUMN parent_user_id INTEGER;');
+      console.log('Schema Update: "parent_user_id" column added successfully to "bookings".');
+    } else {
+      console.log('Schema Update: "parent_user_id" column already exists in "bookings".');
+    }
+
+    // 4. Check and add 'fk_bookings_parent_user' foreign key
+    const checkParentUserFkQuery = `
+      SELECT constraint_name
+      FROM information_schema.table_constraints
+      WHERE table_name = 'bookings' AND constraint_name = 'fk_bookings_parent_user' AND constraint_type = 'FOREIGN KEY';
+    `;
+    let { rows: parentUserFkRows } = await client.query(checkParentUserFkQuery);
+
+    if (parentUserFkRows.length === 0) {
+      console.log('Schema Update: "fk_bookings_parent_user" constraint not found on "bookings.parent_user_id". Adding constraint...');
+      await client.query(`
+        ALTER TABLE bookings 
+        ADD CONSTRAINT fk_bookings_parent_user 
+        FOREIGN KEY(parent_user_id) 
+        REFERENCES users(id) 
+        ON DELETE SET NULL;
+      `);
+      console.log('Schema Update: "fk_bookings_parent_user" constraint added successfully.');
+    } else {
+      console.log('Schema Update: "fk_bookings_parent_user" constraint already exists.');
+    }
+
+    console.log('Schema Update: Verification for linked_student_id, parent_user_id, and their foreign keys in "bookings" table completed.');
+
+  } catch (err) {
+    console.error('Schema Update Error: Error during schema check/modification for "bookings" linked student/parent IDs and FKs:', err.stack);
+    // In a production app, you might want to throw the error to stop the server if this setup is critical
+  } finally {
+    client.release();
+  }
+}
+
+// Call this function at startup
+ensureBookingsLinkedStudentParentIdSchema().catch(err => {
+  console.error('Failed to ensure bookings linked_student_id and parent_user_id schema:', err.stack);
+  // process.exit(1); // Optionally exit if schema setup is critical
+});
+// END: ensureBookingsLinkedStudentParentIdSchema function
+
 // Ensure 'expenses' table exists
 (async () => {
   const createExpensesTableQuery = `
@@ -631,6 +729,27 @@ app.post('/api/admin/lessons/update-coaches', async (req, res) => {
 });
 
 // ─── Route Handlers ───────────────────────────────────────────────────
+
+// ---- New Student Search Endpoint ----
+app.get('/api/students/search', async (req, res) => {
+  if (!req.session?.user?.isAdmin) { // Or a more general auth check if non-admins can search
+    return res.status(403).json({ message: 'Forbidden: Admin access required.' });
+  }
+  const query = req.query.query || '';
+  const searchQuery = `%${query.toLowerCase()}%`;
+
+  try {
+    const result = await pool.query(
+      'SELECT id, name, user_id FROM students WHERE LOWER(name) LIKE $1 ORDER BY name LIMIT 10',
+      [searchQuery]
+    );
+    res.json(result.rows);
+  } catch (err) {
+    console.error('Error searching students:', err);
+    res.status(500).json({ message: 'Error searching students' });
+  }
+});
+
 
 // ---- Admin Update Enrollments Summary Route ----
 app.post('/api/admin/update-enrollments-summary', async (req, res) => {
@@ -2054,81 +2173,85 @@ app.get('/api/parent/remaining-lessons', async (req, res) => {
   }
 });
 
-// NEW ENDPOINT STARTS HERE
 app.get('/api/parent/upcoming-lessons', async (req, res) => {
-  // 1. Authentication checks
-  if (!req.session.user || !req.session.user.id || !req.session.user.email) {
+  if (!req.session.user || !req.session.user.id) { // Removed email check as parentUserId is used
     return res.status(401).json({ message: 'Unauthorized: Please log in.' });
   }
-  // Check if the user is an admin or coach (assuming coachId is set in session for coaches)
   if (req.session.user.isAdmin || req.session.coachId) {
     return res.status(403).json({ message: 'Forbidden: This endpoint is for parent users only.' });
   }
 
-  const userEmail = req.session.user.email;
+  const parentUserId = req.session.user.id; // Get parent's user ID
 
   try {
-    // 2. Fetch data from the bookings table
     const query = `
       SELECT
-        TO_CHAR(date, 'YYYY-MM-DD') AS date, 
-        TO_CHAR(time, 'HH12:MI AM') AS time, 
-        student AS student_name, 
-        program
-      FROM bookings
+        TO_CHAR(b.date, 'YYYY-MM-DD') AS date, 
+        TO_CHAR(b.time, 'HH12:MI AM') AS time, 
+        b.student AS student_name, 
+        b.program
+      FROM bookings b
       WHERE
-        email = $1 AND
-        date >= CURRENT_DATE
+        b.parent_user_id = $1 AND
+        b.date >= CURRENT_DATE
       ORDER BY
-        date ASC,
-        time ASC;
+        b.date ASC,
+        b.time ASC;
     `;
-    // 3. Filter by email and date
-    // 4. Select and format columns
-    // 5. Order results
-    const { rows: lessons } = await pool.query(query, [userEmail]);
+    const { rows: lessons } = await pool.query(query, [parentUserId]);
     
-    // 6. Return lessons as JSON
     res.status(200).json(lessons);
   } catch (err) {
-    // 7. Error handling
     console.error('Error fetching upcoming lessons for parent:', err);
     res.status(500).json({ message: 'Failed to fetch upcoming lessons due to a server error.' });
   }
 });
-// NEW ENDPOINT ENDS HERE
 
 // ---- Admin Lesson Management Routes ----
 app.post('/api/admin/lessons', async (req, res) => {
   if (!req.session?.user?.isAdmin) {
     return res.status(403).json({ message: 'Forbidden' });
   }
-  // Destructure new student fields and other existing fields
-  let { program, coachName, coachName2, coachName3, date, time, student_name, student_id, referral_source, lesson_cost } = req.body;
+  
+  let { program, coachName, coachName2, coachName3, date, time, student_name, student_id: received_student_id, referral_source, lesson_cost } = req.body;
 
   if (program === 'Tennis Private') {
-    program = 'Private Lesson'; // Normalize program name
+    program = 'Private Lesson'; 
   }
 
-  // Process student_name and student_id for DB
-  let studentValueForDb = student_name || ''; // Default to the typed/selected name, or empty string
-  let studentIdForDb = null;
+  let studentValueForDb = student_name || ''; 
+  let linkedStudentIdForDb = null;
+  let parentUserIdForDb = null;
 
-  if (student_id && String(student_id).trim() !== '') {
-    const parsedId = parseInt(student_id, 10);
-    if (!isNaN(parsedId)) {
-      studentIdForDb = parsedId;
+  if (received_student_id && String(received_student_id).trim() !== '') {
+    const parsedReceivedStudentId = parseInt(received_student_id, 10);
+    if (!isNaN(parsedReceivedStudentId)) {
+      try {
+        const studentResult = await pool.query('SELECT user_id FROM students WHERE id = $1', [parsedReceivedStudentId]);
+        if (studentResult.rows.length > 0) {
+          linkedStudentIdForDb = parsedReceivedStudentId;
+          parentUserIdForDb = studentResult.rows[0].user_id; // This could be null if student has no parent user_id
+        } else {
+          return res.status(404).json({ message: 'Student not found for the provided student ID.' });
+        }
+      } catch (dbError) {
+        console.error('Error fetching student details for admin lesson booking:', dbError);
+        return res.status(500).json({ message: 'Server error fetching student details.' });
+      }
     }
   }
-  console.log('Received student_name:', student_name, 'student_id:', student_id, 'Processed for DB - Name:', studentValueForDb, 'ID:', studentIdForDb);
+  // If student_name was not provided but we found a linked student,
+  // we might want to populate studentValueForDb from the students table.
+  // For now, it relies on student_name being sent from the client.
+  // console.log('Admin Lesson: Student Name (from input):', student_name, 'Received Student ID:', received_student_id);
+  // console.log('Admin Lesson: studentValueForDb:', studentValueForDb, 'linkedStudentIdForDb:', linkedStudentIdForDb, 'parentUserIdForDb:', parentUserIdForDb);
+
 
   const campLikePrograms = ["Summer Camp - Day Pass", "Summer Camp - Week Pass", "Kids Camp - Day Pass", "Kids Camp - Week Pass", "Adult Clinics"];
   const isCampLikeProgram = campLikePrograms.includes(program);
 
-  // Ensure referral_source is null if empty string, otherwise use its value.
   const referralSourceForDb = referral_source && referral_source.trim() !== '' ? referral_source.trim() : null;
   
-  // Process lesson_cost
   let costForDb = null;
   if (lesson_cost !== undefined && lesson_cost !== null) {
       const parsedCost = parseFloat(lesson_cost);
@@ -2136,8 +2259,6 @@ app.post('/api/admin/lessons', async (req, res) => {
           costForDb = parsedCost;
       }
   }
-  // Student name for DB is now derived from student_names array
-  // const studentForDb = student || ''; // Old way
 
   if (isCampLikeProgram) {
     const coachesToProcess = [];
@@ -2154,8 +2275,9 @@ app.post('/api/admin/lessons', async (req, res) => {
       let lessonsAddedCount = 0;
       for (const currentCoach of coachesToProcess) {
         await pool.query(
-          'INSERT INTO bookings (email, program, coach, date, time, student, student_id, paid, session_id, referral_source, lesson_cost) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)',
-          ['', program, currentCoach, date, time, studentValueForDb, studentIdForDb, false, null, referralSourceForDb, costForDb]
+          `INSERT INTO bookings (email, program, coach, date, time, student, student_id, paid, session_id, referral_source, lesson_cost, linked_student_id, parent_user_id) 
+           VALUES ($1, $2, $3, $4, $5, $6, NULL, $7, $8, $9, $10, $11, $12)`, // student_id (users.id) is NULL here
+          ['', program, currentCoach, date, time, studentValueForDb, false, null, referralSourceForDb, costForDb, linkedStudentIdForDb, parentUserIdForDb]
         );
         lessonsAddedCount++;
       }
@@ -2164,15 +2286,16 @@ app.post('/api/admin/lessons', async (req, res) => {
       console.error('Error adding admin camp-like lesson:', err);
       res.status(500).send('Error adding camp-like lesson(s)');
     }
-  } else { // Not a camp-like program (e.g., Private Lesson)
+  } else { 
     if (!coachName || coachName.trim() === '') {
       return res.status(400).json({ message: 'Coach name is required for this program type.' });
     }
-    console.log('🎾 Adding non-camp lesson via admin for coach(es):', coachName, coachName2, coachName3, 'Program:', program, 'Student Name:', studentValueForDb, 'Student ID:', studentIdForDb, 'Referral:', referral_source, 'Cost:', costForDb);
+    console.log('🎾 Adding non-camp lesson via admin for coach(es):', coachName, coachName2, coachName3, 'Program:', program, 'Student Name:', studentValueForDb, 'Linked Student ID:', linkedStudentIdForDb, 'Parent User ID:', parentUserIdForDb, 'Referral:', referral_source, 'Cost:', costForDb);
     try {
       await pool.query(
-        'INSERT INTO bookings (email, program, coach, coach2, coach3, date, time, student, student_id, paid, session_id, referral_source, lesson_cost) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)',
-        ['', program, coachName || null, coachName2 || null, coachName3 || null, date, time, studentValueForDb, studentIdForDb, false, null, referralSourceForDb, costForDb]
+        `INSERT INTO bookings (email, program, coach, coach2, coach3, date, time, student, student_id, paid, session_id, referral_source, lesson_cost, linked_student_id, parent_user_id) 
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULL, $9, $10, $11, $12, $13, $14)`, // student_id (users.id) is NULL here
+        ['', program, coachName || null, coachName2 || null, coachName3 || null, date, time, studentValueForDb, false, null, referralSourceForDb, costForDb, linkedStudentIdForDb, parentUserIdForDb]
       );
       res.status(200).send('Lesson added successfully');
     } catch (err) {
@@ -2189,7 +2312,7 @@ app.get('/api/admin/lessons', async (req, res) => {
   try {
     // Ensure referral_source is included in the SELECT query if it's not already
     const { rows } = await pool.query(`
-      SELECT id, program, coach, coach2, coach3, date, time, student, paid, email, phone, lesson_cost, total_lessons, used_lessons, referral_source
+      SELECT id, program, coach, coach2, coach3, date, time, student, paid, email, phone, lesson_cost, total_lessons, used_lessons, referral_source, linked_student_id, parent_user_id
       FROM bookings
       ORDER BY date DESC, time DESC
     `);
@@ -3180,4 +3303,3 @@ if (require.main === module) {
 // If app.listen is conditional (as it is here with require.main === module),
 // then exporting 'app' for testing or other programmatic uses is fine.
 module.exports = { app, pool, normalizeProgramType };
-
