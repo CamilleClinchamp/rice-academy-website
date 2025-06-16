@@ -1057,44 +1057,47 @@ function renderExpensesList(expenses) {
                     if (data.coachDetails.length > 0) {
                         data.coachDetails.forEach(coach => {
                             const row = coachTableBody.insertRow();
+                            row.className = 'border-b hover:bg-gray-50';
                             
                             const nameCell = row.insertCell();
                             nameCell.textContent = coach.coachName;
-                            nameCell.style.textAlign = 'left';
+                            nameCell.className = 'px-4 py-3';
 
                             const lessonsCell = row.insertCell();
                             lessonsCell.textContent = coach.lessonsTaught;
-                            lessonsCell.style.textAlign = 'right';
+                            lessonsCell.className = 'px-4 py-3';
 
                             const hoursCell = row.insertCell();
                             hoursCell.textContent = `${coach.totalHours.toFixed(1)} hrs`;
-                            hoursCell.style.textAlign = 'right';
+                            hoursCell.className = 'px-4 py-3';
 
                             const privatesPayCell = row.insertCell();
                             privatesPayCell.textContent = `$${(coach.privatesPay || 0).toFixed(2)}`;
-                            privatesPayCell.style.textAlign = 'right';
+                            privatesPayCell.className = 'px-4 py-3';
 
                             const campsPayCell = row.insertCell();
                             campsPayCell.textContent = `$${(coach.campsPay || 0).toFixed(2)}`;
-                            campsPayCell.style.textAlign = 'right';
+                            campsPayCell.className = 'px-4 py-3';
 
                             const payCell = row.insertCell();
                             payCell.textContent = `$${coach.totalPay.toFixed(2)}`;
-                            payCell.style.textAlign = 'right';
+                            payCell.className = 'px-4 py-3';
                         });
                     } else {
                         const row = coachTableBody.insertRow();
+                        row.className = 'border-b hover:bg-gray-50';
                         const cell = row.insertCell();
                         cell.colSpan = 6;
                         cell.textContent = 'No coach payroll data available for this period.';
-                        cell.style.textAlign = 'center';
+                        cell.className = 'px-4 py-3 text-center';
                     }
                 } else {
                     const row = coachTableBody.insertRow();
+                    row.className = 'border-b hover:bg-gray-50';
                     const cell = row.insertCell();
                     cell.colSpan = 6;
                     cell.textContent = 'Coach payroll table data is not available or in an unexpected format.';
-                    cell.style.textAlign = 'center';
+                    cell.className = 'px-4 py-3 text-center';
                 }
             }
 
