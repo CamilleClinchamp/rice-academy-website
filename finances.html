@@ -693,13 +693,16 @@ footer.site-footer {
         <table class="w-full table-auto">
           <thead class="bg-gray-100 text-left text-sm text-gray-600 uppercase">
             <tr>
-              <th class="px-4 py-2">Coach Name</th>
-              <th class="px-4 py-2 text-right">Lessons Taught</th>
-              <th class="px-4 py-2 text-right">Total Hours</th>
-              <th class="px-4 py-2 text-right">Privates Pay</th>
-              <th class="px-4 py-2 text-right">Camps Pay</th>
-              <th class="px-4 py-2 text-right">Total Pay</th>
-            </tr>
+             const row = `
+  <tr>
+    <td class="px-4 py-2">${coachName}</td>
+    <td class="px-4 py-2">${lessonCount}</td>
+    <td class="px-4 py-2">${hours}</td>
+    <td class="px-4 py-2">${privatePay}</td>
+    <td class="px-4 py-2">${campPay}</td>
+    <td class="px-4 py-2">${totalPay}</td>
+  </tr>
+`;
           </thead>
           <tbody id="coach-payroll-table-body" class="text-gray-700">
             <!-- JS-populated rows go here -->
