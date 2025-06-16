@@ -2,8 +2,17 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>C2 Tennis Academy - Change Schedule</title>
+
+  <!-- 1. Fonts & footer.css from index.html -->
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cosmic+Octo:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="footer.css">
+
+  <!-- 2. Tailwind + your root color vars -->
   <script src="https://cdn.tailwindcss.com"></script> 
   <style>
     :root {
@@ -12,13 +21,478 @@
       --bg-color:      #f9f9f9;
       --text-color:    #333;
     }
-    body {
-      color: var(--text-color);
+    body { color: var(--text-color); }
+  </style>
+
+  <!-- 3. Header / Nav / Footer CSS from index.html -->
+  <style>
+    /* === Global Header & Navigation Styles (Revised for Desktop) === */
+    header {
+      background-color: #0c3c78;
+      color: white;
+      padding: 30px 20px;
+      position: relative;
+      text-align: center;
+    }
+    .header-content {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      max-width: 1200px;
+      margin: 0 auto;
+      position: relative;
+    }
+    .site-title { text-align: center; }
+    .site-title h1 { font-size: 1.2em; margin-bottom: 0; }
+ 
+
+    /* Desktop overrides */
+    @media (min-width: 768px) {
+      .mobile-menu-toggle { display: none; }
+      .nav-wrapper-desktop {
+        display: flex;
+        justify-content: center;
+        gap: 1rem;
+      }
+      .auth-buttons-desktop { display: flex; align-items: center; gap: 0.5rem; }
+      nav.main-navigation { background-color: #092e5e; }
+      ul.nav-links-mobile { display: none; }
+    }
+
+    /* Footer styles */
+    footer.site-footer {
+      background-color: #0c3c78;
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+    .footer-wrapper {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 1rem 0;
+    }
+    .footer-col { flex: 1; min-width: 200px; }
+    .footer-logo {
+      display: block;
+      max-width: 120px;
+      margin: 0 auto 12px;
+    }
+    .contact-item {
+      margin: 0.5rem 0;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .newsletter-signup input[type="email"],
+    .newsletter-signup button {
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 3px;
     }
   </style>
+  <style>
+/* === Global Header & Navigation Styles (Revised for Desktop) === */
+header {
+  background-color: #0c3c78;
+  color: white;
+  padding: 30px 20px;
+  position: relative;
+  text-align: center;
+}
+.header-content {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  max-width: 1200px;
+  margin: 0 auto;
+  position: relative;
+}
+.site-title {
+  text-align: center;
+}
+.site-title h1 {
+  font-size: 2.2em;
+  margin-top: 0;
+  margin-bottom: 0.25em;
+  color: white;
+}
+.site-title p {
+  margin: 0;
+  font-size: 1em;
+  color: #f0f0f0;
+}
+.mobile-menu-toggle {
+  display: none;
+  background: none;
+  border: none;
+  color: white;
+  font-size: 28px;
+  cursor: pointer;
+  padding: 5px;
+}
+/* Desktop navigation overrides */
+@media (min-width: 768px) {
+  .mobile-menu-toggle {
+    display: none;
+  }
+  .nav-wrapper-desktop {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+    box-sizing: border-box;
+  }
+  ul.nav-links-desktop {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+  }
+  ul.nav-links-desktop li a {
+    color: white;
+    padding: 14px 20px;
+    text-decoration: none;
+    display: block;
+  }
+  ul.nav-links-desktop li a:hover {
+    background-color: #0f4fa0;
+  }
+  ul.nav-links-desktop li a.highlighted-nav {
+    background-color: #d8f352;
+    color: black;
+    font-weight: bold;
+    border-radius: 5px;
+  }
+  ul.nav-links-desktop li a.highlighted-nav:hover {
+    background-color: #c1da3b;
+  }
+  .auth-buttons-desktop {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    display: flex;
+    align-items: center;
+  }
+  .auth-buttons-desktop a button,
+  .auth-buttons-desktop button {
+    background-color: white;
+    color: #0c3c78;
+    border: none;
+    padding: 10px 20px;
+    margin-left: 10px;
+    border-radius: 5px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    white-space: nowrap;
+  }
+  .auth-buttons-desktop a button:hover,
+  .auth-buttons-desktop button:hover {
+    background-color: #0f4fa0;
+    color: white;
+  }
+  nav.main-navigation {
+    background-color: #092e5e;
+  }
+}
+/* Mobile menu styles */
+.mobile-menu-container {
+  display: none;
+  background-color: #092e5e;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1000;
+  padding-top: 20px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  text-align: center;
+}
+nav.main-navigation.mobile-menu--open .mobile-menu-container {
+  display: block;
+}
+.mobile-menu-close {
+  display: block;
+  position: absolute;
+  top: 15px;
+  right: 20px;
+  background: none;
+  border: none;
+  color: white;
+  font-size: 28px;
+  cursor: pointer;
+}
+ul.nav-links-mobile {
+  list-style: none;
+  padding: 0;
+  margin: 20px 0;
+}
+ul.nav-links-mobile li a {
+  color: white;
+  padding: 15px 20px;
+  text-decoration: none;
+  display: block;
+  border-bottom: 1px solid #0c3c78;
+}
+ul.nav-links-mobile li:last-child a {
+  border-bottom: none;
+}
+ul.nav-links-mobile li a:hover {
+  background-color: #0f4fa0;
+}
+.auth-buttons-mobile {
+  padding: 20px;
+}
+.auth-buttons-mobile a button,
+.auth-buttons-mobile button {
+  background-color: #d8f352;
+  color: #0c3c78;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 5px;
+  font-weight: bold;
+  cursor: pointer;
+  display: block;
+  width: 80%;
+  max-width: 250px;
+  margin: 10px auto;
+  box-sizing: border-box;
+}
+.auth-buttons-mobile a button:hover,
+.auth-buttons-mobile button:hover {
+  background-color: #c1da3b;
+}
+
+/* ---- Reduce footer height ---- */
+footer.site-footer {
+  padding: 8px 10px;
+}
+/* tighten up column gutters */
+.footer-col {
+  flex: 1 1 200px;
+  margin: 5px;
+}
+/* reduce spacing under each heading */
+.footer-col h4 {
+  margin-bottom: 4px;
+}
+/* tighten up contact items vertically */
+.contact-item {
+  margin: 4px 0;
+}
+/* if you want the newsletter and social blocks a bit tighter: */
+.newsletter-signup,
+.social {
+  margin-bottom: 8px;
+}
+/* Make all footer links white */
+.site-footer a {
+  color: white !important;
+}
+
+/* Color the social-icon <img> white via CSS filter */
+.social-icon {
+  filter: brightness(0) invert(1);
+}
+
+/* Footer contact icons */
+.contact-item {
+  display: flex;
+  align-items: center;
+  margin: 6px 0;
+}
+.contact-item .contact-icon {
+  width: 20px;
+  height: 20px;
+  fill: white;
+  margin-right: 8px;
+}
+
+/* Newsletter form */
+.newsletter-signup input[type="email"] {
+  width: calc(100% - 90px);
+  padding: 10px;
+  margin-right: 5px;
+  border: 1px solid #ccc;
+  border-radius: 3px;
+  box-sizing: border-box;
+  display: inline-block;
+  vertical-align: middle;
+}
+.newsletter-signup button[type="submit"] {
+  width: 80px;
+  padding: 10px;
+  background-color: #d8f352;
+  color: #0c3c78;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  font-weight: bold;
+  display: inline-block;
+  vertical-align: middle;
+}
+.newsletter-signup button[type="submit"]:hover {
+  background-color: #c1da3b;
+}
+.newsletter-message {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 3px;
+  font-size: 0.9em;
+}
+.newsletter-message.success {
+  background-color: #e6ffed;
+  color: #006421;
+  border: 1px solid #c3e6cb;
+}
+.newsletter-message.error {
+  background-color: #ffe6e6;
+  color: #800000;
+  border: 1px solid #f5c6cb;
+}
+
+@media (max-width: 480px) {
+  .newsletter-signup input[type="email"],
+  .newsletter-signup button[type="submit"] {
+    width: 100%;
+    display: block;
+    margin-right: 0;
+    margin-bottom: 5px;
+  }
+  .newsletter-signup input[type="email"] {
+    margin-bottom: 10px;
+  }
+}
+
+.footer-logo {
+  display: block;
+  max-width: 120px;
+  margin: 0 auto 12px;
+}
+
+/* Final wrapper override */
+.footer-wrapper {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.footer-col {
+  flex: 0 0 auto;
+  margin: 0 16px;
+}
+
+/* ---- Reduce footer height ---- */
+footer.site-footer {
+  /* shrink top & bottom padding from 20px to 8px */
+  padding: 8px 10px;
+}
+
+/* tighten up column gutters */
+.footer-col {
+  /* shrink margin from 10px to 5px */
+  flex: 1 1 200px;
+  margin: 5px;
+}
+
+/* reduce spacing under each heading */
+.footer-col h4 {
+  margin-bottom: 4px; /* was 8px */
+}
+
+/* tighten up contact items vertically */
+.contact-item {
+  margin: 4px 0; /* was 6px 0 */
+}
+
+/* if you want the newsletter and social blocks a bit tighter: */
+.newsletter-signup,
+.social {
+  margin-bottom: 8px; /* add if you need extra control */
+}
+.auth-buttons-desktop a button,
+.auth-buttons-desktop button {
+  /* same padding as your hero-cta on index */
+  padding: 0.75rem 1.5rem;
+  /* full pill shape */
+  border-radius: 9999px;
+  /* keep your other styles */
+  background-color: white;
+  color: var(--primary-color);
+  border: none;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  white-space: nowrap;
+}
+
+/* And of course on hover… */
+.auth-buttons-desktop a button:hover,
+.auth-buttons-desktop button:hover {
+  background-color: #0f4fa0;
+  color: white;
+}
+
+/* Pill-shape all desktop nav links */
+ul.nav-links-desktop li a {
+  border-radius: 9999px;
+}
+
+/* Ensure the highlighted tab stays pill-shaped */
+ul.nav-links-desktop li a.highlighted-nav {
+  border-radius: 9999px;
+}
+
+/* And match mobile too */
+ul.nav-links-mobile li a {
+  border-radius: 9999px;
+}
+ul.nav-links-mobile li a.highlighted-nav {
+  border-radius: 9999px;
+}
+/* stack heading, then center all icons in one row */
+.footer-col.social {
+  text-align: center;
+}
+/* small gap below the heading */
+.footer-col.social h4 {
+  margin-bottom: 0.5rem;
+}
+/* make each link inline and give them lateral spacing */
+.footer-col.social a {
+  display: inline-block;
+  margin: 0 0.5rem;
+}
+/* tighten spacing between the two icons */
+.footer-col.social a {
+  margin: 0 0.05rem; /* reduce side gap */
+}
+/* Match index.html newsletter field sizes */
+.footer-col.newsletter-signup input[type="email"] {
+  /* same as index: full width minus the button’s width + gap */
+  width: calc(100% - 90px);
+  margin-right: 5px;
+}
+
+.footer-col.newsletter-signup button[type="submit"] {
+  /* same fixed width as index */
+  width: 80px;
+}
+
+</style>
 </head>
-<body class="min-h-screen bg-gray-100 p-4 md:p-8">
-  <header>
+<body>
+<header>
     <div class="header-content">
       <div class="site-title">
         <h1>C2 Tennis Academy</h1>
@@ -177,6 +651,58 @@
     </div>
   </div>
 </footer>
+ <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // --- Menu Toggle ---
+      const menuToggle      = document.querySelector('.mobile-menu-toggle');
+      const mobileMenuClose = document.querySelector('.mobile-menu-close');
+      const mainNav         = document.querySelector('nav.main-navigation');
+      if (menuToggle && mobileMenuClose && mainNav) {
+        menuToggle.addEventListener('click', () => {
+          const isOpen = mainNav.classList.toggle('mobile-menu--open');
+          menuToggle.setAttribute('aria-expanded', isOpen);
+        });
+        mobileMenuClose.addEventListener('click', () => {
+          mainNav.classList.remove('mobile-menu--open');
+          menuToggle.setAttribute('aria-expanded', 'false');
+        });
+      }
+
+      // --- Check session & swap auth buttons ---
+      async function checkSession() {
+        try {
+          const res = await fetch('/api/check-session', { credentials: 'include' });
+          const data = await res.json();
+          const authD = document.getElementById('authContainerDesktop');
+          const authM = document.getElementById('authContainerMobile');
+          if (data.loggedIn) {
+            const html = `
+              <span class="welcome-greeting">Welcome, ${data.firstName}</span>
+              <button onclick="logout()">Logout</button>
+            `;
+            authD.innerHTML = html;
+            authM.innerHTML = html;
+          } else {
+            const html = `
+              <a href="login.html"><button>Login</button></a>
+              <a href="register.html"><button>Register</button></a>
+            `;
+            authD.innerHTML = html;
+            authM.innerHTML = html;
+          }
+        } catch (err) {
+          console.error('Session check failed:', err);
+        }
+      }
+      checkSession();
+    });
+
+    // global logout()
+    function logout() {
+      fetch('/api/logout', { method: 'POST', credentials: 'include' })
+        .then(() => { location.reload(); });
+    }
+  </script>
   <script>
     const PRIMARY_COLOR = '#0c3c78';
     const ACCENT_COLOR = '#1252a8';
@@ -403,5 +929,6 @@
       updateFormUI(); // Set initial form title and button text
     });
   </script>
+  
 </body>
 </html>
