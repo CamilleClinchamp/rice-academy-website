@@ -947,8 +947,18 @@ async function editSlot(id) {
 
 async function handleSubmit(e) {
   e.preventDefault();
+  const dayMap = {
+    "Sunday": 0,
+    "Monday": 1,
+    "Tuesday": 2,
+    "Wednesday": 3,
+    "Thursday": 4,
+    "Friday": 5,
+    "Saturday": 6
+  };
+  const dayIntValue = dayMap[dayInput.value];
   const payload = {
-    day_of_week: dayInput.value,
+    day_of_week: dayIntValue, // Use the converted integer
     start_time: to24(startInput.value),
     end_time:   to24(endInput.value),
     program:    programInput.value
