@@ -3,297 +3,368 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>C2 Tennis Academy - Change Schedule</title>
+  <title>C2 Tennis Academy</title>
+  <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- 1. Fonts & footer.css from index.html -->
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cosmic+Octo:wght@400;700&display=swap" rel="stylesheet">
+  <!-- head… -->
+   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cosmic+Octo:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="footer.css">
+  
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="C2 Tennis Academy in Texas offers elite tennis training, junior programs, and high-performance coaching using AI and video analysis.">
+  <meta name="keywords" content="C2 Tennis Academy, tennis lessons Texas, UTR tennis, junior tennis, adult clinics, tennis training academy">
+  <meta name="author" content="C2 Tennis Academy">
+  <meta property="og:title" content="C2 Tennis Academy | Elite Tennis Training in Texas">
+  <meta property="og:description" content="Boost your UTR with expert coaching, AI video feedback, and elite tennis programs at C2 Tennis Academy.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://c2tennisacademy.com/">
 
-  <!-- 2. Tailwind + your root color vars -->
-  <script src="https://cdn.tailwindcss.com"></script> 
   <style>
-    :root {
-      --primary-color: #0c3c78;
-      --accent-color:  #1252a8;
-      --bg-color:      #f9f9f9;
-      --text-color:    #333;
+    @keyframes spin {
+        from {
+            transform: rotate(0deg);
+        }
+        to {
+            transform: rotate(360deg);
+        }
     }
-    body { color: var(--text-color); }
-  </style>
+    /* ===== Blue “Explore” button ===== */
+.explore-button {
+  font-family: Arial, sans-serif; /* same as <body> */
+  font-size: 1rem;                /* matches nav links’ default */
+  font-weight: 400;               /* normal weight, like the links */
+  background-color: #3b82f6;
+  color: white;
+  padding: 0.75rem 2rem;
+  border: none;
+  border-radius: 9999px;
+  box-shadow:
+    0 10px 15px -3px rgba(0, 0, 0, 0.1),
+    0   4px  6px -2px rgba(0, 0, 0, 0.05);
+  cursor: pointer;
+  transform-origin: center center;
+  transition: background-color 0.2s ease,
+              transform 0.2s ease;
+}
 
-  <!-- 3. Header / Nav / Footer CSS from index.html -->
-  <style>
-    /* === Global Header & Navigation Styles (Revised for Desktop) === */
-    header {
-      background-color: #0c3c78;
-      color: white;
-      padding: 30px 20px;
-      position: relative;
-      text-align: center;
-    }
-    .header-content {
+.explore-button:hover {
+  background-color: #2563eb;
+  transform: scale(1.05);
+}
+    html, body {
+      height: 100%;
+      margin: 0;
       display: flex;
-      justify-content: center;
-      align-items: center;
-      max-width: 1200px;
-      margin: 0 auto;
-      position: relative;
+      flex-direction: column;
+      font-family: Arial, sans-serif;
     }
-    .site-title { text-align: center; }
-    .site-title h1 { font-size: 1.2em; margin-bottom: 0; }
- 
-
-    /* Desktop overrides */
-    @media (min-width: 768px) {
-      .mobile-menu-toggle { display: none; }
-      .nav-wrapper-desktop {
-        display: flex;
-        justify-content: center;
-        gap: 1rem;
-      }
-      .auth-buttons-desktop { display: flex; align-items: center; gap: 0.5rem; }
-      nav.main-navigation { background-color: #092e5e; }
-      ul.nav-links-mobile { display: none; }
+    main {
+      flex: 1;
     }
-
-    /* Footer styles */
-    footer.site-footer {
+    /* Footer style from original, assuming it's global or at least used here */
+    footer {
       background-color: #0c3c78;
       color: white;
+      text-align: center;
       padding: 20px;
-      text-align: center;
+      position: relative; /* Kept from original, might not be needed globally */
     }
-    .footer-wrapper {
+    
+    /* === Full-screen hero container === */
+    .hero {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      background: url('newbackground.png') center/cover no-repeat;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+    }
+
+    /* === Centered content === */
+    .hero-content {
+      position: relative;
+      z-index: 1;
+      height: 100%;
       display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 1rem;
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 1rem 0;
-    }
-    .footer-col { flex: 1; min-width: 200px; }
-    .footer-logo {
-      display: block;
-      max-width: 120px;
-      margin: 0 auto 12px;
-    }
-    .contact-item {
-      margin: 0.5rem 0;
-      display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 0.5rem;
+      justify-content: center;
+      text-align: center;
+      color: white;
     }
-    .newsletter-signup input[type="email"],
-    .newsletter-signup button {
-      padding: 10px;
-      border: 1px solid #ccc;
-      border-radius: 3px;
+
+    /* === Animation keyframe === */
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
     }
-  </style>
-  <style>
+
+    /* === Staggered animated elements === */
+    .hero-title,
+    .hero-subtitle,
+    .hero-cta {
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeSlide 0.6s ease-out forwards;
+    }
+    .hero-title {
+      animation-delay: 0.3s;
+      font-size: 3rem;
+      margin: 0;
+    }
+    .hero-subtitle {
+      animation-delay: 0.6s;
+      font-size: 1.5rem;
+      margin: 1rem 0 0;
+    }
+    .hero-cta {
+      animation-delay: 0.9s;
+      display: inline-block;
+      margin-top: 2rem;
+      padding: 0.75rem 1.5rem;
+      background-color: #d8f352; /* C2 green */
+      color: #0c3c78;            /* C2 dark */
+      text-decoration: none;
+      font-weight: bold;
+      border-radius: 9999px;
+      transition: transform 0.2s ease;
+    }
+    .hero-cta:hover {
+      transform: scale(1.05);
+    }
+    .hero-cta:active {
+      transform: scale(0.95);
+    }
+    
 /* === Global Header & Navigation Styles (Revised for Desktop) === */
-header {
-  background-color: #0c3c78;
-  color: white;
-  padding: 30px 20px;
-  position: relative;
-  text-align: center;
-}
-.header-content {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  max-width: 1200px;
-  margin: 0 auto;
-  position: relative;
-}
-.site-title {
-  text-align: center;
-}
-.site-title h1 {
-  font-size: 2.2em;
-  margin-top: 0;
-  margin-bottom: 0.25em;
-  color: white;
-}
-.site-title p {
-  margin: 0;
-  font-size: 1em;
-  color: #f0f0f0;
-}
-.mobile-menu-toggle {
-  display: none;
-  background: none;
-  border: none;
-  color: white;
-  font-size: 28px;
-  cursor: pointer;
-  padding: 5px;
-}
-/* Desktop navigation overrides */
-@media (min-width: 768px) {
-  .mobile-menu-toggle {
-    display: none;
-  }
-  .nav-wrapper-desktop {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    width: 100%;
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 0 20px;
-    box-sizing: border-box;
-  }
-  ul.nav-links-desktop {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-  }
-  ul.nav-links-desktop li a {
-    color: white;
-    padding: 14px 20px;
-    text-decoration: none;
-    display: block;
-  }
-  ul.nav-links-desktop li a:hover {
-    background-color: #0f4fa0;
-  }
-  ul.nav-links-desktop li a.highlighted-nav {
-    background-color: #d8f352;
-    color: black;
-    font-weight: bold;
-    border-radius: 5px;
-  }
-  ul.nav-links-desktop li a.highlighted-nav:hover {
-    background-color: #c1da3b;
-  }
-  .auth-buttons-desktop {
-    position: absolute;
-    top: 20px;
-    right: 20px;
-    display: flex;
-    align-items: center;
-  }
-  .auth-buttons-desktop a button,
-  .auth-buttons-desktop button {
-    background-color: white;
-    color: #0c3c78;
-    border: none;
-    padding: 10px 20px;
-    margin-left: 10px;
-    border-radius: 5px;
-    font-weight: bold;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    white-space: nowrap;
-  }
-  .auth-buttons-desktop a button:hover,
-  .auth-buttons-desktop button:hover {
-    background-color: #0f4fa0;
-    color: white;
-  }
-  nav.main-navigation {
-    background-color: #092e5e;
-  }
-}
-/* Mobile menu styles */
-.mobile-menu-container {
-  display: none;
-  background-color: #092e5e;
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 1000;
-  padding-top: 20px;
-  box-sizing: border-box;
-  overflow-y: auto;
-  text-align: center;
-}
-nav.main-navigation.mobile-menu--open .mobile-menu-container {
-  display: block;
-}
-.mobile-menu-close {
-  display: block;
-  position: absolute;
-  top: 15px;
-  right: 20px;
-  background: none;
-  border: none;
-  color: white;
-  font-size: 28px;
-  cursor: pointer;
-}
-ul.nav-links-mobile {
-  list-style: none;
-  padding: 0;
-  margin: 20px 0;
-}
-ul.nav-links-mobile li a {
-  color: white;
-  padding: 15px 20px;
-  text-decoration: none;
-  display: block;
-  border-bottom: 1px solid #0c3c78;
-}
-ul.nav-links-mobile li:last-child a {
-  border-bottom: none;
-}
-ul.nav-links-mobile li a:hover {
-  background-color: #0f4fa0;
-}
-.auth-buttons-mobile {
-  padding: 20px;
-}
-.auth-buttons-mobile a button,
-.auth-buttons-mobile button {
-  background-color: #d8f352;
-  color: #0c3c78;
-  border: none;
-  padding: 12px 20px;
-  border-radius: 5px;
-  font-weight: bold;
-  cursor: pointer;
-  display: block;
-  width: 80%;
-  max-width: 250px;
-  margin: 10px auto;
-  box-sizing: border-box;
-}
-.auth-buttons-mobile a button:hover,
-.auth-buttons-mobile button:hover {
-  background-color: #c1da3b;
+     header {
+       background-color: #0c3c78; 
+       color: white; 
+       padding: 30px 20px; /* MODIFIED */
+       position: relative; 
+       text-align: center; 
+     }
+     .header-content { /* Wraps site-title and mobile-menu-toggle */
+       display: flex; justify-content: center; align-items: center; /* Centered title for desktop */
+       max-width: 1200px; 
+       margin: 0 auto;
+       position: relative; /* For mobile, allows toggle to be on the side */
+     }
+     .site-title { text-align: center; } /* Title centered */
+     .site-title h1 { 
+       font-size: 2.2em;    /* MODIFIED */
+       margin-top: 0;
+       margin-bottom: 0.25em; 
+       color: white; 
+     } 
+     .site-title p { 
+       font-size: 1em;    
+       margin-top: 0;
+       margin-bottom: 0;
+       color: #f0f0f0;
+     }
+
+     .mobile-menu-toggle { display: none; background: none; border: none; color: white; font-size: 28px; cursor: pointer; padding: 5px; }
+
+     nav.main-navigation { background-color: #092e5e; }
+     .nav-wrapper-desktop { /* Contains only the navigation links for desktop */
+         display: flex; justify-content: center; align-items: center;
+         width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 20px; box-sizing: border-box;
+     }
+     ul.nav-links-desktop { list-style: none; margin: 0; padding: 0; display: flex; }
+     ul.nav-links-desktop li a { color: white; padding: 14px 20px; text-decoration: none; display: block; } /* MODIFIED */
+     ul.nav-links-desktop li a:hover { background-color: #0f4fa0; }
+     ul.nav-links-desktop li a.highlighted-nav { background-color: #d8f352; color: black; font-weight: bold; border-radius: 5px; }
+     ul.nav-links-desktop li a.highlighted-nav:hover { background-color: #c1da3b; }
+
+     .auth-buttons-desktop { /* Now absolutely positioned within header */
+       position: absolute;
+       top: 20px; 
+       right: 20px; 
+       display: flex;
+       align-items: center;
+     }
+     .auth-buttons-desktop a button, .auth-buttons-desktop button {
+       background-color: white; color: #0c3c78; border: none; padding: 10px 20px; /* MODIFIED */
+       margin-left: 10px; border-radius: 5px; font-weight: bold; cursor: pointer;
+       transition: all 0.3s ease; white-space: nowrap;
+     }
+     .auth-buttons-desktop a button:hover, .auth-buttons-desktop button:hover { background-color: #0f4fa0; color: white; }
+
+     /* Mobile menu container and its contents' base styles remain mostly unchanged */
+     .mobile-menu-container {
+       display: none; background-color: #092e5e; position: fixed;
+       top: 0; left: 0; width: 100%; height: 100%;
+       z-index: 1000; 
+       padding-top: 20px; 
+       box-sizing: border-box; overflow-y: auto; text-align: center;
+     }
+     nav.main-navigation.mobile-menu--open .mobile-menu-container { display: block; }
+     .mobile-menu-close {
+        display: block; 
+        position: absolute;
+        top: 15px;
+        right: 20px;
+        background: none;
+        border: none;
+        color: white;
+        font-size: 28px;
+        cursor: pointer;
+     }
+     ul.nav-links-mobile { list-style: none; padding: 0; margin: 20px 0; }
+     ul.nav-links-mobile li a {
+       color: white; padding: 15px 20px; text-decoration: none; display: block;
+       border-bottom: 1px solid #0c3c78;
+     }
+     ul.nav-links-mobile li:last-child a { border-bottom: none; }
+     ul.nav-links-mobile li a:hover { background-color: #0f4fa0; }
+     .auth-buttons-mobile { padding: 20px; }
+     .auth-buttons-mobile a button, .auth-buttons-mobile button {
+       background-color: #d8f352; color: #0c3c78; border: none; padding: 12px 20px;
+       border-radius: 5px; font-weight: bold; cursor: pointer; display: block;
+       width: 80%; max-width: 250px; margin: 10px auto; box-sizing: border-box;
+     }
+     .auth-buttons-mobile a button:hover, .auth-buttons-mobile button:hover { background-color: #c1da3b; }
+     
+
+     @media (max-width: 768px) {
+       /* General body text adjust if not already global for mobile */
+       body { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+
+       header { padding: 10px 15px; /* Adjusted mobile header padding - this is NOT the one to change */ }
+       .header-content {
+         justify-content: space-between; /* Title left, toggle right for mobile */
+         width:100%; 
+       }
+       .site-title { text-align: left; } /* Title to the left on mobile */
+       /* Mobile site title font sizes (overriding the new desktop ones) */
+       .site-title h1 { font-size: 1.2em; margin-bottom: 0; /* Reset bottom margin for mobile if needed */ }
+       .site-title p { display: none; } 
+
+       .mobile-menu-toggle { display: block; } /* Show hamburger */
+       
+       .nav-wrapper-desktop { display: none; } /* Hide desktop nav links */
+       .auth-buttons-desktop { display: none; } /* Hide desktop (absolute) auth buttons */
+
+       nav.main-navigation { padding: 0; background-color: transparent; } /* Nav becomes container for mobile menu only */
+     }
+
+/* Page-specific responsive styles for index.html (Hero section) */
+/* Hero Section specific responsive styles from old rules */
+@media (max-width: 768px) {
+    .hero-content {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        box-sizing: border-box;
+        text-align: center;
+    }
+
+    .hero .hero-logo {
+        max-width: 240px;
+        width: 70%;
+        height: auto;
+        margin-top: 1rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .hero {
+        padding: 20px 15px; /* Adjusted padding for full vh */
+        min-height: 100vh; /* Make hero section full viewport height */
+        /* background-image: url('mobilebackground.png'); Removed */
+        background-image: url('blackbackground.png');
+        background-size: cover;
+        background-position: center center;
+        background-repeat: no-repeat;
+        /* Add flexbox properties for vertical centering of content */
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        box-sizing: border-box; /* Ensure padding doesn't add to 100vh */
+    }
+
+    .mobile-hero-spinning-image {
+        max-width: 70%; /* Make image smaller than container */
+        max-height: 70vh; /* Ensure it doesn't get too tall */
+        object-fit: contain; /* Show whole image, scaled down, letterboxed if needed */
+        display: block; /* Ensure it's displayed for animation */
+        animation-name: spin;
+        animation-duration: 20s;
+        animation-iteration-count: infinite;
+        animation-timing-function: linear;
+        /* Centering is handled by parent .hero flex properties */
+    }
+
+    .hero h1 {
+        font-size: 3.0em; /* Adjusted font size */
+        color: white; /* Adjusted color */
+        position: static;
+        width: 100%; /* Adjusted width */
+        max-width: 100%; /* Max-width for safety */
+        text-align: center; /* Ensure text is centered */
+        margin-top: 1rem;
+        margin-bottom: 1rem;
+    }
+    .hero p {
+        font-size: 1.1em; 
+        color: white; /* Changed for visibility on black background */
+        text-shadow: none; 
+    }
 }
 
-/* ---- Reduce footer height ---- */
-footer.site-footer {
-  padding: 8px 10px;
+@media (max-width: 480px) {
+  .hero-title {
+    font-size: 2rem; /* Smaller on mobile phones */
+  }
+  .hero-subtitle {
+    font-size: 1rem;
+  }
+  .hero-cta {
+    padding: 0.5rem 1rem;
+    font-size: 0.8rem;
+  }
+  .hero .hero-logo {
+    max-width: 200px;
+    width: 60%;
+    height: auto;
+    margin-top: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
 }
-/* tighten up column gutters */
-.footer-col {
-  flex: 1 1 200px;
-  margin: 5px;
+/* Make desktop nav links more pill-shaped */
+ul.nav-links-desktop li a {
+  border-radius: 9999px;
 }
-/* reduce spacing under each heading */
-.footer-col h4 {
-  margin-bottom: 4px;
+
+/* Ensure highlighted tab stays pill-shaped */
+ul.nav-links-desktop li a.highlighted-nav {
+  border-radius: 9999px;
 }
-/* tighten up contact items vertically */
-.contact-item {
-  margin: 4px 0;
+
+/* Make mobile nav links match */
+ul.nav-links-mobile li a {
+  border-radius: 9999px;
 }
-/* if you want the newsletter and social blocks a bit tighter: */
-.newsletter-signup,
-.social {
-  margin-bottom: 8px;
+/* Override the highlighted “Book” pill to be fully rounded */
+ul.nav-links-desktop li a.highlighted-nav {
+  border-radius: 9999px;
 }
+
+/* If you also want the mobile “Book” link rounded, do: */
+ul.nav-links-mobile li a.highlighted-nav {
+  border-radius: 9999px;
+}
+
 /* Make all footer links white */
 .site-footer a {
   color: white !important;
@@ -420,79 +491,53 @@ footer.site-footer {
 .social {
   margin-bottom: 8px; /* add if you need extra control */
 }
-.auth-buttons-desktop a button,
-.auth-buttons-desktop button {
-  /* same padding as your hero-cta on index */
-  padding: 0.75rem 1.5rem;
-  /* full pill shape */
-  border-radius: 9999px;
-  /* keep your other styles */
-  background-color: white;
-  color: var(--primary-color);
-  border: none;
-  font-weight: bold;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  white-space: nowrap;
+
+
+.hero-content {
+  /* add a little gap between items */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.10rem;   /* ← controls vertical spacing */
 }
 
-/* And of course on hover… */
-.auth-buttons-desktop a button:hover,
-.auth-buttons-desktop button:hover {
-  background-color: #0f4fa0;
-  color: white;
+.hero-logo {
+  max-width: 200px;
+  width: 50%;
+  
+  /* remove animation margin */
+  margin: -0.8rem auto 0;  /* pull it up by 0.2rem */
+  
+  opacity: 0;
+  transform: translateY(20px);
+  animation: fadeSlide 0.6s ease-out forwards;
+  animation-delay: 0.6s;
 }
 
-/* Pill-shape all desktop nav links */
-ul.nav-links-desktop li a {
-  border-radius: 9999px;
+/* apply it just to the hero */
+.hero-content {
+  font-family: 'Cosmic Octo', sans-serif;
 }
 
-/* Ensure the highlighted tab stays pill-shaped */
-ul.nav-links-desktop li a.highlighted-nav {
-  border-radius: 9999px;
+/* or override only the title and button */
+.hero-title,
+.hero-cta {
+  font-family: 'Cosmic Octo', sans-serif;
+}
+.hero-title {
+  font-size: 3rem;   /* tweak as desired */
 }
 
-/* And match mobile too */
-ul.nav-links-mobile li a {
-  border-radius: 9999px;
+.hero-title,
+.hero-cta {
+  font-family: 'Orbitron', sans-serif;
 }
-ul.nav-links-mobile li a.highlighted-nav {
-  border-radius: 9999px;
-}
-/* stack heading, then center all icons in one row */
-.footer-col.social {
-  text-align: center;
-}
-/* small gap below the heading */
-.footer-col.social h4 {
-  margin-bottom: 0.5rem;
-}
-/* make each link inline and give them lateral spacing */
-.footer-col.social a {
-  display: inline-block;
-  margin: 0 0.5rem;
-}
-/* tighten spacing between the two icons */
-.footer-col.social a {
-  margin: 0 0.05rem; /* reduce side gap */
-}
-/* Match index.html newsletter field sizes */
-.footer-col.newsletter-signup input[type="email"] {
-  /* same as index: full width minus the button’s width + gap */
-  width: calc(100% - 90px);
-  margin-right: 5px;
-}
-
-.footer-col.newsletter-signup button[type="submit"] {
-  /* same fixed width as index */
-  width: 80px;
-}
-
-</style>
+  </style>
 </head>
 <body>
-<header>
+
+  <header>
     <div class="header-content">
       <div class="site-title">
         <h1>C2 Tennis Academy</h1>
@@ -537,67 +582,79 @@ ul.nav-links-mobile li a.highlighted-nav {
       </div>
     </div>
   </nav>
-  <div class="max-w-6xl mx-auto bg-white rounded-lg shadow-md overflow-hidden">
-    <main class="p-4 md:p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
-      <!-- Left Pane: Calendar -->
-      <div class="md:col-span-1 border rounded-lg p-4">
-        <div class="flex justify-between items-center mb-4">
-          <button onclick="changeMonth(-1)" class="text-sm px-2 py-1 rounded hover:bg-gray-200">Previous</button>
-          <span id="monthYear" class="font-semibold"></span>
-          <button onclick="changeMonth(1)" class="text-sm px-2 py-1 rounded hover:bg-gray-200">Next</button>
-        </div>
-        <div class="grid grid-cols-7 gap-1 text-center text-xs font-semibold mb-2">
-          <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
-        </div>
-        <div id="calendarDays" class="grid grid-cols-7 gap-1 text-center text-sm"></div>
-      </div>
-      <!-- Right Pane: Time Slots -->
-      <div class="md:col-span-1 border rounded-lg p-4">
-        <h2 class="font-semibold mb-2">Available Time Slots</h2>
-        <div id="timeSlotsContainer" class="max-h-64 overflow-y-auto space-y-1"></div>
-        <p id="noDateSelected" class="text-sm text-gray-500 italic hidden">Select a date to view time slots.</p>
-      </div>
-      <!-- Schedule Management Form -->
-      <div class="md:col-span-1 border rounded-lg p-4">
-        <h2 id="formTitle" class="font-semibold mb-3">Add New Slot</h2>
-        <form onsubmit="saveSchedule(event)" class="space-y-3">
-          <div>
-            <label class="block text-sm font-medium mb-1">Program</label>
-            <select id="program" class="w-full border rounded px-3 py-2 text-sm" required>
-              <option value="">-- Select Program --</option>
-              <option value="Summer Camp">Summer Camp</option>
-              <option value="Kids Camp">Kids Camp</option>
-              <option value="Adult Clinics">Adult Clinics</option>
-              <option value="Private Lesson">Private Lesson</option>
+
+  <main>
+    <div class="full-page-container" style="height: 60vh; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding-top: 8px; padding-bottom: 8px;">
+       <div class="w-full max-w-5xl px-4 mx-auto bg-white shadow rounded-lg p-6 space-y-6">
+        <h1 class="text-2xl font-bold">Manage Weekly Schedule</h1>
+
+        <!-- Form -->
+        <form id="schedule-form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <input type="hidden" id="slot-id"/>
+
+          <label class="space-y-1">
+            <span class="font-medium">Day of Week:</span>
+            <select id="day-of-week" required class="w-full border rounded px-3 py-2">
+              <option value="">Select Day</option>
+              <option>Sunday</option>
+              <option>Monday</option>
+              <option>Tuesday</option>
+              <option>Wednesday</option>
+              <option>Thursday</option>
+              <option>Friday</option>
+              <option>Saturday</option>
             </select>
-          </div>
-          <div class="flex space-x-2 pt-2">
-            <button type="submit" id="saveButton" class="flex-1 bg-[var(--primary-color)] text-white py-2 px-4 rounded hover:bg-[var(--accent-color)] transition">
-              Add Slot
-            </button>
-            <button type="button" id="cancelButton" onclick="resetForm()" class="bg-gray-300 text-gray-800 py-2 px-4 rounded hover:bg-gray-400 transition hidden">
-              Cancel
-            </button>
-          </div>
+          </label>
+
+          <label class="space-y-1">
+            <span class="font-medium">Start Time:</span>
+            <select id="start-time" required class="w-full border rounded px-3 py-2">
+              <option value="">Select Start Time</option>
+            </select>
+          </label>
+
+          <label class="space-y-1">
+            <span class="font-medium">End Time:</span>
+            <select id="end-time" required class="w-full border rounded px-3 py-2">
+              <option value="">Select End Time</option>
+            </select>
+          </label>
+
+          <label class="space-y-1">
+            <span class="font-medium">Program:</span>
+            <select id="program" required class="w-full border rounded px-3 py-2">
+              <option value="">Select Program</option>
+              <option>Summer Camp</option>
+              <option>Kids Camp</option>
+              <option>Adult Clinics</option>
+            </select>
+          </label>
+
+          <button type="submit" id="form-button" class="mt-4 md:col-span-2 w-fit px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition">
+            Add Slot
+          </button>
         </form>
 
-        <!-- Schedules Table -->
-        <div class="mt-6">
-          <h3 class="font-semibold mb-2">Current Weekly Schedules</h3>
-          <p id="emptyState" class="text-sm text-gray-500 italic">No schedules added yet.</p>
-          <table id="schedulesTable" class="w-full text-sm hidden">
+        <!-- Table -->
+        <div class="overflow-x-auto">
+          <table class="min-w-full table-auto border-collapse">
             <thead>
-              <tr class="border-b">
-                <th class="text-left pb-2">Program</th>
-                <th class="text-right pb-2">Actions</th>
+              <tr class="bg-gray-200 text-left">
+                <th class="px-4 py-2">Day</th>
+                <th class="px-4 py-2">Start</th>
+                <th class="px-4 py-2">End</th>
+                <th class="px-4 py-2">Program</th>
+                <th class="px-4 py-2">Actions</th>
               </tr>
             </thead>
-            <tbody id="scheduleRows" class="divide-y divide-gray-200"></tbody>
+            <tbody id="schedule-list" class="divide-y divide-gray-200">
+              <!-- Dynamic rows here -->
+            </tbody>
           </table>
         </div>
       </div>
-    </main>
-  </div>
+    </div>
+
   <footer class="site-footer">
   <div class="footer-wrapper">
    <!-- Contact Details -->
@@ -634,301 +691,285 @@ ul.nav-links-mobile li a.highlighted-nav {
     </div>
 
     <!-- Social Icons -->
-    <div class="footer-col social">
-      <h4>Follow Us</h4>
-      <a href="https://www.instagram.com" target="_blank" rel="noopener">
-        <img src="https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/instagram.svg" alt="Instagram" class="social-icon">
-      </a>
-      <a href="https://www.facebook.com" target="_blank" rel="noopener">
-        <img src="https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/facebook.svg" alt="Facebook" class="social-icon">
-      </a>
-    </div>
+    <!-- Social Icons -->
+<div class="footer-col social text-center">
+  <h4 class="mb-2">Follow Us</h4>
+  <div class="flex justify-center items-center space-x-4">
+    <a href="https://www.instagram.com" target="_blank" rel="noopener">
+      <img src="https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/instagram.svg" alt="Instagram" class="social-icon w-6 h-6" />
+    </a>
+    <a href="https://www.facebook.com" target="_blank" rel="noopener">
+      <img src="https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/facebook.svg" alt="Facebook" class="social-icon w-6 h-6" />
+    </a>
+  </div>
+</div>
 
     <!-- Branding -->
     <div class="footer-col">
-      <p>© <span id="year"></span> C2 Tennis Academy. All Rights Reserved.<br>
+      <p>© 2025 C2 Tennis Academy. All Rights Reserved.<br>
       Developing Champions On &amp; Off the Court</p>
     </div>
   </div>
 </footer>
- <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      // --- Menu Toggle ---
-      const menuToggle      = document.querySelector('.mobile-menu-toggle');
-      const mobileMenuClose = document.querySelector('.mobile-menu-close');
-      const mainNav         = document.querySelector('nav.main-navigation');
-      if (menuToggle && mobileMenuClose && mainNav) {
-        menuToggle.addEventListener('click', () => {
-          const isOpen = mainNav.classList.toggle('mobile-menu--open');
-          menuToggle.setAttribute('aria-expanded', isOpen);
-        });
-        mobileMenuClose.addEventListener('click', () => {
-          mainNav.classList.remove('mobile-menu--open');
-          menuToggle.setAttribute('aria-expanded', 'false');
-        });
-      }
 
-      // --- Check session & swap auth buttons ---
-      async function checkSession() {
-        try {
-          const res = await fetch('/api/check-session', { credentials: 'include' });
-          const data = await res.json();
-          const authD = document.getElementById('authContainerDesktop');
-          const authM = document.getElementById('authContainerMobile');
-          if (data.loggedIn) {
-            const html = `
-              <span class="welcome-greeting">Welcome, ${data.firstName}</span>
-              <button onclick="logout()">Logout</button>
-            `;
-            authD.innerHTML = html;
-            authM.innerHTML = html;
-          } else {
-            const html = `
-              <a href="login.html"><button>Login</button></a>
-              <a href="register.html"><button>Register</button></a>
-            `;
-            authD.innerHTML = html;
-            authM.innerHTML = html;
-          }
-        } catch (err) {
-          console.error('Session check failed:', err);
-        }
-      }
-      checkSession();
-    });
-
-    // global logout()
-    function logout() {
-      fetch('/api/logout', { method: 'POST', credentials: 'include' })
-        .then(() => { location.reload(); });
-    }
-  </script>
   <script>
-    const PRIMARY_COLOR = '#0c3c78';
-    const ACCENT_COLOR = '#1252a8';
+  document.addEventListener('DOMContentLoaded', () => {
+    // --- Menu Toggle Script ---
+    const menuToggle = document.querySelector('.mobile-menu-toggle');
+    const mobileMenuClose = document.querySelector('.mobile-menu-close');
+    const mainNav = document.querySelector('nav.main-navigation');
 
-    let currentMonth = new Date();
-    let selectedDate = null;
-    let timeSlots = [];
-    let selectedTimeSlots = [];
-    let editingIndex = null;
-    const programs = ['Summer Camp','Kids Camp','Adult Clinics','Private Lesson'];
-    let schedules = [];
-
-    function getCalendarDays() {
-      const y = currentMonth.getFullYear(), m = currentMonth.getMonth();
-      const firstDay = new Date(y,m,1).getDay();
-      const lastDate = new Date(y,m+1,0).getDate();
-      const days = [];
-      for(let i=0;i<firstDay;i++) days.push({date:null});
-      for(let i=1;i<=lastDate;i++) days.push({date:new Date(y,m,i)});
-      return days;
-    }
-
-    function renderCalendar(){
-      const cal = document.getElementById('calendarDays');
-      cal.innerHTML = '';
-      getCalendarDays().forEach(d=>{
-        const div=document.createElement('div');
-        div.className=`py-2 cursor-pointer rounded-full
-          ${d.date?'hover:bg-[var(--accent-color)] hover:text-white':''}
-          ${selectedDate&&d.date&&selectedDate.toDateString()===d.date.toDateString()?'bg-[var(--primary-color)] text-white':''}`;
-        div.textContent=d.date?d.date.getDate():'';
-        if(d.date) div.onclick=()=>handleDateClick(d.date);
-        cal.appendChild(div);
-      });
-    }
-
-    function changeMonth(dir){
-      currentMonth.setMonth(currentMonth.getMonth()+dir);
-      document.getElementById('monthYear').textContent=
-        currentMonth.toLocaleString('default',{month:'long',year:'numeric'});
-      renderCalendar();
-    }
-
-    function handleDateClick(date){
-      selectedDate=date;
-      // When a date is clicked, also re-render calendar to update selection style
-      renderCalendar(); 
-      generateTimeSlots(date);
-      renderTimeSlots();
-    }
-
-    function generateTimeSlots(date){
-      timeSlots=[];
-      let h=9,m=0;
-      while(h<17||(h===17&&m===0)){
-        const slot=new Date(date);
-        slot.setHours(h,m,0,0);
-        timeSlots.push(slot);
-        m+=30;
-        if(m>=60){m=0;h++;}
-      }
-    }
-
-    function formatTime(d){
-      return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-    }
-
-    function toggleTimeSlot(t){
-      const ft=formatTime(t);
-      const idx=selectedTimeSlots.indexOf(ft);
-      if(idx>-1) selectedTimeSlots.splice(idx,1);
-      else selectedTimeSlots.push(ft);
-      renderTimeSlots();
-    }
-
-    function renderTimeSlots(){
-      const c=document.getElementById('timeSlotsContainer');
-      const no=document.getElementById('noDateSelected');
-      c.innerHTML='';
-      if(!selectedDate || timeSlots.length === 0){ // Also check if timeSlots array is empty
-        no.classList.remove('hidden');
-        c.classList.add('hidden');
-        return;
-      }
-      no.classList.add('hidden');
-      c.classList.remove('hidden');
-      timeSlots.forEach(s=>{
-        const ft=formatTime(s);
-        const div=document.createElement('div');
-        div.className=`px-3 py-2 rounded cursor-pointer transition-colors
-          ${selectedTimeSlots.includes(ft)?'bg-[var(--primary-color)] text-white':'hover:bg-gray-100'}`;
-        div.textContent=ft;
-        div.onclick=()=>toggleTimeSlot(s);
-        c.appendChild(div);
-      });
-    }
-
-    function resetForm(){
-      document.getElementById('program').value='';
-      selectedTimeSlots = []; // Clear selected time slots when resetting form
-      editingIndex=null;
-      updateFormUI();
-      if(selectedDate) renderTimeSlots(); // Re-render time slots to clear selection highlights
-    }
-
-    function saveSchedule(e){
-      e.preventDefault();
-      const prog=document.getElementById('program').value;
-      if(!prog || selectedTimeSlots.length === 0) {
-        alert("Please select a program and at least one time slot.");
-        return;
-      }
-      
-      // For simplicity, this example saves the program for each selected time slot individually.
-      // A more complex implementation might group them or handle time ranges.
-      selectedTimeSlots.forEach(ts => {
-        const slotData = { 
-          program: prog, 
-          time: ts, 
-          date: selectedDate.toISOString().split('T')[0] // Store date for clarity
-        };
-
-        if(editingIndex !== null){
-          // If editing, we might replace a specific schedule or update based on a more complex logic.
-          // For this version, let's assume editing replaces the item at editingIndex
-          // and it was for a single time slot originally. This part might need refinement
-          // based on how "editing" is truly intended to work with multiple time slots.
-          // For now, let's simplify: editing applies to the first selected time slot if multiple are selected.
-          schedules[editingIndex] = { program: prog, time: selectedTimeSlots[0], date: selectedDate.toISOString().split('T')[0] };
-        } else {
-          schedules.push(slotData);
-        }
-      });
-
-      if(editingIndex !== null) {
-        // If we were editing, we've handled one slot.
-        // The other selectedTimeSlots are treated as new additions.
-        // This is a simplification. A real edit might only allow editing one item.
-        const firstEditedTime = selectedTimeSlots[0];
-        selectedTimeSlots.slice(1).forEach(ts => {
-            schedules.push({ program: prog, time: ts, date: selectedDate.toISOString().split('T')[0] });
+    if (menuToggle && mainNav && mobileMenuClose) {
+        menuToggle.addEventListener('click', () => {
+            const isMenuOpen = mainNav.classList.toggle('mobile-menu--open');
+            menuToggle.setAttribute('aria-expanded', isMenuOpen);
         });
+
+        mobileMenuClose.addEventListener('click', () => {
+            mainNav.classList.remove('mobile-menu--open');
+            menuToggle.setAttribute('aria-expanded', 'false');
+        });
+    }
+
+    const mobileNavLinks = document.querySelectorAll('.mobile-menu-container a');
+    if (mainNav && mobileNavLinks.length > 0) {
+        mobileNavLinks.forEach(link => {
+            link.addEventListener('click', () => {
+                if (mainNav.classList.contains('mobile-menu--open')) {
+                    mainNav.classList.remove('mobile-menu--open');
+                    if(menuToggle) menuToggle.setAttribute('aria-expanded', 'false');
+                }
+            });
+        });
+    }
+
+    // --- Session Check Script ---
+    async function checkSession() {
+      try {
+        const res = await fetch('/api/check-session', {
+          credentials: 'include'
+        });
+        
+        const data = await res.json(); 
+        
+        const authContainerDesktop = document.getElementById('authContainerDesktop');
+        const authContainerMobile = document.getElementById('authContainerMobile');
+
+        const portal = data.isAdmin ? 'admin.html' 
+                     : data.isCoach ? 'instructor_portal.html' 
+                     : 'parent_portal.html';
+        const portalName = data.isAdmin ? 'Admin Portal' 
+                         : data.isCoach ? 'Instructor Portal' 
+                         : 'Parent Portal';
+
+        const loggedInHTML =
+            '<a href="' + portal + '"><button>' + portalName + '</button></a>' +
+            '<button onclick="logout()">Logout</button>';
+
+        const loggedInMobileHTML =
+            '<a href="' + portal + '"><button>' + portalName + '</button></a>' +
+            '<button onclick="logout()">Logout</button>';
+
+        const loggedOutHTML = `
+            <a href="register.html"><button id="registerBtnDesktop">Register</button></a>
+            <a href="login.html"><button id="loginBtnDesktop">Login</button></a>
+        `;
+        const loggedOutMobileHTML = `
+            <a href="register.html"><button id="registerBtnMobile">Register</button></a>
+            <a href="login.html"><button id="loginBtnMobile">Login</button></a>
+        `;
+
+        if (data.loggedIn) {
+            if (authContainerDesktop) authContainerDesktop.innerHTML = loggedInHTML;
+            if (authContainerMobile) authContainerMobile.innerHTML = loggedInMobileHTML;
+            
+            // Remove any existing greeting before adding a new one
+            const existingGreeting = document.querySelector('.welcome-greeting');
+            if (existingGreeting) existingGreeting.remove();
+
+            const greeting = document.createElement('div');
+            greeting.className = 'welcome-greeting'; // Added a class for potential styling/removal
+            greeting.textContent = 'Welcome, ' + (data.firstName || 'User') + '!';
+            greeting.style.cssText = 'background:#0c3c78;color:white;padding:10px;text-align:center;font-weight:bold;';
+            
+            if(document.body.firstChild) {
+                 document.body.insertBefore(greeting, document.body.firstChild);
+            } else {
+                 document.body.appendChild(greeting);
+            }
+
+        } else {
+            if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
+            if (authContainerMobile) authContainerMobile.innerHTML = loggedOutMobileHTML;
+            // Ensure any old greeting is removed if user is not logged in
+            const existingGreeting = document.querySelector('.welcome-greeting');
+            if (existingGreeting) existingGreeting.remove();
+        }
+      } catch (err) {
+        console.log('Session check or user not logged in:', err.message);
+        const authContainerDesktop = document.getElementById('authContainerDesktop');
+        const authContainerMobile = document.getElementById('authContainerMobile');
+        const loggedOutHTML = `
+            <a href="register.html"><button id="registerBtnDesktop">Register</button></a>
+            <a href="login.html"><button id="loginBtnDesktop">Login</button></a>
+        `;
+        const loggedOutMobileHTML = `
+            <a href="register.html"><button id="registerBtnMobile">Register</button></a>
+            <a href="login.html"><button id="loginBtnMobile">Login</button></a>
+        `;
+        if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
+        if (authContainerMobile) authContainerMobile.innerHTML = loggedOutMobileHTML;
+        const existingGreeting = document.querySelector('.welcome-greeting');
+        if (existingGreeting) existingGreeting.remove();
       }
-      
-      editingIndex = null; // Always reset editing index after save
-      resetForm(); // Resets form fields and selectedTimeSlots
-      renderSchedules();
-      // No need to call renderTimeSlots here, resetForm does it.
     }
 
-    function editSchedule(i){
-      const s=schedules[i];
-      document.getElementById('program').value=s.program;
-      
-      // When editing, we need to set selectedDate and selectedTimeSlots
-      // This assumes 's.date' and 's.time' are stored in the schedule object
-      // If s.date is not stored, this part will fail.
-      // For now, let's assume 's.date' is the ISO string 'YYYY-MM-DD' and 's.time' is 'HH:MM'
-      if (s.date) {
-        selectedDate = new Date(s.date + 'T00:00:00'); // Ensure it's treated as local date
-        changeMonth(0); // To re-render calendar for the correct month if needed
-        handleDateClick(selectedDate); // To generate time slots for this date
-      }
-      
-      selectedTimeSlots = [s.time]; // Set the time slot being edited
-      
-      editingIndex=i;
-      updateFormUI();
-      renderTimeSlots(); // Re-render time slots to show the one being edited as selected
-    }
+    checkSession(); // Call checkSession
+  });
 
-    function deleteSchedule(i){
-      schedules.splice(i,1);
-      renderSchedules();
-    }
-
-    function updateFormUI(){
-      const title=document.getElementById('formTitle');
-      const saveBtn=document.getElementById('saveButton');
-      const cancelBtn=document.getElementById('cancelButton');
-      if(editingIndex!==null){
-        title.textContent='Edit Slot';
-        saveBtn.textContent='Save Changes'; // Changed from 'Save Slot' for clarity
-        cancelBtn.classList.remove('hidden');
-      } else {
-        title.textContent='Add New Slot(s)'; // Changed for clarity
-        saveBtn.textContent='Add Selected Slots'; // Changed for clarity
-        cancelBtn.classList.add('hidden');
-      }
-    }
-
-    function renderSchedules(){
-      const empty=document.getElementById('emptyState');
-      const table=document.getElementById('schedulesTable');
-      const tbody=document.getElementById('scheduleRows');
-      tbody.innerHTML='';
-      if(schedules.length===0){
-        empty.classList.remove('hidden');
-        table.classList.add('hidden');
-        return;
-      }
-      empty.classList.add('hidden');
-      table.classList.remove('hidden');
-      schedules.forEach((s,i)=>{
-        const tr=document.createElement('tr');
-        tr.className=i%2===0?'bg-gray-50':'';
-        // Display date along with program and time
-        tr.innerHTML=`
-          <td class="py-2">${s.program} (${s.date} at ${s.time})</td>
-          <td class="py-2 text-right space-x-1">
-            <button onclick="editSchedule(${i})" class="text-blue-600 hover:underline">Edit</button>
-            <button onclick="deleteSchedule(${i})" class="text-red-600 hover:underline">Delete</button>
-          </td>`;
-        tbody.appendChild(tr);
-      });
-    }
-
-    // init
-    document.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('year').textContent=new Date().getFullYear();
-      changeMonth(0); // This sets the month label and renders the initial calendar
-      renderTimeSlots(); // Initially, no date is selected, so this will show the "Select a date" message.
-      renderSchedules(); // Render any existing schedules (initially none)
-      updateFormUI(); // Set initial form title and button text
+  // Global logout function
+  function logout() {
+    fetch('/api/logout', {
+      method: 'POST',
+      credentials: 'include'
+    }).then(() => {
+        document.cookie = "userFirstName=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+        const existingGreeting = document.querySelector('.welcome-greeting');
+        if (existingGreeting) existingGreeting.remove();
+        location.reload();
     });
-  </script>
-  
+  }
+</script>
+<script>
+const API_URL = '/api/general-schedule';
+const form = document.getElementById('schedule-form');
+const dayInput = document.getElementById('day-of-week');
+const startInput = document.getElementById('start-time');
+const endInput = document.getElementById('end-time');
+const programInput = document.getElementById('program');
+const slotIdInput = document.getElementById('slot-id');
+const formButton = document.getElementById('form-button');
+const scheduleList = document.getElementById('schedule-list');
+
+let editingSlot = null;
+
+// generate 30-min increments in 12h format
+function generateTimeOptions() {
+  const times = [];
+  for (let hour = 0; hour < 24; hour++) {
+    for (let min = 0; min < 60; min += 30) {
+      const period = hour >= 12 ? 'PM' : 'AM';
+      let h12 = hour % 12; if (h12 === 0) h12 = 12;
+      const m = String(min).padStart(2, '0');
+      times.push(`${h12}:${m} ${period}`);
+    }
+  }
+  [startInput, endInput].forEach(select => {
+    times.forEach(t => {
+      const opt = document.createElement('option');
+      opt.value = t;
+      opt.textContent = t;
+      select.appendChild(opt);
+    });
+  });
+}
+
+// convert "h:mm AM/PM" → "HH:MM:SS"
+function to24(time12h) {
+  const [time, period] = time12h.split(' ');
+  let [h, m] = time.split(':').map(Number);
+  if (period === 'PM' && h < 12) h += 12;
+  if (period === 'AM' && h === 12) h = 0;
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:00`;
+}
+
+// convert "HH:MM:SS" → "h:mm AM/PM"
+function to12(time24h) {
+  const [h,m] = time24h.split(':').map(Number);
+  const period = h >= 12 ? 'PM' : 'AM';
+  let h12 = h % 12; if (h12 === 0) h12 = 12;
+  return `${h12}:${String(m).padStart(2,'0')} ${period}`;
+}
+
+async function fetchSlots() {
+  try {
+    const res = await fetch(API_URL);
+    if (!res.ok) throw new Error("Failed to load schedule.");
+    const data = await res.json();
+    renderSlots(data);
+  } catch (err) {
+    alert(err);
+  }
+}
+
+function renderSlots(slots) {
+  scheduleList.innerHTML = '';
+  if (!slots.length) {
+    scheduleList.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-gray-500">No slots.</td></tr>`;
+    return;
+  }
+  slots.forEach(s => {
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td class="px-4 py-2">${s.day_of_week}</td>
+      <td class="px-4 py-2">${to12(s.start_time)}</td>
+      <td class="px-4 py-2">${to12(s.end_time)}</td>
+      <td class="px-4 py-2">${s.program}</td>
+      <td class="px-4 py-2 space-x-2">
+        <button data-id="${s.id}" class="edit-btn text-blue-600 hover:underline">Edit</button>
+        <button data-id="${s.id}" class="delete-btn text-red-600 hover:underline">Delete</button>
+      </td>`;
+    scheduleList.appendChild(row);
+  });
+  document.querySelectorAll('.edit-btn')
+    .forEach(b => b.onclick = () => editSlot(b.dataset.id));
+  document.querySelectorAll('.delete-btn')
+    .forEach(b => b.onclick = () => deleteSlot(b.dataset.id));
+}
+
+async function deleteSlot(id) {
+  if (!confirm("Delete this slot?")) return;
+  await fetch(`${API_URL}/${id}`, { method:'DELETE' });
+  fetchSlots();
+}
+
+async function editSlot(id) {
+  const res = await fetch(`${API_URL}/${id}`);
+  const slot = await res.json();
+  editingSlot = slot;
+  slotIdInput.value = slot.id;
+  dayInput.value = slot.day_of_week;
+  startInput.value = to12(slot.start_time);
+  endInput.value = to12(slot.end_time);
+  programInput.value = slot.program;
+  formButton.textContent = "Save Changes";
+}
+
+async function handleSubmit(e) {
+  e.preventDefault();
+  const payload = {
+    day_of_week: dayInput.value,
+    start_time: to24(startInput.value),
+    end_time:   to24(endInput.value),
+    program:    programInput.value
+  };
+  const url    = editingSlot ? `${API_URL}/${editingSlot.id}` : API_URL;
+  const method = editingSlot ? 'PUT' : 'POST';
+  await fetch(url, {
+    method,
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(payload)
+  });
+  form.reset();
+  editingSlot = null;
+  formButton.textContent = "Add Slot";
+  fetchSlots();
+}
+
+// init
+generateTimeOptions();
+form.addEventListener('submit', handleSubmit);
+fetchSlots();
+</script>
 </body>
 </html>
