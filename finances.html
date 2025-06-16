@@ -1410,6 +1410,83 @@ function renderExpensesList(expenses) {
             }
 
             const data = await financialsResponse.json();
+            console.log("Original data from /api/financials (before deduplication):", JSON.stringify(data, null, 2));
+
+            // --- BEGIN DE-DUPLICATION LOGIC ---
+            if (data.allRawLessons && Array.isArray(data.allRawLessons)) {
+                console.log("Found data.allRawLessons. Proceeding with de-duplication.");
+                const processedLessonKeys = new Set();
+                const deDupCoachStats = {}; // Stores { coachName: { lessonsTaught: 0, totalHours: 0 } }
+
+                data.allRawLessons.forEach(lesson => {
+                    // Try to create a robust key. Adjust fields based on actual lesson object structure.
+                    // Assuming lesson.date, lesson.time, lesson.studentIdentifier (e.g., student_id or studentName),
+                    // lesson.coachName, and lesson.lessonType are available.
+                    const studentIdentifier = lesson.student_id || lesson.studentName || 'UnknownStudent';
+                    const lessonType = lesson.lessonType || 'UnknownType';
+                    const lessonKey = `${lesson.date}|${lesson.time}|${studentIdentifier}|${lesson.coachName}|${lessonType}`;
+
+                    if (!processedLessonKeys.has(lessonKey)) {
+                        processedLessonKeys.add(lessonKey);
+
+                        if (!deDupCoachStats[lesson.coachName]) {
+                            deDupCoachStats[lesson.coachName] = { lessonsTaught: 0, totalHours: 0 };
+                        }
+                        deDupCoachStats[lesson.coachName].lessonsTaught++;
+                        deDupCoachStats[lesson.coachName].totalHours += (parseFloat(lesson.duration) || 1); // Assume 1 hr if duration is missing/invalid
+                    }
+                });
+
+                // Update data.coachDetails with de-duplicated values
+                if (data.coachDetails && Array.isArray(data.coachDetails)) {
+                    data.coachDetails.forEach(coach => {
+                        if (deDupCoachStats[coach.coachName]) {
+                            coach.lessonsTaught = deDupCoachStats[coach.coachName].lessonsTaught;
+                            coach.totalHours = deDupCoachStats[coach.coachName].totalHours;
+                        } else {
+                            // If a coach in coachDetails had no unique lessons in allRawLessons (or wasn't in allRawLessons)
+                            coach.lessonsTaught = 0;
+                            coach.totalHours = 0;
+                        }
+                    });
+                    console.log("data.coachDetails after de-duplication:", JSON.stringify(data.coachDetails, null, 2));
+                }
+            } else if (data.coachDetails && Array.isArray(data.coachDetails)) {
+                // Alternative: Check if individual lessons are nested directly under each coach
+                let foundNestedLessons = false;
+                data.coachDetails.forEach(coach => {
+                    if (coach.individualLessonsList && Array.isArray(coach.individualLessonsList)) {
+                        foundNestedLessons = true;
+                        const coachLessonKeys = new Set();
+                        let newLessonsTaught = 0;
+                        let newTotalHours = 0;
+
+                        coach.individualLessonsList.forEach(lesson => {
+                            const studentIdentifier = lesson.student_id || lesson.studentName || 'UnknownStudent';
+                            const lessonType = lesson.lessonType || 'UnknownType';
+                            // coachName is implicit here, so not needed in the key if it's per-coach de-duplication
+                            const lessonKey = `${lesson.date}|${lesson.time}|${studentIdentifier}|${lessonType}`;
+
+                            if (!coachLessonKeys.has(lessonKey)) {
+                                coachLessonKeys.add(lessonKey);
+                                newLessonsTaught++;
+                                newTotalHours += (parseFloat(lesson.duration) || 1);
+                            }
+                        });
+                        coach.lessonsTaught = newLessonsTaught;
+                        coach.totalHours = newTotalHours;
+                    }
+                });
+                if (foundNestedLessons) {
+                    console.log("De-duplicated based on nested individualLessonsList in coachDetails.");
+                    console.log("data.coachDetails after de-duplication (nested logic):", JSON.stringify(data.coachDetails, null, 2));
+                } else {
+                    console.log("De-duplication skipped: data.allRawLessons not found, and no coach.individualLessonsList found. Using values as is.");
+                }
+            } else {
+                console.log("De-duplication skipped: data.allRawLessons not found or data.coachDetails is not as expected. Using values as is.");
+            }
+            // --- END DE-DUPLICATION LOGIC ---
 
             // Populate the read-only input fields from the API response.
             // The inputFieldIds array now primarily lists these.
@@ -1449,11 +1526,15 @@ function renderExpensesList(expenses) {
                             nameP.style.margin = '5px 0';
                             
                             const lessonsP = document.createElement('p');
-                            lessonsP.innerHTML = `<strong>Lessons Taught:</strong> ${coach.lessonsTaught}`;
+                            // Ensure lessonsTaught is a number before toFixed, default to 0 if undefined/null
+                            const lessonsTaught = typeof coach.lessonsTaught === 'number' ? coach.lessonsTaught : 0;
+                            lessonsP.innerHTML = `<strong>Lessons Taught:</strong> ${lessonsTaught}`;
                             lessonsP.style.margin = '5px 0';
 
                             const hoursP = document.createElement('p');
-                            hoursP.innerHTML = `<strong>Total Hours:</strong> ${coach.totalHours.toFixed(1)} hrs`;
+                             // Ensure totalHours is a number before toFixed, default to 0 if undefined/null
+                            const totalHours = typeof coach.totalHours === 'number' ? coach.totalHours : 0;
+                            hoursP.innerHTML = `<strong>Total Hours:</strong> ${totalHours.toFixed(1)} hrs`;
                             hoursP.style.margin = '5px 0';
 
                             const privatesPayP = document.createElement('p');
@@ -1501,11 +1582,15 @@ function renderExpensesList(expenses) {
                             nameCell.className = 'px-4 py-3';
 
                             const lessonsCell = row.insertCell();
-                            lessonsCell.textContent = coach.lessonsTaught;
+                            // Ensure lessonsTaught is a number, default to 0
+                            const lessonsTaught = typeof coach.lessonsTaught === 'number' ? coach.lessonsTaught : 0;
+                            lessonsCell.textContent = lessonsTaught;
                             lessonsCell.className = 'px-4 py-3';
 
                             const hoursCell = row.insertCell();
-                            hoursCell.textContent = `${coach.totalHours.toFixed(1)} hrs`;
+                            // Ensure totalHours is a number, default to 0
+                            const totalHours = typeof coach.totalHours === 'number' ? coach.totalHours : 0;
+                            hoursCell.textContent = `${totalHours.toFixed(1)} hrs`;
                             hoursCell.className = 'px-4 py-3';
 
                             const privatesPayCell = row.insertCell();
