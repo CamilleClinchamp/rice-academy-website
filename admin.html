@@ -365,6 +365,31 @@
           box-sizing: border-box; /* Include padding in width calculation */
       }
 
+      /* Student section mobile layout */
+      .student-section-wrapper {
+        display: flex;
+        flex-direction: column; /* Stack columns vertically */
+        gap: 0; /* Reset desktop gap, manage spacing with margins on children */
+      }
+
+      .student-inputs-column {
+        order: 1; /* Input fields appear first */
+      }
+
+      .student-button-column {
+        order: 2; /* Button column appears second (below inputs) */
+        text-align: left; /* Ensures button inside aligns left */
+      }
+
+      #add-another-student-btn {
+        margin-top: 20px;    /* Space above the button when stacked */
+        margin-left: 0;      /* Keep it left-aligned */
+        margin-bottom: 15px; /* Space below the button */
+      }
+
+      .student-input-group-half-width {
+        width: 100%; /* Override the desktop 50% width */
+      }
     }
   /* Override the highlighted “Book” pill to be fully rounded */
 ul.nav-links-desktop li a.highlighted-nav {
@@ -492,8 +517,22 @@ ul.nav-links-mobile li a {
 }
 /* End Styles for View Contact Modal Content */
 
+    .student-section-wrapper {
+      display: grid;
+      grid-template-columns: auto 1fr; /* Left column auto-sized, right column flexible */
+      gap: 20px;                       /* Space between the two columns */
+      align-items: end;                /* Aligns items (columns) to the bottom of their grid area, helping bottom-align the button */
+      margin-bottom: 20px;             /* Overall spacing after this section */
+    }
+
+    .student-inputs-column {
+      display: flex;
+      flex-direction: column;
+      gap: 20px; /* Provides spacing between its direct children: #student-name-container and #additional-students-container */
+    }
+
     #student-name-container {
-      margin-bottom: 20px;
+      margin-bottom: 0; /* Now handled by gap in .student-inputs-column */
     }
 
     #additional-students-container > div {
@@ -520,16 +559,19 @@ ul.nav-links-mobile li a {
       
       /* Margins: margin-top is already 20px from previous step. */
       /* Add/ensure other margins for precise left-alignment and spacing. */
-      margin-left: 0;
-      margin-bottom: 15px; /* Or adjust if more/less space is needed below button */
-      margin-right: 0; /* Explicitly set if no right margin is desired */
-      margin-top: 20px; /* This should already be in the rule */
+      margin: 0; /* Resetting margins, as positioning is handled by grid parent */
+      max-width: fit-content;   /* Strongly suggest button not to grow */
+      /* justify-self: start; /* Removed as grid cell itself is auto now */
     }
 
     #add-another-student-btn:hover {
       background-color: #0f4fa0; /* Standard blue hover */
       color: white;
       border-color: #0f4fa0;     /* Match border to background */
+    }
+
+    .student-input-group-half-width { /* This class will be added by JavaScript to the DIVs of added students */
+      width: 50%;
     }
 
     :root {
@@ -752,24 +794,32 @@ ul.nav-links-mobile li a {
         </select>
       </div>
 
-      <!-- Student (for Private Lessons) -->
-      <div id="student-name-container" class="full-width">
-        <!-- <label for="student-names-list">Student Name(s)</label>
-        <div id="student-names-list">
-          <div>
-            <input type="text" class="student-name-entry" name="student_names[]" required placeholder="Student Name">
-            <button type="button" class="remove-student-btn" style="display: none;">🗑</button>
+      <!-- Student Section Wrapper -->
+      <div class="student-section-wrapper full-width">
+        <div class="student-button-column">
+          <button type="button" id="add-another-student-btn">+ Add Another Student</button>
+        </div>
+        <div class="student-inputs-column">
+          <div id="student-name-container"> <!-- full-width class removed -->
+            <!-- <label for="student-names-list">Student Name(s)</label>
+            <div id="student-names-list">
+              <div>
+                <input type="text" class="student-name-entry" name="student_names[]" required placeholder="Student Name">
+                <button type="button" class="remove-student-btn" style="display: none;">🗑</button>
+              </div>
+            </div>
+            <button type="button" id="add-student-btn" style="display: none;">+ Add Student</button> -->
+
+            <label for="student-search_0">Student</label>
+            <input id="student-search_0" name="student_name_0" type="text" placeholder="Start typing a name..." autocomplete="off" style="width: 100%;" />
+            <div id="user-suggestions_0" class="user-suggestions-container"></div> 
+            <input type="hidden" id="student-id_0" name="student_id_0" />
+          </div>
+          <div id="additional-students-container">
+            <!-- Dynamically added student inputs will go here -->
           </div>
         </div>
-        <button type="button" id="add-student-btn" style="display: none;">+ Add Student</button> -->
-
-        <label for="student-search_0">Student</label>
-        <input id="student-search_0" name="student_name_0" type="text" placeholder="Start typing a name..." autocomplete="off" style="width: 100%;" />
-        <div id="user-suggestions_0" class="user-suggestions-container"></div> 
-        <input type="hidden" id="student-id_0" name="student_id_0" />
       </div>
-      <div id="additional-students-container"></div>
-      <button type="button" id="add-another-student-btn">+ Add Another Student</button>
 
       <!-- Referral Source (for Private Lessons) -->
       <div id="referral-source-container" class="full-width" style="display: none;">
@@ -2748,6 +2798,9 @@ function handleAttendanceChange(bookingId, dayIndex, isChecked) {
     };
     newStudentGroup.appendChild(removeBtn);
     
+    // Add class for half-width styling
+    newStudentGroup.classList.add('student-input-group-half-width');
+
     // Append the new group to the container
     document.getElementById('additional-students-container').appendChild(newStudentGroup);
 
