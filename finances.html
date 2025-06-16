@@ -7,6 +7,17 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="footer.css">
   <style>
+    /* Ensure styles for Coach Payroll table are explicit */
+    #coachPayrollBody td.text-right, 
+    #CoachPayroll thead th.text-right {
+      text-align: right;
+    }
+    /* Ensure consistent padding for Coach Payroll table cells, matching Tailwind's px-4 py-3 */
+    #coachPayrollBody td, 
+    #CoachPayroll thead th {
+       padding: 0.75rem 1rem; /* Equivalent to py-3 px-4 */
+    }
+
     @keyframes spin {
         from {
             transform: rotate(0deg);
@@ -693,18 +704,15 @@ footer.site-footer {
         <table class="w-full table-auto">
           <thead class="bg-gray-100 text-left text-sm text-gray-600 uppercase">
             <tr>
-             const row = `
-  <tr>
-    <td class="px-4 py-2">${coachName}</td>
-    <td class="px-4 py-2">${lessonCount}</td>
-    <td class="px-4 py-2">${hours}</td>
-    <td class="px-4 py-2">${privatePay}</td>
-    <td class="px-4 py-2">${campPay}</td>
-    <td class="px-4 py-2">${totalPay}</td>
-  </tr>
-`;
+              <th class="px-4 py-2">Coach Name</th>
+              <th class="px-4 py-2 text-right">Lessons Taught</th>
+              <th class="px-4 py-2 text-right">Total Hours</th>
+              <th class="px-4 py-2 text-right">Privates Pay</th>
+              <th class="px-4 py-2 text-right">Camps Pay</th>
+              <th class="px-4 py-2 text-right">Total Pay</th>
+            </tr>
           </thead>
-          <tbody id="coach-payroll-table-body" class="text-gray-700">
+          <tbody id="coachPayrollBody" class="text-gray-700">
             <!-- JS-populated rows go here -->
           </tbody>
         </table>
@@ -1569,60 +1577,51 @@ function renderExpensesList(expenses) {
             }
             
             // Populate Coach Payroll Table
-            const coachTableBody = document.getElementById('coach-payroll-table-body');
+            const coachPayrollBody = document.getElementById('coachPayrollBody');
 
-            if (coachTableBody) {
-                coachTableBody.innerHTML = ''; // Clear any previous content
+            if (coachPayrollBody) {
+                coachPayrollBody.innerHTML = ''; // Clear any previous content
 
                 if (data.coachDetails && Array.isArray(data.coachDetails)) {
                     if (data.coachDetails.length > 0) {
                         data.coachDetails.forEach(coach => {
-                            const row = coachTableBody.insertRow();
-                            row.className = 'border-b hover:bg-gray-50';
-                            
-                            const nameCell = row.insertCell();
-                            nameCell.textContent = coach.coachName;
-                            nameCell.className = 'px-4 py-3';
-
-                            const lessonsCell = row.insertCell();
-                            // Ensure lessonsTaught is a number, default to 0
+                            const coachName = coach.coachName || 'N/A';
                             const lessonsTaught = typeof coach.lessonsTaught === 'number' ? coach.lessonsTaught : 0;
-                            lessonsCell.textContent = lessonsTaught;
-                            lessonsCell.className = 'px-4 py-3';
+                            const totalHours = typeof coach.totalHours === 'number' ? coach.totalHours.toFixed(1) : '0.0';
+                            const privatesPay = typeof coach.privatesPay === 'number' ? coach.privatesPay.toFixed(2) : '0.00';
+                            const campsPay = typeof coach.campsPay === 'number' ? coach.campsPay.toFixed(2) : '0.00';
+                            const totalPay = typeof coach.totalPay === 'number' ? coach.totalPay.toFixed(2) : '0.00';
 
-                            const hoursCell = row.insertCell();
-                            // Ensure totalHours is a number, default to 0
-                            const totalHours = typeof coach.totalHours === 'number' ? coach.totalHours : 0;
-                            hoursCell.textContent = `${totalHours.toFixed(1)} hrs`;
-                            hoursCell.className = 'px-4 py-3';
-
-                            const privatesPayCell = row.insertCell();
-                            privatesPayCell.textContent = `$${(coach.privatesPay || 0).toFixed(2)}`;
-                            privatesPayCell.className = 'px-4 py-3';
-
-                            const campsPayCell = row.insertCell();
-                            campsPayCell.textContent = `$${(coach.campsPay || 0).toFixed(2)}`;
-                            campsPayCell.className = 'px-4 py-3';
-
-                            const payCell = row.insertCell();
-                            payCell.textContent = `$${coach.totalPay.toFixed(2)}`;
-                            payCell.className = 'px-4 py-3';
+                            const rowString = `
+                              <tr class="border-b hover:bg-gray-50">
+                                <td class="px-4 py-3">${coachName}</td>
+                                <td class="px-4 py-3 text-right">${lessonsTaught}</td>
+                                <td class="px-4 py-3 text-right">${totalHours} hrs</td>
+                                <td class="px-4 py-3 text-right">$${privatesPay}</td>
+                                <td class="px-4 py-3 text-right">$${campsPay}</td>
+                                <td class="px-4 py-3 text-right">$${totalPay}</td>
+                              </tr>
+                            `;
+                            coachPayrollBody.insertAdjacentHTML('beforeend', rowString);
                         });
                     } else {
-                        const row = coachTableBody.insertRow();
-                        row.className = 'border-b hover:bg-gray-50';
-                        const cell = row.insertCell();
-                        cell.colSpan = 6;
-                        cell.textContent = 'No coach payroll data available for this period.';
-                        cell.className = 'px-4 py-3 text-center';
+                        const noDataRowString = `
+                          <tr class="border-b hover:bg-gray-50">
+                            <td colspan="6" class="px-4 py-3 text-center">No coach payroll data available for this period.</td>
+                          </tr>
+                        `;
+                        coachPayrollBody.insertAdjacentHTML('beforeend', noDataRowString);
                     }
                 } else {
-                    const row = coachTableBody.insertRow();
-                    row.className = 'border-b hover:bg-gray-50';
-                    const cell = row.insertCell();
-                    cell.colSpan = 6;
-                    cell.textContent = 'Coach payroll table data is not available or in an unexpected format.';
-                    cell.className = 'px-4 py-3 text-center';
+                    // This else block handles cases where data.coachDetails is null, undefined, or not an array.
+                    // For consistency, we can also use insertAdjacentHTML here, or set innerHTML directly
+                    // as the coachPayrollBody is already cleared.
+                    const errorRowString = `
+                      <tr class="border-b hover:bg-gray-50">
+                        <td colspan="6" class="px-4 py-3 text-center">Coach payroll table data is not available or in an unexpected format.</td>
+                      </tr>
+                    `;
+                    coachPayrollBody.insertAdjacentHTML('beforeend', errorRowString);
                 }
             }
 
