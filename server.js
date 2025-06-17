@@ -2021,6 +2021,12 @@ const ensureCoach = (req, res, next) => {
 
 // ---- Coach Dashboard Financials Route ----
 app.get('/api/coach/dashboard/financials', ensureCoach, async (req, res) => {
+    const startDateQuery = req.query.start; // Assuming frontend sends 'start'
+    const endDateQuery = req.query.end;     // Assuming frontend sends 'end'
+
+    console.log('Received startDateQuery:', startDateQuery);
+    console.log('Received endDateQuery:', endDateQuery);
+
     const PROGRAM_HOURS = {
         'Private Lesson': 1,
         'Summer Camp - Day Pass': 2.5,
@@ -2057,10 +2063,21 @@ app.get('/api/coach/dashboard/financials', ensureCoach, async (req, res) => {
     const processedSummerCampSessionsForHours = new Set();
 
     try {
-        const dbResult = await pool.query(
-            "SELECT program, date, time, lesson_cost, referral_source FROM bookings WHERE LOWER(coach) = LOWER($1) AND lesson_cost IS NOT NULL AND lesson_cost > 0",
-            [loggedInCoachName]
-        );
+        // Basic validation for startDateQuery and endDateQuery can be added here
+        // For now, assume they are in 'YYYY-MM-DD' format if provided
+
+        const sqlQuery = `
+            SELECT program, date, time, lesson_cost, referral_source
+            FROM bookings
+            WHERE LOWER(coach) = LOWER($1)
+              AND date >= $2
+              AND date <= $3
+              AND lesson_cost IS NOT NULL AND lesson_cost > 0
+            ORDER BY date, time;
+        `;
+        const queryParams = [loggedInCoachName, startDateQuery, endDateQuery];
+
+        const dbResult = await pool.query(sqlQuery, queryParams);
 
         for (const booking of dbResult.rows) {
             const currentCategory = getFinancialCategory(booking.program);
