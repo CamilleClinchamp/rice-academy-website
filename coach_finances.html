@@ -1033,40 +1033,68 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 <script>
-function filterFinances(range, startDate, endDate) {
-  console.log('filterFinances called with range:', range, 'startDate:', startDate, 'endDate:', endDate);
+function filterFinances(range, customStartDate, customEndDate) {
   const selectedFilterSpan = document.getElementById('selectedFilter');
   const customDateForm = document.getElementById('custom-date-form');
+  let startDate, endDate;
 
-  // Update selected filter text and toggle custom form
   if (range === 'custom') {
-    if (startDate && endDate) {
-      selectedFilterSpan.textContent = `Displaying data for: ${startDate} to ${endDate}`;
-      customDateForm.classList.add('hidden'); // Hide after applying
+    if (customStartDate && customEndDate) {
+      // Dates are provided (form submitted)
+      startDate = new Date(customStartDate + 'T00:00:00'); // Parse as local date
+      endDate = new Date(customEndDate + 'T23:59:59');   // Parse as local date
+      if (selectedFilterSpan) selectedFilterSpan.textContent = `Displaying data for: ${customStartDate} to ${customEndDate}`;
+      if (customDateForm) customDateForm.classList.add('hidden');
     } else {
-      selectedFilterSpan.textContent = 'Displaying data for: Custom Range';
-      customDateForm.classList.remove('hidden');
-      customDateForm.classList.add('animate-fadeIn');
-      // Remove animation class after it plays to allow re-trigger
-      setTimeout(() => {
-        customDateForm.classList.remove('animate-fadeIn');
-      }, 500);
-      return; // Don't fetch yet if only showing the form
+      // "Custom" button clicked, no dates yet, show form
+      if (selectedFilterSpan) selectedFilterSpan.textContent = 'Displaying data for: Custom Range';
+      if (customDateForm) {
+        customDateForm.classList.remove('hidden');
+        customDateForm.classList.add('animate-fadeIn');
+        setTimeout(() => {
+          customDateForm.classList.remove('animate-fadeIn');
+        }, 500);
+      }
+      return; // Stop further execution until form is submitted
     }
-  } else {
-    customDateForm.classList.add('hidden');
-    if (range === 'day') selectedFilterSpan.textContent = 'Displaying data for: Today';
-    else if (range === 'week') selectedFilterSpan.textContent = 'Displaying data for: This Week';
-    else if (range === 'month') selectedFilterSpan.textContent = 'Displaying data for: This Month';
+  } else if (range === 'day') {
+    const today = new Date();
+    startDate = new Date(new Date().setHours(0, 0, 0, 0));
+    endDate = new Date(new Date().setHours(23, 59, 59, 999));
+    if (selectedFilterSpan) selectedFilterSpan.textContent = 'Displaying data for: Today';
+    if (customDateForm) customDateForm.classList.add('hidden');
+  } else if (range === 'week') {
+    const today = new Date();
+    const dayOfWeek = today.getDay(); // Sunday = 0, Saturday = 6
+    startDate = new Date(today);
+    startDate.setDate(today.getDate() - dayOfWeek);
+    startDate.setHours(0, 0, 0, 0);
+
+    endDate = new Date(startDate);
+    endDate.setDate(startDate.getDate() + 6);
+    endDate.setHours(23, 59, 59, 999);
+    if (selectedFilterSpan) selectedFilterSpan.textContent = 'Displaying data for: This Week';
+    if (customDateForm) customDateForm.classList.add('hidden');
+  } else if (range === 'month') {
+    const now = new Date();
+    startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+    startDate.setHours(0, 0, 0, 0);
+    endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0); // 0 day of next month gives last day of current
+    endDate.setHours(23, 59, 59, 999);
+    if (selectedFilterSpan) selectedFilterSpan.textContent = 'Displaying data for: This Month';
+    if (customDateForm) customDateForm.classList.add('hidden');
   }
 
-  let apiUrl = `/api/coach/dashboard/financials?range=${range}`;
-  if (startDate) apiUrl += `&start=${startDate}`;
-  if (endDate) apiUrl += `&end=${endDate}`;
-
-  console.log('apiUrl:', apiUrl);
-
   // Show a loading state in key fields
+  console.log(`Preparing to fetch for range: ${range}, startDate: ${startDate}, endDate: ${endDate}`);
+
+  const formattedStartDate = startDate.toISOString().slice(0, 10);
+  const formattedEndDate = endDate.toISOString().slice(0, 10);
+
+  console.log(`Formatted dates - start: ${formattedStartDate}, end: ${formattedEndDate}`);
+
+  const apiUrl = `/api/coach/dashboard/financials?range=${range}&start=${formattedStartDate}&end=${formattedEndDate}`;
+  console.log('apiUrl:', apiUrl);
   const fieldsToUpdate = [
     'totalEarnings', 'privateHours', 'campHours', 'clinicHours',
     'privateHoursRate', 'privateEarnings',
@@ -1150,51 +1178,49 @@ document.addEventListener('DOMContentLoaded', () => {
       const startDateInput = document.getElementById('startDate');
       const endDateInput = document.getElementById('endDate');
       
-      const startDate = startDateInput ? startDateInput.value : null;
-      const endDate = endDateInput ? endDateInput.value : null;
+      // Ensure the input field IDs are correct if they differ
+      const customStartDateValue = startDateInput ? startDateInput.value : null;
+      const customEndDateValue = endDateInput ? endDateInput.value : null;
 
-      if (startDate && endDate) {
-        filterFinances('custom', startDate, endDate);
+      if (customStartDateValue && customEndDateValue) {
+        filterFinances('custom', customStartDateValue, customEndDateValue);
       } else {
         // Optionally, provide feedback if dates are not selected
         alert('Please select both a start and end date.');
       }
     });
   }
+
+  // Initialize the 'day' filter as active on page load
+  // This ensures the UI matches the default data load
+  setFilter('day'); 
 });
 </script>
 <script>
   const buttons = document.querySelectorAll('.filter-btn');
-  const customForm = document.getElementById('custom-date-form'); // Corrected ID
+  const customForm = document.getElementById('custom-date-form'); 
   const selectedFilter = document.getElementById('selectedFilter');
 
   function setFilter(filter) {
     buttons.forEach(btn => btn.classList.remove('bg-blue-600', 'text-white'));
     buttons.forEach(btn => btn.classList.add('bg-gray-200', 'text-gray-700'));
 
-    document.querySelector(`.${filter}`).classList.remove('bg-gray-200', 'text-gray-700');
-    document.querySelector(`.${filter}`).classList.add('bg-blue-600', 'text-white');
+    const activeButton = document.querySelector(`.filter-btn.${filter}`);
+    if (activeButton) {
+        activeButton.classList.remove('bg-gray-200', 'text-gray-700');
+        activeButton.classList.add('bg-blue-600', 'text-white');
+    }
 
-    // Call the existing filterFinances function
+
     if (filter === 'custom') {
-      customForm.classList.remove('hidden');
-      // Update the display text, but filterFinances will handle the actual data fetching
-      // when the custom form is submitted or when 'custom' is clicked initially.
-      selectedFilter.textContent = 'Displaying data for: Custom Range';
-      // We don't call filterFinances('custom') here directly without dates,
-      // as the original logic shows the form first.
-      // filterFinances('custom') is called by the button's onclick or by form submission.
+      // For 'custom', filterFinances is called without date parameters initially
+      // to show the form. The form submission will then call it with dates.
+      filterFinances('custom'); 
     } else {
-      customForm.classList.add('hidden');
-      filterFinances(filter); // Call original function for 'day', 'week', 'month'
+      filterFinances(filter); // For 'day', 'week', 'month'
     }
   }
-
-  // Initialize the 'day' filter as active on page load
-  // This ensures the UI matches the default data load
-  document.addEventListener('DOMContentLoaded', () => {
-    setFilter('day'); 
-  });
+  // Removed the DOMContentLoaded for setFilter('day') from here as it's now in the previous script block.
 </script>
 </body>
 </html>
