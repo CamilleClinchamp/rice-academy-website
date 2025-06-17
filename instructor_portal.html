@@ -678,11 +678,39 @@ ul.nav-links-mobile li a {
               });
       }
 
+      // Fetch lessons
+      fetch('/api/my-lessons', { credentials: 'include' })
+        .then(response => {
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+          return response.json();
+        })
+        .then(data => {
+          lessons = data; // Assign to the global lessons array
+          renderLessons(); // Call renderLessons here
+        })
+        .catch(error => {
+          console.error('Error fetching lessons:', error);
+          const tbody = document.getElementById("lessonTableBody");
+          if (tbody) {
+            tbody.innerHTML = ""; // Clear any existing rows (e.g., "No upcoming lessons")
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+            cell.colSpan = 6; // Number of columns in the lessons table
+            cell.className = "px-4 py-6 text-center text-red-500 font-semibold"; // Style for emphasis
+            cell.textContent = "Failed to load lessons. Please try refreshing the page or contact support if the issue persists.";
+            row.appendChild(cell);
+            tbody.appendChild(row);
+          }
+        });
+
       checkSession(); // Call checkSession when DOM is ready
   });
   </script>
 
 <script>
+  let lessons = [];
   // Time options
   const timeOptions = [];
   for (let hour = 6; hour <= 20; hour++) {
@@ -878,12 +906,6 @@ ul.nav-links-mobile li a {
       const progressAutocompleteEl = document.getElementById("progressAutocomplete");
       if (progressAutocompleteEl) progressAutocompleteEl.classList.add("hidden");
     });
-  }
-  
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', renderLessons);
-  } else {
-    renderLessons();
   }
 </script>
 </body>
