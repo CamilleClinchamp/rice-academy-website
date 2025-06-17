@@ -1039,6 +1039,7 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 <script>
 function filterFinances(range, startDate, endDate) {
+  console.log('filterFinances called with range:', range, 'startDate:', startDate, 'endDate:', endDate);
   const selectedFilterSpan = document.getElementById('selectedFilter');
   const customDateForm = document.getElementById('custom-date-form');
 
@@ -1068,6 +1069,8 @@ function filterFinances(range, startDate, endDate) {
   if (startDate) apiUrl += `&start=${startDate}`;
   if (endDate) apiUrl += `&end=${endDate}`;
 
+  console.log('apiUrl:', apiUrl);
+
   // Show a loading state in key fields
   const fieldsToUpdate = [
     'totalEarnings', 'privateHours', 'campHours', 'clinicHours',
@@ -1094,6 +1097,7 @@ function filterFinances(range, startDate, endDate) {
       return response.json();
     })
     .then(data => {
+      console.log('Data from backend:', data);
       const updateText = (id, value) => {
         const element = document.getElementById(id);
         if (element) {
@@ -1125,6 +1129,7 @@ function filterFinances(range, startDate, endDate) {
       updateText('totalPay', formatPay(data.totals?.pay));
     })
     .catch(error => {
+      console.log('Error in filterFinances:', error);
       console.error('Error fetching or processing financial data:', error);
       selectedFilterSpan.textContent = 'Error loading data. Please try again.';
       fieldsToUpdate.forEach(id => {
