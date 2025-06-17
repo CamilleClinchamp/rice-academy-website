@@ -136,7 +136,7 @@ ul.nav-links-mobile li a.highlighted-nav:hover { background-color: #c1da3b; }
     to { opacity: 1; transform: translateY(0); }
   }
   </style>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
 </head>
 <body>
   <!-- NEW RESPONSIVE HEADER -->
@@ -186,11 +186,11 @@ ul.nav-links-mobile li a.highlighted-nav:hover { background-color: #c1da3b; }
 <section class="py-10">
 <div class="max-w-7xl mx-auto px-6 py-4">
   <div class="flex flex-col sm:flex-row justify-between items-center mb-4">
-    <div class="flex space-x-2 mb-4 sm:mb-0">
-      <button onclick="filterFinances('day')" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">Day</button>
-      <button onclick="filterFinances('week')" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">Week</button>
-      <button onclick="filterFinances('month')" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">Month</button>
-      <button onclick="filterFinances('custom')" class="bg-gray-500 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded">Custom</button>
+    <div class="flex flex-wrap gap-3 mb-6">
+      <button onclick="setFilter('day')" class="filter-btn day px-4 py-2 rounded-full text-sm font-medium capitalize transition-colors duration-200 bg-blue-600 text-white">Day</button>
+      <button onclick="setFilter('week')" class="filter-btn week px-4 py-2 rounded-full text-sm font-medium capitalize transition-colors duration-200 bg-gray-200 text-gray-700 hover:bg-gray-300">Week</button>
+      <button onclick="setFilter('month')" class="filter-btn month px-4 py-2 rounded-full text-sm font-medium capitalize transition-colors duration-200 bg-gray-200 text-gray-700 hover:bg-gray-300">Month</button>
+      <button onclick="setFilter('custom')" class="filter-btn custom px-4 py-2 rounded-full text-sm font-medium capitalize transition-colors duration-200 bg-gray-200 text-gray-700 hover:bg-gray-300">Custom</button>
     </div>
     <span id="selectedFilter" class="text-gray-600">Displaying data for: Today</span>
   </div>
@@ -1122,6 +1122,49 @@ function filterFinances(range, startDate, endDate) {
       }
     });
   }
+</script>
+<script>
+  const buttons = document.querySelectorAll('.filter-btn');
+  const customForm = document.getElementById('custom-date-form'); // Corrected ID
+  const selectedFilter = document.getElementById('selectedFilter');
+
+  function setFilter(filter) {
+    buttons.forEach(btn => btn.classList.remove('bg-blue-600', 'text-white'));
+    buttons.forEach(btn => btn.classList.add('bg-gray-200', 'text-gray-700'));
+
+    document.querySelector(`.${filter}`).classList.remove('bg-gray-200', 'text-gray-700');
+    document.querySelector(`.${filter}`).classList.add('bg-blue-600', 'text-white');
+
+    // Call the existing filterFinances function
+    if (filter === 'custom') {
+      customForm.classList.remove('hidden');
+      // Update the display text, but filterFinances will handle the actual data fetching
+      // when the custom form is submitted or when 'custom' is clicked initially.
+      selectedFilter.textContent = 'Displaying data for: Custom Range';
+      // We don't call filterFinances('custom') here directly without dates,
+      // as the original logic shows the form first.
+      // filterFinances('custom') is called by the button's onclick or by form submission.
+    } else {
+      customForm.classList.add('hidden');
+      filterFinances(filter); // Call original function for 'day', 'week', 'month'
+    }
+  }
+
+  document.getElementById('custom-date-form')?.addEventListener('submit', function(e) { // Corrected ID
+    e.preventDefault();
+    const startDate = document.getElementById('startDate').value;
+    const endDate = document.getElementById('endDate').value;
+    if (startDate && endDate) {
+      // selectedFilter.textContent = `Displaying data for: ${startDate} to ${endDate}`; // Original logic handles this
+      filterFinances('custom', startDate, endDate); // Call original function with dates
+    }
+  });
+
+  // Initialize the 'day' filter as active on page load
+  // This ensures the UI matches the default data load
+  document.addEventListener('DOMContentLoaded', () => {
+    setFilter('day'); 
+  });
 </script>
 </body>
 </html>

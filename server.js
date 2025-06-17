@@ -2572,6 +2572,7 @@ app.post('/api/lessons/delete', async (req, res) => {
 
 // ---- Coach Specific Routes ----
 app.get('/api/my-lessons', async (req, res) => {
+  console.log("SESSION coach name:", req.session.coachName);
   if (!req.session.coachId || !req.session.coachName) { 
     return res.status(401).send('Unauthorized: Coach not logged in.');
   }
