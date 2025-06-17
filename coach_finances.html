@@ -960,85 +960,84 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 </script>
-  <script>
-    const coachData = {
-      name: "Alex Morgan",
-      role: "Senior Tennis Coach",
-      privateHours: 35,
-      campHours: 12,
-      clinicHours: 8,
-      hourlyRatePrivate: 40,
-      hourlyRateCamp: 25,
-      hourlyRateClinic: 30
-    };
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  fetch('/api/coach/dashboard/financials', { credentials: 'include' })
+    .then(response => {
+      if (!response.ok) {
+        throw new Error('Network response was not ok: ' + response.statusText);
+      }
+      return response.json();
+    })
+    .then(data => {
+      // Helper function to safely update text content
+      const updateText = (id, value) => {
+        const element = document.getElementById(id);
+        if (element) {
+          element.textContent = value;
+        } else {
+          console.warn(`Element with ID '${id}' not found.`);
+        }
+      };
 
-    const privateEarnings = coachData.privateHours * coachData.hourlyRatePrivate;
-    const campEarnings = coachData.campHours * coachData.hourlyRateCamp;
-    const clinicEarnings = coachData.clinicHours * coachData.hourlyRateClinic;
-    const totalEarnings = privateEarnings + campEarnings + clinicEarnings;
+      // Format pay amounts to two decimal places
+      const formatPay = (amount) => (typeof amount === 'number' ? amount.toFixed(2) : '0.00');
 
-    // Update DOM elements with calculated values
-    // Ensure all getElementById calls are wrapped in a DOMContentLoaded listener
-    // or placed after the relevant HTML elements are defined.
-    // Since this script is at the end of the body, direct calls should be fine.
-    
-    if (document.getElementById("totalEarnings")) {
-        document.getElementById("totalEarnings").textContent = totalEarnings.toFixed(2);
-    }
-    if (document.getElementById("privateHours")) {
-        document.getElementById("privateHours").textContent = coachData.privateHours;
-    }
-    if (document.getElementById("campHours")) {
-        document.getElementById("campHours").textContent = coachData.campHours;
-    }
-    if (document.getElementById("clinicHours")) {
-        document.getElementById("clinicHours").textContent = coachData.clinicHours;
-    }
+      // Calculate combined camp hours and earnings
+      const campHoursTotal = (data.summerCamps?.hours || 0) + (data.kidsCamps?.hours || 0);
+      const campEarningsTotal = (data.summerCamps?.pay || 0) + (data.kidsCamps?.pay || 0);
 
-    if (document.getElementById("privateHoursRate")) {
-        document.getElementById("privateHoursRate").textContent = coachData.privateHours;
-    }
-    if (document.getElementById("privateRate")) {
-        document.getElementById("privateRate").textContent = coachData.hourlyRatePrivate;
-    }
-    if (document.getElementById("privateEarnings")) {
-        document.getElementById("privateEarnings").textContent = privateEarnings.toFixed(2);
-    }
+      // Update summary cards
+      updateText('totalEarnings', formatPay(data.totals?.pay));
+      updateText('privateHours', data.privates?.hours || 0);
+      updateText('campHours', campHoursTotal);
+      updateText('clinicHours', data.adultClinics?.hours || 0);
 
-    if (document.getElementById("campHoursRate")) {
-        document.getElementById("campHoursRate").textContent = coachData.campHours;
-    }
-    if (document.getElementById("campRate")) {
-        document.getElementById("campRate").textContent = coachData.hourlyRateCamp;
-    }
-    if (document.getElementById("campEarnings")) {
-        document.getElementById("campEarnings").textContent = campEarnings.toFixed(2);
-    }
+      // Update breakdown panels
+      // Private Lessons
+      updateText('privateHoursRate', data.privates?.hours || 0);
+      updateText('privateEarnings', formatPay(data.privates?.pay));
+      updateText('privateRate', 'N/A'); // Data not available from API
 
-    if (document.getElementById("clinicHoursRate")) {
-        document.getElementById("clinicHoursRate").textContent = coachData.clinicHours;
-    }
-    if (document.getElementById("clinicRate")) {
-        document.getElementById("clinicRate").textContent = coachData.hourlyRateClinic;
-    }
-    if (document.getElementById("clinicEarnings")) {
-        document.getElementById("clinicEarnings").textContent = clinicEarnings.toFixed(2);
-    }
+      // Camps (summer + kids)
+      updateText('campHoursRate', campHoursTotal);
+      updateText('campEarnings', formatPay(campEarningsTotal));
+      updateText('campRate', 'N/A'); // Data not available from API
 
-    if (document.getElementById("totalPay")) {
-        document.getElementById("totalPay").textContent = totalEarnings.toFixed(2);
-    }
-
-    // The year ID is in the main template's footer, not the one in coach_finances.html
-    // The footer in coach_finances.html is: <p>&copy; 2025 C2 Tennis Academy. All rights reserved.</p>
-    // The template's footer is: © <span id="year"></span> Tennis Academy. All rights reserved.
-    // For this task, I will assume the footer in coach_finances.html should be updated to match the template's structure if the year script is to work.
-    // However, the current plan step is just to ADD the script. Modifying the footer structure is outside this step.
-    // So, the getElementById("year") might not find an element if the footer structure isn't also updated.
-    // Adding a check for the element's existence.
-    if (document.getElementById("year")) {
-        document.getElementById("year").textContent = new Date().getFullYear();
-    }
-  </script>
+      // Adult Clinics
+      updateText('clinicHoursRate', data.adultClinics?.hours || 0);
+      updateText('clinicEarnings', formatPay(data.adultClinics?.pay));
+      updateText('clinicRate', 'N/A'); // Data not available from API
+      
+      // Total Pay at bottom
+      updateText('totalPay', formatPay(data.totals?.pay));
+    })
+    .catch(error => {
+      console.error('Error fetching or processing financial data:', error);
+      // Optionally, update the UI to show an error message
+      const fieldsToClearOnError = [
+        'totalEarnings', 'privateHours', 'campHours', 'clinicHours',
+        'privateHoursRate', 'privateEarnings', 'privateRate',
+        'campHoursRate', 'campEarnings', 'campRate',
+        'clinicHoursRate', 'clinicEarnings', 'clinicRate', 'totalPay'
+      ];
+      fieldsToClearOnError.forEach(id => {
+        const element = document.getElementById(id);
+        if (element) {
+          if (id.includes('Earnings') || id.includes('Pay')) {
+            element.textContent = 'Error';
+          } else if (id.includes('Hours') || id.includes('Rate')) {
+            element.textContent = 'Err';
+          } else {
+            element.textContent = 'Error';
+          }
+        }
+      });
+       // More specific error for totalEarnings if possible
+      const totalEarningsEl = document.getElementById('totalEarnings');
+      if (totalEarningsEl) totalEarningsEl.textContent = 'Error loading data';
+    });
+});
+</script>
 </body>
 </html>
