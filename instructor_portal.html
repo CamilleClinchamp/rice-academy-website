@@ -764,13 +764,47 @@ ul.nav-links-mobile li a {
     return `${hours}:${minutesStr} ${ampm}`;
   }
 
-  function filterUpcomingLessons() {
-    return lessons.filter(lesson => {
-      // Assuming lesson.date is YYYY-MM-DD and lesson.time is HH:MM or HH:MM:SS (24-hr) from server for correct Date parsing
-      const lessonDateTime = new Date(`${lesson.date} ${lesson.time}`); 
-      return lessonDateTime > new Date(); 
-    });
-  }
+function filterUpcomingLessons() {
+  return lessons.filter(lesson => {
+    if (!lesson.date || !lesson.time) {
+      console.warn('Lesson missing date or time:', lesson);
+      return false; // Filter out lessons with missing date/time
+    }
+
+    // Split YYYY-MM-DD into parts
+    const dateParts = lesson.date.split('-');
+    // Split HH:MM:SS or HH:MM into parts
+    const timeParts = lesson.time.split(':');
+
+    if (dateParts.length !== 3 || timeParts.length < 2) {
+      console.warn('Invalid date or time format for lesson:', lesson);
+      return false; // Filter out lessons with invalid format
+    }
+
+    // Month is 0-indexed in JavaScript Date constructor
+    const year = parseInt(dateParts[0], 10);
+    const month = parseInt(dateParts[1], 10) - 1; 
+    const day = parseInt(dateParts[2], 10);
+    
+    const hours = parseInt(timeParts[0], 10);
+    const minutes = parseInt(timeParts[1], 10);
+    const seconds = timeParts.length > 2 ? parseInt(timeParts[2], 10) : 0;
+
+    if (isNaN(year) || isNaN(month) || isNaN(day) || isNaN(hours) || isNaN(minutes) || isNaN(seconds)) {
+      console.warn('Failed to parse date/time components to numbers for lesson:', lesson);
+      return false; // Filter out if any part is not a number
+    }
+
+    const lessonDateTime = new Date(year, month, day, hours, minutes, seconds);
+
+    if (isNaN(lessonDateTime.getTime())) {
+      console.warn('Constructed lessonDateTime is invalid for lesson:', lesson);
+      return false; // Filter out if the constructed date is invalid
+    }
+    
+    return lessonDateTime > new Date(); 
+  });
+}
 
   function renderLessons() {
     const tbody = document.getElementById("lessonTableBody");
