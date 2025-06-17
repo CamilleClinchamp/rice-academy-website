@@ -306,20 +306,32 @@ ul.nav-links-mobile li a.highlighted-nav:hover { background-color: #c1da3b; }
   <!-- Scripts for portal functionality - REMAINS UNTOUCHED (except for the global header/nav JS at the end) -->
   <script>
     // --------- Lessons & Progress Submission (untouched) ----------
-    fetch('/api/my-lessons', { credentials: 'include' })
-      .then(res => res.ok ? res.json() : Promise.reject('Unauthorized'))
-      .then(lessons => {
-        const cardsContainer = document.getElementById('lessons-cards');
-        const studentSelect = document.getElementById('student-select');
-        cardsContainer.innerHTML = '';
-        studentSelect.innerHTML = '<option value="" disabled selected>Choose a student</option>';
-        if (!lessons.length) {
-          const p = document.createElement('p');
-          p.textContent = 'No upcoming lessons.';
-          cardsContainer.appendChild(p);
-          return;
-        }
-        lessons.forEach(lesson => {
+    document.addEventListener('DOMContentLoaded', () => {
+      fetch('/api/my-lessons', { credentials: 'include' })
+        .then(res => res.ok ? res.json() : Promise.reject('Unauthorized'))
+        .then(lessons => {
+          const cardsContainer = document.getElementById('lessons-cards');
+          const studentSelect = document.getElementById('student-select');
+          if (cardsContainer) {
+            cardsContainer.innerHTML = '';
+          } else {
+            console.warn('Element with ID "lessons-cards" not found.');
+          }
+          if (studentSelect) {
+            studentSelect.innerHTML = '<option value="" disabled selected>Choose a student</option>';
+          } else {
+            console.warn('Element with ID "student-select" not found.');
+          }
+
+          if (!lessons.length) {
+            const p = document.createElement('p');
+            p.textContent = 'No upcoming lessons.';
+            if (cardsContainer) {
+              cardsContainer.appendChild(p);
+            }
+            return;
+          }
+          lessons.forEach(lesson => {
           const lessonDate = new Date(lesson.date);
           const today = new Date();
           today.setHours(0, 0, 0, 0);
@@ -356,18 +368,21 @@ ul.nav-links-mobile li a.highlighted-nav:hover { background-color: #c1da3b; }
             <p><span class="label">Date:</span> ${formattedDate}</p>
             <p><span class="label">Time:</span> ${formattedTime}</p>
           `;
-          cardsContainer.appendChild(card);
-          if (lesson.student) {
-            const option = document.createElement('option');
-            option.value = lesson.student;
-            option.textContent = lesson.student;
-            studentSelect.appendChild(option);
-          }
+            if (cardsContainer) {
+              cardsContainer.appendChild(card);
+            }
+            if (lesson.student && studentSelect) {
+              const option = document.createElement('option');
+              option.value = lesson.student;
+              option.textContent = lesson.student;
+              studentSelect.appendChild(option);
+            }
+          });
+        })
+        .catch(err => {
+          if (err !== 'Unauthorized') console.error('🚨 Error fetching lessons:', err);
         });
-      })
-      .catch(err => {
-        if (err !== 'Unauthorized') console.error('🚨 Error fetching lessons:', err);
-      });
+    });
 
 function populateTimeDropdowns() {
   const times = [];
@@ -419,22 +434,34 @@ function populateTimeDropdowns() {
         });
     }
 
-    const coachProg  = document.getElementById('coach-program');
-    const coachStudC = document.getElementById('coach-student-container');
-    const sessionOwnerContainer = document.getElementById('session-owner-container');
-    const sessionOwnerSelect = document.getElementById('session-owner-select');
+    document.addEventListener('DOMContentLoaded', () => {
+      const coachProg = document.getElementById('coach-program');
+      const coachStudC = document.getElementById('coach-student-container');
+      const sessionOwnerContainer = document.getElementById('session-owner-container');
+      const sessionOwnerSelect = document.getElementById('session-owner-select');
 
-    coachProg.addEventListener('change', () => {
-      const isPrivateLesson = coachProg.value === 'Private Lesson';
-      coachStudC.style.display = isPrivateLesson ? 'block' : 'none';
-      sessionOwnerContainer.style.display = isPrivateLesson ? 'block' : 'none';
-      if (!isPrivateLesson) {
-        sessionOwnerSelect.value = ""; // Reset session owner dropdown
+      if (coachProg) {
+        coachProg.addEventListener('change', () => {
+          const isPrivateLesson = coachProg.value === 'Private Lesson';
+          if (coachStudC) {
+            coachStudC.style.display = isPrivateLesson ? 'block' : 'none';
+          }
+          if (sessionOwnerContainer) {
+            sessionOwnerContainer.style.display = isPrivateLesson ? 'block' : 'none';
+          }
+          if (!isPrivateLesson && sessionOwnerSelect) {
+            sessionOwnerSelect.value = ""; // Reset session owner dropdown
+          }
+        });
+      } else {
+        console.warn('Element with ID "coach-program" not found.');
       }
-    });
-    document.getElementById('coach-lesson-form').addEventListener('submit', async e => {
-      e.preventDefault();
-      const priceValue = document.getElementById('coach-price').value;
+
+      const coachLessonForm = document.getElementById('coach-lesson-form');
+      if (coachLessonForm) {
+        coachLessonForm.addEventListener('submit', async e => {
+          e.preventDefault();
+          const priceValue = document.getElementById('coach-price').value;
       const payload = {
         program: coachProg.value,
         date:    document.getElementById('coach-date').value,
@@ -517,7 +544,7 @@ function showToast(message, type = 'success') {
   let calendar = null;
 // --------- Calendar & Availability Management ----------
 document.addEventListener('DOMContentLoaded', async function() {
-   populateTimeDropdowns();
+   // populateTimeDropdowns(); // Removed duplicate call
   
    flatpickr("#time-block-date", {
     dateFormat: "Y-m-d",
@@ -871,8 +898,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const viewFinancesBtn = document.getElementById('viewFinancesBtn');
     const viewFinancesModal = document.getElementById('viewFinancesModal');
     const financesModalBody = document.getElementById('financesModalBody');
-    // Get all buttons that should close this specific modal
-    const closeModalBtns = viewFinancesModal.querySelectorAll('.close-modal-btn');
+    let closeModalBtns = [];
+    if (viewFinancesModal) {
+      // Get all buttons that should close this specific modal
+      closeModalBtns = viewFinancesModal.querySelectorAll('.close-modal-btn');
+    } else {
+      console.warn("Element with ID 'viewFinancesModal' not found. Modal functionality will be affected.");
+    }
 
     // Function to open the modal
     function openModal() {
@@ -892,12 +924,16 @@ document.addEventListener('DOMContentLoaded', () => {
     // Attach event listener to the main button to open the modal
     if (viewFinancesBtn) {
         viewFinancesBtn.addEventListener('click', openModal);
+    } else {
+        console.warn("Element with ID 'viewFinancesBtn' not found. Cannot open finances modal.");
     }
 
     // Attach event listeners to all close buttons within this modal
-    closeModalBtns.forEach(btn => {
-        btn.addEventListener('click', closeModal);
-    });
+    if (closeModalBtns.length > 0) {
+      closeModalBtns.forEach(btn => {
+          btn.addEventListener('click', closeModal);
+      });
+    }
 
     // Optional: Close modal if user clicks outside the modal-content
     if (viewFinancesModal) {
@@ -909,7 +945,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function fetchFinancialData() {
-        if (!financesModalBody) return;
+        if (!financesModalBody) {
+          console.warn("Element with ID 'financesModalBody' not found. Cannot display financial data.");
+          return;
+        }
         financesModalBody.innerHTML = '<p>Loading financial data...</p>'; // Show loading message
 
         try {
