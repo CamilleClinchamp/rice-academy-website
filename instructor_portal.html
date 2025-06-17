@@ -735,9 +735,39 @@ ul.nav-links-mobile li a {
     });
   }
 
+  // Helper function to format date to YYYY-MM-DD
+  function formatDateToYYYYMMDD(dateString) {
+    if (!dateString) return 'N/A';
+    // Assuming dateString might be a full ISO string (YYYY-MM-DDTHH:mm:ss.sssZ)
+    // or already YYYY-MM-DD. Slicing handles both.
+    return dateString.substring(0, 10);
+  }
+
+  // Helper function to format time to HH:MM AM/PM
+  function formatTimeToAMPM(timeString) {
+    if (!timeString) return 'N/A'; // Handle cases where time might be null or undefined
+
+    const parts = timeString.split(':');
+    if (parts.length < 2) return timeString; // Return original if not in expected format
+
+    let hours = parseInt(parts[0], 10);
+    const minutes = parseInt(parts[1], 10);
+    
+    if (isNaN(hours) || isNaN(minutes)) return timeString; // Return original if parsing fails
+
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12;
+    hours = hours ? hours : 12; // the hour '0' should be '12'
+    
+    const minutesStr = minutes < 10 ? '0' + minutes : minutes;
+    
+    return `${hours}:${minutesStr} ${ampm}`;
+  }
+
   function filterUpcomingLessons() {
     return lessons.filter(lesson => {
-      const lessonDateTime = new Date(`${lesson.date} ${lesson.time}`);
+      // Assuming lesson.date is YYYY-MM-DD and lesson.time is HH:MM or HH:MM:SS (24-hr) from server for correct Date parsing
+      const lessonDateTime = new Date(`${lesson.date} ${lesson.time}`); 
       return lessonDateTime > new Date(); 
     });
   }
@@ -765,12 +795,12 @@ ul.nav-links-mobile li a {
 
       const dateCell = document.createElement("td");
       dateCell.className = "px-4 py-3";
-      dateCell.textContent = lesson.date;
+      dateCell.textContent = formatDateToYYYYMMDD(lesson.date); // Use formatter
       row.appendChild(dateCell);
 
       const timeCell = document.createElement("td");
       timeCell.className = "px-4 py-3";
-      timeCell.textContent = lesson.time;
+      timeCell.textContent = formatTimeToAMPM(lesson.time); // Use formatter
       row.appendChild(timeCell);
 
       const programCell = document.createElement("td");

@@ -2582,7 +2582,7 @@ app.get('/api/my-lessons', async (req, res) => {
       `SELECT id, program, coach, date, time, student, phone
        FROM bookings
        WHERE LOWER(coach) = LOWER($1)
-       ORDER BY date DESC, time DESC`,
+       ORDER BY date ASC, time ASC`,
       [coachName]
     );
     res.json(rows);
