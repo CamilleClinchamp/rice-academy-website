@@ -516,7 +516,9 @@ function populateTimeDropdowns() {
       } else {
         alert('Add failed: ' + await res.text());
       }
-    });
+    }); // Closes inner event listener for coach-lesson-form
+  } // Closes if (coachLessonForm)
+}); // Closes DOMContentLoaded listener
 
     
 
