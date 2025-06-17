@@ -861,9 +861,36 @@ function filterUpcomingLessons() {
         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mx-auto" viewBox="0 0 20 20" fill="currentColor">
           <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/>
         </svg>`;
-      button.addEventListener("click", () => {
-        lessons = lessons.filter(l => l.id !== lesson.id);
-        renderLessons(); 
+      button.addEventListener("click", async () => {
+        // Optimistically, you might disable the button here or show a spinner
+
+        try {
+          const response = await fetch('/api/lessons/delete', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ id: lesson.id }),
+            credentials: 'include',
+          });
+
+          if (response.ok) {
+            lessons = lessons.filter(l => l.id !== lesson.id);
+            renderLessons();
+            // Optionally, show a success message
+            // alert('Lesson deleted successfully!'); 
+          } else {
+            const errorData = await response.json();
+            alert('Failed to delete lesson: ' + (errorData.message || response.statusText));
+            // Do not filter or re-render if backend deletion failed
+          }
+        } catch (error) {
+          console.error('Error deleting lesson:', error);
+          alert('An error occurred while deleting the lesson. Please try again.');
+          // Do not filter or re-render if an exception occurred
+        } finally {
+          // Re-enable button or hide spinner if you added that
+        }
       });
       deleteCell.appendChild(button);
       row.appendChild(deleteCell);
