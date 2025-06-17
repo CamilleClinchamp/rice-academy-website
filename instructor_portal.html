@@ -367,6 +367,22 @@ ul.nav-links-mobile li a {
 /* === End Global Header & Navigation Styles === */
   </style>
   <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  /* For autocomplete dropdown */
+  .autocomplete {
+    position: absolute;
+    z-index: 10;
+    background-color: white;
+    border: 1px solid #d1d5db;
+    max-height: 10rem;
+    overflow-y: auto;
+    width: calc(100% - 2rem);
+  }
+  .autocomplete li:hover {
+    background-color: #bfdbfe;
+  }
+</style>
 </head>
 <body>
   <!-- NEW RESPONSIVE HEADER -->
@@ -382,8 +398,7 @@ ul.nav-links-mobile li a {
       </div>
     </div>
   </header>
-
-  <!-- NEW RESPONSIVE NAVIGATION -->
+<!-- NEW RESPONSIVE NAVIGATION -->
   <nav class="main-navigation">
     <div class="nav-wrapper-desktop">
       <ul class="nav-links-desktop">
@@ -410,416 +425,102 @@ ul.nav-links-mobile li a {
     </div>
   </nav>
 
-  <!-- Main content of the portal - REMAINS UNTOUCHED -->
- 
-  <!-- End of main content -->
+<div class="max-w-6xl mx-auto space-y-8">
+    <!-- Header -->
+    <header class="bg-white shadow rounded-lg p-6 mb-6">
+      <h1 class="text-2xl font-bold text-gray-800">Instructor Portal</h1>
+      <p class="text-gray-600 mt-1">Manage your tennis lessons and updates here.</p>
+    </header>
 
-  <footer>
+    <!-- Upcoming Lessons Table -->
+    <section class="bg-white shadow rounded-lg p-6">
+      <h2 class="text-xl font-semibold text-gray-800 mb-4">Upcoming Lessons</h2>
+      <div class="overflow-x-auto">
+        <table id="upcomingLessonsTable" class="min-w-full table-auto text-sm text-left text-gray-700">
+          <thead class="bg-gray-100 text-gray-600 uppercase tracking-wider">
+            <tr>
+              <th class="px-4 py-3">Date</th>
+              <th class="px-4 py-3">Time</th>
+              <th class="px-4 py-3">Program</th>
+              <th class="px-4 py-3">Student Name</th>
+              <th class="px-4 py-3">Notes</th>
+              <th class="px-4 py-3 text-center">Delete</th>
+            </tr>
+          </thead>
+          <tbody id="lessonTableBody" class="divide-y divide-gray-200"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Submit New Lesson Form -->
+    <section class="bg-white shadow rounded-lg p-6">
+      <h2 class="text-xl font-semibold text-gray-800 mb-4">Submit New Lesson</h2>
+      <form id="newLessonForm" class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label for="program" class="block text-sm font-medium text-gray-700 mb-1">Program</label>
+            <select id="program" required class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="">Select a program</option>
+              <option value="Private Lesson">Private Lesson</option>
+              <option value="Group Clinic">Group Clinic</option>
+              <option value="Tournament Coaching">Tournament Coaching</option>
+            </select>
+          </div>
+          <div class="relative">
+            <label for="student" class="block text-sm font-medium text-gray-700 mb-1">Student Name</label>
+            <input type="text" id="student" placeholder="Search student..." class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+            <ul id="studentAutocomplete" class="autocomplete hidden"></ul>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label for="date" class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+            <input type="date" id="date" required class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+          </div>
+          <div>
+            <label for="time" class="block text-sm font-medium text-gray-700 mb-1">Time</label>
+            <select id="time" required class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="">Select time</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="notes" class="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+          <textarea id="notes" rows="3" placeholder="Add any notes about the lesson..." class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        </div>
+        <div class="flex justify-end">
+          <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors">Submit Lesson</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Submit Progress Update Section -->
+    <section class="bg-white shadow rounded-lg p-6">
+      <h2 class="text-xl font-semibold text-gray-800 mb-4">Submit Progress Update</h2>
+      <div class="mb-4 relative">
+        <label for="progress-student" class="block text-sm font-medium text-gray-700 mb-1">Student Name</label>
+        <input id="progress-student" type="text" placeholder="Search student..." class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+        <ul id="progressAutocomplete" class="autocomplete hidden"></ul>
+      </div>
+      <form id="progressNoteForm" class="space-y-4">
+        <textarea id="progress-note" rows="4" placeholder="Type your progress update or player notes here..." class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        <div class="flex justify-end">
+          <button type="button" id="submitProgressNote" class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition-colors">Submit Progress Note</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- View Finances Button -->
+    <section class="text-center">
+      <button onclick="alert('Redirecting to finance breakdown...')" class="bg-purple-600 text-white px-6 py-3 rounded-md hover:bg-purple-700 transition-colors inline-block">View My Finances</button>
+    </section>
+  </div>
+
+<footer>
     <p>&copy; 2025 C2 Tennis Academy. All rights reserved.</p>
   </footer>
-  
-  <!-- Scripts for portal functionality - REMAINS UNTOUCHED (except for the global header/nav JS at the end) -->
-  <script>
-    // --------- Lessons & Progress Submission (untouched) ----------
-    fetch('/api/my-lessons', { credentials: 'include' })
-      .then(res => res.ok ? res.json() : Promise.reject('Unauthorized'))
-      .then(lessons => {
-        const cardsContainer = document.getElementById('lessons-cards');
-        const studentSelect = document.getElementById('student-select');
-        cardsContainer.innerHTML = '';
-        studentSelect.innerHTML = '<option value="" disabled selected>Choose a student</option>';
-        if (!lessons.length) {
-          const p = document.createElement('p');
-          p.textContent = 'No upcoming lessons.';
-          cardsContainer.appendChild(p);
-          return;
-        }
-        lessons.forEach(lesson => {
-          const lessonDate = new Date(lesson.date);
-          const today = new Date();
-          today.setHours(0, 0, 0, 0);
-          if (lessonDate < today) return;
-          const formattedDate = lessonDate.toLocaleDateString(undefined, {
-            year: 'numeric', month: 'long', day: 'numeric'
-          });
-          const formattedTime = (() => {
-            const [hourStr, minuteStr] = lesson.time.split(':');
-            let hour = parseInt(hourStr, 10);
-            const minute = minuteStr.padStart(2, '0');
-            const ampm = hour >= 12 ? 'PM' : 'AM';
-            hour = hour % 12 || 12;
-            return `${hour}:${minute} ${ampm}`;
-          })();
-          const card = document.createElement('div');
-          card.classList.add('card');
-          card.innerHTML = `
-            <h3>${lesson.program}</h3>
-            <button
-              class="delete-button"
-              onclick="deleteLesson(
-                '${lesson.program.replace(/'/g, "\\'")}',
-                '${lesson.date}',
-                '${lesson.time}',
-                '${(lesson.student||'').replace(/'/g, "\\'")}'
-              )"
-            >
-              Delete
-            </button>
-            <p><span class="label">Student:</span> ${lesson.student || 'N/A'}</p>
-            <p><span class="label">Phone:</span> ${lesson.phone || 'N/A'}</p> <!-- New line -->
-            <p><span class="label">Coach:</span> ${lesson.coach}</p>
-            <p><span class="label">Date:</span> ${formattedDate}</p>
-            <p><span class="label">Time:</span> ${formattedTime}</p>
-          `;
-          cardsContainer.appendChild(card);
-          if (lesson.student) {
-            const option = document.createElement('option');
-            option.value = lesson.student;
-            option.textContent = lesson.student;
-            studentSelect.appendChild(option);
-          }
-        });
-      })
-      .catch(err => {
-        if (err !== 'Unauthorized') console.error('🚨 Error fetching lessons:', err);
-      });
-
-function populateTimeDropdowns() {
-  const times = [];
-  for (let hour = 8; hour <= 20; hour++) {
-    times.push(`${hour}:00`);
-    times.push(`${hour}:30`);
-  }
-
-  const format = timeStr => {
-    const [h, m] = timeStr.split(':');
-    const hour = parseInt(h, 10);
-    const ampm = hour >= 12 ? 'PM' : 'AM';
-    const displayHour = hour % 12 || 12;
-    return `${displayHour}:${m} ${ampm}`;
-  };
-
-  const startSelect = document.getElementById('time-block-start');
-  const endSelect = document.getElementById('time-block-end');
-
-  times.forEach(t => {
-    const startOpt = document.createElement('option');
-    startOpt.value = t;
-    startOpt.textContent = format(t);
-    startSelect.appendChild(startOpt);
-
-    const endOpt = document.createElement('option');
-    endOpt.value = t;
-    endOpt.textContent = format(t);
-    endSelect.appendChild(endOpt);
-  });
-}
-
-    function deleteLesson(program, date, time, student) {
-      if (!confirm("Are you sure you want to delete this lesson?")) return;
-      fetch('/api/delete-lesson', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ program, date, time, student })
-      })
-        .then(res => {
-          if (!res.ok) throw new Error('Delete failed');
-          alert('Lesson deleted.');
-          location.reload();
-        })
-        .catch(err => {
-          console.error('Error deleting lesson:', err);
-          alert('Could not delete lesson.');
-        });
-    }
-
-    const coachProg  = document.getElementById('coach-program');
-    const coachStudC = document.getElementById('coach-student-container');
-    const sessionOwnerContainer = document.getElementById('session-owner-container');
-    const sessionOwnerSelect = document.getElementById('session-owner-select');
-
-    coachProg.addEventListener('change', () => {
-      const isPrivateLesson = coachProg.value === 'Private Lesson';
-      coachStudC.style.display = isPrivateLesson ? 'block' : 'none';
-      sessionOwnerContainer.style.display = isPrivateLesson ? 'block' : 'none';
-      if (!isPrivateLesson) {
-        sessionOwnerSelect.value = ""; // Reset session owner dropdown
-      }
-    });
-    document.getElementById('coach-lesson-form').addEventListener('submit', async e => {
-      e.preventDefault();
-      const priceValue = document.getElementById('coach-price').value;
-      const payload = {
-        program: coachProg.value,
-        date:    document.getElementById('coach-date').value,
-        time:    document.getElementById('coach-time').value,
-        student: document.getElementById('coach-student').value || '',
-        lesson_cost: priceValue ? parseFloat(priceValue) : null,
-        referral_source: '' // Initialize referral_source
-      };
-
-      if (coachProg.value === 'Private Lesson') {
-        const selectedReferralSource = sessionOwnerSelect.value;
-        if (selectedReferralSource) {
-          payload.referral_source = selectedReferralSource;
-        } else {
-          // If "Choose session owner" is selected, or if somehow the value is empty
-          // and it's a private lesson, it implies it's the coach's own session.
-          // The backend might need to infer this or we could explicitly set it to loggedInCoachName.
-          // For now, sending the selected value (which might be empty) or loggedInCoachName if nothing selected.
-          // The requirement is that if "Coach's Own" is selected, value is loggedInCoachName.
-          // If "Ricardo's Reference" is selected, value is "RicardoReference".
-          // If nothing is chosen, it's an error or defaults to coach's own.
-          // Let's ensure a value is selected if it's a private lesson.
-          if (!selectedReferralSource && loggedInCoachName) {
-             // Default to loggedInCoachName if no selection but it's a private lesson
-             // However, the dropdown should have loggedInCoachName as a default selected or an option.
-             // The best approach is to ensure the dropdown is validated or has a sensible default.
-             // For now, if it's empty, we can treat it as coach's own if that's the desired fallback.
-             // payload.referral_source = loggedInCoachName; // This was the old logic.
-             // New logic: the value from select is king. If it's empty, it means "Choose..."
-             // The form should ideally validate that a choice is made for private lessons.
-             // For now, we send what's selected. If it's "", backend handles it or we add validation.
-          }
-          // No specific "else" needed here as referral_source is taken from select.
-          // The old logic of defaulting to loggedInCoachName if (loggedInCoachName) is now handled by dropdown population.
-        }
-      } else {
-        payload.referral_source = null; // Or simply omit, depending on backend expectation
-      }
-
-      const res = await fetch('/api/coach/lessons', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      if (res.ok) {
-        alert('Lesson added');
-        location.reload();
-        coachStudC.style.display = 'none';
-        sessionOwnerContainer.style.display = 'none'; // Also hide session owner container
-        sessionOwnerSelect.value = ""; // Reset session owner dropdown
-      } else {
-        alert('Add failed: ' + await res.text());
-      }
-    });
-
-    
-
-</script>
-
-<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
 
 <script>
-// --------- Global Helper Functions ----------
-function showToast(message, type = 'success') {
-  const toast = document.createElement('div');
-  toast.className = `toast ${type}`;
-  toast.textContent = message;
-  document.body.appendChild(toast);
-  setTimeout(() => toast.remove(), 3000);
-}
-</script>
-
-<script>
-
-  // Data storage
-  let blockedDays = []; // Stores dates as strings: ['2024-05-20', ...]
-  let timeBlocks = [];  // Stores {date: '2024-05-20', start: '09:00', end: '11:00'}
-  let originalData = { days: [], times: [] };
-  let calendar = null;
-// --------- Calendar & Availability Management ----------
-document.addEventListener('DOMContentLoaded', async function() {
-   populateTimeDropdowns();
-  
-   flatpickr("#time-block-date", {
-    dateFormat: "Y-m-d",
-    minDate: "today"
-  });
-  const calendarEl = document.getElementById('coach-availability-calendar');
-  const submitBtn = document.getElementById('submit-offdays');
-  const { formatDate } = FullCalendar;
-  
-  
-
-  // Initialize calendar
-  
-
-  if (!calendar) {
-    const events = getCalendarEvents();
-    calendar = new FullCalendar.Calendar(calendarEl, {
-      initialView: 'dayGridMonth',
-      height: 500,
-      dateClick: handleDateClick,
-      events: events,
-      dayCellClassNames: function(arg) {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const dateStr = arg.date.toISOString().split('T')[0];
-        const isBlocked = blockedDays.includes(dateStr); // Assumes 'blockedDays' is accessible in this scope
-        const hasTimeBlocks = timeBlocks.some(tb => tb.date === dateStr); // Assumes 'timeBlocks' is accessible
-        let classes = [];
-
-        if (arg.date < today && !arg.isToday) {
-          classes.push('past-day');
-        }
-
-        if (isBlocked) {
-          classes.push('fc-day-blocked');
-        } else {
-          // Only apply 'available' styling if it's not a past day and has no specific time blocks
-          if (!(arg.date < today && !arg.isToday) && !hasTimeBlocks) {
-            classes.push('fc-day-available');
-          }
-        }
-        return classes; // Return an array of class names
-      },
-      dayCellContent: (args) => {
-        const dateStr = args.date.toISOString().split('T')[0];
-        let html = args.dayNumberText;
-        if (blockedDays.includes(dateStr)) {
-          html += ' <span style="color:#e74c3c;font-weight:bold;">❌</span>';
-        }
-        return { html };
-      }
-      // dayCellDidMount callback removed
-    });
-     calendar.render();
-  } else {
-  calendar.removeAllEvents();
-  calendar.addEventSource(getCalendarEvents());
-  calendar.render();
-}
-
-
-
-
-
-  // Time block form handler
-  document.getElementById('time-block-form').addEventListener('submit', e => {
-    e.preventDefault();
-    const date = document.getElementById('time-block-date').value;
-    const start = document.getElementById('time-block-start').value;
-    const end = document.getElementById('time-block-end').value;
-    
-    // Validation
-    if (blockedDays.includes(date)) {
-      alert('This day is fully blocked - unblock day first');
-      return;
-    }
-    if (start >= end) {
-      alert('End time must be after start time');
-      return;
-    }
-
-     if (timeBlocks.some(tb => tb.date === date && tb.start === start && tb.end === end)) {
-    showToast('This time block already exists.', 'error');
-    return;
-  }
-    
-    timeBlocks.push({ date, start, end });
-    renderCalendar();
-    e.target.reset();
-  });
-
-  // Save handler
-  submitBtn.addEventListener('click', async () => {
-    try {
-      const res = await fetch('/api/availability', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          days: blockedDays,
-          times: timeBlocks
-        })
-      });
-      
-      if (res.ok) {
-        originalData = { days: [...blockedDays], times: [...timeBlocks] };
-        showToast('Availability saved!', 'success');
-      }
-    } catch (error) {
-      showToast('Failed to save changes', 'error');
-      console.error(error);
-    }
-  });
-
-  // Initial load
-  async function loadAvailability() {
-  try {
-    const res = await fetch('/api/availability', { credentials: 'include' });
-    const data = await res.json();
-    blockedDays = data.days || [];
-    timeBlocks = data.times || [];
-  } catch (error) {
-    blockedDays = [];
-    timeBlocks = [];
-  }
-  renderCalendar(); // Always render even if empty
-   showToast('Availability loaded!', 'success');
-}
-  
-  loadAvailability();
-});
-
-// --------- Helper Functions (now rely on global showToast) ----------
-function handleDateClick(info) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  if (info.date < today) {
-    showToast("Past dates cannot be modified", 'error'); // Uses global showToast
-    return;
-  }
-
-  const dateStr = info.date.toISOString().split('T')[0];
-  const index = blockedDays.indexOf(dateStr);
-
-  if (index === -1) {
-    blockedDays.push(dateStr);
-    timeBlocks = timeBlocks.filter(tb => tb.date !== dateStr);
-  } else {
-    blockedDays.splice(index, 1);
-  }
-
-  renderCalendar();
-}
-
-function getCalendarEvents() {
-  return [
-    // The ...blockedDays.map(...) section has been removed.
-    ...timeBlocks.map(tb => ({
-      title: 'Unavailable',
-      start: `${tb.date}T${tb.start}`,
-      end: `${tb.date}T${tb.end}`,
-      color: '#e74c3c' // This is for specific timed blocks, not full day off.
-    }))
-  ];
-}
-</script>
-
-<script>
-  function renderCalendar() {
-    if (!calendar) return;
-    const events = getCalendarEvents();
-    calendar.removeAllEvents();
-    calendar.addEventSource(events);
-    calendar.refetchEvents();
-    calendar.render();
-  }
-</script>
-
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-  // Script for financialsSummaryDiv removed as the div is removed.
-});
-</script>
-
-  <!-- SCRIPT FOR MOBILE MENU TOGGLE, CHECK SESSION, LOGOUT - REMAINS UNTOUCHED -->
-  <script>
   // This entire block to be added as a new script, or integrated if a single DOMContentLoaded is preferred.
   let loggedInCoachName = ''; // Store coach's name globally
 
@@ -982,129 +683,216 @@ document.addEventListener('DOMContentLoaded', () => {
   </script>
 
 <script>
-document.addEventListener('DOMContentLoaded', () => {
-    const viewFinancesBtn = document.getElementById('viewFinancesBtn');
-    const viewFinancesModal = document.getElementById('viewFinancesModal');
-    const financesModalBody = document.getElementById('financesModalBody');
-    // Get all buttons that should close this specific modal
-    const closeModalBtns = viewFinancesModal.querySelectorAll('.close-modal-btn');
+  // Mock data
+  const mockStudents = ["John Doe", "Jane Smith", "Emily Johnson", "Michael Brown", "Sarah Lee"];
+  let lessons = [
+    { id: 1, date: "2024-11-15", time: "3:30 PM", program: "Private Lesson", student: "John Doe", notes: "Good progress on serves." },
+    { id: 2, date: "2024-11-16", time: "4:00 PM", program: "Group Clinic", student: "", notes: "Reviewed backhand technique." },
+    { id: 3, date: "2024-11-17", time: "5:00 PM", program: "Private Lesson", student: "Jane Smith", notes: "Worked on volleys." },
+  ];
 
-    // Function to open the modal
-    function openModal() {
-        if (viewFinancesModal) {
-            viewFinancesModal.style.display = 'block'; // Or 'flex' if using flexbox for centering
-            fetchFinancialData();
-        }
+  // Time options
+  const timeOptions = [];
+  for (let hour = 6; hour <= 20; hour++) {
+    for (let minute of ["00", "30"]) {
+      const period = hour >= 12 ? "PM" : "AM";
+      const displayHour = hour % 12 || 12;
+      timeOptions.push(`${displayHour}:${minute} ${period}`);
     }
+  }
 
-    // Function to close the modal
-    function closeModal() {
-        if (viewFinancesModal) {
-            viewFinancesModal.style.display = 'none';
-        }
-    }
-
-    // Attach event listener to the main button to open the modal
-    if (viewFinancesBtn) {
-        viewFinancesBtn.addEventListener('click', openModal);
-    }
-
-    // Attach event listeners to all close buttons within this modal
-    closeModalBtns.forEach(btn => {
-        btn.addEventListener('click', closeModal);
+  // Populate time select
+  const timeSelect = document.getElementById("time");
+  if (timeSelect) {
+    timeOptions.forEach(t => {
+      const option = document.createElement("option");
+      option.value = t;
+      option.textContent = t;
+      timeSelect.appendChild(option);
     });
+  }
 
-    // Optional: Close modal if user clicks outside the modal-content
-    if (viewFinancesModal) {
-        viewFinancesModal.addEventListener('click', (event) => {
-            if (event.target === viewFinancesModal) { // Check if the click is on the modal backdrop itself
-                closeModal();
-            }
+  function filterUpcomingLessons() {
+    return lessons.filter(lesson => {
+      const lessonDateTime = new Date(`${lesson.date} ${lesson.time}`);
+      return lessonDateTime > new Date(); 
+    });
+  }
+
+  function renderLessons() {
+    const tbody = document.getElementById("lessonTableBody");
+    if (!tbody) return; 
+    tbody.innerHTML = "";
+    const upcoming = filterUpcomingLessons(); 
+
+    if (upcoming.length === 0) {
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
+      cell.colSpan = 6; 
+      cell.className = "px-4 py-6 text-center text-gray-500";
+      cell.textContent = "No upcoming lessons found.";
+      row.appendChild(cell);
+      tbody.appendChild(row);
+      return;
+    }
+
+    upcoming.forEach(lesson => {
+      const row = document.createElement("tr");
+      row.className = "hover:bg-gray-50 transition-colors";
+
+      const dateCell = document.createElement("td");
+      dateCell.className = "px-4 py-3";
+      dateCell.textContent = lesson.date;
+      row.appendChild(dateCell);
+
+      const timeCell = document.createElement("td");
+      timeCell.className = "px-4 py-3";
+      timeCell.textContent = lesson.time;
+      row.appendChild(timeCell);
+
+      const programCell = document.createElement("td");
+      programCell.className = "px-4 py-3";
+      programCell.textContent = lesson.program;
+      row.appendChild(programCell);
+
+      const studentCell = document.createElement("td");
+      studentCell.className = "px-4 py-3";
+      studentCell.textContent = lesson.student || "-"; 
+      row.appendChild(studentCell);
+
+      const noteCell = document.createElement("td");
+      noteCell.className = "px-4 py-3 truncate max-w-xs"; 
+      noteCell.textContent = lesson.notes;
+      row.appendChild(noteCell);
+
+      const deleteCell = document.createElement("td");
+      deleteCell.className = "px-4 py-3 text-center";
+      const button = document.createElement("button");
+      button.className = "text-red-500 hover:text-red-700";
+      button.setAttribute("aria-label", "Delete lesson");
+      button.innerHTML = `
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mx-auto" viewBox="0 0 20 20" fill="currentColor">
+          <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/>
+        </svg>`;
+      button.addEventListener("click", () => {
+        lessons = lessons.filter(l => l.id !== lesson.id);
+        renderLessons(); 
+      });
+      deleteCell.appendChild(button);
+      row.appendChild(deleteCell);
+
+      tbody.appendChild(row);
+    });
+  }
+
+  function setupAutocomplete(inputId, resultsId, onSelect) {
+    const input = document.getElementById(inputId);
+    const results = document.getElementById(resultsId);
+    if (!input || !results) return; 
+
+    input.addEventListener("input", () => {
+      const val = input.value.toLowerCase();
+      results.innerHTML = ""; 
+      if (val.length === 0) {
+        results.classList.add("hidden");
+        return;
+      }
+      const filtered = mockStudents.filter(s => s.toLowerCase().includes(val));
+      
+      if (filtered.length > 0) {
+        results.classList.remove("hidden");
+        filtered.forEach(student => {
+          const li = document.createElement("li");
+          li.className = "px-3 py-2 cursor-pointer hover:bg-blue-100";
+          li.textContent = student;
+          li.addEventListener("click", () => {
+            input.value = student;
+            results.classList.add("hidden");
+            if (onSelect) onSelect(student);
+          });
+          results.appendChild(li);
         });
-    }
-
-    async function fetchFinancialData() {
-        if (!financesModalBody) return;
-        financesModalBody.innerHTML = '<p>Loading financial data...</p>'; // Show loading message
-
-        try {
-            const response = await fetch('/api/coach/dashboard/financials', {
-                method: 'GET',
-                credentials: 'include', // Crucial for sending session cookies
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json'
-                }
-            });
-
-            if (!response.ok) {
-                let errorMsg = 'Failed to fetch financial data.';
-                if (response.status === 401) {
-                    errorMsg = 'Unauthorized. Please ensure you are logged in as a coach.';
-                } else {
-                    try {
-                        const errData = await response.json();
-                        errorMsg = errData.message || `Error ${response.status}: ${response.statusText}`;
-                    } catch (e) { 
-                        errorMsg = `Error ${response.status}: ${response.statusText}`;
-                    }
-                }
-                throw new Error(errorMsg);
-            }
-
-            const data = await response.json();
-
-            // Clear loading message
-            financesModalBody.innerHTML = '';
-
-            // Define the order and display names for categories
-            const categories = [
-                { key: 'privates', name: 'Privates' },
-                { key: 'summerCamps', name: 'Summer Camps' },
-                { key: 'kidsCamps', name: 'Kids Camps' },
-                { key: 'adultClinics', name: 'Adult Clinics' },
-                { key: 'totals', name: 'Totals' }
-            ];
-
-            categories.forEach(categoryInfo => {
-                const categoryData = data[categoryInfo.key];
-                if (categoryData) {
-                    const section = document.createElement('div');
-                    section.style.marginBottom = '15px';
-                    if (categoryInfo.key === 'totals') {
-                        section.style.borderTop = '1px solid #eee';
-                        section.style.paddingTop = '10px';
-                        section.style.marginTop = '10px';
-                    }
-
-                    const title = document.createElement('h5');
-                    title.textContent = categoryInfo.name;
-                    title.style.color = '#0c3c78';
-                    title.style.marginBottom = '5px';
-                    section.appendChild(title);
-
-                    const payText = document.createElement('p');
-                    payText.textContent = `Pay: $${categoryData.pay.toFixed(2)}`;
-                    payText.style.margin = '2px 0';
-                    section.appendChild(payText);
-
-                    const hoursText = document.createElement('p');
-                    hoursText.textContent = `Hours: ${categoryData.hours}`;
-                    hoursText.style.margin = '2px 0';
-                    section.appendChild(hoursText);
-                    
-                    financesModalBody.appendChild(section);
-                }
-            });
-
-        } catch (error) {
-            console.error('Error fetching or displaying financials:', error);
-            if (financesModalBody) {
-                financesModalBody.innerHTML = `<p style="color: red;">${error.message}</p>`;
-            }
+      } else {
+        results.classList.add("hidden");
+      }
+    });
+    document.addEventListener('click', function(event) {
+        if (input && results && !input.contains(event.target) && !results.contains(event.target)) { // Added null checks
+            results.classList.add('hidden');
         }
-    }
-});
+    });
+  }
+
+  setupAutocomplete("student", "studentAutocomplete", (name) => {});
+  setupAutocomplete("progress-student", "progressAutocomplete", (name) => {
+    const progressNoteEl = document.getElementById("progress-note");
+    if (progressNoteEl) progressNoteEl.value = ""; 
+  });
+
+  const newLessonForm = document.getElementById("newLessonForm");
+  if (newLessonForm) {
+    newLessonForm.addEventListener("submit", function(e) {
+      e.preventDefault();
+      const programEl = document.getElementById("program");
+      const studentEl = document.getElementById("student");
+      const dateEl = document.getElementById("date");
+      const timeEl = document.getElementById("time");
+      const notesEl = document.getElementById("notes");
+
+      const program = programEl ? programEl.value : "";
+      const student = studentEl ? studentEl.value : "";
+      const date = dateEl ? dateEl.value : "";
+      const time = timeEl ? timeEl.value : "";
+      const notes = notesEl ? notesEl.value : "";
+
+      if (!program || !date || !time) {
+        alert("Please fill in all required fields: Program, Date, and Time.");
+        return;
+      }
+
+      lessons.push({
+        id: lessons.length > 0 ? Math.max(...lessons.map(l => l.id)) + 1 : 1, 
+        program, student, date, time, notes
+      });
+
+      if (programEl) programEl.value = "";
+      if (studentEl) studentEl.value = "";
+      if (dateEl) dateEl.value = "";
+      if (timeEl) timeEl.value = ""; 
+      if (notesEl) notesEl.value = "";
+      const studentAutocompleteEl = document.getElementById("studentAutocomplete");
+      if (studentAutocompleteEl) studentAutocompleteEl.classList.add("hidden");
+      
+      renderLessons(); 
+    });
+  }
+
+  const submitProgressNoteButton = document.getElementById("submitProgressNote");
+  if (submitProgressNoteButton) {
+    submitProgressNoteButton.addEventListener("click", function() {
+      const studentEl = document.getElementById("progress-student");
+      const noteEl = document.getElementById("progress-note");
+      const student = studentEl ? studentEl.value : "";
+      const note = noteEl ? noteEl.value : "";
+
+      if (!student || !note) {
+        alert("Please select a student and write a progress note.");
+        return;
+      }
+      alert(`Progress note submitted for ${student}: "${note}"`); 
+
+      if (studentEl) studentEl.value = "";
+      if (noteEl) noteEl.value = "";
+      const progressAutocompleteEl = document.getElementById("progressAutocomplete");
+      if (progressAutocompleteEl) progressAutocompleteEl.classList.add("hidden");
+    });
+  }
+  
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', renderLessons);
+  } else {
+    renderLessons();
+  }
 </script>
 </body>
 </html>
