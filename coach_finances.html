@@ -1033,11 +1033,6 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 <script>
-document.addEventListener('DOMContentLoaded', () => {
-  filterFinances('day');
-});
-</script>
-<script>
 function filterFinances(range, startDate, endDate) {
   console.log('filterFinances called with range:', range, 'startDate:', startDate, 'endDate:', endDate);
   const selectedFilterSpan = document.getElementById('selectedFilter');
@@ -1194,16 +1189,6 @@ document.addEventListener('DOMContentLoaded', () => {
       filterFinances(filter); // Call original function for 'day', 'week', 'month'
     }
   }
-
-  document.getElementById('custom-date-form')?.addEventListener('submit', function(e) { // Corrected ID
-    e.preventDefault();
-    const startDate = document.getElementById('startDate').value;
-    const endDate = document.getElementById('endDate').value;
-    if (startDate && endDate) {
-      // selectedFilter.textContent = `Displaying data for: ${startDate} to ${endDate}`; // Original logic handles this
-      filterFinances('custom', startDate, endDate); // Call original function with dates
-    }
-  });
 
   // Initialize the 'day' filter as active on page load
   // This ensures the UI matches the default data load
