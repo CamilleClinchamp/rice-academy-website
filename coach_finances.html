@@ -1104,6 +1104,7 @@ function filterFinances(range, startDate, endDate) {
     });
 }
 
+document.addEventListener('DOMContentLoaded', () => {
   const customDateFormElement = document.getElementById('custom-date-form');
   if (customDateFormElement) {
     customDateFormElement.addEventListener('submit', function(event) {
@@ -1122,6 +1123,7 @@ function filterFinances(range, startDate, endDate) {
       }
     });
   }
+});
 </script>
 <script>
   const buttons = document.querySelectorAll('.filter-btn');
