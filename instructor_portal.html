@@ -873,20 +873,62 @@ ul.nav-links-mobile li a {
         return;
       }
 
-      lessons.push({
-        id: lessons.length > 0 ? Math.max(...lessons.map(l => l.id)) + 1 : 1, 
-        program, student, date, time, notes
-      });
+      const lessonData = {
+        program,
+        student,
+        date,
+        time,
+        notes // Assuming 'notes' should be part of lessonData, though not explicitly listed in backend route for /api/coach/lessons
+        // lesson_cost and referral_source are not collected by this form, so they are not included here.
+      };
 
-      if (programEl) programEl.value = "";
-      if (studentEl) studentEl.value = "";
-      if (dateEl) dateEl.value = "";
-      if (timeEl) timeEl.value = ""; 
-      if (notesEl) notesEl.value = "";
-      const studentAutocompleteEl = document.getElementById("studentAutocomplete");
-      if (studentAutocompleteEl) studentAutocompleteEl.classList.add("hidden");
-      
-      renderLessons(); 
+      fetch('/api/coach/lessons', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(lessonData),
+        credentials: 'include',
+      })
+      .then(async response => {
+        if (response.ok) {
+          // The backend currently sends a 200 status without the lesson object.
+          // If it were to send the saved lesson, you could do:
+          // const savedLesson = await response.json();
+          // lessons.push(savedLesson); // Or fetch all lessons again
+
+          // For now, we'll assume success means we can add it to the local array and re-render.
+          // A better approach might be to re-fetch all lessons from the server to ensure data consistency.
+          // However, to follow the existing pattern:
+          lessons.push({
+            // id: savedLesson.id, // If backend sent ID
+            id: lessons.length > 0 ? Math.max(...lessons.map(l => l.id)) + 1 : 1, // Temporary client-side ID generation
+            ...lessonData 
+          });
+          
+          if (programEl) programEl.value = "";
+          if (studentEl) studentEl.value = "";
+          if (dateEl) dateEl.value = "";
+          if (timeEl) timeEl.value = ""; 
+          if (notesEl) notesEl.value = "";
+          const studentAutocompleteEl = document.getElementById("studentAutocomplete");
+          if (studentAutocompleteEl) studentAutocompleteEl.classList.add("hidden");
+          
+          renderLessons(); 
+          alert('Lesson saved successfully!'); // Simple success message
+        } else {
+          // Handle errors
+          const errorText = await response.text();
+          console.error('Failed to save lesson:', response.status, errorText);
+          alert('Failed to save lesson: ' + (errorText || response.statusText));
+          // Do NOT add to local array or clear form if save failed
+        }
+      })
+      .catch(error => {
+        console.error('Error submitting new lesson:', error);
+        alert('Error submitting lesson: ' + error.message);
+        // Do NOT add to local array or clear form if save failed
+      });
     });
   }
 
