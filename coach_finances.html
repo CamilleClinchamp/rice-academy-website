@@ -256,7 +256,7 @@ ul.nav-links-mobile li a.highlighted-nav:hover { background-color: #c1da3b; }
           <div>
             <h3 class="text-lg font-medium text-gray-800">Private Lessons</h3>
             <p class="text-sm text-gray-600 mt-1">
-              <span id="privateHoursRate">0</span> hours x $<span id="privateRate">0</span>/hr
+              <span id="privateHoursRate">0</span> hours
             </p>
           </div>
           <span class="font-bold text-gray-900">$<span id="privateEarnings">0.00</span></span>
@@ -269,7 +269,7 @@ ul.nav-links-mobile li a.highlighted-nav:hover { background-color: #c1da3b; }
           <div>
             <h3 class="text-lg font-medium text-gray-800">Camps</h3>
             <p class="text-sm text-gray-600 mt-1">
-              <span id="campHoursRate">0</span> hours x $<span id="campRate">0</span>/hr
+              <span id="campHoursRate">0</span> hours
             </p>
           </div>
           <span class="font-bold text-gray-900">$<span id="campEarnings">0.00</span></span>
@@ -282,7 +282,7 @@ ul.nav-links-mobile li a.highlighted-nav:hover { background-color: #c1da3b; }
           <div>
             <h3 class="text-lg font-medium text-gray-800">Adult Clinics</h3>
             <p class="text-sm text-gray-600 mt-1">
-              <span id="clinicHoursRate">0</span> hours x $<span id="clinicRate">0</span>/hr
+              <span id="clinicHoursRate">0</span> hours
             </p>
           </div>
           <span class="font-bold text-gray-900">$<span id="clinicEarnings">0.00</span></span>
@@ -1115,15 +1115,12 @@ function filterFinances(range, startDate, endDate) {
 
       updateText('privateHoursRate', data.privates?.hours || 0);
       updateText('privateEarnings', formatPay(data.privates?.pay));
-      updateText('privateRate', 'N/A'); 
 
       updateText('campHoursRate', campHoursTotal);
       updateText('campEarnings', formatPay(campEarningsTotal));
-      updateText('campRate', 'N/A'); 
 
       updateText('clinicHoursRate', data.adultClinics?.hours || 0);
       updateText('clinicEarnings', formatPay(data.adultClinics?.pay));
-      updateText('clinicRate', 'N/A'); 
       
       updateText('totalPay', formatPay(data.totals?.pay));
     })
