@@ -2021,33 +2021,35 @@ const ensureCoach = (req, res, next) => {
 
 // ---- Coach Dashboard Financials Route ----
 app.get('/api/coach/dashboard/financials', ensureCoach, async (req, res) => {
-    const startDateQuery = req.query.start; // Assuming frontend sends 'start'
-    const endDateQuery = req.query.end;     // Assuming frontend sends 'end'
+    const startDateQuery = req.query.start;
+    const endDateQuery = req.query.end;
 
-    console.log('Received startDateQuery:', startDateQuery);
-    console.log('Received endDateQuery:', endDateQuery);
+    // console.log(`Coach Dashboard Financials for ${req.session.coachName}: Start ${startDateQuery}, End ${endDateQuery}`);
 
     const PROGRAM_HOURS = {
         'Private Lesson': 1,
         'Summer Camp - Day Pass': 2.5,
-        'Summer Camp - Week Pass': 12.5, // Assuming 5 days * 2.5 hours/day
+        'Summer Camp - Week Pass': 2.5, // Hours per day for a week pass day
         'Kids Camp - Day Pass': 1.5,
-        'Kids Camp - Week Pass': 4.5,    // Assuming 3 days * 1.5 hours/day
+        'Kids Camp - Week Pass': 1.5,    // Hours per day for a week pass day
         'Adult Clinics': 1,
         'Group Lesson': 1,
         'Tennis Private': 1
-        // 'DEFAULT_HOURS': 0, // DEFAULT_HOURS is no longer used, hours default to 1 if program not found
     };
-    const DEFAULT_HOURS = 1; // PROGRAM_HOURS.DEFAULT_HOURS no longer exists
+    const DEFAULT_HOURS = 1;
 
-    function getFinancialCategory(programName) {
+    // getFinancialCategory function remains the same as in the original snippet
+    function getFinancialCategory(programName) { // programName here can be the normalized one
         if (!programName || typeof programName !== 'string') return null;
-        const lowerProgram = programName.toLowerCase();
-        if (lowerProgram.includes('private') || lowerProgram.includes('tennis private')) return "privates";
-        if (lowerProgram.includes('summer camp')) return "summerCamps";
-        if (lowerProgram.includes('kids camp')) return "kidsCamps";
-        if (lowerProgram.includes('adult clinic')) return "adultClinics"; // Matches 'Adult Clinics'
-        if (lowerProgram.includes('group lesson') || lowerProgram.includes('clinic')) return "adultClinics"; // Matches 'Group Lesson' and other clinics
+        const lowerProgram = programName.toLowerCase(); // Use toLowerCase on the input
+        // Private Lessons
+        if (lowerProgram === 'private lessons') return "privates";
+        // Summer Camps
+        if (lowerProgram === 'summer camp') return "summerCamps";
+        // Kids Camps
+        if (lowerProgram === 'kids camp') return "kidsCamps";
+        // Adult Clinics (covers "Group Lesson" and "Adult Clinics" normalized types)
+        if (lowerProgram === 'group lesson' || lowerProgram === 'adult clinics') return "adultClinics"; // Corrected this line
         return null;
     }
 
@@ -2059,90 +2061,179 @@ app.get('/api/coach/dashboard/financials', ensureCoach, async (req, res) => {
         adultClinics: { pay: 0, hours: 0 },
         totals: { pay: 0, hours: 0 }
     };
-
-    const processedSummerCampSessionsForHours = new Set();
+    const processedSessionKeysForHours = new Set();
 
     try {
-        // Basic validation for startDateQuery and endDateQuery can be added here
-        // For now, assume they are in 'YYYY-MM-DD' format if provided
-
-        const sqlQuery = `
-            SELECT program, date, time, lesson_cost, referral_source
+        // --- Process Camp/Clinic Type Lessons (Session-based) ---
+        const campClinicQuery = `
+            SELECT program, date, time, coach, lesson_cost, student, email
             FROM bookings
-            WHERE LOWER(coach) = LOWER($1)
-              AND date >= $2
-              AND date <= $3
-              AND lesson_cost IS NOT NULL AND lesson_cost > 0
-            ORDER BY date, time;
+            WHERE 
+                date >= $1 AND date <= $2
+              AND (
+                  LOWER(program) LIKE '%summer%' OR
+                  LOWER(program) LIKE '%kid%' OR
+                  LOWER(program) LIKE '%group%' OR
+                  LOWER(program) LIKE '%adult%' OR
+                  LOWER(program) LIKE '%camp%' OR 
+                  LOWER(program) LIKE '%clinic%' OR
+                  LOWER(program) LIKE '%high performance%'
+              )
+              AND NOT (LOWER(program) LIKE '%private%' OR LOWER(program) LIKE '%tennis private%') 
+              AND lesson_cost IS NOT NULL AND lesson_cost > 0;
         `;
-        const queryParams = [loggedInCoachName, startDateQuery, endDateQuery];
+        const campClinicQueryParams = [startDateQuery, endDateQuery];
+        const campClinicDbResult = await pool.query(campClinicQuery, campClinicQueryParams);
+        const allCampClinicBookingsRaw = campClinicDbResult.rows;
 
-        const dbResult = await pool.query(sqlQuery, queryParams);
+        let expandedCampClinicBookings = [];
+        for (const booking of allCampClinicBookingsRaw) {
+            const originalProgramName = booking.program; 
+            const lessonCostCurrent = booking.lesson_cost != null ? parseFloat(booking.lesson_cost) : 0;
+            
+            const normalizedProgramType = normalizeProgramType(originalProgramName); 
 
-        for (const booking of dbResult.rows) {
-            const currentCategory = getFinancialCategory(booking.program);
+            if (normalizedProgramType === "Summer Camp" && originalProgramName.toLowerCase().includes("week pass")) {
+                const dailyRevenue = lessonCostCurrent / 5; 
+                for (let i = 0; i < 5; i++) { 
+                    expandedCampClinicBookings.push({ ...booking, date: addDays(booking.date, i), lesson_cost: dailyRevenue, original_program_name_for_hours: originalProgramName });
+                }
+            } else if (normalizedProgramType === "Kids Camp" && originalProgramName.toLowerCase().includes("week pass")) {
+                const bookingDateObj = new Date(booking.date);
+                const startDay = bookingDateObj.getUTCDay(); 
+                
+                let KCPassDaysOffsets = [];
+                if (startDay <= 2) { KCPassDaysOffsets.push(2 - startDay, 4 - startDay, 6 - startDay); }
+                else if (startDay === 3) { KCPassDaysOffsets.push(1, 3); } 
+                else if (startDay === 4) { KCPassDaysOffsets.push(0, 2); } 
+                else if (startDay === 5) { KCPassDaysOffsets.push(1); }    
+                else if (startDay === 6) { KCPassDaysOffsets.push(0); }
+                
+                const validOffsets = KCPassDaysOffsets.filter(offset => offset >=0);
+                const dailyRevenue = validOffsets.length > 0 ? lessonCostCurrent / validOffsets.length : 0;
+
+                for (const offset of validOffsets) {
+                    expandedCampClinicBookings.push({ ...booking, date: addDays(booking.date, offset), lesson_cost: dailyRevenue, original_program_name_for_hours: originalProgramName });
+                }
+            } else {
+                expandedCampClinicBookings.push({ ...booking, original_program_name_for_hours: originalProgramName });
+            }
+        }
+
+        const campSessions = {}; 
+        for (const booking of expandedCampClinicBookings) {
+            const bookingDateObj = new Date(booking.date);
+            const sessionDateString = new Date(Date.UTC(bookingDateObj.getUTCFullYear(), bookingDateObj.getUTCMonth(), bookingDateObj.getUTCDate())).toISOString().slice(0,10);
+            const sessionTime = booking.time; 
+            const normalizedProgramForSessionKey = normalizeProgramType(booking.original_program_name_for_hours);
+            
+            const sessionKey = `${sessionDateString}_${sessionTime}_${normalizedProgramForSessionKey}`;
+
+            if (!campSessions[sessionKey]) {
+                campSessions[sessionKey] = {
+                    program_normalized: normalizedProgramForSessionKey,
+                    original_program_for_hours: booking.original_program_name_for_hours,
+                    date: sessionDateString,
+                    time: sessionTime,
+                    coaches: new Set(),
+                    totalRevenue: 0,
+                    participants: new Set(),
+                };
+            }
+            if (booking.coach && booking.coach.trim() !== '') {
+                campSessions[sessionKey].coaches.add(booking.coach.trim());
+            }
+            
+            const studentIdentifier = (booking.student || 'UnknownStudent').trim() + '_' + (booking.email || 'NoEmail@domain.com').trim();
+            if (!campSessions[sessionKey].participants.has(studentIdentifier)) {
+                campSessions[sessionKey].participants.add(studentIdentifier);
+                campSessions[sessionKey].totalRevenue += parseFloat(booking.lesson_cost);
+            }
+        }
+
+        for (const sessionKey in campSessions) {
+            const session = campSessions[sessionKey];
+            if (session.coaches.has(loggedInCoachName)) {
+                const numCoachesInSession = session.coaches.size > 0 ? session.coaches.size : 1;
+                const coachPayForSession = (session.totalRevenue * 0.90) / numCoachesInSession;
+                
+                const financialCategoryKey = getFinancialCategory(session.program_normalized);
+
+                if (financialCategoryKey && financials[financialCategoryKey]) {
+                    financials[financialCategoryKey].pay += coachPayForSession;
+                    financials.totals.pay += coachPayForSession;
+
+                    const hourTrackingKey = `${session.date}_${session.time}_${session.program_normalized}`;
+                    if (!processedSessionKeysForHours.has(hourTrackingKey)) {
+                        const sessionHours = PROGRAM_HOURS[session.original_program_for_hours] !== undefined 
+                                           ? PROGRAM_HOURS[session.original_program_for_hours] 
+                                           : DEFAULT_HOURS;
+                        financials[financialCategoryKey].hours += sessionHours;
+                        financials.totals.hours += sessionHours;
+                        processedSessionKeysForHours.add(hourTrackingKey);
+                    }
+                }
+            }
+        }
+
+        // --- Private Lessons Calculation ---
+        const privateLessonsQuery = `
+          SELECT program, date, time, lesson_cost, referral_source
+          FROM bookings
+          WHERE 
+            LOWER(coach) = LOWER($1)
+            AND date >= $2 AND date <= $3
+            AND (LOWER(program) LIKE '%private%' OR LOWER(program) LIKE '%tennis private%')
+            AND lesson_cost IS NOT NULL AND lesson_cost > 0
+          ORDER BY date, time;
+        `;
+        const privateLessonsQueryParams = [loggedInCoachName, startDateQuery, endDateQuery];
+        const privateDbResult = await pool.query(privateLessonsQuery, privateLessonsQueryParams);
+
+        for (const booking of privateDbResult.rows) {
             let coachPayForThisBooking = 0;
             const lessonCost = parseFloat(booking.lesson_cost);
             const simpleLoggedInCoachName = loggedInCoachName.split(' ')[0];
             const referral = booking.referral_source ? booking.referral_source.trim() : '';
-            const programSpecificHours = PROGRAM_HOURS[booking.program] !== undefined ? PROGRAM_HOURS[booking.program] : DEFAULT_HOURS;
 
-            if (currentCategory === 'summerCamps') {
-                if (booking.program === 'Summer Camp - Day Pass') {
-                    coachPayForThisBooking = lessonCost * 0.90;
-                    financials.summerCamps.pay += coachPayForThisBooking;
-                    financials.totals.pay += coachPayForThisBooking;
-
-                    const sessionKey = booking.date + '_' + booking.time + '_' + booking.program;
-                    if (!processedSummerCampSessionsForHours.has(sessionKey)) {
-                        financials.summerCamps.hours += programSpecificHours;
-                        financials.totals.hours += programSpecificHours;
-                        processedSummerCampSessionsForHours.add(sessionKey);
-                    }
-                }
-                // For 'Summer Camp - Week Pass' or other summer camp types, pay and hours are NOT added here.
-            } else if (currentCategory === 'privates') {
-                if (simpleLoggedInCoachName === 'Ricardo') {
-                    coachPayForThisBooking = lessonCost;
-                } else if (referral === 'Ricardo') {
-                    coachPayForThisBooking = Math.max(0, lessonCost - 20);
-                } else if (referral === 'FriendReferral') {
+            if (simpleLoggedInCoachName === 'Ricardo') {
+                coachPayForThisBooking = lessonCost;
+            } else if (referral === 'Ricardo') {
+                coachPayForThisBooking = Math.max(0, lessonCost - 20);
+            } else if (referral === 'FriendReferral') {
+                coachPayForThisBooking = Math.max(0, lessonCost - 10);
+            } else if (referral === 'WebsiteReferral') {
+                coachPayForThisBooking = Math.max(0, lessonCost - 20);
+            } else if (referral === simpleLoggedInCoachName || referral.toLowerCase().endsWith('own') || referral === '' || referral === null) {
+                if (simpleLoggedInCoachName === 'Jacob') {
                     coachPayForThisBooking = Math.max(0, lessonCost - 10);
-                } else if (referral === 'WebsiteReferral') {
-                    coachPayForThisBooking = Math.max(0, lessonCost - 20);
-                } else if (referral === simpleLoggedInCoachName || referral.endsWith('Own') || referral === '' || referral === null) {
-                    if (simpleLoggedInCoachName === 'Jacob') {
-                        coachPayForThisBooking = Math.max(0, lessonCost - 10);
-                    } else if (simpleLoggedInCoachName === 'Paula' || simpleLoggedInCoachName === 'Zach') {
-                        coachPayForThisBooking = lessonCost * 0.90;
-                    } else {
-                        coachPayForThisBooking = lessonCost; // Default for other coaches' own if not specified
-                    }
+                } else if (simpleLoggedInCoachName === 'Paula' || simpleLoggedInCoachName === 'Zach') {
+                    coachPayForThisBooking = lessonCost * 0.90;
                 } else {
-                    coachPayForThisBooking = lessonCost; // Fallback for other referral sources
+                    coachPayForThisBooking = lessonCost;
                 }
-                financials.privates.pay += coachPayForThisBooking;
-                financials.privates.hours += programSpecificHours;
-                financials.totals.pay += coachPayForThisBooking;
-                financials.totals.hours += programSpecificHours;
-            } else if (currentCategory === 'kidsCamps') {
-                coachPayForThisBooking = lessonCost * 0.90;
-                financials.kidsCamps.pay += coachPayForThisBooking;
-                financials.kidsCamps.hours += programSpecificHours;
-                financials.totals.pay += coachPayForThisBooking;
-                financials.totals.hours += programSpecificHours;
-            } else if (currentCategory === 'adultClinics') {
-                coachPayForThisBooking = lessonCost * 0.90;
-                financials.adultClinics.pay += coachPayForThisBooking;
-                financials.adultClinics.hours += programSpecificHours;
-                financials.totals.pay += coachPayForThisBooking;
-                financials.totals.hours += programSpecificHours;
+            } else {
+                coachPayForThisBooking = lessonCost; 
             }
-            // Note: if currentCategory is null or not one of the above, nothing is added.
+            
+            financials.privates.pay += coachPayForThisBooking;
+            financials.totals.pay += coachPayForThisBooking;
+
+            // Ensure date is consistently formatted for session key
+            const bookingDateObj = new Date(booking.date);
+            const privateSessionDateString = new Date(Date.UTC(bookingDateObj.getUTCFullYear(), bookingDateObj.getUTCMonth(), bookingDateObj.getUTCDate())).toISOString().slice(0,10);
+            const privateSessionHourKey = `${privateSessionDateString}_${booking.time}_${normalizeProgramType(booking.program)}`;
+            
+            if (!processedSessionKeysForHours.has(privateSessionHourKey)) {
+                const programSpecificHours = PROGRAM_HOURS[booking.program] !== undefined ? PROGRAM_HOURS[booking.program] : DEFAULT_HOURS;
+                financials.privates.hours += programSpecificHours;
+                financials.totals.hours += programSpecificHours;
+                processedSessionKeysForHours.add(privateSessionHourKey);
+            }
         }
 
         for (const category in financials) {
-            if (financials.hasOwnProperty(category)) {
+            if (financials.hasOwnProperty(category) && financials[category].hasOwnProperty('pay')) {
                 financials[category].pay = parseFloat(financials[category].pay.toFixed(2));
             }
         }
@@ -2150,7 +2241,7 @@ app.get('/api/coach/dashboard/financials', ensureCoach, async (req, res) => {
         res.json(financials);
 
     } catch (error) {
-        console.error("Error in /api/coach/dashboard/financials for " + loggedInCoachName + ":", error);
+        console.error(`Error in /api/coach/dashboard/financials for ${loggedInCoachName}: ${error.stack}`);
         res.status(500).json({ message: "Error calculating detailed financials." });
     }
 });

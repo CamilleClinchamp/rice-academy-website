@@ -1,24 +1,89 @@
 // test_expenses.js
 const request = require('supertest');
-const app = require('./server'); // Ensure server.js exports app
+const { app, pool } = require('./server'); // Ensure server.js exports app and pool
 
 // Dynamically import chai
 let expect;
-let agent; // Declare agent at a higher scope
+let adminAgent; // Renamed for clarity
 before(async () => { // This 'before' is equivalent to 'beforeAll' for the suite
   const chai = await import('chai');
   expect = chai.expect;
 });
 
-describe('POST /api/admin/expenses', () => {
-    // agent is now declared globally
+// Helper functions for bookings and coach login
+async function clearBookings() {
+  try {
+    await pool.query('DELETE FROM bookings');
+  } catch (err) {
+    console.error('Error clearing bookings:', err);
+    throw err;
+  }
+}
 
-    before(async () => { // Hook for admin login (Mocha uses 'before' for 'beforeAll' in BDD)
-        agent = request.agent(app);
+async function addBooking(b) {
+  const insertQuery = `
+    INSERT INTO bookings (program, coach, date, time, student, lesson_cost, referral_source, email, phone, paid, session_id, coach2, coach3, total_lessons, used_lessons)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+    RETURNING id;
+  `;
+  const values = [
+    b.program, 
+    b.coach, 
+    b.date, 
+    b.time, 
+    b.student, 
+    b.lesson_cost === undefined ? null : b.lesson_cost,
+    b.referral_source === undefined ? null : b.referral_source,
+    b.email === undefined ? null : b.email,
+    b.phone === undefined ? null : b.phone,
+    b.paid === undefined ? false : b.paid,
+    b.session_id === undefined ? null : b.session_id,
+    b.coach2 === undefined ? null : b.coach2,
+    b.coach3 === undefined ? null : b.coach3,
+    b.total_lessons === undefined ? null : b.total_lessons,
+    b.used_lessons === undefined ? null : b.used_lessons
+  ];
+  try {
+    const res = await pool.query(insertQuery, values);
+    return res.rows[0].id;
+  } catch (err) {
+    console.error('Error adding booking:', err, 'Values:', values);
+    throw err;
+  }
+}
+
+const MOCK_COACHES = {
+  one: { username: 'testcoachone', password: 'password', fullName: 'Test Coach One' },
+  two: { username: 'testcoachtwo', password: 'password', fullName: 'Test Coach Two' },
+  // Assuming a coach 'Jacob' for specific rule testing.
+  // If your DB doesn't have this coach, this test case might need adjustment or seeding.
+  jacob: { username: 'jacobtest', password: 'password', fullName: 'Jacob TestCoach' } 
+};
+
+async function loginCoach(expressApp, coachKey) {
+  const coachAgent = request.agent(expressApp); // Create a new agent
+  const coachCreds = MOCK_COACHES[coachKey];
+  if (!coachCreds) throw new Error(`Coach key ${coachKey} not found in MOCK_COACHES`);
+  
+  // Ensure this matches your actual coach login route and payload
+  const loginRes = await coachAgent 
+    .post('/api/coach/login') 
+    .send({ username: coachCreds.username, password: coachCreds.password });
+  
+  if (loginRes.status !== 200) {
+    throw new Error(`Coach login failed for ${coachCreds.username} with status ${loginRes.status}. Body: ${JSON.stringify(loginRes.body)}`);
+  }
+  return coachAgent;
+}
+
+
+describe('POST /api/admin/expenses', () => {
+    before(async () => { 
+        adminAgent = request.agent(app);
         try {
-            const loginRes = await agent
-                .post('/api/login') // Admin login route
-                .send({ username: 'testadmin', password: 'password' }); // Placeholder credentials
+            const loginRes = await adminAgent
+                .post('/api/login') 
+                .send({ username: 'testadmin', password: 'password' }); 
 
             if (loginRes.status !== 200 || !loginRes.body.isAdmin) {
                 console.warn(`WARN: Admin login failed in beforeAll (status: ${loginRes.status}, body: ${JSON.stringify(loginRes.body)}). Tests requiring admin rights might fail or respond with 401.`);
@@ -27,12 +92,11 @@ describe('POST /api/admin/expenses', () => {
             }
         } catch (err) {
             console.error("ERROR: Admin login request failed in beforeAll:", err.message);
-            // This might happen if the server isn't fully ready or DB issues.
         }
     });
 
     it('should add an expense successfully (as admin)', (done) => {
-        agent // Use the agent
+        adminAgent 
             .post('/api/admin/expenses')
             .send({ description: 'Test Expense Normal', amount: 120.50, period: '2024-02', expense_date: '2024-02-15' })
             .end((err, res) => {
@@ -46,16 +110,16 @@ describe('POST /api/admin/expenses', () => {
                     expect(res.body.expense.description).to.equal('Test Expense Normal');
                     expect(String(res.body.expense.amount)).to.equal('120.50');
                     expect(res.body.expense.period).to.equal('2024-02-01');
-                    expect(res.body.expense.expense_date).to.equal('2024-02-15'); // New assertion
+                    expect(res.body.expense.expense_date).to.equal('2024-02-15'); 
                 }
                 done(err);
             });
     });
 
     it('should return 400 for invalid period format (YYYY-M)', (done) => {
-        agent // Use the agent
+        adminAgent 
             .post('/api/admin/expenses')
-            .send({ description: 'Test Period Format 1', amount: 100, period: '2023-8' })
+            .send({ description: 'Test Period Format 1', amount: 100, period: '2023-8', expense_date: '2023-08-01' })
             .expect(400)
             .end((err, res) => {
                 if (err) return done(err);
@@ -65,9 +129,9 @@ describe('POST /api/admin/expenses', () => {
     });
 
     it('should return 400 for invalid period format (YY-MM)', (done) => {
-        agent // Use the agent
+        adminAgent 
             .post('/api/admin/expenses')
-            .send({ description: 'Test Period Format 2', amount: 100, period: '23-08' })
+            .send({ description: 'Test Period Format 2', amount: 100, period: '23-08', expense_date: '2023-08-01' })
             .expect(400)
             .end((err, res) => {
                 if (err) return done(err);
@@ -77,9 +141,9 @@ describe('POST /api/admin/expenses', () => {
     });
     
     it('should return 400 for invalid period format (YYYY/MM)', (done) => {
-        agent // Use the agent
+        adminAgent 
             .post('/api/admin/expenses')
-            .send({ description: 'Test Period Format 3', amount: 100, period: '2023/08' })
+            .send({ description: 'Test Period Format 3', amount: 100, period: '2023/08', expense_date: '2023-08-01' })
             .expect(400)
             .end((err, res) => {
                 if (err) return done(err);
@@ -89,9 +153,9 @@ describe('POST /api/admin/expenses', () => {
     });
 
     it('should return 400 for period with invalid month (e.g., 2023-13)', (done) => {
-        agent // Use the agent
+        adminAgent 
             .post('/api/admin/expenses')
-            .send({ description: 'Test Invalid Month 1', amount: 100, period: '2023-13' })
+            .send({ description: 'Test Invalid Month 1', amount: 100, period: '2023-13', expense_date: '2023-01-01' })
             .expect(400)
             .end((err, res) => {
                 if (err) return done(err);
@@ -101,9 +165,9 @@ describe('POST /api/admin/expenses', () => {
     });
 
     it('should return 400 for period with invalid month (e.g., 2023-00)', (done) => {
-        agent // Use the agent
+        adminAgent 
             .post('/api/admin/expenses')
-            .send({ description: 'Test Invalid Month 2', amount: 100, period: '2023-00' })
+            .send({ description: 'Test Invalid Month 2', amount: 100, period: '2023-00', expense_date: '2023-01-01' })
             .expect(400)
             .end((err, res) => {
                 if (err) return done(err);
@@ -113,69 +177,69 @@ describe('POST /api/admin/expenses', () => {
     });
 
     it('should return 400 if description is missing', (done) => {
-        agent // Use the agent
+        adminAgent 
             .post('/api/admin/expenses')
-            .send({ amount: 100, period: '2023-08' }) // No description
+            .send({ amount: 100, period: '2023-08', expense_date: '2023-08-01' }) // No description
             .expect(400)
             .end((err, res) => {
                 if (err) return done(err);
-                expect(res.body.message).to.equal('Bad Request: description (non-empty), amount, and period (YYYY-MM) are required.');
+                expect(res.body.message).to.equal('Bad Request: expense_date, description (non-empty), amount, and period (YYYY-MM) are required.');
                 done();
             });
     });
     
     it('should return 400 if description is an empty string', (done) => {
-        agent // Use the agent
+        adminAgent 
             .post('/api/admin/expenses')
-            .send({ description: '', amount: 100, period: '2023-08' })
+            .send({ description: '', amount: 100, period: '2023-08', expense_date: '2023-08-01' })
             .expect(400)
             .end((err, res) => {
                 if (err) return done(err);
-                expect(res.body.message).to.equal('Bad Request: description (non-empty), amount, and period (YYYY-MM) are required.');
+                expect(res.body.message).to.equal('Bad Request: expense_date, description (non-empty), amount, and period (YYYY-MM) are required.');
                 done();
             });
     });
 
     it('should return 400 if description is only whitespace', (done) => {
-        agent // Use the agent
+        adminAgent 
             .post('/api/admin/expenses')
-            .send({ description: '   ', amount: 100, period: '2023-08' })
+            .send({ description: '   ', amount: 100, period: '2023-08', expense_date: '2023-08-01' })
             .expect(400)
             .end((err, res) => {
                 if (err) return done(err);
-                expect(res.body.message).to.equal('Bad Request: description (non-empty), amount, and period (YYYY-MM) are required.');
+                expect(res.body.message).to.equal('Bad Request: expense_date, description (non-empty), amount, and period (YYYY-MM) are required.');
                 done();
             });
     });
 
     it('should return 400 if amount is missing', (done) => {
-        agent // Use the agent
+        adminAgent 
             .post('/api/admin/expenses')
-            .send({ description: 'Test Missing Amount', period: '2023-08' }) // No amount
+            .send({ description: 'Test Missing Amount', period: '2023-08', expense_date: '2023-08-01' }) // No amount
             .expect(400)
             .end((err, res) => {
                 if (err) return done(err);
-                expect(res.body.message).to.equal('Bad Request: description (non-empty), amount, and period (YYYY-MM) are required.');
+                expect(res.body.message).to.equal('Bad Request: expense_date, description (non-empty), amount, and period (YYYY-MM) are required.');
                 done();
             });
     });
 
     it('should return 400 if amount is null', (done) => {
-        agent // Use the agent
+        adminAgent 
             .post('/api/admin/expenses')
-            .send({ description: 'Test Null Amount', amount: null, period: '2023-08' })
+            .send({ description: 'Test Null Amount', amount: null, period: '2023-08', expense_date: '2023-08-01' })
             .expect(400)
             .end((err, res) => {
                 if (err) return done(err);
-                expect(res.body.message).to.equal('Bad Request: description (non-empty), amount, and period (YYYY-MM) are required.');
+                expect(res.body.message).to.equal('Bad Request: expense_date, description (non-empty), amount, and period (YYYY-MM) are required.');
                 done();
             });
     });
 
     it('should return 400 if amount is not a number', (done) => {
-        agent // Use the agent
+        adminAgent 
             .post('/api/admin/expenses')
-            .send({ description: 'Test Invalid Amount Type', amount: 'not-a-number', period: '2023-08' })
+            .send({ description: 'Test Invalid Amount Type', amount: 'not-a-number', period: '2023-08', expense_date: '2023-08-01' })
             .expect(400)
             .end((err, res) => {
                 if (err) return done(err);
@@ -185,9 +249,9 @@ describe('POST /api/admin/expenses', () => {
     });
 
     it('should return 400 if amount is zero', (done) => {
-        agent // Use the agent
+        adminAgent 
             .post('/api/admin/expenses')
-            .send({ description: 'Test Zero Amount', amount: 0, period: '2023-08' })
+            .send({ description: 'Test Zero Amount', amount: 0, period: '2023-08', expense_date: '2023-08-01' })
             .expect(400)
             .end((err, res) => {
                 if (err) return done(err);
@@ -197,9 +261,9 @@ describe('POST /api/admin/expenses', () => {
     });
 
     it('should return 400 if amount is negative', (done) => {
-        agent // Use the agent
+        adminAgent 
             .post('/api/admin/expenses')
-            .send({ description: 'Test Negative Amount', amount: -75, period: '2023-08' })
+            .send({ description: 'Test Negative Amount', amount: -75, period: '2023-08', expense_date: '2023-08-01' })
             .expect(400)
             .end((err, res) => {
                 if (err) return done(err);
@@ -209,9 +273,9 @@ describe('POST /api/admin/expenses', () => {
     });
 
     it('should return 400 if amount exceeds maximum value (99999999.99)', (done) => {
-        agent // Use the agent
+        adminAgent 
             .post('/api/admin/expenses')
-            .send({ description: 'Test Max Amount Exceeded', amount: 100000000, period: '2023-09' }) // 100,000,000
+            .send({ description: 'Test Max Amount Exceeded', amount: 100000000, period: '2023-09', expense_date: '2023-09-01' }) 
             .expect(400)
             .end((err, res) => {
                 if (err) return done(err);
@@ -221,20 +285,19 @@ describe('POST /api/admin/expenses', () => {
     });
 
     it('should return 400 if expense_date is missing', (done) => {
-        agent
+        adminAgent
             .post('/api/admin/expenses')
-            .send({ description: 'Test Missing Expense Date', amount: 100, period: '2023-08' }) // No expense_date
+            .send({ description: 'Test Missing Expense Date', amount: 100, period: '2023-08' }) 
             .expect(400)
             .end((err, res) => {
                 if (err) return done(err);
-                // This message comes from the updated combined check for required fields
                 expect(res.body.message).to.equal('Bad Request: expense_date, description (non-empty), amount, and period (YYYY-MM) are required.');
                 done();
             });
     });
 
     it('should return 400 for invalid expense_date format (e.g., YYYY/MM/DD)', (done) => {
-        agent
+        adminAgent
             .post('/api/admin/expenses')
             .send({ description: 'Test Invalid Format ED', amount: 100, period: '2023-08', expense_date: '2023/08/15' })
             .expect(400)
@@ -246,7 +309,7 @@ describe('POST /api/admin/expenses', () => {
     });
 
     it('should return 400 for invalid expense_date value (e.g., 2023-02-30)', (done) => {
-        agent
+        adminAgent
             .post('/api/admin/expenses')
             .send({ description: 'Test Invalid Value ED', amount: 100, period: '2023-02', expense_date: '2023-02-30' })
             .expect(400)
@@ -258,9 +321,9 @@ describe('POST /api/admin/expenses', () => {
     });
 
     it('should return 400 if period is missing', (done) => {
-        agent // Use the agent
+        adminAgent 
             .post('/api/admin/expenses')
-            .send({ description: 'Test Missing Period', amount: 100, expense_date: '2023-08-15' }) // No period, but has expense_date
+            .send({ description: 'Test Missing Period', amount: 100, expense_date: '2023-08-15' }) 
             .expect(400)
             .end((err, res) => {
                 if (err) return done(err);
@@ -270,10 +333,9 @@ describe('POST /api/admin/expenses', () => {
     });
 
     it('should return 401 if user is not admin (simulated by no active admin session)', (done) => {
-        // This test uses request(app) directly, NOT the agent, to simulate no session
         request(app) 
             .post('/api/admin/expenses')
-            .send({ description: 'Test No Auth Access', amount: 50, period: '2024-01' })
+            .send({ description: 'Test No Auth Access', amount: 50, period: '2024-01', expense_date: '2024-01-15' })
             .end((err, res) => {
                 if (res.status === 401) {
                     expect(res.body.message).to.equal('Unauthorized: Admin access required.');
@@ -287,12 +349,8 @@ describe('POST /api/admin/expenses', () => {
 });
 
 describe('GET /api/admin/expenses', () => {
-    // Note: 'agent' is assumed to be defined and logged in from the 'before' hook
-    // in the 'POST /api/admin/expenses' describe block.
-    // If running this suite independently, a similar login mechanism would be needed here.
-
     it('should fetch all expenses successfully (as admin)', (done) => {
-        agent
+        adminAgent
             .get('/api/admin/expenses')
             .end((err, res) => {
                 if (res.status === 401) {
@@ -301,18 +359,14 @@ describe('GET /api/admin/expenses', () => {
                 expect(res.status).to.equal(200, `Expected 200 but got ${res.status}. Admin login might have failed if 401.`);
                 if (res.status === 200) {
                     expect(res.body).to.be.an('array');
-                    // Further checks can be added if we know what data to expect
-                    // For now, just check if it's an array and doesn't error out.
                 }
                 done(err);
             });
     });
 
     it('should fetch expenses for a specific valid period (as admin)', (done) => {
-        // This test assumes the 'period' column exists and the data format is correct.
-        // It might be good to add some test data first for more robust testing.
-        agent
-            .get('/api/admin/expenses?period=2024-03') // Example period
+        adminAgent
+            .get('/api/admin/expenses?period=2024-02') // Using period from a previously added expense
             .end((err, res) => {
                 if (res.status === 401) {
                     console.warn("WARN: Test 'should fetch expenses for a specific valid period (as admin)' received 401.");
@@ -320,11 +374,10 @@ describe('GET /api/admin/expenses', () => {
                 expect(res.status).to.equal(200, `Expected 200 but got ${res.status}.`);
                 if (res.status === 200) {
                     expect(res.body).to.be.an('array');
-                    // If expenses for this period exist, they should be here.
-                    // If not, an empty array is expected.
-                    // Example: Check if all returned expenses match the period
                     res.body.forEach(expense => {
-                        expect(expense.period.startsWith('2024-03')).to.be.true;
+                        // The 'period' in DB is YYYY-MM-01. TO_CHAR in query might return YYYY-MM.
+                        // For now, checking if the response 'period' (which is full date) starts with the query.
+                        expect(expense.period.startsWith('2024-02')).to.be.true; 
                     });
                 }
                 done(err);
@@ -332,8 +385,8 @@ describe('GET /api/admin/expenses', () => {
     });
 
     it('should return an empty array if no expenses match the period (as admin)', (done) => {
-        agent
-            .get('/api/admin/expenses?period=1900-01') // A period unlikely to have expenses
+        adminAgent
+            .get('/api/admin/expenses?period=1900-01') 
             .end((err, res) => {
                  if (res.status === 401) {
                     console.warn("WARN: Test 'should return an empty array if no expenses match the period (as admin)' received 401.");
@@ -347,7 +400,7 @@ describe('GET /api/admin/expenses', () => {
     });
 
     it('should return 400 for invalid period format (e.g., YYYY-M)', (done) => {
-        agent
+        adminAgent
             .get('/api/admin/expenses?period=2023-7')
             .expect(400)
             .end((err, res) => {
@@ -358,7 +411,7 @@ describe('GET /api/admin/expenses', () => {
     });
     
     it('should return 400 for invalid period format (e.g., YYYY/MM)', (done) => {
-        agent
+        adminAgent
             .get('/api/admin/expenses?period=2023/07')
             .expect(400)
             .end((err, res) => {
@@ -369,19 +422,126 @@ describe('GET /api/admin/expenses', () => {
     });
 
     it('should return 401 if user is not admin (simulated by no active admin session)', (done) => {
-        // Uses request(app) directly, NOT the agent, to simulate no session
-        request(app) // Assuming 'request' and 'app' are available as in other tests
+        request(app) 
             .get('/api/admin/expenses')
             .end((err, res) => {
                  if (res.status === 401) {
                     expect(res.body.message).to.equal('Unauthorized: Admin access required.');
                 } else {
-                    // This path might be taken if the global 'before' hook for login somehow affects even non-agent requests,
-                    // or if there's default permissive behavior. The primary check is for 401.
                     console.warn(`INFO: Test 'should return 401 for GET expenses' received ${res.status} instead of 401. Check auth enforcement.`);
                     return done(new Error(`Expected 401 for non-admin access but got ${res.status}. Response: ${JSON.stringify(res.body)}`));
                 }
                 done(err);
             });
+    });
+});
+
+describe('/api/coach/dashboard/financials', () => {
+    beforeEach(async () => {
+        await clearBookings();
+    });
+
+    after(async () => {
+        await clearBookings();
+    });
+
+    it('should correctly split pay for a camp session with two coaches', async () => {
+        await addBooking({ program: "Kids Camp - Day Pass", coach: MOCK_COACHES.one.fullName, date: "2024-07-15", time: "09:00:00", lesson_cost: 50, student: "Student A", email: "studenta@example.com" });
+        await addBooking({ program: "Kids Camp - Day Pass", coach: MOCK_COACHES.two.fullName, date: "2024-07-15", time: "09:00:00", lesson_cost: 50, student: "Student A", email: "studenta@example.com" });
+
+        const coachOneAgent = await loginCoach(app, 'one');
+        let res = await coachOneAgent.get('/api/coach/dashboard/financials?start=2024-07-15&end=2024-07-15');
+        expect(res.status).to.equal(200);
+        expect(res.body.kidsCamps.pay).to.equal(45); // (50+50) * 0.90 / 2
+        expect(res.body.kidsCamps.hours).to.equal(1.5);
+        expect(res.body.totals.pay).to.equal(45);
+        expect(res.body.totals.hours).to.equal(1.5);
+
+
+        const coachTwoAgent = await loginCoach(app, 'two');
+        res = await coachTwoAgent.get('/api/coach/dashboard/financials?start=2024-07-15&end=2024-07-15');
+        expect(res.status).to.equal(200);
+        expect(res.body.kidsCamps.pay).to.equal(45);
+        expect(res.body.kidsCamps.hours).to.equal(1.5);
+        expect(res.body.totals.pay).to.equal(45);
+        expect(res.body.totals.hours).to.equal(1.5);
+    });
+
+    it('should correctly calculate pay for a 5-day summer camp week pass shared by two coaches', async () => {
+        // Student B pays $250 for the week. We model this as two booking entries for Student B,
+        // one for each coach, with lesson_cost representing their portion of the student's payment.
+        // The backend logic for week passes distributes this cost over 5 days.
+        // Total daily revenue for Student B = $250 / 5 = $50.
+        // Each coach's share of this daily revenue = $50 / 2 = $25.
+        // Coach pay per day = $25 * 0.90 = $22.50.
+        // Total coach pay for 5 days = $22.50 * 5 = $112.50.
+
+        await addBooking({ program: "Summer Camp - Week Pass", coach: MOCK_COACHES.one.fullName, date: "2024-07-22", time: "10:00:00", lesson_cost: 125, student: "Student B", email: "studentb@example.com" });
+        await addBooking({ program: "Summer Camp - Week Pass", coach: MOCK_COACHES.two.fullName, date: "2024-07-22", time: "10:00:00", lesson_cost: 125, student: "Student B", email: "studentb@example.com" });
+
+        const coachOneAgent = await loginCoach(app, 'one');
+        let res = await coachOneAgent.get('/api/coach/dashboard/financials?start=2024-07-22&end=2024-07-26');
+        expect(res.status).to.equal(200);
+        expect(res.body.summerCamps.pay).to.equal(112.50);
+        // PROGRAM_HOURS['Summer Camp - Week Pass'] is 2.5 (hours per day)
+        // The logic processes each of the 5 days for the week pass.
+        // Hours are added once per unique session (date_time_programNormalized).
+        // Since it's a week pass expanded to 5 daily sessions, total hours = 2.5 * 5 = 12.5
+        expect(res.body.summerCamps.hours).to.equal(12.5); 
+        expect(res.body.totals.pay).to.equal(112.50);
+        expect(res.body.totals.hours).to.equal(12.5);
+
+
+        const coachTwoAgent = await loginCoach(app, 'two');
+        res = await coachTwoAgent.get('/api/coach/dashboard/financials?start=2024-07-22&end=2024-07-26');
+        expect(res.status).to.equal(200);
+        expect(res.body.summerCamps.pay).to.equal(112.50);
+        expect(res.body.summerCamps.hours).to.equal(12.5);
+        expect(res.body.totals.pay).to.equal(112.50);
+        expect(res.body.totals.hours).to.equal(12.5);
+    });
+
+    it("should correctly calculate pay for coach's own private lesson (Jacob's rules example)", async () => {
+        // Using MOCK_COACHES.jacob for this test.
+        // fullName: 'Jacob TestCoach', simpleLoggedInCoachName will be 'Jacob'
+        // referral_source is 'Jacob TestCoach' (matching fullName)
+        // lesson_cost: 80. Expected pay: 80 - 10 = 70.
+        await addBooking({ 
+            program: "Private Lesson", 
+            coach: MOCK_COACHES.jacob.fullName, 
+            date: "2024-07-18", 
+            time: "14:00:00", 
+            lesson_cost: 80, 
+            student: "Student C", 
+            referral_source: MOCK_COACHES.jacob.fullName // Coach's own referral
+        });
+
+        const coachJacobAgent = await loginCoach(app, 'jacob');
+        const res = await coachJacobAgent.get('/api/coach/dashboard/financials?start=2024-07-18&end=2024-07-18');
+        
+        expect(res.status).to.equal(200);
+        expect(res.body.privates.pay).to.equal(70);
+        expect(res.body.privates.hours).to.equal(1);
+        expect(res.body.totals.pay).to.equal(70);
+        expect(res.body.totals.hours).to.equal(1);
+    });
+    
+    it('should show zero pay and hours for a camp the coach was not part of', async () => {
+        await addBooking({ program: "Kids Camp - Day Pass", coach: MOCK_COACHES.two.fullName, date: "2024-07-19", time: "09:00:00", lesson_cost: 50, student: "Student D", email: "studentd@example.com" });
+
+        const coachOneAgent = await loginCoach(app, 'one');
+        const res = await coachOneAgent.get('/api/coach/dashboard/financials?start=2024-07-19&end=2024-07-19');
+
+        expect(res.status).to.equal(200);
+        expect(res.body.kidsCamps.pay).to.equal(0);
+        expect(res.body.kidsCamps.hours).to.equal(0);
+        expect(res.body.summerCamps.pay).to.equal(0);
+        expect(res.body.summerCamps.hours).to.equal(0);
+        expect(res.body.privates.pay).to.equal(0);
+        expect(res.body.privates.hours).to.equal(0);
+        expect(res.body.adultClinics.pay).to.equal(0);
+        expect(res.body.adultClinics.hours).to.equal(0);
+        expect(res.body.totals.pay).to.equal(0);
+        expect(res.body.totals.hours).to.equal(0);
     });
 });
