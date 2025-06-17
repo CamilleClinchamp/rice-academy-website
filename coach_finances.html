@@ -127,6 +127,15 @@ ul.nav-links-mobile li a.highlighted-nav:hover { background-color: #c1da3b; }
   nav.main-navigation { padding: 0; background-color: transparent; } /* Nav becomes container for mobile menu only */
 }
   </style>
+  <style>
+  .animate-fadeIn {
+    animation: fadeIn 0.5s ease-out;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  </style>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body>
@@ -175,6 +184,28 @@ ul.nav-links-mobile li a.highlighted-nav:hover { background-color: #c1da3b; }
  
   <!-- End of main content -->
 <section class="py-10">
+<div class="max-w-7xl mx-auto px-6 py-4">
+  <div class="flex flex-col sm:flex-row justify-between items-center mb-4">
+    <div class="flex space-x-2 mb-4 sm:mb-0">
+      <button onclick="filterFinances('day')" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">Day</button>
+      <button onclick="filterFinances('week')" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">Week</button>
+      <button onclick="filterFinances('month')" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">Month</button>
+      <button onclick="filterFinances('custom')" class="bg-gray-500 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded">Custom</button>
+    </div>
+    <span id="selectedFilter" class="text-gray-600">Displaying data for: Today</span>
+  </div>
+  <form id="custom-date-form" class="hidden mt-4 sm:flex sm:space-x-2 items-end">
+    <div>
+      <label for="startDate" class="block text-sm font-medium text-gray-700">Start Date:</label>
+      <input type="date" id="startDate" name="startDate" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+    </div>
+    <div>
+      <label for="endDate" class="block text-sm font-medium text-gray-700">End Date:</label>
+      <input type="date" id="endDate" name="endDate" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+    </div>
+    <button type="submit" class="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded">Apply Custom</button>
+  </form>
+</div>
   <main class="max-w-7xl mx-auto px-6 mt-8">
     <!-- Summary Cards -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
@@ -962,7 +993,59 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-  fetch('/api/coach/dashboard/financials', { credentials: 'include' })
+  filterFinances('day');
+});
+</script>
+<script>
+function filterFinances(range, startDate, endDate) {
+  const selectedFilterSpan = document.getElementById('selectedFilter');
+  const customDateForm = document.getElementById('custom-date-form');
+
+  // Update selected filter text and toggle custom form
+  if (range === 'custom') {
+    if (startDate && endDate) {
+      selectedFilterSpan.textContent = `Displaying data for: ${startDate} to ${endDate}`;
+      customDateForm.classList.add('hidden'); // Hide after applying
+    } else {
+      selectedFilterSpan.textContent = 'Displaying data for: Custom Range';
+      customDateForm.classList.remove('hidden');
+      customDateForm.classList.add('animate-fadeIn');
+      // Remove animation class after it plays to allow re-trigger
+      setTimeout(() => {
+        customDateForm.classList.remove('animate-fadeIn');
+      }, 500);
+      return; // Don't fetch yet if only showing the form
+    }
+  } else {
+    customDateForm.classList.add('hidden');
+    if (range === 'day') selectedFilterSpan.textContent = 'Displaying data for: Today';
+    else if (range === 'week') selectedFilterSpan.textContent = 'Displaying data for: This Week';
+    else if (range === 'month') selectedFilterSpan.textContent = 'Displaying data for: This Month';
+  }
+
+  let apiUrl = `/api/coach/dashboard/financials?range=${range}`;
+  if (startDate) apiUrl += `&start=${startDate}`;
+  if (endDate) apiUrl += `&end=${endDate}`;
+
+  // Show a loading state in key fields
+  const fieldsToUpdate = [
+    'totalEarnings', 'privateHours', 'campHours', 'clinicHours',
+    'privateHoursRate', 'privateEarnings',
+    'campHoursRate', 'campEarnings',
+    'clinicHoursRate', 'clinicEarnings', 'totalPay'
+  ];
+  fieldsToUpdate.forEach(id => {
+    const element = document.getElementById(id);
+    if (element) {
+      if (id.includes('Hours') || id.includes('Rate')) {
+        element.textContent = '...';
+      } else {
+        element.textContent = 'Loading...';
+      }
+    }
+  });
+
+  fetch(apiUrl, { credentials: 'include' })
     .then(response => {
       if (!response.ok) {
         throw new Error('Network response was not ok: ' + response.statusText);
@@ -970,7 +1053,6 @@ document.addEventListener('DOMContentLoaded', () => {
       return response.json();
     })
     .then(data => {
-      // Helper function to safely update text content
       const updateText = (id, value) => {
         const element = document.getElementById(id);
         if (element) {
@@ -980,48 +1062,34 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       };
 
-      // Format pay amounts to two decimal places
       const formatPay = (amount) => (typeof amount === 'number' ? amount.toFixed(2) : '0.00');
 
-      // Calculate combined camp hours and earnings
       const campHoursTotal = (data.summerCamps?.hours || 0) + (data.kidsCamps?.hours || 0);
       const campEarningsTotal = (data.summerCamps?.pay || 0) + (data.kidsCamps?.pay || 0);
 
-      // Update summary cards
       updateText('totalEarnings', formatPay(data.totals?.pay));
       updateText('privateHours', data.privates?.hours || 0);
       updateText('campHours', campHoursTotal);
       updateText('clinicHours', data.adultClinics?.hours || 0);
 
-      // Update breakdown panels
-      // Private Lessons
       updateText('privateHoursRate', data.privates?.hours || 0);
       updateText('privateEarnings', formatPay(data.privates?.pay));
-      updateText('privateRate', 'N/A'); // Data not available from API
+      updateText('privateRate', 'N/A'); 
 
-      // Camps (summer + kids)
       updateText('campHoursRate', campHoursTotal);
       updateText('campEarnings', formatPay(campEarningsTotal));
-      updateText('campRate', 'N/A'); // Data not available from API
+      updateText('campRate', 'N/A'); 
 
-      // Adult Clinics
       updateText('clinicHoursRate', data.adultClinics?.hours || 0);
       updateText('clinicEarnings', formatPay(data.adultClinics?.pay));
-      updateText('clinicRate', 'N/A'); // Data not available from API
+      updateText('clinicRate', 'N/A'); 
       
-      // Total Pay at bottom
       updateText('totalPay', formatPay(data.totals?.pay));
     })
     .catch(error => {
       console.error('Error fetching or processing financial data:', error);
-      // Optionally, update the UI to show an error message
-      const fieldsToClearOnError = [
-        'totalEarnings', 'privateHours', 'campHours', 'clinicHours',
-        'privateHoursRate', 'privateEarnings', 'privateRate',
-        'campHoursRate', 'campEarnings', 'campRate',
-        'clinicHoursRate', 'clinicEarnings', 'clinicRate', 'totalPay'
-      ];
-      fieldsToClearOnError.forEach(id => {
+      selectedFilterSpan.textContent = 'Error loading data. Please try again.';
+      fieldsToUpdate.forEach(id => {
         const element = document.getElementById(id);
         if (element) {
           if (id.includes('Earnings') || id.includes('Pay')) {
@@ -1033,11 +1101,27 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         }
       });
-       // More specific error for totalEarnings if possible
-      const totalEarningsEl = document.getElementById('totalEarnings');
-      if (totalEarningsEl) totalEarningsEl.textContent = 'Error loading data';
     });
-});
+}
+
+  const customDateFormElement = document.getElementById('custom-date-form');
+  if (customDateFormElement) {
+    customDateFormElement.addEventListener('submit', function(event) {
+      event.preventDefault();
+      const startDateInput = document.getElementById('startDate');
+      const endDateInput = document.getElementById('endDate');
+      
+      const startDate = startDateInput ? startDateInput.value : null;
+      const endDate = endDateInput ? endDateInput.value : null;
+
+      if (startDate && endDate) {
+        filterFinances('custom', startDate, endDate);
+      } else {
+        // Optionally, provide feedback if dates are not selected
+        alert('Please select both a start and end date.');
+      }
+    });
+  }
 </script>
 </body>
 </html>
