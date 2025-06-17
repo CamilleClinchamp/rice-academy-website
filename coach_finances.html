@@ -6,377 +6,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Coach Portal - C2 Tennis Academy</title>
-  <style>
-    body { font-family: Arial, sans-serif; background-color: #f5f5f5; margin: 0; padding: 0; }
-    header, footer { background-color: #0c3c78; color: white; text-align: center; padding: 20px; }
-    nav { background-color: #092e5e; display: flex; justify-content: center; }
-    nav a { color: white; padding: 14px 20px; text-decoration: none; }
-    nav a:hover { background-color: #0f4fa0; }
-    section { padding: 40px 20px; max-width: 900px; margin: auto; background: white; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
-    h2 { color: #0c3c78; }
-    .card { margin: 20px 0; padding: 20px; background: #e8f0fc; border-left: 5px solid #0c3c78; }
-    .label { font-weight: bold; color: #0c3c78; }
-    select, textarea { width: 100%; padding: 10px; margin-top: 8px; border-radius: 5px; border: 1px solid #ccc; box-sizing: border-box; }
-    .delete-button { background-color: white; color: #c0392b; border: none; padding: 10px 20px; margin-left: 10px; border-radius: 5px; font-weight: bold; cursor: pointer; transition: all 0.3s ease; float: right; }
-    .delete-button:hover { background-color: #c0392b; color: white; }
-    button { margin-top: 10px; padding: 10px 15px; background-color: #0c3c78; color: white; border: none; border-radius: 5px; cursor: pointer; }
-    button:hover { background-color: #0f4fa0; }
-    /* Calendar styling */
-    .offdays-section { margin-top: 50px; padding: 30px 20px 10px 20px; background: #eef7ff; border-radius: 10px; box-shadow: 0 0 5px rgba(0,0,0,0.06); }
-    #offday-calendar { margin: 0 auto 20px auto; max-width: 400px; }
-    .offday-badge { background: #e74c3c; color: white; padding: 2px 10px; border-radius: 20px; font-size: 0.9em; margin-right: 7px; }
-    .offday-list { list-style: none; padding: 0; }
-    .offday-list li { margin-bottom: 8px; }
-
-    .inline-form { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap;}
-    .inline-form input[type="time"] { width: 110px; }
-    .remove-off-btn { background: #c0392b; color: white; border: none; border-radius: 4px; padding: 5px 10px; cursor: pointer; font-size: 0.95em; }
-    .remove-off-btn:hover { background: #e74c3c; }
-    .flatpickr-multi {
-      margin-bottom: 10px;
-      color: #0c3c78;
-      font-weight: bold;
-      padding: 6px;
-      font-size: 1.1em;
-    }
-      #coach-availability-calendar {
-    z-index: 1; /* Add this line */
-    position: relative; /* Add this line */
-  }
-
-  .modal {
-  display: none;
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0,0,0,0.5);
-  z-index: 1000;
-}
-
-.modal-content {
-  position: relative;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  background: white;
-  padding: 20px;
-  border-radius: 8px;
-  width: 300px;
-}
-
-.modal-content input[type="time"] {
-  display: block;
-  width: 100%;
-  margin: 10px 0;
-  padding: 8px;
-}
-
-.modal-content button {
-  margin: 5px;
-  padding: 8px 15px;
-}
-.toast { position: fixed; bottom: 20px; right: 20px; padding: 15px; background: #2ecc40; color: white; border-radius: 5px; }
-  .toast.error { background: #e74c3c; }
-  .quick-block { margin-bottom: 20px; display: flex; gap: 10px; align-items: center; }
- .time-input-group { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
- .quick-durations { display: flex; gap: 10px; margin: 15px 0; }
-.modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
-
-.quick-block button {
-  background: #0c3c78;
-  color: white;
-  border: none;
-  padding: 8px 15px;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.quick-block button:hover {
-  background: #0f4fa0;
-}
-
-.quick-block input[type="date"] {
-  padding: 6px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-}
-.time-block-section {
-  margin: 30px auto;
-  padding: 25px 30px;
-  background: #ffffff;
-  border-radius: 10px;
-  max-width: 880px;
-  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.05);
-}
-
-.form-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  align-items: start;
-  gap: 20px;
-  margin-bottom: 20px;
-}
-
-.form-row div {
-  display: flex;
-  flex-direction: column;
-}
-
-.form-row label {
-  margin-bottom: 5px;
-  font-weight: 600;
-  color: #333;
-}
-
-select, input[type="date"] {
-  padding: 8px 10px;
-  border: 1px solid #ccc;
-  border-radius: 5px;
-}
-select {
-  height: 38px; /* Match input height if needed */
-}
-label {
-  font-size: 0.95em;
-  margin-bottom: 5px;
-  display: block;
-}
-
-.form-row input {
-  width: 100%;
-  padding: 8px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-}
-
-.toast {
-  position: fixed;
-  bottom: 20px;
-  right: 20px;
-  padding: 15px;
-  background: #2ecc40;
-  color: white;
-  border-radius: 5px;
-  box-shadow: 0 2px 5px rgba(0,0,0,0.2);
-}
-
-.toast.error {
-  background: #e74c3c;
-}
-#coach-availability-calendar {
-  min-height: 500px; /* Prevent collapse when empty */
-}
-.fc .past-day {
-  background-color: #f0f0f0 !important;
-  color: #999 !important;
-  pointer-events: none !important;
-}
-
-.fc .past-day a {
-  color: #999 !important;
-}
-
-.fc .past-day .fc-daygrid-day-number {
-  opacity: 0.7;
-}
-
-.fc .past-day:hover {
-  background-color: #f0f0f0 !important;
-}
-
-.fc-day-blocked {
-  background-color: #ffcccc; /* Light red for blocked days */
-}
-.fc-day-available {
-  background-color: #e8fbe8; /* Light green for available days without time blocks */
-}
-
-#time-block-form {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-}
-
-#time-block-form .form-group {
-  display: flex;
-  flex-direction: column;
-}
-
-.full-width-button {
-  width: 100%;
-  padding: 10px;
-  background-color: #0c3c78;
-  color: white;
-  border: none;
-  border-radius: 5px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-.full-width-button:hover {
-  background-color: #0f4fa0;
-}
-
-#time-block-date {
-  height: 20px;
-  font-size: 1rem;
-}
-#time-block-date {
-  height: 20px;
-  font-size: 1rem;
-  padding: 10px;
-  width: 95%; /* or set a specific width like 250px */
-}
-
-/* === Global Header & Navigation Styles (Finalized Version) === */
-     header { /* This is the new header style block */
-       background-color: #0c3c78; 
-       color: white; 
-       padding: 30px 20px; 
-       position: relative; 
-       text-align: center; 
-     }
-     .header-content { 
-       display: flex; justify-content: center; align-items: center; 
-       max-width: 1200px; margin: 0 auto;
-       position: relative; 
-     }
-     .site-title { text-align: center; flex-grow: 1; /* Allows title to center if auth buttons are present */ } 
-     .site-title h1 { 
-       font-size: 2.2em;    
-       margin-top: 0;
-       margin-bottom: 0; 
-       color: white; 
-     } 
-     .site-title p { 
-       font-size: 1em;    
-       margin-top: 0;
-       margin-bottom: 0;
-       color: #f0f0f0;
-     }
-     .mobile-menu-toggle { display: none; background: none; border: none; color: white; font-size: 28px; cursor: pointer; padding: 5px; position: absolute; left: 15px; top: 50%; transform: translateY(-50%); }
-     nav.main-navigation { background-color: #092e5e; }
-     .nav-wrapper-desktop { 
-         display: flex; justify-content: center; align-items: center;
-         width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 20px; box-sizing: border-box;
-     }
-     ul.nav-links-desktop { list-style: none; margin: 0; padding: 0; display: flex; }
-     ul.nav-links-desktop li a { color: white; padding: 14px 20px; text-decoration: none; display: block; } 
-     ul.nav-links-desktop li a:hover { background-color: #0f4fa0; }
-     ul.nav-links-desktop li a.highlighted-nav, ul.nav-links-desktop li a.current-page { 
-        background-color: #d8f352; color: black; font-weight: bold; border-radius: 5px; 
-     }
-     ul.nav-links-desktop li a.highlighted-nav:hover, ul.nav-links-desktop li a.current-page:hover { background-color: #c1da3b; }
-     
-     .auth-buttons-desktop { /* For desktop view */
-       position: absolute;
-       top: 50%; 
-       right: 20px; 
-       transform: translateY(-50%);
-       display: flex;
-       align-items: center;
-     }
-     .auth-buttons-desktop a button, .auth-buttons-desktop button {
-       background-color: white; color: #0c3c78; border: none; padding: 10px 20px; 
-       margin-left: 10px; border-radius: 5px; font-weight: bold; cursor: pointer;
-       transition: all 0.3s ease; white-space: nowrap;
-     }
-     .auth-buttons-desktop a button:hover, .auth-buttons-desktop button:hover { background-color: #0f4fa0; color: white; }
-     
-     .mobile-menu-container { /* For mobile navigation flyout */
-       display: none; background-color: #092e5e; position: fixed;
-       top: 0; left: 0; width: 100%; height: 100%;
-       z-index: 1000; padding-top: 20px;
-       box-sizing: border-box; overflow-y: auto; text-align: center;
-     }
-     nav.main-navigation.mobile-menu--open .mobile-menu-container { display: block; }
-     .mobile-menu-close {
-        display: block; position: absolute; top: 15px; right: 20px;
-        background: none; border: none; color: white; font-size: 28px; cursor: pointer;
-     }
-     ul.nav-links-mobile { list-style: none; padding: 0; margin: 20px 0; }
-     ul.nav-links-mobile li a {
-       color: white; padding: 15px 20px; text-decoration: none; display: block;
-       border-bottom: 1px solid #0c3c78;
-     }
-     ul.nav-links-mobile li:last-child a { border-bottom: none; }
-     ul.nav-links-mobile li a:hover { background-color: #0f4fa0; }
-     
-     .auth-buttons-mobile { /* For mobile menu */
-        padding: 20px; 
-     }
-     .auth-buttons-mobile a button, .auth-buttons-mobile button {
-       background-color: #d8f352; color: #0c3c78; border: none; padding: 12px 20px;
-       border-radius: 5px; font-weight: bold; cursor: pointer; display: block;
-       width: 80%; max-width: 250px; margin: 10px auto; box-sizing: border-box;
-     }
-     .auth-buttons-mobile a button:hover, .auth-buttons-mobile button:hover { background-color: #c1da3b; }
-     
-     body { 
-        display: flex; 
-        flex-direction: column; 
-        min-height: 100vh; 
-     }
-     main { 
-        flex: 1;
-     }
-     footer { 
-        background-color: #0c3c78; color: white; text-align: center; padding: 20px; margin-top:auto; 
-     }
-
-     @media (max-width: 768px) {
-       body { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; } 
-       header { padding: 15px 20px; /* Adjusted padding for mobile header */ } 
-       .header-content {
-         justify-content: space-between; /* Hamburger on left, title, (desktop auth hidden) */
-         width:100%; 
-       }
-       .site-title { text-align: center; flex-grow: 1; margin-left: 30px; /* Space for hamburger */ margin-right: 30px; /* Space for potential future icon */ }
-       .site-title h1 { font-size: 1.2em; margin-bottom: 0; }
-       .site-title p { display: none; } 
-       .mobile-menu-toggle { display: block; /* Shows hamburger */ }
-       .nav-wrapper-desktop { display: none; /* Hides desktop nav links */ }
-       .auth-buttons-desktop { display: none; /* Hides desktop auth buttons */ } 
-       nav.main-navigation { padding: 0; background-color: transparent; /* Nav element itself becomes a container for mobile menu logic */ }
-     }
-       /* Override the highlighted “Book” pill to be fully rounded */
-ul.nav-links-desktop li a.highlighted-nav {
-  border-radius: 9999px;
-}
-
-/* If you also want the mobile “Book” link rounded, do: */
-ul.nav-links-mobile li a.highlighted-nav {
-  border-radius: 9999px;
-}
-/* Make desktop nav links more pill-shaped */
-ul.nav-links-desktop li a {
-  border-radius: 9999px;
-}
-
-/* Ensure highlighted tab stays pill-shaped */
-ul.nav-links-desktop li a.highlighted-nav {
-  border-radius: 9999px;
-}
-
-/* Make mobile nav links match */
-ul.nav-links-mobile li a {
-  border-radius: 9999px;
-}
-/* === End Global Header & Navigation Styles === */
-  </style>
   <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body>
   <!-- NEW RESPONSIVE HEADER -->
-  <header>
-    <div class="header-content">
+  <header class="bg-[#0c3c78] text-white py-[30px] px-[20px] relative text-center">
+    <div class="flex justify-center items-center max-w-[1200px] mx-auto relative">
       <button class="mobile-menu-toggle" aria-label="Open navigation menu" aria-expanded="false">&#9776;</button>
-      <div class="site-title">
-        <h1>C2 Tennis Academy</h1>
-        <p>Coach Portal</p> <!-- Subtitle for portal pages -->
+      <div class="site-title text-center flex-grow">
+        <h1 class="text-[2.2em] mt-0 mb-0 text-white">C2 Tennis Academy</h1>
+        <p class="text-[1em] mt-0 mb-0 text-gray-100">Coach Portal</p> <!-- Subtitle for portal pages -->
       </div>
       <div id="authContainerDesktop" class="auth-buttons-desktop">
         <!-- Desktop Auth buttons will be injected here by JS -->
@@ -416,142 +56,99 @@ ul.nav-links-mobile li a {
   <!-- End of main content -->
 <section class="py-10">
   <main class="max-w-7xl mx-auto px-6 mt-8">
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-      <!-- Coach's Earnings -->
-      <div class="md:col-span-1 bg-white p-6 rounded-lg shadow">
-        <h2 class="text-xl font-semibold text-gray-700 mb-4">My Earnings</h2>
-        <div id="coachEarnings" class="text-gray-600">
-          <!-- Earnings data will be loaded here -->
-          <p>Loading earnings data...</p>
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <!-- Total Earnings -->
+      <div class="bg-white rounded-xl shadow-md overflow-hidden transition-transform hover:scale-105 duration-300">
+        <div class="w-full h-2 bg-blue-500"></div>
+        <div class="p-6">
+          <h3 class="text-sm uppercase tracking-wider text-gray-500 font-medium">Total Earnings</h3>
+          <p class="mt-2 text-3xl font-bold text-gray-800">$<span id="totalEarnings">0.00</span></p>
         </div>
       </div>
 
-      <!-- Pay Period Management -->
-      <div class="md:col-span-2 bg-white p-6 rounded-lg shadow">
-        <h2 class="text-xl font-semibold text-gray-700 mb-4">Pay Period Management</h2>
-        <div class="flex justify-between items-center mb-4">
-          <div>
-            <label for="payPeriodStartDate" class="block text-sm font-medium text-gray-700">Start Date:</label>
-            <input type="date" id="payPeriodStartDate" name="payPeriodStartDate" class="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
-          </div>
-          <div>
-            <label for="payPeriodEndDate" class="block text-sm font-medium text-gray-700">End Date:</label>
-            <input type="date" id="payPeriodEndDate" name="payPeriodEndDate" class="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
-          </div>
-          <button id="setPayPeriodBtn" class="mt-4 py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-75">
-            Set Pay Period
-          </button>
+      <!-- Private Hours -->
+      <div class="bg-white rounded-xl shadow-md overflow-hidden transition-transform hover:scale-105 duration-300">
+        <div class="w-full h-2 bg-green-500"></div>
+        <div class="p-6">
+          <h3 class="text-sm uppercase tracking-wider text-gray-500 font-medium">Private Hours</h3>
+          <p class="mt-2 text-3xl font-bold text-gray-800"><span id="privateHours">0</span> hrs</p>
         </div>
-        <div id="payPeriodDetails" class="text-gray-600">
-          <!-- Pay period details will be loaded here -->
+      </div>
+
+      <!-- Camp Hours -->
+      <div class="bg-white rounded-xl shadow-md overflow-hidden transition-transform hover:scale-105 duration-300">
+        <div class="w-full h-2 bg-purple-500"></div>
+        <div class="p-6">
+          <h3 class="text-sm uppercase tracking-wider text-gray-500 font-medium">Camp Hours</h3>
+          <p class="mt-2 text-3xl font-bold text-gray-800"><span id="campHours">0</span> hrs</p>
+        </div>
+      </div>
+
+      <!-- Clinic Hours -->
+      <div class="bg-white rounded-xl shadow-md overflow-hidden transition-transform hover:scale-105 duration-300">
+        <div class="w-full h-2 bg-pink-500"></div>
+        <div class="p-6">
+          <h3 class="text-sm uppercase tracking-wider text-gray-500 font-medium">Clinic Hours</h3>
+          <p class="mt-2 text-3xl font-bold text-gray-800"><span id="clinicHours">0</span> hrs</p>
         </div>
       </div>
     </div>
 
-    <!-- Detailed Breakdown Table -->
-    <div class="mt-8 bg-white p-6 rounded-lg shadow">
-      <h2 class="text-xl font-semibold text-gray-700 mb-4">Detailed Earnings Breakdown</h2>
-      <table id="earningsDetailTable" class="min-w-full divide-y divide-gray-200">
-        <thead class="bg-gray-50">
-          <tr>
-            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
-            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
-            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
-            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Hours</th>
-            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rate</th>
-            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
-          </tr>
-        </thead>
-        <tbody class="bg-white divide-y divide-gray-200">
-          <!-- Table rows will be loaded here -->
-        </tbody>
-      </table>
-    </div>
+    <!-- Earnings Breakdown -->
+    <section class="bg-white rounded-xl shadow-md p-6 mb-8">
+      <h2 class="text-xl font-semibold text-gray-800 mb-6">Earnings Breakdown</h2>
+
+      <!-- Private Lessons -->
+      <div class="p-4 border-l-4 border-l-blue-500 bg-gray-50 rounded-r-lg mb-4">
+        <div class="flex justify-between items-start">
+          <div>
+            <h3 class="text-lg font-medium text-gray-800">Private Lessons</h3>
+            <p class="text-sm text-gray-600 mt-1">
+              <span id="privateHoursRate">0</span> hours x $<span id="privateRate">0</span>/hr
+            </p>
+          </div>
+          <span class="font-bold text-gray-900">$<span id="privateEarnings">0.00</span></span>
+        </div>
+      </div>
+
+      <!-- Camps -->
+      <div class="p-4 border-l-4 border-l-green-500 bg-gray-50 rounded-r-lg mb-4">
+        <div class="flex justify-between items-start">
+          <div>
+            <h3 class="text-lg font-medium text-gray-800">Camps</h3>
+            <p class="text-sm text-gray-600 mt-1">
+              <span id="campHoursRate">0</span> hours x $<span id="campRate">0</span>/hr
+            </p>
+          </div>
+          <span class="font-bold text-gray-900">$<span id="campEarnings">0.00</span></span>
+        </div>
+      </div>
+
+      <!-- Adult Clinics -->
+      <div class="p-4 border-l-4 border-l-purple-500 bg-gray-50 rounded-r-lg mb-4">
+        <div class="flex justify-between items-start">
+          <div>
+            <h3 class="text-lg font-medium text-gray-800">Adult Clinics</h3>
+            <p class="text-sm text-gray-600 mt-1">
+              <span id="clinicHoursRate">0</span> hours x $<span id="clinicRate">0</span>/hr
+            </p>
+          </div>
+          <span class="font-bold text-gray-900">$<span id="clinicEarnings">0.00</span></span>
+        </div>
+      </div>
+
+      <!-- Total Section -->
+      <div class="mt-8 p-4 bg-blue-50 rounded-lg">
+        <div class="flex justify-between items-center">
+          <h3 class="text-lg font-semibold text-gray-800">Total Pay</h3>
+          <span class="text-2xl font-bold text-blue-700">$<span id="totalPay">0.00</span></span>
+        </div>
+      </div>
+    </section>
   </main>
-
-  <script>
-    const coachData = {
-      coachId: "COACH123", // Example Coach ID
-      name: "John Doe",
-      payRatePrivate: 50, // Per hour
-      payRateGroup: 30,   // Per hour
-      payRateCamp: 25,    // Per hour
-      currency: "USD"
-    };
-
-    document.addEventListener('DOMContentLoaded', function() {
-      // Populate Coach Info
-      // document.getElementById('coachName').textContent = coachData.name;
-      // Mock function to fetch earnings - replace with actual API call
-      function fetchCoachEarnings(coachId) {
-        // Simulate API call
-        setTimeout(() => {
-          const earnings = {
-            currentPayPeriod: {
-              startDate: "2024-01-01",
-              endDate: "2024-01-15",
-              totalEarnings: 550,
-              breakdown: [
-                { date: "2024-01-03", type: "Private Lesson", description: "Session with Alex", hours: 2, rate: coachData.payRatePrivate, amount: 100 },
-                { date: "2024-01-05", type: "Group Clinic", description: "Adult Intermediate", hours: 3, rate: coachData.payRateGroup, amount: 90 },
-                { date: "2024-01-10", type: "Private Lesson", description: "Session with Jamie", hours: 1, rate: coachData.payRatePrivate, amount: 50 },
-                { date: "2024-01-12", type: "Camp", description: "Winter Kids Camp", hours: 8, rate: coachData.payRateCamp, amount: 200 },
-                 { date: "2024-01-12", type: "Camp", description: "Winter Kids Camp", hours: 8, rate: coachData.payRateCamp, amount: 200 },
-                  { date: "2024-01-12", type: "Camp", description: "Winter Kids Camp", hours: 8, rate: coachData.payRateCamp, amount: 200 }
-              ]
-            },
-            ytdEarnings: 2500
-          };
-          displayEarnings(earnings);
-          populateEarningsTable(earnings.currentPayPeriod.breakdown);
-        }, 1000);
-      }
-
-      function displayEarnings(earnings) {
-        const earningsDiv = document.getElementById('coachEarnings');
-        earningsDiv.innerHTML = `
-          <p><strong>Current Pay Period (\${earnings.currentPayPeriod.startDate} - \${earnings.currentPayPeriod.endDate}):</strong> \${coachData.currency} \${earnings.currentPayPeriod.totalEarnings.toFixed(2)}</p>
-          <p><strong>Year-to-Date Earnings:</strong> \${coachData.currency} \${earnings.ytdEarnings.toFixed(2)}</p>
-        `;
-      }
-
-      function populateEarningsTable(breakdown) {
-        const tableBody = document.getElementById('earningsDetailTable').getElementsByTagName('tbody')[0];
-        tableBody.innerHTML = ''; // Clear existing rows
-        breakdown.forEach(item => {
-          let row = tableBody.insertRow();
-          row.insertCell().textContent = item.date;
-          row.insertCell().textContent = item.type;
-          row.insertCell().textContent = item.description;
-          row.insertCell().textContent = item.hours.toFixed(1);
-          row.insertCell().textContent = `\${coachData.currency} \${item.rate.toFixed(2)}`;
-          row.insertCell().textContent = `\${coachData.currency} \${item.amount.toFixed(2)}`;
-        });
-      }
-
-      // Pay Period Management
-      const setPayPeriodBtn = document.getElementById('setPayPeriodBtn');
-      setPayPeriodBtn.addEventListener('click', function() {
-        const startDate = document.getElementById('payPeriodStartDate').value;
-        const endDate = document.getElementById('payPeriodEndDate').value;
-        if (startDate && endDate) {
-          // Simulate setting pay period and fetching new data
-          console.log(`Pay period set from \${startDate} to \${endDate}`);
-          // Here you would typically make an API call to fetch data for the new period
-          // For demonstration, let's just log it and maybe clear/reset the displayed data
-          document.getElementById('payPeriodDetails').textContent = `Displaying earnings from \${startDate} to \${endDate}.`;
-          // Potentially, refetch or filter existing data based on new period
-        } else {
-          alert('Please select both a start and end date for the pay period.');
-        }
-      });
-
-      // Initial fetch of earnings data
-      fetchCoachEarnings(coachData.coachId);
-    });
-  </script>
 </section>
-  <footer>
+  <footer class="bg-[#0c3c78] text-white text-center py-[20px] mt-auto">
     <p>&copy; 2025 C2 Tennis Academy. All rights reserved.</p>
   </footer>
   
@@ -1243,5 +840,85 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 </script>
+  <script>
+    const coachData = {
+      name: "Alex Morgan",
+      role: "Senior Tennis Coach",
+      privateHours: 35,
+      campHours: 12,
+      clinicHours: 8,
+      hourlyRatePrivate: 40,
+      hourlyRateCamp: 25,
+      hourlyRateClinic: 30
+    };
+
+    const privateEarnings = coachData.privateHours * coachData.hourlyRatePrivate;
+    const campEarnings = coachData.campHours * coachData.hourlyRateCamp;
+    const clinicEarnings = coachData.clinicHours * coachData.hourlyRateClinic;
+    const totalEarnings = privateEarnings + campEarnings + clinicEarnings;
+
+    // Update DOM elements with calculated values
+    // Ensure all getElementById calls are wrapped in a DOMContentLoaded listener
+    // or placed after the relevant HTML elements are defined.
+    // Since this script is at the end of the body, direct calls should be fine.
+    
+    if (document.getElementById("totalEarnings")) {
+        document.getElementById("totalEarnings").textContent = totalEarnings.toFixed(2);
+    }
+    if (document.getElementById("privateHours")) {
+        document.getElementById("privateHours").textContent = coachData.privateHours;
+    }
+    if (document.getElementById("campHours")) {
+        document.getElementById("campHours").textContent = coachData.campHours;
+    }
+    if (document.getElementById("clinicHours")) {
+        document.getElementById("clinicHours").textContent = coachData.clinicHours;
+    }
+
+    if (document.getElementById("privateHoursRate")) {
+        document.getElementById("privateHoursRate").textContent = coachData.privateHours;
+    }
+    if (document.getElementById("privateRate")) {
+        document.getElementById("privateRate").textContent = coachData.hourlyRatePrivate;
+    }
+    if (document.getElementById("privateEarnings")) {
+        document.getElementById("privateEarnings").textContent = privateEarnings.toFixed(2);
+    }
+
+    if (document.getElementById("campHoursRate")) {
+        document.getElementById("campHoursRate").textContent = coachData.campHours;
+    }
+    if (document.getElementById("campRate")) {
+        document.getElementById("campRate").textContent = coachData.hourlyRateCamp;
+    }
+    if (document.getElementById("campEarnings")) {
+        document.getElementById("campEarnings").textContent = campEarnings.toFixed(2);
+    }
+
+    if (document.getElementById("clinicHoursRate")) {
+        document.getElementById("clinicHoursRate").textContent = coachData.clinicHours;
+    }
+    if (document.getElementById("clinicRate")) {
+        document.getElementById("clinicRate").textContent = coachData.hourlyRateClinic;
+    }
+    if (document.getElementById("clinicEarnings")) {
+        document.getElementById("clinicEarnings").textContent = clinicEarnings.toFixed(2);
+    }
+
+    if (document.getElementById("totalPay")) {
+        document.getElementById("totalPay").textContent = totalEarnings.toFixed(2);
+    }
+
+    // The year ID is in the main template's footer, not the one in coach_finances.html
+    // The footer in coach_finances.html is: <p>&copy; 2025 C2 Tennis Academy. All rights reserved.</p>
+    // The template's footer is: © <span id="year"></span> Tennis Academy. All rights reserved.
+    // For this task, I will assume the footer in coach_finances.html should be updated to match the template's structure if the year script is to work.
+    // However, the current plan step is just to ADD the script. Modifying the footer structure is outside this step.
+    // So, the getElementById("year") might not find an element if the footer structure isn't also updated.
+    // Adding a check for the element's existence.
+    if (document.getElementById("year")) {
+        document.getElementById("year").textContent = new Date().getFullYear();
+    }
+  </script>
 </body>
 </html>
