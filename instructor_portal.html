@@ -683,14 +683,6 @@ ul.nav-links-mobile li a {
   </script>
 
 <script>
-  // Mock data
-  const mockStudents = ["John Doe", "Jane Smith", "Emily Johnson", "Michael Brown", "Sarah Lee"];
-  let lessons = [
-    { id: 1, date: "2024-11-15", time: "3:30 PM", program: "Private Lesson", student: "John Doe", notes: "Good progress on serves." },
-    { id: 2, date: "2024-11-16", time: "4:00 PM", program: "Group Clinic", student: "", notes: "Reviewed backhand technique." },
-    { id: 3, date: "2024-11-17", time: "5:00 PM", program: "Private Lesson", student: "Jane Smith", notes: "Worked on volleys." },
-  ];
-
   // Time options
   const timeOptions = [];
   for (let hour = 6; hour <= 20; hour++) {
@@ -797,7 +789,7 @@ ul.nav-links-mobile li a {
         results.classList.add("hidden");
         return;
       }
-      const filtered = mockStudents.filter(s => s.toLowerCase().includes(val));
+      const filtered = typeof mockStudents !== 'undefined' ? mockStudents.filter(s => s.toLowerCase().includes(val)) : [];
       
       if (filtered.length > 0) {
         results.classList.remove("hidden");
