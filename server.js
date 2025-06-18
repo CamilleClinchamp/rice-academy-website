@@ -1111,10 +1111,10 @@ WHERE date >= $1 AND date <= $2
 
     // Calculate revenue and coach pay for other lesson types
     // const kidsGroupRevenue = getSetting('kids_group_fee') * num_kids_enrolled; // Removed, no longer used for display
-    // const adultGroupRevenue = getSetting('adult_group_fee') * num_adults_enrolled; // REPLACED by adult_clinic_actual_revenue
+    const adultGroupRevenue = getSetting('adult_group_fee') * num_adults_enrolled; // This maps to "Adult Clinic Revenue" on frontend
 
     const kidsGroupCoachPay = getSetting('coach_kids_group_rate') * num_kids_enrolled; // Still needed for total coach payroll
-    // const adultGroupCoachPay = getSetting('coach_adult_group_rate') * num_adults_enrolled; // REMOVED - Adult clinic coach pay handled by totalCampCoachPayout
+    const adultGroupCoachPay = getSetting('coach_adult_group_rate') * num_adults_enrolled; // Still needed for total coach payroll
     // const clinicCampCoachPay = getSetting('coach_clinic_camp_fee') * num_clinic_participants; // Replaced by totalCampCoachPayout
 
     // New Camp Financial Logic
@@ -1239,24 +1239,7 @@ WHERE date >= $1 AND date <= $2
       const studentName = (booking.student || '').trim();
       if (!campSessions[sessionKey].participants.has(studentName)) {
         campSessions[sessionKey].participants.add(studentName);
-
-        let revenueForThisBooking = parseFloat(booking.lesson_cost);
-        const groupProgramsForRevenueCalc = ["Summer Camp", "Kids Camp", "Group Lesson"]; // "Group Lesson" covers "Adult Clinic"
-        
-        // normalizedCampProgram is already available from sessionKey creation context
-        // const normalizedCampProgram = normalizeProgramType(booking.program); 
-
-        if (groupProgramsForRevenueCalc.includes(normalizedCampProgram)) {
-          let numberOfStudents = 1;
-          if (booking.student && typeof booking.student === 'string' && booking.student.trim() !== '') {
-            const studentNames = booking.student.split(',');
-            if (studentNames.length > 0) {
-              numberOfStudents = studentNames.length;
-            }
-          }
-          revenueForThisBooking *= numberOfStudents;
-        }
-        campSessions[sessionKey].totalRevenue += revenueForThisBooking;
+        campSessions[sessionKey].totalRevenue += parseFloat(booking.lesson_cost);
       }
       // campSessions[sessionKey].bookings.push(booking); // This line can remain commented out or be removed
     }
@@ -1264,7 +1247,6 @@ WHERE date >= $1 AND date <= $2
     let totalCampRevenue = 0; // This will be the sum of specific camp types for coach payout and academy earnings logic
     let summer_camp_revenue = 0;
     let kids_camp_revenue = 0;
-    let adult_clinic_actual_revenue = 0; // New variable for actual adult clinic revenue
     let other_camp_revenue_for_payout_logic = 0; // To keep payout logic consistent if other camps were part of totalCampRevenue
 
     let totalCampCoachPayout = 0;
@@ -1278,8 +1260,6 @@ WHERE date >= $1 AND date <= $2
         summer_camp_revenue += session.totalRevenue;
       } else if (session.program === "Kids Camp") {
         kids_camp_revenue += session.totalRevenue;
-      } else if (session.program === "Group Lesson") { // This is "Adult Clinic"
-        adult_clinic_actual_revenue += session.totalRevenue;
       } else {
         // For any other camp types that were part of the old totalCampRevenue,
         // their revenue still needs to be part of the pot for coach payouts/academy earnings
@@ -1325,15 +1305,15 @@ WHERE date >= $1 AND date <= $2
 
 
     // Overall totals
-    // Note: kidsGroupCoachPay is part of overallTotalCoachPayroll.
-    // adultGroupCoachPay is removed as Adult Clinic coach pay is now part of totalCampCoachPayout.
+    // Note: kidsGroupCoachPay and adultGroupCoachPay are part of overallTotalCoachPayroll,
+    // but NOT added to individual coachFinancials[coachName].totalPay as per subtask instructions.
     // kidsGroupRevenue is removed from overallTotalRevenue as it's no longer displayed.
-    // adult_clinic_actual_revenue is "Adult Clinic Revenue"
+    // adultGroupRevenue is "Adult Clinic Revenue"
     // totalPrivateRevenue is "Private Lesson Revenue"
     // summer_camp_revenue is "Summer Camp Revenue"
     // kids_camp_revenue is "Kids Camp Revenue"
-    const overallTotalRevenue = summer_camp_revenue + kids_camp_revenue + adult_clinic_actual_revenue + totalPrivateRevenue;
-    const overallTotalCoachPayroll = kidsGroupCoachPay + totalCoachPayrollForPrivates + totalCampCoachPayout; // Removed adultGroupCoachPay
+    const overallTotalRevenue = summer_camp_revenue + kids_camp_revenue + adultGroupRevenue + totalPrivateRevenue;
+    const overallTotalCoachPayroll = kidsGroupCoachPay + adultGroupCoachPay + totalCoachPayrollForPrivates + totalCampCoachPayout;
 
     // Fetch total expenses for the date range using expense_date
     let totalExpenses = 0;
@@ -1442,7 +1422,7 @@ WHERE date >= $1 AND date <= $2
 
       // Calculated financial metrics
       // kids_group_revenue:     kidsGroupRevenue, // Removed
-      adult_group_revenue:    adult_clinic_actual_revenue, // This is "Adult Clinic Revenue"
+      adult_group_revenue:    adultGroupRevenue, // This is "Adult Clinic Revenue"
       private_lesson_revenue: totalPrivateRevenue, 
       summer_camp_revenue:    summer_camp_revenue, // New
       kids_camp_revenue:      kids_camp_revenue,   // New
@@ -1451,7 +1431,7 @@ WHERE date >= $1 AND date <= $2
       totalExpenses:          totalExpenses, // Added total expenses
 
       kids_group_coach_pay:   kidsGroupCoachPay,
-      // adult_group_coach_pay:  adultGroupCoachPay, // Removed
+      adult_group_coach_pay:  adultGroupCoachPay,
       // clinic_camp_coach_pay:  clinicCampCoachPay, // Replaced by totalCampCoachPayout
       total_private_coach_pay: totalCoachPayrollForPrivates, 
       totalCampCoachPayout:   totalCampCoachPayout, // New: Coach payout for camp-style programs
@@ -2082,7 +2062,6 @@ app.get('/api/coach/dashboard/financials', ensureCoach, async (req, res) => {
         totals: { pay: 0, hours: 0 }
     };
     const processedSessionKeysForHours = new Set();
-    const weekPassCoveredSlots = new Set(); // Initialize set for week pass coverage
 
     try {
         // --- Process Camp/Clinic Type Lessons (Session-based) ---
@@ -2106,23 +2085,6 @@ app.get('/api/coach/dashboard/financials', ensureCoach, async (req, res) => {
         const campClinicQueryParams = [startDateQuery, endDateQuery];
         const campClinicDbResult = await pool.query(campClinicQuery, campClinicQueryParams);
         const allCampClinicBookingsRaw = campClinicDbResult.rows;
-
-        // First pass to populate weekPassCoveredSlots
-        for (const booking of allCampClinicBookingsRaw) {
-            const originalProgramName = booking.program;
-            const coachName = booking.coach; // Assuming booking.coach is the correct coach name
-            const time = booking.time; // Assuming booking.time is the correct time
-
-            if (originalProgramName === "Summer Camp - Week Pass" && coachName && time) {
-                for (let i = 0; i < 5; i++) { // Expand for 5 days
-                    const expandedDate = addDays(booking.date, i); // addDays is already defined
-                    weekPassCoveredSlots.add(`${coachName}_${expandedDate}_${time}`);
-                }
-            }
-            // Add similar logic for "Kids Camp - Week Pass" if it also needs this treatment,
-            // though the subtask specifically mentioned "Summer Camp - Week Pass".
-            // For now, sticking to the exact requirement.
-        }
 
         let expandedCampClinicBookings = [];
         for (const booking of allCampClinicBookingsRaw) {
@@ -2191,44 +2153,27 @@ app.get('/api/coach/dashboard/financials', ensureCoach, async (req, res) => {
 
         for (const sessionKey in campSessions) {
             const session = campSessions[sessionKey];
-            // Iterate through coaches in the session to apply logic per coach
-            session.coaches.forEach(coachInSession => {
-                if (coachInSession === loggedInCoachName) { // Process only for the logged-in coach
-                    const numCoachesInSession = session.coaches.size > 0 ? session.coaches.size : 1;
-                    const coachPayForSession = (session.totalRevenue * 0.90) / numCoachesInSession;
-                    
-                    const financialCategoryKey = getFinancialCategory(session.program_normalized);
+            if (session.coaches.has(loggedInCoachName)) {
+                const numCoachesInSession = session.coaches.size > 0 ? session.coaches.size : 1;
+                const coachPayForSession = (session.totalRevenue * 0.90) / numCoachesInSession;
+                
+                const financialCategoryKey = getFinancialCategory(session.program_normalized);
 
-                    if (financialCategoryKey && financials[financialCategoryKey]) {
-                        financials[financialCategoryKey].pay += coachPayForSession;
-                        financials.totals.pay += coachPayForSession;
+                if (financialCategoryKey && financials[financialCategoryKey]) {
+                    financials[financialCategoryKey].pay += coachPayForSession;
+                    financials.totals.pay += coachPayForSession;
 
-                        // Hour calculation adjustments
-                        const currentOriginalProgramName = session.original_program_for_hours;
-                        const currentDate = session.date;
-                        const currentTime = session.time;
-
-                        if (currentOriginalProgramName === "Summer Camp - Day Pass") {
-                            const dayPassCheckKey = `${coachInSession}_${currentDate}_${currentTime}`;
-                            if (weekPassCoveredSlots.has(dayPassCheckKey)) {
-                                // This Day Pass is covered by a Week Pass for this coach, skip adding hours.
-                                return; // Skips adding hours for this coach in this session iteration
-                            }
-                        }
-
-                        // hourTrackingKey now includes the coach's name
-                        const hourTrackingKey = `${currentDate}_${currentTime}_${session.program_normalized}_${coachInSession}`;
-                        if (!processedSessionKeysForHours.has(hourTrackingKey)) {
-                            const sessionHours = PROGRAM_HOURS[currentOriginalProgramName] !== undefined 
-                                               ? PROGRAM_HOURS[currentOriginalProgramName] 
-                                               : DEFAULT_HOURS;
-                            financials[financialCategoryKey].hours += sessionHours;
-                            financials.totals.hours += sessionHours;
-                            processedSessionKeysForHours.add(hourTrackingKey);
-                        }
+                    const hourTrackingKey = `${session.date}_${session.time}_${session.program_normalized}`;
+                    if (!processedSessionKeysForHours.has(hourTrackingKey)) {
+                        const sessionHours = PROGRAM_HOURS[session.original_program_for_hours] !== undefined 
+                                           ? PROGRAM_HOURS[session.original_program_for_hours] 
+                                           : DEFAULT_HOURS;
+                        financials[financialCategoryKey].hours += sessionHours;
+                        financials.totals.hours += sessionHours;
+                        processedSessionKeysForHours.add(hourTrackingKey);
                     }
                 }
-            });
+            }
         }
 
         // --- Private Lessons Calculation ---
