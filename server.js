@@ -24,7 +24,7 @@ const pool = new Pool({
   // Prevents client from sitting idle in the pool forever.
   // AWS RDS pgBouncer has a 20 second timeout for idle connections.
   // Set this to something less than that to prevent errors.
-  idleTimeoutMillis: 20000, 
+  idleTimeoutMillis: 15000, 
   // Prevents a client from being returned to the pool after it has been used too many times.
   // Helps prevent memory leaks or other issues that might arise from long-lived clients.
   maxUses: 7500,
@@ -34,7 +34,7 @@ const pool = new Pool({
 
 // PostgreSQL Pool Error Handler
 pool.on('error', (err, client) => {
-  console.error(`POOL_ERROR: [${new Date().toISOString()}] Unexpected error on idle client. Client: ${client ? client.constructor.name : 'undefined'}, Error: ${err.message}`, err.stack);
+  console.error(`POOL_ERROR: [${new Date().toISOString()}] Unexpected error on idle client. Client_ProcessID: ${client ? client.processID : 'N/A'}, Client_Database: ${client ? client.database : 'N/A'}, Error_Message: ${err.message}, Error_Code: ${err.code || 'N/A'}, Error_Stack: ${err.stack}`, err);
 });
 
 // PostgreSQL Pool Connect Handler
