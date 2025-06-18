@@ -1111,7 +1111,18 @@ WHERE date >= $1 AND date <= $2
 
     // Calculate revenue and coach pay for other lesson types
     // const kidsGroupRevenue = getSetting('kids_group_fee') * num_kids_enrolled; // Removed, no longer used for display
-    const adultGroupRevenue = getSetting('adult_group_fee') * num_adults_enrolled; // This maps to "Adult Clinic Revenue" on frontend
+    // const adultGroupRevenue = getSetting('adult_group_fee') * num_adults_enrolled; // This maps to "Adult Clinic Revenue" on frontend
+    let calculatedAdultClinicRevenue = 0;
+    for (const booking of combinedLessonData) {
+      const normalizedProgram = normalizeProgramType(booking.program);
+      if (normalizedProgram === "Group Lesson") {
+        const lessonCost = parseFloat(booking.lesson_cost);
+        if (!isNaN(lessonCost) && lessonCost > 0) {
+          calculatedAdultClinicRevenue += lessonCost;
+        }
+      }
+    }
+    const adultGroupRevenue = calculatedAdultClinicRevenue;
 
     const kidsGroupCoachPay = getSetting('coach_kids_group_rate') * num_kids_enrolled; // Still needed for total coach payroll
     const adultGroupCoachPay = getSetting('coach_adult_group_rate') * num_adults_enrolled; // Still needed for total coach payroll
