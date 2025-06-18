@@ -21,12 +21,27 @@ const pool = new Pool({
   user:     process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   ssl:      { rejectUnauthorized: false },
+  // Prevents client from sitting idle in the pool forever.
+  // AWS RDS pgBouncer has a 20 second timeout for idle connections.
+  // Set this to something less than that to prevent errors.
+  idleTimeoutMillis: 10000, 
+  // Prevents a client from being returned to the pool after it has been used too many times.
+  // Helps prevent memory leaks or other issues that might arise from long-lived clients.
+  maxUses: 7500, 
 });
 
 // PostgreSQL Pool Error Handler
 pool.on('error', (err, client) => {
-  console.error('ADMIN_HISTORY_DEBUG: Unexpected error on idle pg client', err.stack);
-  // process.exit(-1); // Good for production, commented out for debugging
+  console.error('POOL_ERROR: Unexpected error on idle client in the pool or general pool error', err.stack);
+  // Recommended in production: exit the process if critical database connectivity issues occur.
+  // This allows a process manager (like PM2 or systemd) to restart the service.
+  process.exit(-1); 
+});
+
+// PostgreSQL Pool Connect Handler
+pool.on('connect', (client) => {
+  client.query('SELECT NOW()'); // Example query to ensure client is active
+  console.log('New client connected to the database.');
 });
 
 // Function to check and add 'period' column to 'expenses' table
