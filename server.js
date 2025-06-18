@@ -1247,6 +1247,7 @@ WHERE date >= $1 AND date <= $2
     let totalCampRevenue = 0; // This will be the sum of specific camp types for coach payout and academy earnings logic
     let summer_camp_revenue = 0;
     let kids_camp_revenue = 0;
+    let adult_clinic_revenue_from_bookings = 0;
     let other_camp_revenue_for_payout_logic = 0; // To keep payout logic consistent if other camps were part of totalCampRevenue
 
     let totalCampCoachPayout = 0;
@@ -1260,6 +1261,8 @@ WHERE date >= $1 AND date <= $2
         summer_camp_revenue += session.totalRevenue;
       } else if (session.program === "Kids Camp") {
         kids_camp_revenue += session.totalRevenue;
+      } else if (session.program === "Group Lesson") {
+        adult_clinic_revenue_from_bookings += session.totalRevenue;
       } else {
         // For any other camp types that were part of the old totalCampRevenue,
         // their revenue still needs to be part of the pot for coach payouts/academy earnings
@@ -1422,7 +1425,7 @@ WHERE date >= $1 AND date <= $2
 
       // Calculated financial metrics
       // kids_group_revenue:     kidsGroupRevenue, // Removed
-      adult_group_revenue:    adultGroupRevenue, // This is "Adult Clinic Revenue"
+      adult_group_revenue:    adult_clinic_revenue_from_bookings, // This is "Adult Clinic Revenue"
       private_lesson_revenue: totalPrivateRevenue, 
       summer_camp_revenue:    summer_camp_revenue, // New
       kids_camp_revenue:      kids_camp_revenue,   // New
