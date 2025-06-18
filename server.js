@@ -507,44 +507,46 @@ app.post('/api/admin/lessons/update-group-details', async (req, res) => {
   try {
     await client.query('BEGIN');
 
-    // Fetch details from the first original booking to carry over
-    const firstBookingId = originalBookingIds[0];
-    const originalBookingResult = await client.query('SELECT program, student, email, phone, lesson_cost, referral_source, paid FROM bookings WHERE id = $1', [firstBookingId]);
+    // Fetch details from the original bookings to carry over
+    const originalBookingResult = await client.query('SELECT program, student, email, phone, lesson_cost, referral_source, paid FROM bookings WHERE id = ANY($1::int[])', [originalBookingIds]);
 
     if (originalBookingResult.rows.length === 0) {
       await client.query('ROLLBACK');
-      return res.status(404).json({ message: `Original booking with ID ${firstBookingId} not found.` });
+      return res.status(404).json({ message: 'No original bookings found for the provided IDs.' });
     }
-    const originalBookingDetails = originalBookingResult.rows[0];
+    const originalBookings = originalBookingResult.rows; // Store all original bookings
 
     // Delete all existing bookings associated with the group
     const deleteResult = await client.query('DELETE FROM bookings WHERE id = ANY($1::int[])', [originalBookingIds]);
     console.log(`Deleted ${deleteResult.rowCount} original bookings for group update.`);
 
     let newBookingsCount = 0;
+
     if (coaches.length > 0) {
       for (const coachName of coaches) {
-        // Preserve original details, update date, time, and coach
-        await client.query(
-          `INSERT INTO bookings (program, coach, date, time, student, email, phone, lesson_cost, referral_source, paid, session_id, coach2, coach3)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
-          [
-            originalBookingDetails.program,
-            coachName, // New coach for this specific booking
-            date,      // New date from request
-            time,      // New time from request
-            originalBookingDetails.student,
-            originalBookingDetails.email,
-            originalBookingDetails.phone,
-            originalBookingDetails.lesson_cost,
-            originalBookingDetails.referral_source,
-            originalBookingDetails.paid, // Preserve paid status
-            null, // session_id is typically null for manually managed/updated bookings
-            null, // coach2 - assuming new model is one primary coach per row for groups
-            null  // coach3 - assuming new model is one primary coach per row for groups
-          ]
-        );
-        newBookingsCount++;
+        for (const booking of originalBookings) {
+          // Create a new booking for each original booking, but with the new coach, date, and time
+          await client.query(
+            `INSERT INTO bookings (program, coach, date, time, student, email, phone, lesson_cost, referral_source, paid, session_id, coach2, coach3)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+            [
+              booking.program,
+              coachName, // New coach for this specific booking
+              date,      // New date from request
+              time,      // New time from request
+              booking.student,
+              booking.email,
+              booking.phone,
+              booking.lesson_cost,
+              booking.referral_source,
+              booking.paid, // Preserve paid status from original booking
+              null, // session_id is typically null for manually managed/updated bookings
+              null, // coach2 - assuming new model is one primary coach per row for groups
+              null  // coach3 - assuming new model is one primary coach per row for groups
+            ]
+          );
+          newBookingsCount++;
+        }
       }
     }
 
@@ -555,7 +557,15 @@ app.post('/api/admin/lessons/update-group-details', async (req, res) => {
     } else if (deleteResult.rowCount > 0) {
       res.status(200).json({ message: `Successfully removed ${deleteResult.rowCount} booking(s) from the group. No new bookings created as no coaches were provided.` });
     } else {
-      res.status(200).json({ message: 'No changes made to the group. Original bookings might not have existed or no new coaches provided.' });
+      // This case implies originalBookings existed (otherwise caught earlier), but no coaches provided AND no original bookings were deleted (which is contradictory if originalBookings existed).
+      // The logic implies if originalBookings were found, they would be deleted.
+      // If deleteResult.rowCount is 0 here, it means the ANY($1::int[]) didn't match, which contradicts originalBookings.length > 0.
+      // This state should ideally not be reached if originalBookings were found.
+      // Revisiting the condition: if newBookingsCount is 0 AND deleteResult.rowCount is 0, but originalBookings.length > 0
+      // This would mean "No new coaches provided, and no original bookings were deleted despite being found."
+      // This scenario suggests an issue or an edge case not fully handled by the message.
+      // For now, keeping a general message.
+      res.status(200).json({ message: 'No new bookings created (no coaches provided). Original booking status may not have changed if deletion was also zero.' });
     }
 
   } catch (err) {
