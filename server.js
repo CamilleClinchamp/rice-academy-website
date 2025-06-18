@@ -2438,29 +2438,41 @@ app.post('/api/admin/lessons', async (req, res) => {
       }
 
       if (isCampLikeProgram) {
-        const coachesToProcess = [];
-        if (coachName && coachName.trim() !== '') coachesToProcess.push(coachName.trim());
-        if (coachName2 && coachName2.trim() !== '') coachesToProcess.push(coachName2.trim());
-        if (coachName3 && coachName3.trim() !== '') coachesToProcess.push(coachName3.trim());
+        const primaryCoach = coachName && coachName.trim() !== '' ? coachName.trim() : null;
+        const secondaryCoach = coachName2 && coachName2.trim() !== '' ? coachName2.trim() : null;
+        const tertiaryCoach = coachName3 && coachName3.trim() !== '' ? coachName3.trim() : null;
 
-        if (coachesToProcess.length === 0) {
-          // Rollback transaction before throwing error to ensure DB state is clean
-          await client.query('ROLLBACK');
-          // Release client before returning response, or ensure it's done in a finally block if error is caught outside
-          client.release();
-          return res.status(400).json({ message: `At least one coach is required for camp-like program '${program}' for student ${studentValueForDb}.` });
+        if (!primaryCoach) {
+          // Throwing an error here will propagate to the main catch block 
+          // which handles rollback and client release.
+          // This assumes that camp-like programs require at least a primary coach.
+          // If not, this check should be removed and primaryCoach can be null in the DB.
+          throw new Error(`Primary coach (Coach #1) is required for camp-like program '${program}' for student ${studentValueForDb}.`);
         }
 
-        for (const currentCoach of coachesToProcess) {
-          const insertQuery = `
-            INSERT INTO bookings (email, program, coach, date, time, student, student_id, paid, session_id, referral_source, lesson_cost, linked_student_id, parent_user_id, coach2, coach3)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
-          `;
-          // For camp-like programs, each coach booking is distinct. coach2 and coach3 are null.
-          const values = ['', program, currentCoach, date, time, studentValueForDb, actualParentUserIdDb, false, null, referralSourceForDb, costForDb, linkedStudentIdForDb, actualParentUserIdDb, null, null];
-          await client.query(insertQuery, values);
-          lessonsAddedCount++;
-        }
+        const insertQuery = `
+          INSERT INTO bookings (email, program, coach, coach2, coach3, date, time, student, student_id, paid, session_id, referral_source, lesson_cost, linked_student_id, parent_user_id)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+        `;
+        const values = [
+          '', // email
+          program,
+          primaryCoach,
+          secondaryCoach,
+          tertiaryCoach,
+          date,
+          time,
+          studentValueForDb,      
+          actualParentUserIdDb,
+          false, // paid
+          null,  // session_id
+          referralSourceForDb,
+          costForDb,
+          linkedStudentIdForDb,
+          actualParentUserIdDb
+        ];
+        await client.query(insertQuery, values);
+        lessonsAddedCount++;
       } else { // Not isCampLikeProgram (e.g., Private Lesson)
         if (!coachName || coachName.trim() === '') {
            // Rollback transaction before throwing error
