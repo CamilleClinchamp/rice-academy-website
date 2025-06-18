@@ -545,3 +545,148 @@ describe('/api/coach/dashboard/financials', () => {
         expect(res.body.totals.hours).to.equal(0);
     });
 });
+
+describe('Summer Camp Hours Double Counting Logic', () => {
+    beforeEach(async () => {
+        await clearBookings();
+    });
+
+    after(async () => { // Optional: clean up after all tests in this block if needed
+        await clearBookings();
+    });
+
+    it('should count 12.5 hours for a Week Pass only', async () => {
+        const coachAgent = await loginCoach(app, 'one');
+        await addBooking({
+            program: "Summer Camp - Week Pass",
+            coach: MOCK_COACHES.one.fullName,
+            date: "2024-08-05", // Monday
+            time: "09:00:00",
+            lesson_cost: 130,
+            student: "Student WeekOnly"
+        });
+
+        const res = await coachAgent.get('/api/coach/dashboard/financials?start=2024-08-05&end=2024-08-09');
+        expect(res.status).to.equal(200);
+        expect(res.body.summerCamps.hours).to.equal(12.5); // 2.5 hours/day * 5 days
+        expect(res.body.totals.hours).to.equal(12.5);
+    });
+
+    it('should count 2.5 hours for a Day Pass only', async () => {
+        const coachAgent = await loginCoach(app, 'one');
+        await addBooking({
+            program: "Summer Camp - Day Pass",
+            coach: MOCK_COACHES.one.fullName,
+            date: "2024-08-05",
+            time: "09:00:00",
+            lesson_cost: 30,
+            student: "Student DayOnly"
+        });
+
+        const res = await coachAgent.get('/api/coach/dashboard/financials?start=2024-08-05&end=2024-08-05');
+        expect(res.status).to.equal(200);
+        expect(res.body.summerCamps.hours).to.equal(2.5);
+        expect(res.body.totals.hours).to.equal(2.5);
+    });
+
+    it('should count 12.5 hours total when a Week Pass and an overlapping Day Pass exist for the same coach', async () => {
+        const coachAgent = await loginCoach(app, 'one');
+        // Week Pass starting Monday
+        await addBooking({
+            program: "Summer Camp - Week Pass",
+            coach: MOCK_COACHES.one.fullName,
+            date: "2024-08-12", // Monday
+            time: "09:00:00",
+            lesson_cost: 130,
+            student: "Student Overlap A"
+        });
+        // Overlapping Day Pass on the same Monday
+        await addBooking({
+            program: "Summer Camp - Day Pass",
+            coach: MOCK_COACHES.one.fullName,
+            date: "2024-08-12", // Same Monday
+            time: "09:00:00", // Same time
+            lesson_cost: 30,
+            student: "Student Overlap B"
+        });
+
+        // Check for the whole week
+        let res = await coachAgent.get('/api/coach/dashboard/financials?start=2024-08-12&end=2024-08-16');
+        expect(res.status).to.equal(200);
+        expect(res.body.summerCamps.hours).to.equal(12.5); // Should only count week pass hours
+        expect(res.body.totals.hours).to.equal(12.5);
+
+        // Check for just the overlapping day (Monday)
+        res = await coachAgent.get('/api/coach/dashboard/financials?start=2024-08-12&end=2024-08-12');
+        expect(res.status).to.equal(200);
+        // Should be 2.5 hours from the Week Pass's first day, Day Pass hours should be ignored
+        expect(res.body.summerCamps.hours).to.equal(2.5); 
+        expect(res.body.totals.hours).to.equal(2.5);
+    });
+
+    it('should count hours correctly for different coaches with overlapping Week/Day passes', async () => {
+        // Coach One gets a Week Pass
+        const coachOneAgent = await loginCoach(app, 'one');
+        await addBooking({
+            program: "Summer Camp - Week Pass",
+            coach: MOCK_COACHES.one.fullName,
+            date: "2024-08-19", // Monday
+            time: "09:00:00",
+            lesson_cost: 130,
+            student: "Student CoachOne WP"
+        });
+        let resCoachOne = await coachOneAgent.get('/api/coach/dashboard/financials?start=2024-08-19&end=2024-08-23');
+        expect(resCoachOne.status).to.equal(200);
+        expect(resCoachOne.body.summerCamps.hours).to.equal(12.5);
+        expect(resCoachOne.body.totals.hours).to.equal(12.5);
+
+        // Coach Two gets a Day Pass on one of Coach One's Week Pass days
+        const coachTwoAgent = await loginCoach(app, 'two');
+        await addBooking({
+            program: "Summer Camp - Day Pass",
+            coach: MOCK_COACHES.two.fullName,
+            date: "2024-08-19", // Same Monday
+            time: "09:00:00", // Same time
+            lesson_cost: 30,
+            student: "Student CoachTwo DP"
+        });
+        let resCoachTwo = await coachTwoAgent.get('/api/coach/dashboard/financials?start=2024-08-19&end=2024-08-19');
+        expect(resCoachTwo.status).to.equal(200);
+        expect(resCoachTwo.body.summerCamps.hours).to.equal(2.5); // Coach Two's Day Pass hours should count for Coach Two
+        expect(resCoachTwo.body.totals.hours).to.equal(2.5);
+    });
+
+    it('should count hours correctly for the same coach with non-overlapping Week and Day passes', async () => {
+        const coachAgent = await loginCoach(app, 'one');
+        // Week Pass
+        await addBooking({
+            program: "Summer Camp - Week Pass",
+            coach: MOCK_COACHES.one.fullName,
+            date: "2024-08-26", // Monday
+            time: "09:00:00",
+            lesson_cost: 130,
+            student: "Student NonOverlap WP"
+        });
+        // Day Pass on a different week and time
+        await addBooking({
+            program: "Summer Camp - Day Pass",
+            coach: MOCK_COACHES.one.fullName,
+            date: "2024-09-02", // Different Monday
+            time: "10:00:00",   // Different Time
+            lesson_cost: 30,
+            student: "Student NonOverlap DP"
+        });
+
+        // Check week pass week
+        let res = await coachAgent.get('/api/coach/dashboard/financials?start=2024-08-26&end=2024-08-30');
+        expect(res.status).to.equal(200);
+        expect(res.body.summerCamps.hours).to.equal(12.5);
+        expect(res.body.totals.hours).to.equal(12.5);
+
+        // Check day pass day
+        res = await coachAgent.get('/api/coach/dashboard/financials?start=2024-09-02&end=2024-09-02');
+        expect(res.status).to.equal(200);
+        expect(res.body.summerCamps.hours).to.equal(2.5);
+        expect(res.body.totals.hours).to.equal(2.5);
+    });
+});

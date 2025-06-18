@@ -2062,6 +2062,7 @@ app.get('/api/coach/dashboard/financials', ensureCoach, async (req, res) => {
         totals: { pay: 0, hours: 0 }
     };
     const processedSessionKeysForHours = new Set();
+    const weekPassCoveredSlots = new Set(); // Initialize set for week pass coverage
 
     try {
         // --- Process Camp/Clinic Type Lessons (Session-based) ---
@@ -2085,6 +2086,23 @@ app.get('/api/coach/dashboard/financials', ensureCoach, async (req, res) => {
         const campClinicQueryParams = [startDateQuery, endDateQuery];
         const campClinicDbResult = await pool.query(campClinicQuery, campClinicQueryParams);
         const allCampClinicBookingsRaw = campClinicDbResult.rows;
+
+        // First pass to populate weekPassCoveredSlots
+        for (const booking of allCampClinicBookingsRaw) {
+            const originalProgramName = booking.program;
+            const coachName = booking.coach; // Assuming booking.coach is the correct coach name
+            const time = booking.time; // Assuming booking.time is the correct time
+
+            if (originalProgramName === "Summer Camp - Week Pass" && coachName && time) {
+                for (let i = 0; i < 5; i++) { // Expand for 5 days
+                    const expandedDate = addDays(booking.date, i); // addDays is already defined
+                    weekPassCoveredSlots.add(`${coachName}_${expandedDate}_${time}`);
+                }
+            }
+            // Add similar logic for "Kids Camp - Week Pass" if it also needs this treatment,
+            // though the subtask specifically mentioned "Summer Camp - Week Pass".
+            // For now, sticking to the exact requirement.
+        }
 
         let expandedCampClinicBookings = [];
         for (const booking of allCampClinicBookingsRaw) {
@@ -2153,27 +2171,44 @@ app.get('/api/coach/dashboard/financials', ensureCoach, async (req, res) => {
 
         for (const sessionKey in campSessions) {
             const session = campSessions[sessionKey];
-            if (session.coaches.has(loggedInCoachName)) {
-                const numCoachesInSession = session.coaches.size > 0 ? session.coaches.size : 1;
-                const coachPayForSession = (session.totalRevenue * 0.90) / numCoachesInSession;
-                
-                const financialCategoryKey = getFinancialCategory(session.program_normalized);
+            // Iterate through coaches in the session to apply logic per coach
+            session.coaches.forEach(coachInSession => {
+                if (coachInSession === loggedInCoachName) { // Process only for the logged-in coach
+                    const numCoachesInSession = session.coaches.size > 0 ? session.coaches.size : 1;
+                    const coachPayForSession = (session.totalRevenue * 0.90) / numCoachesInSession;
+                    
+                    const financialCategoryKey = getFinancialCategory(session.program_normalized);
 
-                if (financialCategoryKey && financials[financialCategoryKey]) {
-                    financials[financialCategoryKey].pay += coachPayForSession;
-                    financials.totals.pay += coachPayForSession;
+                    if (financialCategoryKey && financials[financialCategoryKey]) {
+                        financials[financialCategoryKey].pay += coachPayForSession;
+                        financials.totals.pay += coachPayForSession;
 
-                    const hourTrackingKey = `${session.date}_${session.time}_${session.program_normalized}`;
-                    if (!processedSessionKeysForHours.has(hourTrackingKey)) {
-                        const sessionHours = PROGRAM_HOURS[session.original_program_for_hours] !== undefined 
-                                           ? PROGRAM_HOURS[session.original_program_for_hours] 
-                                           : DEFAULT_HOURS;
-                        financials[financialCategoryKey].hours += sessionHours;
-                        financials.totals.hours += sessionHours;
-                        processedSessionKeysForHours.add(hourTrackingKey);
+                        // Hour calculation adjustments
+                        const currentOriginalProgramName = session.original_program_for_hours;
+                        const currentDate = session.date;
+                        const currentTime = session.time;
+
+                        if (currentOriginalProgramName === "Summer Camp - Day Pass") {
+                            const dayPassCheckKey = `${coachInSession}_${currentDate}_${currentTime}`;
+                            if (weekPassCoveredSlots.has(dayPassCheckKey)) {
+                                // This Day Pass is covered by a Week Pass for this coach, skip adding hours.
+                                return; // Skips adding hours for this coach in this session iteration
+                            }
+                        }
+
+                        // hourTrackingKey now includes the coach's name
+                        const hourTrackingKey = `${currentDate}_${currentTime}_${session.program_normalized}_${coachInSession}`;
+                        if (!processedSessionKeysForHours.has(hourTrackingKey)) {
+                            const sessionHours = PROGRAM_HOURS[currentOriginalProgramName] !== undefined 
+                                               ? PROGRAM_HOURS[currentOriginalProgramName] 
+                                               : DEFAULT_HOURS;
+                            financials[financialCategoryKey].hours += sessionHours;
+                            financials.totals.hours += sessionHours;
+                            processedSessionKeysForHours.add(hourTrackingKey);
+                        }
                     }
                 }
-            }
+            });
         }
 
         // --- Private Lessons Calculation ---
