@@ -1529,14 +1529,19 @@ ul.nav-links-mobile li a {
           
       html += `<td style="padding:8px; border:1px solid #ddd;">`;
       if (isCampTable && les.booking_ids && Array.isArray(les.booking_ids)) {
+        // Delete button is always available for these grouped sessions
         html += `<button class="btn-small" onclick="deleteGroupedCampLesson('${les.booking_ids.join(',')}')">Delete Session</button>`;
-        html += `<button class="edit-coaches-btn btn-small" 
-                         data-program="${les.program}" 
-                         data-date="${les.date}" 
-                         data-time="${les.time}" 
-                         data-booking-ids="${les.booking_ids.join(',')}" 
-                         data-coaches="${les.coaches.join(',')}">Edit Coaches</button>`;
-      } else {
+        
+        // Edit Coaches button only appears if editingEnabled is true
+        if (editingEnabled) {
+          html += `<button class="edit-coaches-btn btn-small" 
+                           data-program="${les.program}" 
+                           data-date="${les.date}" 
+                           data-time="${les.time}" 
+                           data-booking-ids="${les.booking_ids.join(',')}" 
+                           data-coaches="${les.coaches.join(',')}">Edit Coaches</button>`;
+        }
+      } else { // For non-camp table items or items not correctly grouped
         html += `<button class="btn-small" onclick="deleteAdminLesson(${les.id})">Delete</button>`;
       }
       html += `</td>`;
