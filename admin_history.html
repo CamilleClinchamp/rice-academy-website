@@ -663,6 +663,21 @@ function minutesToHHMM(totalMinutes) {
   return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
 }
 
+function parseYYYYMMDDAsLocalDate(dateString) {
+  if (!dateString || !/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+    // Return null or throw an error if the format is incorrect, or handle as appropriate
+    // For now, let's assume valid input or let new Date handle potential invalid parts.
+    // Consider returning an invalid Date object which can be checked with isNaN(date.getTime())
+    return new Date(NaN); // Or return null;
+  }
+  const parts = dateString.split('-');
+  // Ensure year, month, day are parsed as numbers. Month is 0-indexed.
+  const year = parseInt(parts[0], 10);
+  const month = parseInt(parts[1], 10) - 1; // Adjust month to be 0-indexed
+  const day = parseInt(parts[2], 10);
+  return new Date(year, month, day);
+}
+
 // New helper function to populate time options
 function populateTimeOptions(selectElement, originalTime24hr) {
   selectElement.innerHTML = ''; // Clear existing options
@@ -813,7 +828,7 @@ function renderPastLessonsTable(lessonsArray, containerId, placeholderMessage) {
         coaches: new Set(), // Coaches will be aggregated from all original lessons belonging to this group
         originalBookingIds: [], // Will store all original booking IDs that form this group
         paid: isLessonPaid, // Initial paid status from the first unique lesson
-        displayDate: les.date ? new Date(les.date).toLocaleDateString() : 'N/A',
+        displayDate: les.date ? parseYYYYMMDDAsLocalDate(les.date.substring(0,10)).toLocaleDateString() : 'N/A',
       };
     }
 
@@ -954,7 +969,7 @@ function renderPastLessonsTable(lessonsArray, containerId, placeholderMessage) {
 
   // individualLessonsToRender now contains unique private lessons
   individualLessonsToRender.forEach(les => {
-    const dateStr = les.date ? new Date(les.date).toLocaleDateString() : 'N/A';
+    const dateStr = les.date ? parseYYYYMMDDAsLocalDate(les.date.substring(0,10)).toLocaleDateString() : 'N/A';
     const referralSourceDisplay = les.referral_source || '—';
     const originalDate = les.date ? les.date.substring(0,10) : '';
     const isPaid = les.paid === true || String(les.paid).toLowerCase() === 'true';
