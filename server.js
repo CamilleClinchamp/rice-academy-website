@@ -1111,10 +1111,10 @@ WHERE date >= $1 AND date <= $2
 
     // Calculate revenue and coach pay for other lesson types
     // const kidsGroupRevenue = getSetting('kids_group_fee') * num_kids_enrolled; // Removed, no longer used for display
-    const adultGroupRevenue = getSetting('adult_group_fee') * num_adults_enrolled; // This maps to "Adult Clinic Revenue" on frontend
+    // const adultGroupRevenue = getSetting('adult_group_fee') * num_adults_enrolled; // REPLACED by adult_clinic_actual_revenue
 
     const kidsGroupCoachPay = getSetting('coach_kids_group_rate') * num_kids_enrolled; // Still needed for total coach payroll
-    const adultGroupCoachPay = getSetting('coach_adult_group_rate') * num_adults_enrolled; // Still needed for total coach payroll
+    // const adultGroupCoachPay = getSetting('coach_adult_group_rate') * num_adults_enrolled; // REMOVED - Adult clinic coach pay handled by totalCampCoachPayout
     // const clinicCampCoachPay = getSetting('coach_clinic_camp_fee') * num_clinic_participants; // Replaced by totalCampCoachPayout
 
     // New Camp Financial Logic
@@ -1239,7 +1239,24 @@ WHERE date >= $1 AND date <= $2
       const studentName = (booking.student || '').trim();
       if (!campSessions[sessionKey].participants.has(studentName)) {
         campSessions[sessionKey].participants.add(studentName);
-        campSessions[sessionKey].totalRevenue += parseFloat(booking.lesson_cost);
+
+        let revenueForThisBooking = parseFloat(booking.lesson_cost);
+        const groupProgramsForRevenueCalc = ["Summer Camp", "Kids Camp", "Group Lesson"]; // "Group Lesson" covers "Adult Clinic"
+        
+        // normalizedCampProgram is already available from sessionKey creation context
+        // const normalizedCampProgram = normalizeProgramType(booking.program); 
+
+        if (groupProgramsForRevenueCalc.includes(normalizedCampProgram)) {
+          let numberOfStudents = 1;
+          if (booking.student && typeof booking.student === 'string' && booking.student.trim() !== '') {
+            const studentNames = booking.student.split(',');
+            if (studentNames.length > 0) {
+              numberOfStudents = studentNames.length;
+            }
+          }
+          revenueForThisBooking *= numberOfStudents;
+        }
+        campSessions[sessionKey].totalRevenue += revenueForThisBooking;
       }
       // campSessions[sessionKey].bookings.push(booking); // This line can remain commented out or be removed
     }
@@ -1247,6 +1264,7 @@ WHERE date >= $1 AND date <= $2
     let totalCampRevenue = 0; // This will be the sum of specific camp types for coach payout and academy earnings logic
     let summer_camp_revenue = 0;
     let kids_camp_revenue = 0;
+    let adult_clinic_actual_revenue = 0; // New variable for actual adult clinic revenue
     let other_camp_revenue_for_payout_logic = 0; // To keep payout logic consistent if other camps were part of totalCampRevenue
 
     let totalCampCoachPayout = 0;
@@ -1260,6 +1278,8 @@ WHERE date >= $1 AND date <= $2
         summer_camp_revenue += session.totalRevenue;
       } else if (session.program === "Kids Camp") {
         kids_camp_revenue += session.totalRevenue;
+      } else if (session.program === "Group Lesson") { // This is "Adult Clinic"
+        adult_clinic_actual_revenue += session.totalRevenue;
       } else {
         // For any other camp types that were part of the old totalCampRevenue,
         // their revenue still needs to be part of the pot for coach payouts/academy earnings
@@ -1305,15 +1325,15 @@ WHERE date >= $1 AND date <= $2
 
 
     // Overall totals
-    // Note: kidsGroupCoachPay and adultGroupCoachPay are part of overallTotalCoachPayroll,
-    // but NOT added to individual coachFinancials[coachName].totalPay as per subtask instructions.
+    // Note: kidsGroupCoachPay is part of overallTotalCoachPayroll.
+    // adultGroupCoachPay is removed as Adult Clinic coach pay is now part of totalCampCoachPayout.
     // kidsGroupRevenue is removed from overallTotalRevenue as it's no longer displayed.
-    // adultGroupRevenue is "Adult Clinic Revenue"
+    // adult_clinic_actual_revenue is "Adult Clinic Revenue"
     // totalPrivateRevenue is "Private Lesson Revenue"
     // summer_camp_revenue is "Summer Camp Revenue"
     // kids_camp_revenue is "Kids Camp Revenue"
-    const overallTotalRevenue = summer_camp_revenue + kids_camp_revenue + adultGroupRevenue + totalPrivateRevenue;
-    const overallTotalCoachPayroll = kidsGroupCoachPay + adultGroupCoachPay + totalCoachPayrollForPrivates + totalCampCoachPayout;
+    const overallTotalRevenue = summer_camp_revenue + kids_camp_revenue + adult_clinic_actual_revenue + totalPrivateRevenue;
+    const overallTotalCoachPayroll = kidsGroupCoachPay + totalCoachPayrollForPrivates + totalCampCoachPayout; // Removed adultGroupCoachPay
 
     // Fetch total expenses for the date range using expense_date
     let totalExpenses = 0;
@@ -1422,7 +1442,7 @@ WHERE date >= $1 AND date <= $2
 
       // Calculated financial metrics
       // kids_group_revenue:     kidsGroupRevenue, // Removed
-      adult_group_revenue:    adultGroupRevenue, // This is "Adult Clinic Revenue"
+      adult_group_revenue:    adult_clinic_actual_revenue, // This is "Adult Clinic Revenue"
       private_lesson_revenue: totalPrivateRevenue, 
       summer_camp_revenue:    summer_camp_revenue, // New
       kids_camp_revenue:      kids_camp_revenue,   // New
@@ -1431,7 +1451,7 @@ WHERE date >= $1 AND date <= $2
       totalExpenses:          totalExpenses, // Added total expenses
 
       kids_group_coach_pay:   kidsGroupCoachPay,
-      adult_group_coach_pay:  adultGroupCoachPay,
+      // adult_group_coach_pay:  adultGroupCoachPay, // Removed
       // clinic_camp_coach_pay:  clinicCampCoachPay, // Replaced by totalCampCoachPayout
       total_private_coach_pay: totalCoachPayrollForPrivates, 
       totalCampCoachPayout:   totalCampCoachPayout, // New: Coach payout for camp-style programs
