@@ -1805,20 +1805,39 @@ app.post('/api/login', async (req, res) => {
   }
 });
 
+const bcrypt = require('bcryptjs');
+
 app.post('/api/coach/login', async (req, res) => {
   const { username, password } = req.body;
+
   try {
-    const { rows } = await pool.query('SELECT id, full_name, password_hash FROM coaches WHERE username = $1', [username]);
-    if (!rows.length || !(await bcrypt.compare(password, rows[0].password_hash))) {
-      return res.status(401).send('Invalid coach credentials.');
+    const result = await pool.query(
+      'SELECT * FROM coaches WHERE username = $1',
+      [username]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(401).json({ error: 'Invalid credentials' });
     }
-    req.session.coachId = rows[0].id;
-    req.session.coachName = rows[0].full_name;
-    console.log('✅ Coach logged in:', rows[0].full_name);
-    res.json({ fullName: rows[0].full_name });
-  } catch (err) {
-    console.error('Server error during coach login.', err);
-    res.status(500).send('Server error during coach login.');
+
+    const coach = result.rows[0];
+    const passwordMatch = await bcrypt.compare(password, coach.password_hash);
+
+    if (!passwordMatch) {
+      return res.status(401).json({ error: 'Invalid credentials' });
+    }
+
+    req.session.user = {
+      id: coach.id,
+      username: coach.username,
+      isCoach: true
+    };
+
+    res.status(200).json({ message: 'Login successful' });
+
+  } catch (error) {
+    console.error('Coach login error:', error);
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
