@@ -525,6 +525,45 @@ describe('/api/coach/dashboard/financials', () => {
         expect(res.body.totals.pay).to.equal(70);
         expect(res.body.totals.hours).to.equal(1);
     });
+
+    it('should correctly categorize "Tennis Private" as "Private Lessons" for financial calculation', async () => {
+        // Add a "Tennis Private" booking
+        await addBooking({ 
+            program: "Tennis Private", // Program name to be consolidated
+            coach: MOCK_COACHES.one.fullName, 
+            date: "2024-07-20", 
+            time: "10:00:00", 
+            lesson_cost: 75, 
+            student: "Student E", 
+            referral_source: MOCK_COACHES.one.fullName // Coach's own referral
+        });
+
+        const coachOneAgent = await loginCoach(app, 'one');
+        const res = await coachOneAgent.get('/api/coach/dashboard/financials?start=2024-07-20&end=2024-07-20');
+        
+        expect(res.status).to.equal(200);
+        // Expect this to be categorized under 'privates' due to normalization
+        expect(res.body.privates.pay).to.be.greaterThan(0); 
+        // Assuming Test Coach One gets 10% commission, pay should be 75 * 0.9 = 67.5
+        // Or if "Test Coach One" is like Jacob, it's 75-10 = 65.
+        // For this test, let's assume the generic rule for "coach's own" is full pay if not Jacob/Paula/Zach.
+        // If Test Coach One is not Ricardo, Jacob, Paula, or Zach, they get full pay for their own.
+        // If MOCK_COACHES.one.fullName is "Test Coach One", then simpleCoachName is "Test".
+        // The rule "referral === simpleCoachName" applies.
+        // If "Test" is not Jacob, Paula, or Zach, then coachGetsThisLesson = lessonCost.
+        // So, 75. Let's be explicit with the expected pay if the rule is clear.
+        // Based on current server.js logic:
+        // if simpleCoachName ('Test') is not Ricardo, Jacob, Paula, Zach, then coachGetsThisLesson = lessonCost (75)
+        expect(res.body.privates.pay).to.equal(75); 
+        expect(res.body.privates.hours).to.equal(1); // Assuming 1 hour for "Tennis Private"
+        expect(res.body.totals.pay).to.equal(75);
+        expect(res.body.totals.hours).to.equal(1);
+
+        // Ensure other categories are zero
+        expect(res.body.summerCamps.pay).to.equal(0);
+        expect(res.body.kidsCamps.pay).to.equal(0);
+        expect(res.body.adultClinics.pay).to.equal(0);
+    });
     
     it('should show zero pay and hours for a camp the coach was not part of', async () => {
         await addBooking({ program: "Kids Camp - Day Pass", coach: MOCK_COACHES.two.fullName, date: "2024-07-19", time: "09:00:00", lesson_cost: 50, student: "Student D", email: "studentd@example.com" });

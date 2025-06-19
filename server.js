@@ -642,7 +642,8 @@ function normalizeProgramType(program) {
     return "Other";
   }
   const lowerProgram = program.toLowerCase();
-  if (lowerProgram.includes("private") || lowerProgram.includes("tennis private")) {
+  // Consolidate "Tennis Private" and "Private Lesson" into "Private Lessons"
+  if (lowerProgram.includes("private lesson") || lowerProgram.includes("tennis private")) {
     return "Private Lessons";
   }
   if (lowerProgram.includes("summer")) {
