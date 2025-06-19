@@ -997,7 +997,7 @@ function renderPastLessonsTable(lessonsArray, containerId, placeholderMessage) {
         <td data-label="Referral Source" class="history-cell" data-id="${les.id}" data-field="referral_source" data-original-value="${referralSourceDisplay}">${referralSourceDisplay}</td>
         <td data-label="Paid" class="history-cell" data-id="${les.id}" data-field="paid" data-original-value="${String(isPaid)}">${isPaid ? 'Yes' : 'No'}</td>
         <td data-label="Actions">
-          ${editing ? `<button onclick="deleteAdminLesson(${les.id}, false)">Delete</button>` : '—'}
+          <button onclick="deleteAdminLesson(${les.id}, false)">Delete</button>
         </td>
       </tr>
     `;
@@ -1063,24 +1063,6 @@ async function loadHistory() {
 }
 
 async function deleteAdminLesson(id, isGroup = false) {
-  // Check if we are in editing mode and deleting an individual lesson
-  if (editing === true && isGroup === false) {
-    // Action: Add to pendingDeletes and remove from DOM
-    if (confirm('Mark this entire lesson for deletion?')) {
-      pendingDeletes.add(id);
-      const rowToRemove = document.querySelector(`tr[data-id='${id}'][data-is-grouped='false']`);
-      if (rowToRemove) {
-        rowToRemove.remove();
-        console.log(`Student ID ${id} added to pendingDeletes and row removed from DOM.`);
-      } else {
-        console.warn(`Could not find row with data-id='${id}' and data-is-grouped='false' to remove from DOM.`);
-        // Fallback or error? For now, just log. If row not found, it can't be removed.
-        // Still add to pendingDeletes as the user confirmed the abstract deletion.
-      }
-    }
-    return; // Stop further execution for this case
-  }
-
   // Original behavior for group deletions or non-edit mode individual deletions
   if (isGroup) {
     console.log(`Group deletion initiated for ID (first ID of group): ${id}`);
