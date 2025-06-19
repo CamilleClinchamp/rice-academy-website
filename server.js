@@ -1144,7 +1144,7 @@ WHERE date >= $1 AND date <= $2
     // New Camp Financial Logic
     const campBookingsResult = await pool.query(
       `
-          SELECT program, date, coach, lesson_cost, student
+          SELECT id, program, date, coach, coach2, coach3, lesson_cost, student, email, phone 
           FROM bookings
           WHERE (
               LOWER(program) LIKE '%summer%' OR
@@ -1258,17 +1258,22 @@ WHERE date >= $1 AND date <= $2
           participants:     new Set(),    // track who’s been billed
         };
       }
-      campSessions[sessionKey].coaches.add(booking.coach);
-      // Only add revenue once per student, even if multiple coach entries exist
-      const studentName = (booking.student || '').trim();
-      if (!campSessions[sessionKey].participants.has(studentName)) {
-        campSessions[sessionKey].participants.add(studentName);
+
+      // Add all coaches from the booking to the session's coach set
+      if (booking.coach && booking.coach.trim() !== '') campSessions[sessionKey].coaches.add(booking.coach.trim());
+      if (booking.coach2 && booking.coach2.trim() !== '') campSessions[sessionKey].coaches.add(booking.coach2.trim());
+      if (booking.coach3 && booking.coach3.trim() !== '') campSessions[sessionKey].coaches.add(booking.coach3.trim());
+      
+      // Add revenue once per student for this session
+      // Use booking.id as part of the studentIdentifier for better uniqueness if multiple bookings for the same student name exist for a session
+      const studentIdentifier = (booking.student || 'UnknownStudent').trim() + '_' + (booking.id || 'NoBookingId'); 
+      if (!campSessions[sessionKey].participants.has(studentIdentifier)) {
+        campSessions[sessionKey].participants.add(studentIdentifier);
         campSessions[sessionKey].totalRevenue += parseFloat(booking.lesson_cost);
       }
-      // campSessions[sessionKey].bookings.push(booking); // This line can remain commented out or be removed
     }
 
-    let totalCampRevenue = 0; // This will be the sum of specific camp types for coach payout and academy earnings logic
+    let totalCampRevenue = 0; 
     let summer_camp_revenue = 0;
     let kids_camp_revenue = 0;
     let adult_clinic_revenue_from_bookings = 0;

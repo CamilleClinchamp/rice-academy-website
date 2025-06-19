@@ -1263,7 +1263,8 @@ window.addEventListener('DOMContentLoaded', () => {
                     const programType = tr.dataset.program ? tr.dataset.program.toLowerCase() : '';
                     td.innerHTML = ''; // Clear the cell
 
-                    if (programType.includes('camp') || programType.includes('pass')) {
+                    // Updated condition to include 'adult clinic' or 'adult clinics' for checkbox display
+                    if (programType.includes('camp') || programType.includes('pass') || programType.includes('adult clinic')) {
                         // Create a div for checkbox list
                         const coachListContainer = document.createElement('div');
                         coachListContainer.className = 'coach-checkbox-list';
