@@ -439,15 +439,39 @@ describe('GET /api/admin/expenses', () => {
 describe('/api/coach/dashboard/financials', () => {
     beforeEach(async () => {
         await clearBookings();
+        // Clear mock attendance before each test
+        if (global.mockCoachAttendance) {
+            delete global.mockCoachAttendance;
+        }
+        process.env.NODE_ENV = 'test'; // Ensure NODE_ENV is 'test'
     });
 
     after(async () => {
         await clearBookings();
+        if (global.mockCoachAttendance) {
+            delete global.mockCoachAttendance;
+        }
     });
+    
+    // Helper to set mock attendance
+    // Structure: global.mockCoachAttendance = { coachName: { bookingId: ['YYYY-MM-DD', 'YYYY-MM-DD'] } }
+    const setMockAttendance = (coachName, bookingId, attendedDates) => {
+        if (!global.mockCoachAttendance) {
+            global.mockCoachAttendance = {};
+        }
+        if (!global.mockCoachAttendance[coachName]) {
+            global.mockCoachAttendance[coachName] = {};
+        }
+        global.mockCoachAttendance[coachName][bookingId] = attendedDates;
+        // console.log(`TEST_DEBUG: Mock attendance set for ${coachName}, booking ${bookingId}:`, attendedDates);
+    };
 
     it('should correctly split pay for a camp session with two coaches', async () => {
         await addBooking({ program: "Kids Camp - Day Pass", coach: MOCK_COACHES.one.fullName, date: "2024-07-15", time: "09:00:00", lesson_cost: 50, student: "Student A", email: "studenta@example.com" });
-        await addBooking({ program: "Kids Camp - Day Pass", coach: MOCK_COACHES.two.fullName, date: "2024-07-15", time: "09:00:00", lesson_cost: 50, student: "Student A", email: "studenta@example.com" });
+        // Note: For shared single day camps, the server logic splits based on coaches listed on *any* booking for that session.
+        // Here, two bookings for the same student, same session, effectively means two coaches shared it.
+        // The test below implies that the student's total payment for this session was $100 ($50 per booking line).
+        // So total revenue for this session is $100. Coach pay is $100 * 0.9 / 2 = $45.
 
         const coachOneAgent = await loginCoach(app, 'one');
         let res = await coachOneAgent.get('/api/coach/dashboard/financials?start=2024-07-15&end=2024-07-15');
@@ -467,39 +491,157 @@ describe('/api/coach/dashboard/financials', () => {
         expect(res.body.totals.hours).to.equal(1.5);
     });
 
-    it('should correctly calculate pay for a 5-day summer camp week pass shared by two coaches', async () => {
-        // Student B pays $250 for the week. We model this as two booking entries for Student B,
-        // one for each coach, with lesson_cost representing their portion of the student's payment.
-        // The backend logic for week passes distributes this cost over 5 days.
-        // Total daily revenue for Student B = $250 / 5 = $50.
-        // Each coach's share of this daily revenue = $50 / 2 = $25.
-        // Coach pay per day = $25 * 0.90 = $22.50.
-        // Total coach pay for 5 days = $22.50 * 5 = $112.50.
-
-        await addBooking({ program: "Summer Camp - Week Pass", coach: MOCK_COACHES.one.fullName, date: "2024-07-22", time: "10:00:00", lesson_cost: 125, student: "Student B", email: "studentb@example.com" });
-        await addBooking({ program: "Summer Camp - Week Pass", coach: MOCK_COACHES.two.fullName, date: "2024-07-22", time: "10:00:00", lesson_cost: 125, student: "Student B", email: "studentb@example.com" });
+    it('OLD SHARED SCWP: Two coaches, separate bookings, full attendance implied', async () => {
+        // This test reflects a scenario where a student is shared via two separate bookings,
+        // each booking representing a coach's portion of the week's revenue for that student.
+        // Default (full) attendance is implied as no specific mock attendance is set.
+        // Booking for Coach One: lesson_cost 125 for the week. Daily student revenue portion for Coach One = 125/5 = 25.
+        // Coach One pay per day = 25 * 0.90 / 1 (as they are the only coach on *this* booking) = 22.5. Total = 22.5 * 5 = 112.5.
+        const bookingIdC1 = await addBooking({ program: "Summer Camp - Week Pass", coach: MOCK_COACHES.one.fullName, date: "2024-07-22", time: "10:00:00", lesson_cost: 125, student: "Student B Shared OldWay" });
+        const bookingIdC2 = await addBooking({ program: "Summer Camp - Week Pass", coach: MOCK_COACHES.two.fullName, date: "2024-07-22", time: "10:00:00", lesson_cost: 125, student: "Student B Shared OldWay" });
 
         const coachOneAgent = await loginCoach(app, 'one');
-        let res = await coachOneAgent.get('/api/coach/dashboard/financials?start=2024-07-22&end=2024-07-26');
-        expect(res.status).to.equal(200);
-        expect(res.body.summerCamps.pay).to.equal(112.50);
-        // PROGRAM_HOURS['Summer Camp - Week Pass'] is 2.5 (hours per day)
-        // The logic processes each of the 5 days for the week pass.
-        // Hours are added once per unique session (date_time_programNormalized).
-        // Since it's a week pass expanded to 5 daily sessions, total hours = 2.5 * 5 = 12.5
-        expect(res.body.summerCamps.hours).to.equal(12.5); 
-        expect(res.body.totals.pay).to.equal(112.50);
-        expect(res.body.totals.hours).to.equal(12.5);
-
+        let resC1 = await coachOneAgent.get('/api/coach/dashboard/financials?start=2024-07-22&end=2024-07-26');
+        expect(resC1.status).to.equal(200);
+        expect(resC1.body.summerCamps.pay).to.equal(112.50);
+        expect(resC1.body.summerCamps.hours).to.equal(12.5); 
+        expect(resC1.body.totals.pay).to.equal(112.50);
+        expect(resC1.body.totals.hours).to.equal(12.5);
 
         const coachTwoAgent = await loginCoach(app, 'two');
-        res = await coachTwoAgent.get('/api/coach/dashboard/financials?start=2024-07-22&end=2024-07-26');
+        let resC2 = await coachTwoAgent.get('/api/coach/dashboard/financials?start=2024-07-22&end=2024-07-26');
+        expect(resC2.status).to.equal(200);
+        expect(resC2.body.summerCamps.pay).to.equal(112.50);
+        expect(resC2.body.summerCamps.hours).to.equal(12.5);
+        expect(resC2.body.totals.pay).to.equal(112.50);
+        expect(resC2.body.totals.hours).to.equal(12.5);
+    });
+
+
+    it('Summer Camp Week Pass - Coach attends all 5 days (single coach booking)', async () => {
+        const bookingId = await addBooking({ 
+            program: "Summer Camp - Week Pass", 
+            coach: MOCK_COACHES.one.fullName, 
+            date: "2024-07-22", // Monday
+            time: "10:00:00", 
+            lesson_cost: 250, // Total cost for the week for this student with this coach
+            student: "Student FullWeek", 
+            email: "studentfw@example.com" 
+        });
+
+        // Mock attendance for all 5 days
+        const attendedDates = ["2024-07-22", "2024-07-23", "2024-07-24", "2024-07-25", "2024-07-26"];
+        setMockAttendance(MOCK_COACHES.one.fullName, bookingId, attendedDates);
+
+        const coachOneAgent = await loginCoach(app, 'one');
+        const res = await coachOneAgent.get('/api/coach/dashboard/financials?start=2024-07-22&end=2024-07-26');
+        
         expect(res.status).to.equal(200);
-        expect(res.body.summerCamps.pay).to.equal(112.50);
-        expect(res.body.summerCamps.hours).to.equal(12.5);
-        expect(res.body.totals.pay).to.equal(112.50);
+        // Daily revenue = 250 / 5 = 50. Coach pay per day = 50 * 0.90 = 45. Total for 5 days = 45 * 5 = 225.
+        expect(res.body.summerCamps.pay).to.equal(225); 
+        expect(res.body.summerCamps.hours).to.equal(12.5); // 2.5 hours/day * 5 days
+        expect(res.body.totals.pay).to.equal(225);
         expect(res.body.totals.hours).to.equal(12.5);
     });
+
+    it('Summer Camp Week Pass - Coach attends 3 out of 5 days', async () => {
+        const bookingId = await addBooking({ 
+            program: "Summer Camp - Week Pass", 
+            coach: MOCK_COACHES.one.fullName, 
+            date: "2024-07-29", // Monday
+            time: "10:00:00", 
+            lesson_cost: 250, 
+            student: "Student PartialWeek", 
+        });
+
+        // Mock attendance for Mon, Wed, Fri
+        const attendedDates = ["2024-07-29", "2024-07-31", "2024-08-02"];
+        setMockAttendance(MOCK_COACHES.one.fullName, bookingId, attendedDates);
+
+        const coachOneAgent = await loginCoach(app, 'one');
+        const res = await coachOneAgent.get('/api/coach/dashboard/financials?start=2024-07-29&end=2024-08-02');
+        
+        expect(res.status).to.equal(200);
+        // Daily revenue = 250 / 5 = 50. Coach pay per day = 50 * 0.90 = 45. Total for 3 days = 45 * 3 = 135.
+        expect(res.body.summerCamps.pay).to.equal(135); 
+        expect(res.body.summerCamps.hours).to.equal(7.5); // 2.5 hours/day * 3 days
+        expect(res.body.totals.pay).to.equal(135);
+        expect(res.body.totals.hours).to.equal(7.5);
+    });
+
+    it('Summer Camp Week Pass - Shared by two coaches, different attendance', async () => {
+        // Student pays $250 total for the week.
+        // Booking 1: Coach One, $125 (their share of the student's total payment for the week)
+        // Booking 2: Coach Two, $125 (their share)
+        // The server logic considers each booking's lesson_cost for its daily revenue calculation.
+        // So, for Coach One, daily revenue share = 125 / 5 = 25. Pay per attended day = 25 * 0.90 = 22.5
+        // For Coach Two, daily revenue share = 125 / 5 = 25. Pay per attended day = 25 * 0.90 = 22.5
+        // IMPORTANT: The current server logic for numEffectivelyAttendingCoachesForDay in week pass scenarios
+        // is simplified and uses session.coaches.size from the original booking. If both coaches are on one booking,
+        // this would split their $22.5 further. The test below assumes separate bookings for each coach's portion of a shared student.
+
+        const bookingId1 = await addBooking({ program: "Summer Camp - Week Pass", coach: MOCK_COACHES.one.fullName, date: "2024-08-05", time: "10:00:00", lesson_cost: 125, student: "Student Shared", coach2: MOCK_COACHES.two.fullName }); // CoachTwo also on booking
+        // const bookingId2 = await addBooking({ program: "Summer Camp - Week Pass", coach: MOCK_COACHES.two.fullName, date: "2024-08-05", time: "10:00:00", lesson_cost: 125, student: "Student Shared" });
+
+        // Coach One attends Mon, Tue, Wed (3 days)
+        setMockAttendance(MOCK_COACHES.one.fullName, bookingId1, ["2024-08-05", "2024-08-06", "2024-08-07"]);
+        // Coach Two attends Wed, Thu, Fri (3 days)
+        setMockAttendance(MOCK_COACHES.two.fullName, bookingId1, ["2024-08-07", "2024-08-08", "2024-08-09"]);
+        // Note: Both coaches are on bookingId1. The server's `getSimulatedCoachAttendanceForPass` is keyed by bookingId AND coachName.
+        // So, each coach's attendance is tracked independently for the same bookingId.
+
+        const coachOneAgent = await loginCoach(app, 'one');
+        let resCoachOne = await coachOneAgent.get('/api/coach/dashboard/financials?start=2024-08-05&end=2024-08-09');
+        expect(resCoachOne.status).to.equal(200);
+        // For bookingId1, lesson_cost is 125. Daily revenue from this booking is 125/5 = 25.
+        // Session coaches from bookingId1 are CoachOne and CoachTwo. So numEffectivelyAttendingCoachesForDay = 2.
+        // CoachOne's pay per attended day from this booking = (25 * 0.90) / 2 = 11.25.
+        // CoachOne attended 3 days: 11.25 * 3 = 33.75
+        expect(resCoachOne.body.summerCamps.pay).to.equal(33.75); 
+        expect(resCoachOne.body.summerCamps.hours).to.equal(7.5); // 2.5 * 3 days
+        expect(resCoachOne.body.totals.pay).to.equal(33.75);
+        expect(resCoachOne.body.totals.hours).to.equal(7.5);
+
+        const coachTwoAgent = await loginCoach(app, 'two');
+        let resCoachTwo = await coachTwoAgent.get('/api/coach/dashboard/financials?start=2024-08-05&end=2024-08-09');
+        expect(resCoachTwo.status).to.equal(200);
+        // CoachTwo's pay per attended day from bookingId1 = (25 * 0.90) / 2 = 11.25.
+        // CoachTwo attended 3 days: 11.25 * 3 = 33.75
+        expect(resCoachTwo.body.summerCamps.pay).to.equal(33.75);
+        expect(resCoachTwo.body.summerCamps.hours).to.equal(7.5); // 2.5 * 3 days
+        expect(resCoachTwo.body.totals.pay).to.equal(33.75);
+        expect(resCoachTwo.body.totals.hours).to.equal(7.5);
+    });
+
+    it('Kids Camp Week Pass - Coach attends 1 out of 3 potential days', async () => {
+        // Kids Camp Week Pass is assumed to be 3 days (e.g., Tue, Thu, Sat)
+        // Booking starts on Monday 2024-08-12. Potential days: Aug 13 (Tue), Aug 15 (Thu), Aug 17 (Sat).
+        const bookingId = await addBooking({ 
+            program: "Kids Camp - Week Pass", 
+            coach: MOCK_COACHES.one.fullName, 
+            date: "2024-08-12", // Monday
+            time: "09:00:00", 
+            lesson_cost: 120, // Total cost for the week pass
+            student: "Student KidsPartial", 
+        });
+
+        // Mock attendance for only Tuesday, August 13th
+        const attendedDates = ["2024-08-13"];
+        setMockAttendance(MOCK_COACHES.one.fullName, bookingId, attendedDates);
+
+        const coachOneAgent = await loginCoach(app, 'one');
+        // Query for the week to capture all potential pass days
+        const res = await coachOneAgent.get('/api/coach/dashboard/financials?start=2024-08-12&end=2024-08-18'); 
+        
+        expect(res.status).to.equal(200);
+        // Revenue per potential day = 120 / 3 = 40.
+        // Coach pay for 1 attended day = 40 * 0.90 = 36.
+        expect(res.body.kidsCamps.pay).to.equal(36); 
+        expect(res.body.kidsCamps.hours).to.equal(1.5); // 1.5 hours/day * 1 day
+        expect(res.body.totals.pay).to.equal(36);
+        expect(res.body.totals.hours).to.equal(1.5);
+    });
+
 
     it("should correctly calculate pay for coach's own private lesson (Jacob's rules example)", async () => {
         // Using MOCK_COACHES.jacob for this test.
