@@ -1805,6 +1805,8 @@ app.post('/api/login', async (req, res) => {
   }
 });
 
+const bcrypt = require('bcryptjs');
+
 app.post('/api/coach/login', async (req, res) => {
   const { username, password } = req.body;
 
