@@ -2099,7 +2099,7 @@ app.get('/api/coach/dashboard/financials', ensureCoach, async (req, res) => {
     try {
         // --- Process Camp/Clinic Type Lessons (Session-based) ---
         const campClinicQuery = `
-            SELECT program, date, time, coach, lesson_cost, student, email
+            SELECT program, date, time, coach, coach2, coach3, lesson_cost, student, email
             FROM bookings
             WHERE 
                 date >= $1 AND date <= $2
@@ -2175,6 +2175,12 @@ app.get('/api/coach/dashboard/financials', ensureCoach, async (req, res) => {
             }
             if (booking.coach && booking.coach.trim() !== '') {
                 campSessions[sessionKey].coaches.add(booking.coach.trim());
+            }
+            if (booking.coach2 && booking.coach2.trim() !== '') {
+                campSessions[sessionKey].coaches.add(booking.coach2.trim());
+            }
+            if (booking.coach3 && booking.coach3.trim() !== '') {
+                campSessions[sessionKey].coaches.add(booking.coach3.trim());
             }
             
             const studentIdentifier = (booking.student || 'UnknownStudent').trim() + '_' + (booking.email || 'NoEmail@domain.com').trim();
