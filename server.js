@@ -3538,28 +3538,44 @@ app.get('/api/parent-players', async (req, res) => {
 
   try {
     const client = await pool.connect();
-    try {
-      const query = `
-        SELECT
-          u.name AS parent_name,
-          u.email,
-          u.phone,
-          COALESCE(ARRAY_AGG(s.name) FILTER (WHERE s.name IS NOT NULL), '{}') AS students
-        FROM users u
-        LEFT JOIN students s ON u.id = s.user_id
-        WHERE u.user_type = 'parent' OR u.user_type = 'Parent' -- Case-insensitive check for 'parent'
-        GROUP BY u.id, u.name, u.email, u.phone
-        ORDER BY u.name;
-      `;
-      const { rows } = await client.query(query);
-      res.json(rows);
-    } finally {
-      client.release();
+      try {
+        // Construct parent_name from first_name and last_name
+        // Filter by user_type = 'user'
+        const query = `
+          SELECT
+            u.first_name || ' ' || u.last_name AS parent_name,
+            u.email,
+            u.phone,
+            COALESCE(ARRAY_AGG(s.name) FILTER (WHERE s.name IS NOT NULL), '{}') AS students
+          FROM users u
+          LEFT JOIN students s ON u.id = s.user_id
+          WHERE u.user_type = 'user'
+          GROUP BY u.id, u.first_name, u.last_name, u.email, u.phone
+          ORDER BY parent_name;
+        `;
+        const result = await client.query(query);
+        const rows = result.rows;
+
+        // Validate that rows is an array before mapping (though client.query should always return rows as an array)
+        if (Array.isArray(rows)) {
+          res.json(rows);
+        } else {
+          console.error('Error fetching parent-player data: result.rows is not an array.');
+          res.status(500).json({ message: 'Failed to process parent-player data.' });
+        }
+      } catch (dbErr) {
+        // Log database query errors specifically
+        console.error('Database error in /api/parent-players:', dbErr);
+        res.status(500).json({ message: 'Database error while fetching parent-player data.' });
+      } 
+      finally {
+        client.release();
+      }
+    } catch (err) {
+      // Catch connection errors or other errors outside the try/finally for client.query
+      console.error('Error connecting to database or other server error in /api/parent-players:', err);
+      res.status(500).json({ message: 'Failed to fetch parent-player data due to a server error.' });
     }
-  } catch (err) {
-    console.error('Error fetching parent-player data:', err);
-    res.status(500).json({ message: 'Failed to fetch parent-player data due to a server error.' });
-  }
 });
 
 // ---- Fallback/Generic Routes (should be last among route handlers) ----
