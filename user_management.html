@@ -629,61 +629,43 @@
     }
   </script>
   <script>
-    const sampleUsers = [
-      {
-        id: 1,
-        name: "Sarah Johnson",
-        email: "sarah.johnson@example.com",
-        phone: "+1 (555) 123-4567",
-        players: ["Emily Johnson", "Michael Johnson"]
-      },
-      {
-        id: 2,
-        name: "David Smith",
-        email: "david.smith@example.com",
-        phone: "+1 (555) 987-6543",
-        players: ["James Smith"]
-      },
-      {
-        id: 3,
-        name: "Lisa Williams",
-        email: "lisa.williams@example.com",
-        phone: "+1 (555) 456-7890",
-        players: ["Olivia Williams", "Noah Williams"]
-      },
-      {
-        id: 4,
-        name: "Robert Brown",
-        email: "robert.brown@example.com",
-        phone: "+1 (555) 321-6543",
-        players: ["Sophia Brown"]
-      },
-      {
-        id: 5,
-        name: "Maria Garcia",
-        email: "maria.garcia@example.com",
-        phone: "+1 (555) 654-3210",
-        players: ["Liam Garcia", "Isabella Garcia"]
+    let allParentPlayersData = []; // Variable to store fetched data
+
+    async function fetchParentPlayerData() {
+      try {
+        const response = await fetch('/api/parent-players');
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        allParentPlayersData = await response.json();
+        handleSearch(''); // Render all users initially
+      } catch (error) {
+        console.error("Could not fetch parent-player data:", error);
+        const userList = document.getElementById("user-list");
+        userList.innerHTML = `<li class="px-4 py-6 sm:px-6 text-red-500">Error loading data. Please try again later.</li>`;
+        document.getElementById("empty-state").classList.add("hidden");
       }
-    ];
+    }
 
     function handleSearch(term) {
-      term = term.toLowerCase();
+      term = term.toLowerCase().trim();
 
       const userList = document.getElementById("user-list");
       const emptyState = document.getElementById("empty-state");
 
       userList.innerHTML = ""; // Clear existing users
 
-      const usersToDisplay = term.trim() === "" ? sampleUsers : sampleUsers.filter(user =>
-        user.name.toLowerCase().includes(term)
+      const usersToDisplay = term === "" ? allParentPlayersData : allParentPlayersData.filter(user =>
+        user.parent_name.toLowerCase().includes(term)
       );
 
       if (usersToDisplay.length > 0) {
         usersToDisplay.forEach(user => renderUser(user, userList));
         emptyState.classList.add("hidden");
+        userList.classList.remove("hidden");
       } else {
         emptyState.classList.remove("hidden");
+        userList.classList.add("hidden");
       }
     }
 
@@ -691,27 +673,32 @@
       const li = document.createElement("li");
       li.className = "px-4 py-6 sm:px-6 hover:bg-gray-50 transition duration-150 ease-in-out";
 
+      // Use parent_name and students from the API response
+      const initial = user.parent_name && user.parent_name.length > 0 ? user.parent_name.charAt(0) : '?';
+      const emailDisplay = user.email || 'N/A';
+      const phoneDisplay = user.phone || 'N/A';
+
       li.innerHTML = `
         <div class="flex items-center justify-between">
           <div class="flex items-center">
             <div class="flex-shrink-0 h-12 w-12 rounded-full bg-indigo-100 flex items-center justify-center">
-              <span class="text-indigo-600 font-semibold text-xl">${user.name.charAt(0)}</span>
+              <span class="text-indigo-600 font-semibold text-xl">${initial}</span>
             </div>
             <div class="ml-4">
-              <h3 class="text-lg leading-6 font-medium text-gray-900">${user.name}</h3>
+              <h3 class="text-lg leading-6 font-medium text-gray-900">${user.parent_name}</h3>
               <div class="mt-1 flex flex-col sm:flex-row sm:flex-wrap">
                 <p class="mr-2 flex items-center text-sm text-gray-500">
                   <svg class="flex-shrink-0 mr-1.5 h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
                     <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
                     <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
                   </svg>
-                  ${user.email}
+                  ${emailDisplay}
                 </p>
                 <p class="mt-1 sm:mt-0 sm:ml-2 flex items-center text-sm text-gray-500">
                   <svg class="flex-shrink-0 mr-1.5 h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
                     <path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z" />
                   </svg>
-                  ${user.phone}
+                  ${phoneDisplay}
                 </p>
               </div>
             </div>
@@ -720,11 +707,11 @@
         <div class="mt-4">
           <h4 class="text-sm font-medium text-gray-700">Players under this parent:</h4>
           <ul class="mt-2 flex flex-wrap">
-            ${user.players.map(player => `
+            ${(user.students && user.students.length > 0) ? user.students.map(player => `
               <li class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-800 mr-2 mb-2">
                 ${player}
               </li>
-            `).join('')}
+            `).join('') : '<li class="text-sm text-gray-500">No players listed.</li>'}
           </ul>
         </div>
       `;
@@ -733,7 +720,7 @@
 
     // Initial load of users
     document.addEventListener('DOMContentLoaded', () => {
-      handleSearch(''); 
+      fetchParentPlayerData(); 
     });
   </script>
 </body>

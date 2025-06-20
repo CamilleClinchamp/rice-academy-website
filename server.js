@@ -3529,6 +3529,39 @@ async function sendInvoiceEmail(toEmail, sessionData) {
   doc.end();
 }
 
+// ---- Parent-Player Data API Endpoint ----
+app.get('/api/parent-players', async (req, res) => {
+  // Optional: Add authentication/authorization if needed
+  // if (!req.session.user) {
+  //   return res.status(401).json({ message: 'Unauthorized' });
+  // }
+
+  try {
+    const client = await pool.connect();
+    try {
+      const query = `
+        SELECT
+          u.name AS parent_name,
+          u.email,
+          u.phone,
+          COALESCE(ARRAY_AGG(s.name) FILTER (WHERE s.name IS NOT NULL), '{}') AS students
+        FROM users u
+        LEFT JOIN students s ON u.id = s.user_id
+        WHERE u.user_type = 'parent' OR u.user_type = 'Parent' -- Case-insensitive check for 'parent'
+        GROUP BY u.id, u.name, u.email, u.phone
+        ORDER BY u.name;
+      `;
+      const { rows } = await client.query(query);
+      res.json(rows);
+    } finally {
+      client.release();
+    }
+  } catch (err) {
+    console.error('Error fetching parent-player data:', err);
+    res.status(500).json({ message: 'Failed to fetch parent-player data due to a server error.' });
+  }
+});
+
 // ---- Fallback/Generic Routes (should be last among route handlers) ----
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
