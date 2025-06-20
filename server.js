@@ -3549,7 +3549,7 @@ app.get('/api/parent-players', async (req, res) => {
             COALESCE(ARRAY_AGG(s.name) FILTER (WHERE s.name IS NOT NULL), '{}') AS students
           FROM users u
           LEFT JOIN students s ON u.id = s.user_id
-          WHERE u.user_type = 'user'
+          -- WHERE u.user_type = 'user' -- This column does not exist
           GROUP BY u.id, u.first_name, u.last_name, u.email, u.phone
           ORDER BY parent_name;
         `;
