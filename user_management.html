@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="icon" href="/icon.png" type="image/png">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Parent & Player Management</title>
+  <script src="https://cdn.tailwindcss.com"></script> 
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cosmic+Octo:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="footer.css">
+  <style>
+    /* Copied from index.html */
+    html, body {
+      height: 100%;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      font-family: Arial, sans-serif;
+    }
+    main {
+      flex: 1;
+    }
+    header {
+       background-color: #0c3c78; 
+       color: white; 
+       padding: 30px 20px;
+       position: relative; 
+       text-align: center; 
+     }
+     .header-content {
+       display: flex; justify-content: center; align-items: center;
+       max-width: 1200px; 
+       margin: 0 auto;
+       position: relative;
+     }
+     .site-title { text-align: center; }
+     .site-title h1 { 
+       font-size: 2.2em;
+       margin-top: 0;
+       margin-bottom: 0.25em; 
+       color: white; 
+     } 
+     .site-title p { 
+       font-size: 1em;    
+       margin-top: 0;
+       margin-bottom: 0;
+       color: #f0f0f0;
+     }
+     .mobile-menu-toggle { display: none; background: none; border: none; color: white; font-size: 28px; cursor: pointer; padding: 5px; }
+     nav.main-navigation { background-color: #092e5e; }
+     .nav-wrapper-desktop {
+         display: flex; justify-content: center; align-items: center;
+         width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 20px; box-sizing: border-box;
+     }
+     ul.nav-links-desktop { list-style: none; margin: 0; padding: 0; display: flex; }
+     ul.nav-links-desktop li a { color: white; padding: 14px 20px; text-decoration: none; display: block; border-radius: 9999px;}
+     ul.nav-links-desktop li a:hover { background-color: #0f4fa0; }
+     ul.nav-links-desktop li a.highlighted-nav { background-color: #d8f352; color: black; font-weight: bold; border-radius: 9999px; }
+     ul.nav-links-desktop li a.highlighted-nav:hover { background-color: #c1da3b; }
+     .auth-buttons-desktop {
+       position: absolute;
+       top: 20px; 
+       right: 20px; 
+       display: flex;
+       align-items: center;
+     }
+     .auth-buttons-desktop a button, .auth-buttons-desktop button {
+       background-color: white; color: #0c3c78; border: none; padding: 10px 20px;
+       margin-left: 10px; border-radius: 5px; font-weight: bold; cursor: pointer;
+       transition: all 0.3s ease; white-space: nowrap;
+     }
+     .auth-buttons-desktop a button:hover, .auth-buttons-desktop button:hover { background-color: #0f4fa0; color: white; }
+     .mobile-menu-container {
+       display: none; background-color: #092e5e; position: fixed;
+       top: 0; left: 0; width: 100%; height: 100%;
+       z-index: 1000; 
+       padding-top: 20px; 
+       box-sizing: border-box; overflow-y: auto; text-align: center;
+     }
+     nav.main-navigation.mobile-menu--open .mobile-menu-container { display: block; }
+     .mobile-menu-close {
+        display: block; 
+        position: absolute;
+        top: 15px;
+        right: 20px;
+        background: none;
+        border: none;
+        color: white;
+        font-size: 28px;
+        cursor: pointer;
+     }
+     ul.nav-links-mobile { list-style: none; padding: 0; margin: 20px 0; }
+     ul.nav-links-mobile li a {
+       color: white; padding: 15px 20px; text-decoration: none; display: block;
+       border-bottom: 1px solid #0c3c78; border-radius: 9999px;
+     }
+     ul.nav-links-mobile li:last-child a { border-bottom: none; }
+     ul.nav-links-mobile li a:hover { background-color: #0f4fa0; }
+     .auth-buttons-mobile { padding: 20px; }
+     .auth-buttons-mobile a button, .auth-buttons-mobile button {
+       background-color: #d8f352; color: #0c3c78; border: none; padding: 12px 20px;
+       border-radius: 5px; font-weight: bold; cursor: pointer; display: block;
+       width: 80%; max-width: 250px; margin: 10px auto; box-sizing: border-box;
+     }
+     .auth-buttons-mobile a button:hover, .auth-buttons-mobile button:hover { background-color: #c1da3b; }
+     @media (max-width: 768px) {
+       body { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+       header { padding: 10px 15px; }
+       .header-content { justify-content: space-between; width:100%; }
+       .site-title { text-align: left; }
+       .site-title h1 { font-size: 1.2em; margin-bottom: 0; }
+       .site-title p { display: none; } 
+       .mobile-menu-toggle { display: block; }
+       .nav-wrapper-desktop { display: none; }
+       .auth-buttons-desktop { display: none; }
+       nav.main-navigation { padding: 0; background-color: transparent; }
+     }
+    /* Footer styles from index.html */
+    footer.site-footer {
+      background-color: #0c3c78;
+      color: white;
+      text-align: center;
+      padding: 8px 10px; /* Reduced height */
+      position: relative; 
+    }
+    .footer-wrapper {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: nowrap;
+      align-items: center;
+    }
+    .footer-col {
+      flex: 1 1 200px; /* Adjusted flex basis */
+      margin: 5px; /* Reduced gutter */
+    }
+    .footer-col h4 {
+      margin-bottom: 4px; /* Reduced spacing */
+    }
+    .footer-logo {
+      display: block;
+      max-width: 120px;
+      margin: 0 auto 12px;
+    }
+    .site-footer a {
+      color: white !important;
+    }
+    .social-icon {
+      filter: brightness(0) invert(1);
+      width: 24px; /* Explicit size for icons */
+      height: 24px; /* Explicit size for icons */
+      margin: 0 5px; /* Spacing for social icons */
+    }
+    .contact-item {
+      display: flex;
+      align-items: center;
+      margin: 4px 0; /* Reduced spacing */
+    }
+    .contact-item .contact-icon {
+      width: 20px;
+      height: 20px;
+      fill: white;
+      margin-right: 8px;
+    }
+    .newsletter-signup input[type="email"] {
+      width: calc(100% - 90px);
+      padding: 10px;
+      margin-right: 5px;
+      border: 1px solid #ccc;
+      border-radius: 3px;
+      box-sizing: border-box;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .newsletter-signup button[type="submit"] {
+      width: 80px;
+      padding: 10px;
+      background-color: #d8f352;
+      color: #0c3c78;
+      border: none;
+      border-radius: 3px;
+      cursor: pointer;
+      font-weight: bold;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .newsletter-signup button[type="submit"]:hover {
+      background-color: #c1da3b;
+    }
+    .newsletter-message {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 3px;
+      font-size: 0.9em;
+    }
+    .newsletter-message.success {
+      background-color: #e6ffed;
+      color: #006421;
+      border: 1px solid #c3e6cb;
+    }
+    .newsletter-message.error {
+      background-color: #ffe6e6;
+      color: #800000;
+      border: 1px solid #f5c6cb;
+    }
+    @media (max-width: 480px) {
+      .newsletter-signup input[type="email"],
+      .newsletter-signup button[type="submit"] {
+        width: 100%;
+        display: block;
+        margin-right: 0;
+        margin-bottom: 5px;
+      }
+      .newsletter-signup input[type="email"] {
+        margin-bottom: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-content">
+      <div class="site-title">
+        <h1>C2 Tennis Academy</h1>
+        <p>Developing Champions On and Off the Court</p>
+      </div>
+      <button class="mobile-menu-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mainNavigation">
+        &#9776; <!-- Hamburger icon -->
+      </button>
+    </div>
+    <div class="auth-buttons-desktop" id="authContainerDesktop">
+      <a href="register.html"><button id="registerBtnDesktop">Register</button></a>
+      <a href="login.html"><button id="loginBtnDesktop">Login</button></a>
+    </div>
+  </header>
+
+  <nav class="main-navigation" id="mainNavigation">
+    <div class="nav-wrapper-desktop"> 
+       <ul class="nav-links-desktop">
+         <li><a href="/about.html">About</a></li>
+         <li><a href="/programs.html">Programs</a></li>
+         <li><a href="/schedule.html">Schedule</a></li>
+         <li><a href="/contact.html">Contact</a></li>
+         <li><a href="booking.html" class="highlighted-nav">Book</a></li>
+         <li><a href= "user_management.html" >Users</a></li>
+       </ul>
+    </div>
+
+    <div class="mobile-menu-container">
+      <button class="mobile-menu-close" aria-label="Close navigation menu">&times;</button>
+      <ul class="nav-links-mobile">
+        <li><a href="/index.html">Home</a></li>
+        <li><a href="/about.html">About</a></li>
+        <li><a href="/programs.html">Programs</a></li>
+        <li><a href="/schedule.html">Schedule</a></li>
+        <li><a href="/contact.html">Contact</a></li>
+        <li><a href="booking.html">Book</a></li>
+      </ul>
+      <div class="auth-buttons-mobile" id="authContainerMobile">
+        <a href="register.html"><button id="registerBtnMobile">Register</button></a>
+        <a href="login.html"><button id="loginBtnMobile">Login</button></a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-6xl mx-auto">
+      <header class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900">Parent & Player Management</h1>
+        <p class="mt-1 text-sm text-gray-600">View and manage parents and their associated players</p>
+      </header>
+
+      <!-- Search Bar -->
+      <div class="mb-6">
+        <div class="relative rounded-md shadow-sm">
+          <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+            <svg class="h-6 w-6 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd" />
+            </svg>
+          </div>
+          <input
+            type="text"
+            placeholder="Search by parent name..."
+            class="pl-12 block w-full rounded-md border-gray-300 py-4 focus:border-indigo-500 focus:ring focus:ring-indigo-200 focus:ring-opacity-50 transition duration-150 ease-in-out text-base"
+            oninput="handleSearch(this.value)"
+          />
+        </div>
+      </div>
+
+      <!-- Users List -->
+      <div class="bg-white shadow overflow-hidden sm:rounded-lg">
+        <ul id="user-list" class="divide-y divide-gray-200">
+          <!-- Sample User 1 -->
+          <li class="px-4 py-6 sm:px-6 hover:bg-gray-50 transition duration-150 ease-in-out">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center">
+                <div class="flex-shrink-0 h-12 w-12 rounded-full bg-indigo-100 flex items-center justify-center">
+                  <span class="text-indigo-600 font-semibold text-xl">S</span>
+                </div>
+                <div class="ml-4">
+                  <h3 class="text-lg leading-6 font-medium text-gray-900">Sarah Johnson</h3>
+                  <div class="mt-1 flex flex-col sm:flex-row sm:flex-wrap">
+                    <p class="mr-2 flex items-center text-sm text-gray-500">
+                      <svg class="flex-shrink-0 mr-1.5 h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
+                        <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
+                      </svg>
+                      sarah.johnson@example.com
+                    </p>
+                    <p class="mt-1 sm:mt-0 sm:ml-2 flex items-center text-sm text-gray-500">
+                      <svg class="flex-shrink-0 mr-1.5 h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z" />
+                      </svg>
+                      +1 (555) 123-4567
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="mt-4">
+              <h4 class="text-sm font-medium text-gray-700">Players under this parent:</h4>
+              <ul class="mt-2 flex flex-wrap">
+                <li class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800 mr-2 mb-2">
+                  Emily Johnson
+                </li>
+                <li class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800 mr-2 mb-2">
+                  Michael Johnson
+                </li>
+              </ul>
+            </div>
+          </li>
+
+          <!-- Sample User 2 -->
+          <li class="px-4 py-6 sm:px-6 hover:bg-gray-50 transition duration-150 ease-in-out">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center">
+                <div class="flex-shrink-0 h-12 w-12 rounded-full bg-indigo-100 flex items-center justify-center">
+                  <span class="text-indigo-600 font-semibold text-xl">D</span>
+                </div>
+                <div class="ml-4">
+                  <h3 class="text-lg leading-6 font-medium text-gray-900">David Smith</h3>
+                  <div class="mt-1 flex flex-col sm:flex-row sm:flex-wrap">
+                    <p class="mr-2 flex items-center text-sm text-gray-500">
+                      <svg class="flex-shrink-0 mr-1.5 h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
+                        <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
+                      </svg>
+                      david.smith@example.com
+                    </p>
+                    <p class="mt-1 sm:mt-0 sm:ml-2 flex items-center text-sm text-gray-500">
+                      <svg class="flex-shrink-0 mr-1.5 h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z" />
+                      </svg>
+                      +1 (555) 987-6543
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="mt-4">
+              <h4 class="text-sm font-medium text-gray-700">Players under this parent:</h4>
+              <ul class="mt-2 flex flex-wrap">
+                <li class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800 mr-2 mb-2">
+                  James Smith
+                </li>
+              </ul>
+            </div>
+          </li>
+
+          <!-- Sample User 3 -->
+          <li class="px-4 py-6 sm:px-6 hover:bg-gray-50 transition duration-150 ease-in-out">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center">
+                <div class="flex-shrink-0 h-12 w-12 rounded-full bg-indigo-100 flex items-center justify-center">
+                  <span class="text-indigo-600 font-semibold text-xl">L</span>
+                </div>
+                <div class="ml-4">
+                  <h3 class="text-lg leading-6 font-medium text-gray-900">Lisa Williams</h3>
+                  <div class="mt-1 flex flex-col sm:flex-row sm:flex-wrap">
+                    <p class="mr-2 flex items-center text-sm text-gray-500">
+                      <svg class="flex-shrink-0 mr-1.5 h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
+                        <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
+                      </svg>
+                      lisa.williams@example.com
+                    </p>
+                    <p class="mt-1 sm:mt-0 sm:ml-2 flex items-center text-sm text-gray-500">
+                      <svg class="flex-shrink-0 mr-1.5 h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z" />
+                      </svg>
+                      +1 (555) 456-7890
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="mt-4">
+              <h4 class="text-sm font-medium text-gray-700">Players under this parent:</h4>
+              <ul class="mt-2 flex flex-wrap">
+                <li class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800 mr-2 mb-2">
+                  Olivia Williams
+                </li>
+                <li class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800 mr-2 mb-2">
+                  Noah Williams
+                </li>
+              </ul>
+            </div>
+          </li>
+
+          <!-- Sample User 4 -->
+          <li class="px-4 py-6 sm:px-6 hover:bg-gray-50 transition duration-150 ease-in-out">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center">
+                <div class="flex-shrink-0 h-12 w-12 rounded-full bg-indigo-100 flex items-center justify-center">
+                  <span class="text-indigo-600 font-semibold text-xl">R</span>
+                </div>
+                <div class="ml-4">
+                  <h3 class="text-lg leading-6 font-medium text-gray-900">Robert Brown</h3>
+                  <div class="mt-1 flex flex-col sm:flex-row sm:flex-wrap">
+                    <p class="mr-2 flex items-center text-sm text-gray-500">
+                      <svg class="flex-shrink-0 mr-1.5 h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
+                        <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
+                      </svg>
+                      robert.brown@example.com
+                    </p>
+                    <p class="mt-1 sm:mt-0 sm:ml-2 flex items-center text-sm text-gray-500">
+                      <svg class="flex-shrink-0 mr-1.5 h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z" />
+                      </svg>
+                      +1 (555) 321-6543
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="mt-4">
+              <h4 class="text-sm font-medium text-gray-700">Players under this parent:</h4>
+              <ul class="mt-2 flex flex-wrap">
+                <li class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800 mr-2 mb-2">
+                  Sophia Brown
+                </li>
+              </ul>
+            </div>
+          </li>
+
+          <!-- Sample User 5 -->
+          <li class="px-4 py-6 sm:px-6 hover:bg-gray-50 transition duration-150 ease-in-out">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center">
+                <div class="flex-shrink-0 h-12 w-12 rounded-full bg-indigo-100 flex items-center justify-center">
+                  <span class="text-indigo-600 font-semibold text-xl">M</span>
+                </div>
+                <div class="ml-4">
+                  <h3 class="text-lg leading-6 font-medium text-gray-900">Maria Garcia</h3>
+                  <div class="mt-1 flex flex-col sm:flex-row sm:flex-wrap">
+                    <p class="mr-2 flex items-center text-sm text-gray-500">
+                      <svg class="flex-shrink-0 mr-1.5 h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
+                        <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
+                      </svg>
+                      maria.garcia@example.com
+                    </p>
+                    <p class="mt-1 sm:mt-0 sm:ml-2 flex items-center text-sm text-gray-500">
+                      <svg class="flex-shrink-0 mr-1.5 h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z" />
+                      </svg>
+                      +1 (555) 654-3210
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="mt-4">
+              <h4 class="text-sm font-medium text-gray-700">Players under this parent:</h4>
+              <ul class="mt-2 flex flex-wrap">
+                <li class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800 mr-2 mb-2">
+                  Liam Garcia
+                </li>
+                <li class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800 mr-2 mb-2">
+                  Isabella Garcia
+                </li>
+              </ul>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Empty state when no users at all -->
+      <div id="empty-state" class="hidden mt-8 text-center">
+        <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <h3 class="mt-2 text-sm font-medium text-gray-900">No results found</h3>
+        <p class="mt-1 text-sm text-gray-500">Try adjusting your search terms or filters.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-wrapper">
+     <!-- Contact Details -->
+      <div class="footer-col">
+        <img src="C2white.png" alt="C2 Tennis Academy logo" class="footer-logo" />
+        <h4>Contact Us</h4>
+        <p class="contact-item">
+          <svg xmlns="http://www.w3.org/2000/svg" class="contact-icon" viewBox="0 0 24 24">
+            <path d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l.82 2.464a1 1 0 01-.161.995l-2.16 2.16a16.025 16.025 0 006.586 6.586l2.16-2.16a1 1 0 01.995-.161l2.464.82a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.715 21 3 14.285 3 6V5z"/>
+          </svg>
+          <a href="tel:6827022027">682-702-2027</a>
+        </p>
+        <p class="contact-item">
+        <svg xmlns="http://www.w3.org/2000/svg" class="contact-icon" viewBox="0 0 24 24">
+          <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+        </svg>
+        <a href="mailto:c2tennisacademy@gmail.com">c2tennisacademy@gmail.com</a>
+      </p>
+      </div>
+      <div class="footer-col newsletter-signup">
+        <h4>Subscribe to our Newsletter</h4>
+        <form id="newsletterForm">
+          <input type="email" id="newsletterEmail" name="email" placeholder="Enter your email" required>
+          <button type="submit">Subscribe</button>
+        </form>
+        <div id="newsletterMessage" class="newsletter-message" style="display: none;"></div>
+      </div>
+      <div class="footer-col social">
+        <h4>Follow Us</h4>
+        <a href="https://www.instagram.com" target="_blank" rel="noopener">
+          <img src="https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/instagram.svg" alt="Instagram" class="social-icon">
+        </a>
+        <a href="https://www.facebook.com" target="_blank" rel="noopener">
+          <img src="https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/facebook.svg" alt="Facebook" class="social-icon">
+        </a>
+      </div>
+      <div class="footer-col">
+        <p>© 2025 C2 Tennis Academy. All Rights Reserved.<br>
+        Developing Champions On &amp; Off the Court</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Scripts from index.html (Menu Toggle, Session Check, Logout)
+    document.addEventListener('DOMContentLoaded', () => {
+      const menuToggle = document.querySelector('.mobile-menu-toggle');
+      const mobileMenuClose = document.querySelector('.mobile-menu-close');
+      const mainNav = document.querySelector('nav.main-navigation');
+
+      if (menuToggle && mainNav && mobileMenuClose) {
+          menuToggle.addEventListener('click', () => {
+              const isMenuOpen = mainNav.classList.toggle('mobile-menu--open');
+              menuToggle.setAttribute('aria-expanded', isMenuOpen);
+          });
+          mobileMenuClose.addEventListener('click', () => {
+              mainNav.classList.remove('mobile-menu--open');
+              menuToggle.setAttribute('aria-expanded', 'false');
+          });
+      }
+
+      const mobileNavLinks = document.querySelectorAll('.mobile-menu-container a');
+      if (mainNav && mobileNavLinks.length > 0) {
+          mobileNavLinks.forEach(link => {
+              link.addEventListener('click', () => {
+                  if (mainNav.classList.contains('mobile-menu--open')) {
+                      mainNav.classList.remove('mobile-menu--open');
+                      if(menuToggle) menuToggle.setAttribute('aria-expanded', 'false');
+                  }
+              });
+          });
+      }
+
+      async function checkSession() {
+        try {
+          const res = await fetch('/api/check-session', { credentials: 'include' });
+          const data = await res.json(); 
+          const authContainerDesktop = document.getElementById('authContainerDesktop');
+          const authContainerMobile = document.getElementById('authContainerMobile');
+          const portal = data.isAdmin ? 'admin.html' : data.isCoach ? 'instructor_portal.html' : 'parent_portal.html';
+          const portalName = data.isAdmin ? 'Admin Portal' : data.isCoach ? 'Instructor Portal' : 'Parent Portal';
+          const loggedInHTML = '<a href="' + portal + '"><button>' + portalName + '</button></a>' + '<button onclick="logout()">Logout</button>';
+          const loggedInMobileHTML = '<a href="' + portal + '"><button>' + portalName + '</button></a>' + '<button onclick="logout()">Logout</button>';
+          const loggedOutHTML = '<a href="register.html"><button id="registerBtnDesktop">Register</button></a><a href="login.html"><button id="loginBtnDesktop">Login</button></a>';
+          const loggedOutMobileHTML = '<a href="register.html"><button id="registerBtnMobile">Register</button></a><a href="login.html"><button id="loginBtnMobile">Login</button></a>';
+
+          if (data.loggedIn) {
+              if (authContainerDesktop) authContainerDesktop.innerHTML = loggedInHTML;
+              if (authContainerMobile) authContainerMobile.innerHTML = loggedInMobileHTML;
+              const existingGreeting = document.querySelector('.welcome-greeting');
+              if (existingGreeting) existingGreeting.remove();
+              const greeting = document.createElement('div');
+              greeting.className = 'welcome-greeting';
+              greeting.textContent = 'Welcome, ' + (data.firstName || 'User') + '!';
+              greeting.style.cssText = 'background:#0c3c78;color:white;padding:10px;text-align:center;font-weight:bold;';
+              if(document.body.firstChild) { document.body.insertBefore(greeting, document.body.firstChild); } 
+              else { document.body.appendChild(greeting); }
+          } else {
+              if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
+              if (authContainerMobile) authContainerMobile.innerHTML = loggedOutMobileHTML;
+              const existingGreeting = document.querySelector('.welcome-greeting');
+              if (existingGreeting) existingGreeting.remove();
+          }
+        } catch (err) {
+          console.log('Session check or user not logged in:', err.message);
+          const authContainerDesktop = document.getElementById('authContainerDesktop');
+          const authContainerMobile = document.getElementById('authContainerMobile');
+          const loggedOutHTML = '<a href="register.html"><button id="registerBtnDesktop">Register</button></a><a href="login.html"><button id="loginBtnDesktop">Login</button></a>';
+          const loggedOutMobileHTML = '<a href="register.html"><button id="registerBtnMobile">Register</button></a><a href="login.html"><button id="loginBtnMobile">Login</button></a>';
+          if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
+          if (authContainerMobile) authContainerMobile.innerHTML = loggedOutMobileHTML;
+          const existingGreeting = document.querySelector('.welcome-greeting');
+          if (existingGreeting) existingGreeting.remove();
+        }
+      }
+      checkSession();
+    });
+    function logout() {
+      fetch('/api/logout', { method: 'POST', credentials: 'include' })
+      .then(() => {
+          document.cookie = "userFirstName=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+          const existingGreeting = document.querySelector('.welcome-greeting');
+          if (existingGreeting) existingGreeting.remove();
+          location.reload();
+      });
+    }
+  </script>
+  <script>
+    const sampleUsers = [
+      {
+        id: 1,
+        name: "Sarah Johnson",
+        email: "sarah.johnson@example.com",
+        phone: "+1 (555) 123-4567",
+        players: ["Emily Johnson", "Michael Johnson"]
+      },
+      {
+        id: 2,
+        name: "David Smith",
+        email: "david.smith@example.com",
+        phone: "+1 (555) 987-6543",
+        players: ["James Smith"]
+      },
+      {
+        id: 3,
+        name: "Lisa Williams",
+        email: "lisa.williams@example.com",
+        phone: "+1 (555) 456-7890",
+        players: ["Olivia Williams", "Noah Williams"]
+      },
+      {
+        id: 4,
+        name: "Robert Brown",
+        email: "robert.brown@example.com",
+        phone: "+1 (555) 321-6543",
+        players: ["Sophia Brown"]
+      },
+      {
+        id: 5,
+        name: "Maria Garcia",
+        email: "maria.garcia@example.com",
+        phone: "+1 (555) 654-3210",
+        players: ["Liam Garcia", "Isabella Garcia"]
+      }
+    ];
+
+    function handleSearch(term) {
+      term = term.toLowerCase();
+
+      const userList = document.getElementById("user-list");
+      const emptyState = document.getElementById("empty-state");
+
+      userList.innerHTML = ""; // Clear existing users
+
+      const usersToDisplay = term.trim() === "" ? sampleUsers : sampleUsers.filter(user =>
+        user.name.toLowerCase().includes(term)
+      );
+
+      if (usersToDisplay.length > 0) {
+        usersToDisplay.forEach(user => renderUser(user, userList));
+        emptyState.classList.add("hidden");
+      } else {
+        emptyState.classList.remove("hidden");
+      }
+    }
+
+    function renderUser(user, container) {
+      const li = document.createElement("li");
+      li.className = "px-4 py-6 sm:px-6 hover:bg-gray-50 transition duration-150 ease-in-out";
+
+      li.innerHTML = `
+        <div class="flex items-center justify-between">
+          <div class="flex items-center">
+            <div class="flex-shrink-0 h-12 w-12 rounded-full bg-indigo-100 flex items-center justify-center">
+              <span class="text-indigo-600 font-semibold text-xl">${user.name.charAt(0)}</span>
+            </div>
+            <div class="ml-4">
+              <h3 class="text-lg leading-6 font-medium text-gray-900">${user.name}</h3>
+              <div class="mt-1 flex flex-col sm:flex-row sm:flex-wrap">
+                <p class="mr-2 flex items-center text-sm text-gray-500">
+                  <svg class="flex-shrink-0 mr-1.5 h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
+                    <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
+                    <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
+                  </svg>
+                  ${user.email}
+                </p>
+                <p class="mt-1 sm:mt-0 sm:ml-2 flex items-center text-sm text-gray-500">
+                  <svg class="flex-shrink-0 mr-1.5 h-4 w-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
+                    <path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z" />
+                  </svg>
+                  ${user.phone}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="mt-4">
+          <h4 class="text-sm font-medium text-gray-700">Players under this parent:</h4>
+          <ul class="mt-2 flex flex-wrap">
+            ${user.players.map(player => `
+              <li class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800 mr-2 mb-2">
+                ${player}
+              </li>
+            `).join('')}
+          </ul>
+        </div>
+      `;
+      container.appendChild(li);
+    }
+
+    // Initial load of users
+    document.addEventListener('DOMContentLoaded', () => {
+      handleSearch(''); 
+    });
+  </script>
+</body>
+</html>
