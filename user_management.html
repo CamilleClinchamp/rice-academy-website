@@ -13,15 +13,18 @@
   <link rel="stylesheet" href="footer.css">
   <style>
     /* Copied from index.html */
-    html, body {
+    html {
       height: 100%;
-      margin: 0;
+    }
+    body {
       display: flex;
       flex-direction: column;
+      min-height: 100vh; /* Use min-h-screen equivalent */
+      margin: 0;
       font-family: Arial, sans-serif;
     }
     main {
-      flex: 1;
+      flex-grow: 1; /* Use flex-grow equivalent */
     }
     header {
        background-color: #0c3c78; 
