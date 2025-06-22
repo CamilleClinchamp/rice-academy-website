@@ -617,40 +617,41 @@ footer.site-footer {
   </div>
 
   <script type="module">
-    const studentsData = [
-      {
-        id: 1,
-        name: "John Doe",
-        child: "Emily Doe",
-        balanceOwed: 0,
-        classes: [
-          { day: "Monday", attended: true, paid: false, cost: 25 },
-          { day: "Wednesday", attended: true, paid: true, cost: 25 },
-          { day: "Friday", attended: true, paid: false, cost: 25 },
-        ],
-      },
-      {
-        id: 2,
-        name: "Sarah Lee",
-        child: "Tommy Lee",
-        balanceOwed: 0,
-        classes: [
-          { day: "Monday", attended: true, paid: false, cost: 25 },
-          { day: "Tuesday", attended: true, paid: false, cost: 25 },
-          { day: "Thursday", attended: true, paid: true, cost: 25 },
-        ],
-      },
-      {
-        id: 3,
-        name: "Michael Chen",
-        child: "Lily Chen",
-        balanceOwed: 0,
-        classes: [
-          { day: "Tuesday", attended: true, paid: false, cost: 25 },
-          { day: "Thursday", attended: true, paid: false, cost: 25 },
-        ],
-      },
-    ];
+    // const studentsData = [ /* Static data removed */ ];
+
+    let dynamicStudentsData = []; // To store data fetched from API
+
+    async function fetchPaymentData() {
+      try {
+        const response = await fetch('/api/payment-status');
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        const data = await response.json();
+        dynamicStudentsData = data; // Store fetched data
+        
+        // Initial calculation of balanceOwed based on fetched data, if not already calculated by API
+        // The API now calculates balanceOwed, so this step might be redundant if API is source of truth
+        // However, keeping it for consistency with original `calculateBalanceOwed` if local toggles happen.
+        dynamicStudentsData.forEach(student => {
+            student.balanceOwed = calculateBalanceOwed(student.classes);
+        });
+
+        renderDesktopTable(dynamicStudentsData);
+        renderMobileCards(dynamicStudentsData);
+      } catch (error) {
+        console.error("Could not fetch payment status:", error);
+        // Optionally, display an error message in the UI
+        const tbody = document.getElementById("desktop-body");
+        if (tbody) {
+          tbody.innerHTML = `<tr><td colspan="4" class="text-center py-8 text-red-500">Error loading data. Please try again later.</td></tr>`;
+        }
+        const mobileBody = document.getElementById("mobile-body");
+        if (mobileBody) {
+          mobileBody.innerHTML = `<div class="text-center py-12 text-red-500">Error loading data. Please try again later.</div>`;
+        }
+      }
+    }
 
     function calculateBalanceOwed(classes) {
       return classes.reduce(
@@ -773,9 +774,13 @@ footer.site-footer {
     }
 
     function togglePaymentStatus(studentId, classDay) {
-      studentsData.forEach((student) => {
+      // Use dynamicStudentsData instead of studentsData
+      dynamicStudentsData.forEach((student) => {
         if (student.id === studentId) {
           student.classes.forEach((cls) => {
+            // Note: classDay in the original static data was simple like "Monday".
+            // Now it's "YYYY-MM-DD - ProgramName". The comparison must match this.
+            // The `cls.day` passed to this function from the event listener will be the correct, complex string.
             if (cls.day === classDay) {
               cls.paid = !cls.paid;
             }
@@ -784,13 +789,13 @@ footer.site-footer {
         }
       });
 
-      renderDesktopTable([...studentsData]);
-      renderMobileCards([...studentsData]);
+      renderDesktopTable([...dynamicStudentsData]); // Use spread to pass a copy if functions modify it, though current ones don't seem to.
+      renderMobileCards([...dynamicStudentsData]);
     }
 
-    // Initial Render
-    renderDesktopTable([...studentsData]);
-    renderMobileCards([...studentsData]);
+    // Initial Render - Call fetchPaymentData to load data from API
+    fetchPaymentData();
+    
   </script>
   </main>
 

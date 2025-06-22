@@ -3005,6 +3005,92 @@ app.post('/api/book-pay-later', async (req, res) => {
   }
 });
 
+// ---- Payment Status API Endpoint ----
+app.get('/api/payment-status', async (req, res) => {
+  // For now, ensure user is logged in. Access control can be refined later (e.g., admin or specific parent)
+  // if (!req.session.user) {
+  //   return res.status(401).json({ message: 'Unauthorized: Please log in.' });
+  // }
+
+  try {
+    const client = await pool.connect();
+    try {
+      const query = `
+        SELECT
+          u.id AS user_id,
+          u.first_name || ' ' || u.last_name AS parent_name,
+          s.id AS student_id,
+          s.name AS child_name,
+          b.id AS booking_id,
+          TO_CHAR(b.date, 'YYYY-MM-DD') AS lesson_date, -- Formatting date as YYYY-MM-DD
+          b.program AS lesson_program,
+          b.attended,
+          b.paid,
+          b.lesson_cost
+        FROM bookings b
+        JOIN students s ON b.linked_student_id = s.id
+        JOIN users u ON b.parent_user_id = u.id
+        WHERE b.lesson_cost IS NOT NULL AND b.lesson_cost > 0 -- Only include lessons with a cost
+        ORDER BY u.id, s.id, b.date;
+      `;
+      // console.log('Executing payment status query:', query);
+      const { rows } = await client.query(query);
+      // console.log('Raw rows from DB:', rows);
+
+      const paymentStatusData = [];
+      const parentChildMap = new Map();
+
+      for (const row of rows) {
+        const parentKey = `${row.user_id}_${row.student_id}`; // Unique key for parent-child pair
+
+        if (!parentChildMap.has(parentKey)) {
+          parentChildMap.set(parentKey, {
+            id: row.student_id, // Using student_id as the main ID for the object, as in original HTML
+            name: row.parent_name,
+            child: row.child_name,
+            balanceOwed: 0,
+            classes: [],
+            // Store user_id and student_id if needed for other purposes, though not directly in final output structure's top level
+            internal_user_id: row.user_id, 
+            internal_student_id: row.student_id 
+          });
+        }
+
+        const record = parentChildMap.get(parentKey);
+        const lessonCost = parseFloat(row.lesson_cost) || 0;
+
+        record.classes.push({
+          day: `${row.lesson_date} - ${row.lesson_program}`, // Combining date and program for "day"
+          attended: row.attended,
+          paid: row.paid,
+          cost: lessonCost,
+          booking_id: row.booking_id // Keep booking_id for potential future use (e.g., updating payment status)
+        });
+
+        if (row.attended && !row.paid) {
+          record.balanceOwed += lessonCost;
+        }
+      }
+
+      // Convert map values to array
+      paymentStatusData.push(...parentChildMap.values());
+      
+      // console.log('Processed paymentStatusData:', JSON.stringify(paymentStatusData, null, 2));
+      res.json(paymentStatusData);
+
+    } catch (dbErr) {
+      console.error('Database error in /api/payment-status:', dbErr);
+      res.status(500).json({ message: 'Database error while fetching payment status.' });
+    } finally {
+      client.release();
+    }
+  } catch (err) {
+    console.error('Error in /api/payment-status endpoint:', err);
+    res.status(500).json({ message: 'Server error while fetching payment status.' });
+  }
+});
+
+
 // ---- Admin Expense Tracking Routes ----
 app.post('/api/admin/expenses', async (req, res) => {
   console.log('Received expense data:', req.body);
