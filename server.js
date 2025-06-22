@@ -3018,9 +3018,9 @@ app.get('/api/payment-status', async (req, res) => {
       const query = `
         SELECT
           u.id AS user_id,
-          u.first_name || ' ' || u.last_name AS parent_name,
+          COALESCE(u.first_name, 'Unknown') || ' ' || COALESCE(u.last_name, 'Parent') AS parent_name,
           s.id AS student_id,
-          s.name AS child_name,
+          COALESCE(s.name, 'Unknown Child') AS child_name,
           b.id AS booking_id,
           TO_CHAR(b.date, 'YYYY-MM-DD') AS lesson_date, -- Formatting date as YYYY-MM-DD
           b.program AS lesson_program,
@@ -3028,8 +3028,8 @@ app.get('/api/payment-status', async (req, res) => {
           b.paid,
           b.lesson_cost
         FROM bookings b
-        JOIN students s ON b.linked_student_id = s.id
-        JOIN users u ON b.parent_user_id = u.id
+        LEFT JOIN students s ON b.linked_student_id = s.id
+        LEFT JOIN users u ON b.parent_user_id = u.id
         WHERE b.lesson_cost IS NOT NULL AND b.lesson_cost > 0 -- Only include lessons with a cost
         ORDER BY u.id, s.id, b.date;
       `;
@@ -3041,16 +3041,23 @@ app.get('/api/payment-status', async (req, res) => {
       const parentChildMap = new Map();
 
       for (const row of rows) {
+        // If user_id or student_id is null due to LEFT JOIN not finding a match,
+        // we might not be able to form a meaningful parentKey or record.
+        // It's better to skip such rows or handle them specifically if they can still be useful.
+        if (row.user_id === null || row.student_id === null) {
+            console.warn(`Skipping booking ID ${row.booking_id} due to missing user or student link.`);
+            continue; 
+        }
+
         const parentKey = `${row.user_id}_${row.student_id}`; // Unique key for parent-child pair
 
         if (!parentChildMap.has(parentKey)) {
           parentChildMap.set(parentKey, {
-            id: row.student_id, // Using student_id as the main ID for the object, as in original HTML
-            name: row.parent_name,
-            child: row.child_name,
+            id: row.student_id, 
+            name: row.parent_name, // Already handled by COALESCE in SQL
+            child: row.child_name, // Already handled by COALESCE in SQL
             balanceOwed: 0,
             classes: [],
-            // Store user_id and student_id if needed for other purposes, though not directly in final output structure's top level
             internal_user_id: row.user_id, 
             internal_student_id: row.student_id 
           });
@@ -3060,11 +3067,11 @@ app.get('/api/payment-status', async (req, res) => {
         const lessonCost = parseFloat(row.lesson_cost) || 0;
 
         record.classes.push({
-          day: `${row.lesson_date} - ${row.lesson_program}`, // Combining date and program for "day"
+          day: `${row.lesson_date} - ${row.lesson_program}`, 
           attended: row.attended,
           paid: row.paid,
           cost: lessonCost,
-          booking_id: row.booking_id // Keep booking_id for potential future use (e.g., updating payment status)
+          booking_id: row.booking_id 
         });
 
         if (row.attended && !row.paid) {
@@ -3079,13 +3086,22 @@ app.get('/api/payment-status', async (req, res) => {
       res.json(paymentStatusData);
 
     } catch (dbErr) {
-      console.error('Database error in /api/payment-status:', dbErr);
+      console.error('Detailed database error in /api/payment-status:');
+      console.error('Message:', dbErr.message);
+      console.error('Code:', dbErr.code);
+      console.error('Stack:', dbErr.stack);
+      console.error('Detail:', dbErr.detail); // Often useful for PG errors
+      console.error('Routine:', dbErr.routine); // Can indicate where in PG the error occurred
+      // console.error('Full error object:', dbErr); // Uncomment if even more detail is needed
       res.status(500).json({ message: 'Database error while fetching payment status.' });
     } finally {
       client.release();
     }
   } catch (err) {
-    console.error('Error in /api/payment-status endpoint:', err);
+    console.error('Detailed error in /api/payment-status endpoint:');
+    console.error('Message:', err.message);
+    console.error('Stack:', err.stack);
+    // console.error('Full error object:', err); // Uncomment if even more detail is needed
     res.status(500).json({ message: 'Server error while fetching payment status.' });
   }
 });
