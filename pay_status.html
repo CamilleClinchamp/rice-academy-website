@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="icon" href="/icon.png" type="image/png">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>C2 Tennis Academy - Payment Status</title>
+
+  <!-- head… -->
+   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cosmic+Octo:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="footer.css">
+  
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="C2 Tennis Academy in Texas offers elite tennis training, junior programs, and high-performance coaching using AI and video analysis.">
+  <meta name="keywords" content="C2 Tennis Academy, tennis lessons Texas, UTR tennis, junior tennis, adult clinics, tennis training academy">
+  <meta name="author" content="C2 Tennis Academy">
+  <meta property="og:title" content="C2 Tennis Academy | Elite Tennis Training in Texas">
+  <meta property="og:description" content="Boost your UTR with expert coaching, AI video feedback, and elite tennis programs at C2 Tennis Academy.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://c2tennisacademy.com/">
+  <script src="https://cdn.tailwindcss.com"></script> 
+  <style>
+    @keyframes spin {
+        from {
+            transform: rotate(0deg);
+        }
+        to {
+            transform: rotate(360deg);
+        }
+    }
+    /* ===== Blue “Explore” button ===== */
+.explore-button {
+  font-family: Arial, sans-serif; /* same as <body> */
+  font-size: 1rem;                /* matches nav links’ default */
+  font-weight: 400;               /* normal weight, like the links */
+  background-color: #3b82f6;
+  color: white;
+  padding: 0.75rem 2rem;
+  border: none;
+  border-radius: 9999px;
+  box-shadow:
+    0 10px 15px -3px rgba(0, 0, 0, 0.1),
+    0   4px  6px -2px rgba(0, 0, 0, 0.05);
+  cursor: pointer;
+  transform-origin: center center;
+  transition: background-color 0.2s ease,
+              transform 0.2s ease;
+}
+
+.explore-button:hover {
+  background-color: #2563eb;
+  transform: scale(1.05);
+}
+    html, body {
+      height: 100%;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      font-family: Arial, sans-serif;
+    }
+    main {
+      flex: 1;
+    }
+    /* Footer style from original, assuming it's global or at least used here */
+    footer {
+      background-color: #0c3c78;
+      color: white;
+      text-align: center;
+      padding: 20px;
+      position: relative; /* Kept from original, might not be needed globally */
+    }
+    
+    /* === Full-screen hero container === */
+    .hero {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      background: url('newbackground.png') center/cover no-repeat;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+    }
+
+    /* === Centered content === */
+    .hero-content {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: white;
+    }
+
+    /* === Animation keyframe === */
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* === Staggered animated elements === */
+    .hero-title,
+    .hero-subtitle,
+    .hero-cta {
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeSlide 0.6s ease-out forwards;
+    }
+    .hero-title {
+      animation-delay: 0.3s;
+      font-size: 3rem;
+      margin: 0;
+    }
+    .hero-subtitle {
+      animation-delay: 0.6s;
+      font-size: 1.5rem;
+      margin: 1rem 0 0;
+    }
+    .hero-cta {
+      animation-delay: 0.9s;
+      display: inline-block;
+      margin-top: 2rem;
+      padding: 0.75rem 1.5rem;
+      background-color: #d8f352; /* C2 green */
+      color: #0c3c78;            /* C2 dark */
+      text-decoration: none;
+      font-weight: bold;
+      border-radius: 9999px;
+      transition: transform 0.2s ease;
+    }
+    .hero-cta:hover {
+      transform: scale(1.05);
+    }
+    .hero-cta:active {
+      transform: scale(0.95);
+    }
+    
+/* === Global Header & Navigation Styles (Revised for Desktop) === */
+     header {
+       background-color: #0c3c78; 
+       color: white; 
+       padding: 30px 20px; /* MODIFIED */
+       position: relative; 
+       text-align: center; 
+     }
+     .header-content { /* Wraps site-title and mobile-menu-toggle */
+       display: flex; justify-content: center; align-items: center; /* Centered title for desktop */
+       max-width: 1200px; 
+       margin: 0 auto;
+       position: relative; /* For mobile, allows toggle to be on the side */
+     }
+     .site-title { text-align: center; } /* Title centered */
+     .site-title h1 { 
+       font-size: 2.2em;    /* MODIFIED */
+       margin-top: 0;
+       margin-bottom: 0.25em; 
+       color: white; 
+     } 
+     .site-title p { 
+       font-size: 1em;    
+       margin-top: 0;
+       margin-bottom: 0;
+       color: #f0f0f0;
+     }
+
+     .mobile-menu-toggle { display: none; background: none; border: none; color: white; font-size: 28px; cursor: pointer; padding: 5px; }
+
+     nav.main-navigation { background-color: #092e5e; }
+     .nav-wrapper-desktop { /* Contains only the navigation links for desktop */
+         display: flex; justify-content: center; align-items: center;
+         width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 20px; box-sizing: border-box;
+     }
+     ul.nav-links-desktop { list-style: none; margin: 0; padding: 0; display: flex; }
+     ul.nav-links-desktop li a { color: white; padding: 14px 20px; text-decoration: none; display: block; } /* MODIFIED */
+     ul.nav-links-desktop li a:hover { background-color: #0f4fa0; }
+     ul.nav-links-desktop li a.highlighted-nav { background-color: #d8f352; color: black; font-weight: bold; border-radius: 5px; }
+     ul.nav-links-desktop li a.highlighted-nav:hover { background-color: #c1da3b; }
+
+     .auth-buttons-desktop { /* Now absolutely positioned within header */
+       position: absolute;
+       top: 20px; 
+       right: 20px; 
+       display: flex;
+       align-items: center;
+     }
+     .auth-buttons-desktop a button, .auth-buttons-desktop button {
+       background-color: white; color: #0c3c78; border: none; padding: 10px 20px; /* MODIFIED */
+       margin-left: 10px; border-radius: 5px; font-weight: bold; cursor: pointer;
+       transition: all 0.3s ease; white-space: nowrap;
+     }
+     .auth-buttons-desktop a button:hover, .auth-buttons-desktop button:hover { background-color: #0f4fa0; color: white; }
+
+     /* Mobile menu container and its contents' base styles remain mostly unchanged */
+     .mobile-menu-container {
+       display: none; background-color: #092e5e; position: fixed;
+       top: 0; left: 0; width: 100%; height: 100%;
+       z-index: 1000; 
+       padding-top: 20px; 
+       box-sizing: border-box; overflow-y: auto; text-align: center;
+     }
+     nav.main-navigation.mobile-menu--open .mobile-menu-container { display: block; }
+     .mobile-menu-close {
+        display: block; 
+        position: absolute;
+        top: 15px;
+        right: 20px;
+        background: none;
+        border: none;
+        color: white;
+        font-size: 28px;
+        cursor: pointer;
+     }
+     ul.nav-links-mobile { list-style: none; padding: 0; margin: 20px 0; }
+     ul.nav-links-mobile li a {
+       color: white; padding: 15px 20px; text-decoration: none; display: block;
+       border-bottom: 1px solid #0c3c78;
+     }
+     ul.nav-links-mobile li:last-child a { border-bottom: none; }
+     ul.nav-links-mobile li a:hover { background-color: #0f4fa0; }
+     .auth-buttons-mobile { padding: 20px; }
+     .auth-buttons-mobile a button, .auth-buttons-mobile button {
+       background-color: #d8f352; color: #0c3c78; border: none; padding: 12px 20px;
+       border-radius: 5px; font-weight: bold; cursor: pointer; display: block;
+       width: 80%; max-width: 250px; margin: 10px auto; box-sizing: border-box;
+     }
+     .auth-buttons-mobile a button:hover, .auth-buttons-mobile button:hover { background-color: #c1da3b; }
+     
+
+     @media (max-width: 768px) {
+       /* General body text adjust if not already global for mobile */
+       body { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+
+       header { padding: 10px 15px; /* Adjusted mobile header padding - this is NOT the one to change */ }
+       .header-content {
+         justify-content: space-between; /* Title left, toggle right for mobile */
+         width:100%; 
+       }
+       .site-title { text-align: left; } /* Title to the left on mobile */
+       /* Mobile site title font sizes (overriding the new desktop ones) */
+       .site-title h1 { font-size: 1.2em; margin-bottom: 0; /* Reset bottom margin for mobile if needed */ }
+       .site-title p { display: none; } 
+
+       .mobile-menu-toggle { display: block; } /* Show hamburger */
+       
+       .nav-wrapper-desktop { display: none; } /* Hide desktop nav links */
+       .auth-buttons-desktop { display: none; } /* Hide desktop (absolute) auth buttons */
+
+       nav.main-navigation { padding: 0; background-color: transparent; } /* Nav becomes container for mobile menu only */
+     }
+
+/* Page-specific responsive styles for index.html (Hero section) */
+/* Hero Section specific responsive styles from old rules */
+@media (max-width: 768px) {
+    .hero-content {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        box-sizing: border-box;
+        text-align: center;
+    }
+
+    .hero .hero-logo {
+        max-width: 240px;
+        width: 70%;
+        height: auto;
+        margin-top: 1rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .hero {
+        padding: 20px 15px; /* Adjusted padding for full vh */
+        min-height: 100vh; /* Make hero section full viewport height */
+        /* background-image: url('mobilebackground.png'); Removed */
+        background-image: url('blackbackground.png');
+        background-size: cover;
+        background-position: center center;
+        background-repeat: no-repeat;
+        /* Add flexbox properties for vertical centering of content */
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        box-sizing: border-box; /* Ensure padding doesn't add to 100vh */
+    }
+
+    .mobile-hero-spinning-image {
+        max-width: 70%; /* Make image smaller than container */
+        max-height: 70vh; /* Ensure it doesn't get too tall */
+        object-fit: contain; /* Show whole image, scaled down, letterboxed if needed */
+        display: block; /* Ensure it's displayed for animation */
+        animation-name: spin;
+        animation-duration: 20s;
+        animation-iteration-count: infinite;
+        animation-timing-function: linear;
+        /* Centering is handled by parent .hero flex properties */
+    }
+
+    .hero h1 {
+        font-size: 3.0em; /* Adjusted font size */
+        color: white; /* Adjusted color */
+        position: static;
+        width: 100%; /* Adjusted width */
+        max-width: 100%; /* Max-width for safety */
+        text-align: center; /* Ensure text is centered */
+        margin-top: 1rem;
+        margin-bottom: 1rem;
+    }
+    .hero p {
+        font-size: 1.1em; 
+        color: white; /* Changed for visibility on black background */
+        text-shadow: none; 
+    }
+}
+
+@media (max-width: 480px) {
+  .hero-title {
+    font-size: 2rem; /* Smaller on mobile phones */
+  }
+  .hero-subtitle {
+    font-size: 1rem;
+  }
+  .hero-cta {
+    padding: 0.5rem 1rem;
+    font-size: 0.8rem;
+  }
+  .hero .hero-logo {
+    max-width: 200px;
+    width: 60%;
+    height: auto;
+    margin-top: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+}
+/* Make desktop nav links more pill-shaped */
+ul.nav-links-desktop li a {
+  border-radius: 9999px;
+}
+
+/* Ensure highlighted tab stays pill-shaped */
+ul.nav-links-desktop li a.highlighted-nav {
+  border-radius: 9999px;
+}
+
+/* Make mobile nav links match */
+ul.nav-links-mobile li a {
+  border-radius: 9999px;
+}
+/* Override the highlighted “Book” pill to be fully rounded */
+ul.nav-links-desktop li a.highlighted-nav {
+  border-radius: 9999px;
+}
+
+/* If you also want the mobile “Book” link rounded, do: */
+ul.nav-links-mobile li a.highlighted-nav {
+  border-radius: 9999px;
+}
+
+/* Make all footer links white */
+.site-footer a {
+  color: white !important;
+}
+
+/* Color the social-icon <img> white via CSS filter */
+.social-icon {
+  filter: brightness(0) invert(1);
+}
+
+/* Footer contact icons */
+.contact-item {
+  display: flex;
+  align-items: center;
+  margin: 6px 0;
+}
+.contact-item .contact-icon {
+  width: 20px;
+  height: 20px;
+  fill: white;
+  margin-right: 8px;
+}
+
+/* Newsletter form */
+.newsletter-signup input[type="email"] {
+  width: calc(100% - 90px);
+  padding: 10px;
+  margin-right: 5px;
+  border: 1px solid #ccc;
+  border-radius: 3px;
+  box-sizing: border-box;
+  display: inline-block;
+  vertical-align: middle;
+}
+.newsletter-signup button[type="submit"] {
+  width: 80px;
+  padding: 10px;
+  background-color: #d8f352;
+  color: #0c3c78;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  font-weight: bold;
+  display: inline-block;
+  vertical-align: middle;
+}
+.newsletter-signup button[type="submit"]:hover {
+  background-color: #c1da3b;
+}
+.newsletter-message {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 3px;
+  font-size: 0.9em;
+}
+.newsletter-message.success {
+  background-color: #e6ffed;
+  color: #006421;
+  border: 1px solid #c3e6cb;
+}
+.newsletter-message.error {
+  background-color: #ffe6e6;
+  color: #800000;
+  border: 1px solid #f5c6cb;
+}
+
+@media (max-width: 480px) {
+  .newsletter-signup input[type="email"],
+  .newsletter-signup button[type="submit"] {
+    width: 100%;
+    display: block;
+    margin-right: 0;
+    margin-bottom: 5px;
+  }
+  .newsletter-signup input[type="email"] {
+    margin-bottom: 10px;
+  }
+}
+
+.footer-logo {
+  display: block;
+  max-width: 120px;
+  margin: 0 auto 12px;
+}
+
+/* Final wrapper override */
+.footer-wrapper {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.footer-col {
+  flex: 0 0 auto;
+  margin: 0 16px;
+}
+
+/* ---- Reduce footer height ---- */
+footer.site-footer {
+  /* shrink top & bottom padding from 20px to 8px */
+  padding: 8px 10px;
+}
+
+/* tighten up column gutters */
+.footer-col {
+  /* shrink margin from 10px to 5px */
+  flex: 1 1 200px;
+  margin: 5px;
+}
+
+/* reduce spacing under each heading */
+.footer-col h4 {
+  margin-bottom: 4px; /* was 8px */
+}
+
+/* tighten up contact items vertically */
+.contact-item {
+  margin: 4px 0; /* was 6px 0 */
+}
+
+/* if you want the newsletter and social blocks a bit tighter: */
+.newsletter-signup,
+.social {
+  margin-bottom: 8px; /* add if you need extra control */
+}
+
+
+.hero-content {
+  /* add a little gap between items */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.10rem;   /* ← controls vertical spacing */
+}
+
+.hero-logo {
+  max-width: 200px;
+  width: 50%;
+  
+  /* remove animation margin */
+  margin: -0.8rem auto 0;  /* pull it up by 0.2rem */
+  
+  opacity: 0;
+  transform: translateY(20px);
+  animation: fadeSlide 0.6s ease-out forwards;
+  animation-delay: 0.6s;
+}
+
+/* apply it just to the hero */
+.hero-content {
+  font-family: 'Cosmic Octo', sans-serif;
+}
+
+/* or override only the title and button */
+.hero-title,
+.hero-cta {
+  font-family: 'Cosmic Octo', sans-serif;
+}
+.hero-title {
+  font-size: 3rem;   /* tweak as desired */
+}
+
+.hero-title,
+.hero-cta {
+  font-family: 'Orbitron', sans-serif;
+}
+    body {
+      font-family: sans-serif;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-white px-0">
+
+  <header>
+    <div class="header-content">
+      <div class="site-title">
+        <h1>C2 Tennis Academy</h1>
+        <p>Developing Champions On and Off the Court</p>
+      </div>
+      <button class="mobile-menu-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mainNavigation">
+        &#9776; <!-- Hamburger icon -->
+      </button>
+    </div>
+    <div class="auth-buttons-desktop" id="authContainerDesktop">
+      <a href="register.html"><button id="registerBtnDesktop">Register</button></a>
+      <a href="login.html"><button id="loginBtnDesktop">Login</button></a>
+    </div>
+  </header>
+
+  <nav class="main-navigation" id="mainNavigation">
+    <div class="nav-wrapper-desktop"> 
+       <ul class="nav-links-desktop">
+         <li><a href="/index.html">Home</a></li>
+         <li><a href="/about.html">About</a></li>
+         <li><a href="/programs.html">Programs</a></li>
+         <li><a href="/schedule.html">Schedule</a></li>
+         <li><a href="/contact.html">Contact</a></li>
+         <li><a href="booking.html" class="highlighted-nav">Book</a></li>
+       </ul>
+       <!-- Auth buttons desktop div removed from here -->
+    </div>
+
+    <div class="mobile-menu-container">
+      <button class="mobile-menu-close" aria-label="Close navigation menu">&times;</button>
+      <ul class="nav-links-mobile">
+        <li><a href="/index.html">Home</a></li>
+        <li><a href="/about.html">About</a></li>
+        <li><a href="/programs.html">Programs</a></li>
+        <li><a href="/schedule.html">Schedule</a></li>
+        <li><a href="/contact.html">Contact</a></li>
+        <li><a href="booking.html">Book</a></li>
+      </ul>
+      <div class="auth-buttons-mobile" id="authContainerMobile">
+        <a href="register.html"><button id="registerBtnMobile">Register</button></a>
+        <a href="login.html"><button id="loginBtnMobile">Login</button></a>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+  <div class="max-w-5xl mx-auto">
+    <header class="mb-8 text-center">
+  <h1 class="text-3xl sm:text-4xl font-bold text-white">Class Attendance & Payment Tracker</h1>
+  <p class="mt-2 text-white">Track attendance and payments per class session</p>
+</header>
+
+    <div id="app" class="bg-white shadow-lg rounded-xl overflow-hidden">
+      <!-- Desktop View -->
+      <div class="hidden sm:block overflow-x-auto">
+        <table id="desktop-table" class="w-full table-auto">
+          <thead class="bg-indigo-600 text-white">
+            <tr>
+              <th class="px-6 py-4 text-left">Parent Name</th>
+              <th class="px-6 py-4 text-left">Child Name</th>
+              <th class="px-6 py-4 text-center">Class Details</th>
+              <th class="px-6 py-4 text-right">Amount Owed</th>
+            </tr>
+          </thead>
+          <tbody id="desktop-body" class="divide-y divide-gray-200"></tbody>
+        </table>
+      </div>
+
+      <!-- Mobile Card View -->
+      <div id="mobile-body" class="sm:hidden space-y-6 p-4"></div>
+    </div>
+
+   
+  </div>
+
+  <script type="module">
+    const studentsData = [
+      {
+        id: 1,
+        name: "John Doe",
+        child: "Emily Doe",
+        balanceOwed: 0,
+        classes: [
+          { day: "Monday", attended: true, paid: false, cost: 25 },
+          { day: "Wednesday", attended: true, paid: true, cost: 25 },
+          { day: "Friday", attended: true, paid: false, cost: 25 },
+        ],
+      },
+      {
+        id: 2,
+        name: "Sarah Lee",
+        child: "Tommy Lee",
+        balanceOwed: 0,
+        classes: [
+          { day: "Monday", attended: true, paid: false, cost: 25 },
+          { day: "Tuesday", attended: true, paid: false, cost: 25 },
+          { day: "Thursday", attended: true, paid: true, cost: 25 },
+        ],
+      },
+      {
+        id: 3,
+        name: "Michael Chen",
+        child: "Lily Chen",
+        balanceOwed: 0,
+        classes: [
+          { day: "Tuesday", attended: true, paid: false, cost: 25 },
+          { day: "Thursday", attended: true, paid: false, cost: 25 },
+        ],
+      },
+    ];
+
+    function calculateBalanceOwed(classes) {
+      return classes.reduce(
+        (total, cls) => (!cls.paid && cls.attended ? total + cls.cost : total),
+        0
+      );
+    }
+
+    function renderDesktopTable(students) {
+      const tbody = document.getElementById("desktop-body");
+      tbody.innerHTML = "";
+
+      if (students.length === 0) {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td colspan="4" class="text-center py-8 text-gray-500">No students found.</td>
+        `;
+        tbody.appendChild(row);
+        return;
+      }
+
+      students.forEach((student) => {
+        const tr = document.createElement("tr");
+        tr.className =
+          "hover:bg-gray-50 transition-colors cursor-pointer";
+        tr.innerHTML = `
+          <td class="px-6 py-4">
+            <span class="font-medium text-gray-800">${student.name}</span>
+          </td>
+          <td class="px-6 py-4">
+            <span class="text-gray-700">${student.child}</span>
+          </td>
+          <td class="px-6 py-4">
+            <div class="space-y-3" id="classes-${student.id}"></div>
+          </td>
+          <td class="px-6 py-4 text-right">
+            <span class="font-semibold text-gray-800">$${student.balanceOwed.toFixed(2)}</span>
+          </td>
+        `;
+        tbody.appendChild(tr);
+
+        const container = document.getElementById(`classes-${student.id}`);
+        student.classes.forEach((cls) => {
+          const div = document.createElement("div");
+          div.className = "flex items-center justify-between";
+          div.innerHTML = `
+            <span class="text-sm text-gray-600">${cls.day}</span>
+            <button 
+              ${!cls.attended ? 'disabled' : ''}
+              class="ml-2 px-4 py-2 rounded-full text-base font-medium shadow-sm transition-all duration-200 transform hover:scale-105 focus:outline-none ${
+                cls.paid
+                  ? "bg-green-500 hover:bg-green-600 text-white"
+                  : "bg-orange-400 hover:bg-orange-500 text-white"
+              } ${!cls.attended ? "opacity-50 cursor-not-allowed" : ""}"
+            >
+              ${cls.paid ? "Paid" : "Unpaid"}
+            </button>
+          `;
+          div.querySelector("button").addEventListener("click", () =>
+            togglePaymentStatus(student.id, cls.day)
+          );
+          container.appendChild(div);
+        });
+      });
+    }
+
+    function renderMobileCards(students) {
+      const mobileBody = document.getElementById("mobile-body");
+      mobileBody.innerHTML = "";
+
+      if (students.length === 0) {
+        const div = document.createElement("div");
+        div.className = "text-center py-12 text-gray-500";
+        div.textContent = "No students found.";
+        mobileBody.appendChild(div);
+        return;
+      }
+
+      students.forEach((student) => {
+        const card = document.createElement("div");
+        card.className = "bg-white border border-gray-200 rounded-2xl p-5 shadow-md";
+        card.innerHTML = `
+          <div class="mb-4">
+            <h3 class="font-semibold text-lg text-gray-800">${student.name}</h3>
+            <p class="text-sm text-gray-600 mt-1">Child: ${student.child}</p>
+          </div>
+          <div class="space-y-4 mb-5" id="mobile-classes-${student.id}"></div>
+          <div class="pt-4 border-t border-gray-200">
+            <div class="flex justify-between items-center">
+              <span class="text-sm font-medium text-gray-600">Total Owed:</span>
+              <span class="text-xl font-bold text-gray-800" id="balance-${student.id}">$${student.balanceOwed.toFixed(2)}</span>
+            </div>
+          </div>
+        `;
+        mobileBody.appendChild(card);
+
+        const container = document.getElementById(`mobile-classes-${student.id}`);
+        student.classes.forEach((cls) => {
+          const div = document.createElement("div");
+          div.className = "flex items-center justify-between";
+          div.innerHTML = `
+            <span class="text-base text-gray-700">${cls.day}</span>
+            <button 
+              ${!cls.attended ? 'disabled' : ''}
+              class="px-5 py-2.5 rounded-full text-base font-medium shadow-sm transition-all duration-200 transform hover:scale-105 active:scale-95 focus:outline-none ${
+                cls.paid
+                  ? "bg-green-500 hover:bg-green-600 text-white"
+                  : "bg-orange-400 hover:bg-orange-500 text-white"
+              } ${!cls.attended ? "opacity-50 cursor-not-allowed" : ""}"
+            >
+              ${cls.paid ? "Paid" : "Unpaid"}
+            </button>
+          `;
+          div.querySelector("button").addEventListener("click", () =>
+            togglePaymentStatus(student.id, cls.day)
+          );
+          container.appendChild(div);
+        });
+      });
+    }
+
+    function togglePaymentStatus(studentId, classDay) {
+      studentsData.forEach((student) => {
+        if (student.id === studentId) {
+          student.classes.forEach((cls) => {
+            if (cls.day === classDay) {
+              cls.paid = !cls.paid;
+            }
+          });
+          student.balanceOwed = calculateBalanceOwed(student.classes);
+        }
+      });
+
+      renderDesktopTable([...studentsData]);
+      renderMobileCards([...studentsData]);
+    }
+
+    // Initial Render
+    renderDesktopTable([...studentsData]);
+    renderMobileCards([...studentsData]);
+  </script>
+  </main>
+
+  <footer class="site-footer">
+  <div class="footer-wrapper">
+   <!-- Contact Details -->
+<div class="footer-col">
+  <img src="C2white.png" alt="C2 Tennis Academy logo" class="footer-logo" />
+  <h4>Contact Us</h4>
+
+  <p class="contact-item">
+    <!-- Phone icon (Heroicon phone) -->
+    <svg xmlns="http://www.w3.org/2000/svg" class="contact-icon" viewBox="0 0 24 24">
+      <path d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l.82 2.464a1 1 0 01-.161.995l-2.16 2.16a16.025 16.025 0 006.586 6.586l2.16-2.16a1 1 0 01.995-.161l2.464.82a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.715 21 3 14.285 3 6V5z"/>
+    </svg>
+    <a href="tel:6827022027">682-702-2027</a>
+  </p>
+
+  <p class="contact-item">
+  <!-- Mail icon (Material Design envelope) -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="contact-icon" viewBox="0 0 24 24">
+    <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16
+             c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+  </svg>
+  <a href="mailto:c2tennisacademy@gmail.com">c2tennisacademy@gmail.com</a>
+</p>
+</div>
+
+    <!-- Newsletter Signup Form -->
+    <div class="footer-col newsletter-signup">
+      <h4>Subscribe to our Newsletter</h4>
+      <form id="newsletterForm">
+        <input type="email" id="newsletterEmail" name="email" placeholder="Enter your email" required>
+        <button type="submit">Subscribe</button>
+      </form>
+      <div id="newsletterMessage" class="newsletter-message" style="display: none;"></div>
+    </div>
+
+    <!-- Social Icons -->
+    <div class="footer-col social">
+      <h4>Follow Us</h4>
+      <a href="https://www.instagram.com/c2tennisacademy/" target="_blank" rel="noopener">
+  <img src="https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/instagram.svg" alt="Instagram" class="social-icon">
+</a>
+      <a href="https://www.facebook.com" target="_blank" rel="noopener">
+        <img src="https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/facebook.svg" alt="Facebook" class="social-icon">
+      </a>
+    </div>
+
+    <!-- Branding -->
+    <div class="footer-col">
+      <p>© 2025 C2 Tennis Academy. All Rights Reserved.<br>
+      Developing Champions On &amp; Off the Court</p>
+    </div>
+  </div>
+</footer>
+
+  <script>
+  document.addEventListener('DOMContentLoaded', () => {
+    // --- Menu Toggle Script ---
+    const menuToggle = document.querySelector('.mobile-menu-toggle');
+    const mobileMenuClose = document.querySelector('.mobile-menu-close');
+    const mainNav = document.querySelector('nav.main-navigation');
+
+    if (menuToggle && mainNav && mobileMenuClose) {
+        menuToggle.addEventListener('click', () => {
+            const isMenuOpen = mainNav.classList.toggle('mobile-menu--open');
+            menuToggle.setAttribute('aria-expanded', isMenuOpen);
+        });
+
+        mobileMenuClose.addEventListener('click', () => {
+            mainNav.classList.remove('mobile-menu--open');
+            menuToggle.setAttribute('aria-expanded', 'false');
+        });
+    }
+
+    const mobileNavLinks = document.querySelectorAll('.mobile-menu-container a');
+    if (mainNav && mobileNavLinks.length > 0) {
+        mobileNavLinks.forEach(link => {
+            link.addEventListener('click', () => {
+                if (mainNav.classList.contains('mobile-menu--open')) {
+                    mainNav.classList.remove('mobile-menu--open');
+                    if(menuToggle) menuToggle.setAttribute('aria-expanded', 'false');
+                }
+            });
+        });
+    }
+
+    // --- Session Check Script ---
+    async function checkSession() {
+      try {
+        const res = await fetch('/api/check-session', {
+          credentials: 'include'
+        });
+        
+        const data = await res.json(); 
+        
+        const authContainerDesktop = document.getElementById('authContainerDesktop');
+        const authContainerMobile = document.getElementById('authContainerMobile');
+
+        const portal = data.isAdmin ? 'admin.html' 
+                     : data.isCoach ? 'instructor_portal.html' 
+                     : 'parent_portal.html';
+        const portalName = data.isAdmin ? 'Admin Portal' 
+                         : data.isCoach ? 'Instructor Portal' 
+                         : 'Parent Portal';
+
+        const loggedInHTML =
+            '<a href="' + portal + '"><button>' + portalName + '</button></a>' +
+            '<button onclick="logout()">Logout</button>';
+
+        const loggedInMobileHTML =
+            '<a href="' + portal + '"><button>' + portalName + '</button></a>' +
+            '<button onclick="logout()">Logout</button>';
+
+        const loggedOutHTML = `
+            <a href="register.html"><button id="registerBtnDesktop">Register</button></a>
+            <a href="login.html"><button id="loginBtnDesktop">Login</button></a>
+        `;
+        const loggedOutMobileHTML = `
+            <a href="register.html"><button id="registerBtnMobile">Register</button></a>
+            <a href="login.html"><button id="loginBtnMobile">Login</button></a>
+        `;
+
+        if (data.loggedIn) {
+            if (authContainerDesktop) authContainerDesktop.innerHTML = loggedInHTML;
+            if (authContainerMobile) authContainerMobile.innerHTML = loggedInMobileHTML;
+            
+            // Remove any existing greeting before adding a new one
+            const existingGreeting = document.querySelector('.welcome-greeting');
+            if (existingGreeting) existingGreeting.remove();
+
+            const greeting = document.createElement('div');
+            greeting.className = 'welcome-greeting'; // Added a class for potential styling/removal
+            greeting.textContent = 'Welcome, ' + (data.firstName || 'User') + '!';
+            greeting.style.cssText = 'background:#0c3c78;color:white;padding:10px;text-align:center;font-weight:bold;';
+            
+            if(document.body.firstChild) {
+                 document.body.insertBefore(greeting, document.body.firstChild);
+            } else {
+                 document.body.appendChild(greeting);
+            }
+
+        } else {
+            if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
+            if (authContainerMobile) authContainerMobile.innerHTML = loggedOutMobileHTML;
+            // Ensure any old greeting is removed if user is not logged in
+            const existingGreeting = document.querySelector('.welcome-greeting');
+            if (existingGreeting) existingGreeting.remove();
+        }
+      } catch (err) {
+        console.log('Session check or user not logged in:', err.message);
+        const authContainerDesktop = document.getElementById('authContainerDesktop');
+        const authContainerMobile = document.getElementById('authContainerMobile');
+        const loggedOutHTML = `
+            <a href="register.html"><button id="registerBtnDesktop">Register</button></a>
+            <a href="login.html"><button id="loginBtnDesktop">Login</button></a>
+        `;
+        const loggedOutMobileHTML = `
+            <a href="register.html"><button id="registerBtnMobile">Register</button></a>
+            <a href="login.html"><button id="loginBtnMobile">Login</button></a>
+        `;
+        if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
+        if (authContainerMobile) authContainerMobile.innerHTML = loggedOutMobileHTML;
+        const existingGreeting = document.querySelector('.welcome-greeting');
+        if (existingGreeting) existingGreeting.remove();
+      }
+    }
+
+    checkSession(); // Call checkSession
+  });
+
+  // Global logout function
+  function logout() {
+    fetch('/api/logout', {
+      method: 'POST',
+      credentials: 'include'
+    }).then(() => {
+        document.cookie = "userFirstName=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+        const existingGreeting = document.querySelector('.welcome-greeting');
+        if (existingGreeting) existingGreeting.remove();
+        location.reload();
+    });
+  }
+</script>
+</body>
+</html>
