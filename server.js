@@ -434,6 +434,49 @@ const transporter = nodemailer.createTransport({
   }
 });
 
+// ---- API Endpoint for Deleting a Lesson Plan ----
+app.delete('/api/lesson-plans/:id', async (req, res) => {
+  console.log(`[Backend Logging] DELETE /api/lesson-plans/${req.params.id} HIT`);
+  // TODO: Add authentication to ensure only the coach who created the lesson or an admin can delete it.
+  const { id } = req.params;
+  const lessonId = parseInt(id, 10);
+
+  if (isNaN(lessonId) || lessonId <= 0) {
+    return res.status(400).json({ success: false, message: 'Invalid lesson ID.' });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // First, delete associated activities from lesson_activities
+    const deleteActivitiesQuery = 'DELETE FROM lesson_activities WHERE lesson_id = $1';
+    const activitiesResult = await client.query(deleteActivitiesQuery, [lessonId]);
+    console.log(`[Backend Logging] Deleted ${activitiesResult.rowCount} activities for lesson ID ${lessonId}.`);
+
+    // Then, delete the lesson itself from the lessons table
+    const deleteLessonQuery = 'DELETE FROM lessons WHERE id = $1';
+    const lessonResult = await client.query(deleteLessonQuery, [lessonId]);
+
+    if (lessonResult.rowCount === 0) {
+      await client.query('ROLLBACK'); // Rollback if the lesson was not found
+      console.log(`[Backend Logging] Lesson ID ${lessonId} not found for deletion.`);
+      return res.status(404).json({ success: false, message: 'Lesson not found.' });
+    }
+
+    await client.query('COMMIT');
+    console.log(`[Backend Logging] Successfully deleted lesson ID ${lessonId} and its activities.`);
+    res.status(200).json({ success: true, message: 'Lesson plan deleted successfully.' });
+
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error(`[Backend Logging] Error deleting lesson plan ID ${lessonId}:`, err);
+    res.status(500).json({ success: false, message: 'Failed to delete lesson plan due to a server error.', error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
 app.post('/api/newsletter', async (req, res) => {
   const { email } = req.body;
 
