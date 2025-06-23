@@ -3727,6 +3727,8 @@ app.get('/api/parent-players', async (req, res) => {
 
 // ---- API Endpoint for Saving Lesson Plan ----
 app.post('/api/save-lesson-plan', async (req, res) => {
+  console.log('[Backend Logging] /api/save-lesson-plan HIT');
+  console.log('[Backend Logging] Received req.body:', JSON.stringify(req.body, null, 2));
   // TODO: Add authentication to ensure the user is a coach and get coachId from session
   const { coachId, title, skill_level, lesson_day, drills } = req.body;
 
@@ -3754,9 +3756,11 @@ app.post('/api/save-lesson-plan', async (req, res) => {
     const lessonInsertValues = [coachId, title, totalDuration, skill_level, lesson_day];
     const lessonResult = await client.query(lessonInsertQuery, lessonInsertValues);
     const newLessonId = lessonResult.rows[0].id;
+    console.log('[Backend Logging] New Lesson ID:', newLessonId);
 
     // Insert into lesson_activities table
     const activityInsertPromises = drills.map(drill => {
+      console.log('[Backend Logging] Processing drill for lesson_activities:', JSON.stringify(drill, null, 2));
       const activityInsertQuery = `
         INSERT INTO lesson_activities (lesson_id, name, description, category, color, position, duration)
         VALUES ($1, $2, $3, $4, $5, $6, $7);
@@ -3770,18 +3774,20 @@ app.post('/api/save-lesson-plan', async (req, res) => {
         drill.position,
         drill.duration
       ];
+      console.log('[Backend Logging] activityInsertValues:', JSON.stringify(activityInsertValues, null, 2));
       return client.query(activityInsertQuery, activityInsertValues);
     });
 
     await Promise.all(activityInsertPromises);
 
     await client.query('COMMIT');
+    console.log('[Backend Logging] Lesson plan saved successfully. Lesson ID:', newLessonId);
     res.status(201).json({ success: true, message: 'Lesson plan saved successfully.', lessonId: newLessonId });
 
   } catch (err) {
     await client.query('ROLLBACK');
-    console.error('Error saving lesson plan:', err);
-    res.status(500).json({ success: false, message: 'Failed to save lesson plan due to a server error.' });
+    console.error('[Backend Logging] Error saving lesson plan:', err); // Log the full error object
+    res.status(500).json({ success: false, message: 'Failed to save lesson plan due to a server error.', error: err.message }); // Include error message in response
   } finally {
     client.release();
   }

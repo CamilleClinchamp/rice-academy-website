@@ -830,6 +830,7 @@
         drills: preparedDrills,
         // total_duration will be calculated on the backend from drills
       };
+      console.log('[Frontend Logging] lessonData to be sent:', JSON.stringify(lessonData, null, 2));
 
       try {
         const response = await fetch('/api/save-lesson-plan', {
@@ -867,11 +868,13 @@
           setModalView('category'); // Reset modal view for next time
 
         } else {
+          console.log('[Frontend Logging] Response not OK. Status:', response.status, response.statusText);
           const errorData = await response.json();
+          console.log('[Frontend Logging] Error data from server:', JSON.stringify(errorData, null, 2));
           alert(`Error saving lesson: ${errorData.message || response.statusText}`);
         }
       } catch (error) {
-        console.error('Failed to save lesson:', error);
+        console.error('[Frontend Logging] Failed to save lesson (catch block):', error);
         alert('Failed to save lesson. See console for details.');
       }
     };
