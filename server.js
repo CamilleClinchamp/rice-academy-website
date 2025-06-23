@@ -3787,6 +3787,10 @@ app.post('/api/save-lesson-plan', async (req, res) => {
   }
 });
 
+// ---- Lesson Plan Routes (New) ----
+const lessonRoutes = require('./routes/lessons');
+app.use('/api/lessons', lessonRoutes);
+
 
 // ---- Fallback/Generic Routes (should be last among route handlers) ----
 app.get('/', (req, res) => {
