@@ -1186,21 +1186,31 @@
                         onChange={handleInputChange}
                         className="w-full border border-gray-300 rounded px-3 py-2 mt-1"
                       >
-                        <option value="volley">Volleys (Red)</option>
-                        <option value="groundstroke">Groundstrokes (Blue)</option>
-                        <option value="fitness">Fitness (Green)</option>
-                        <option value="serve">Serves (Purple)</option>
-                        <option value="return">Return (Orange)</option>
+                        {/* Options aligned with defaultColors keys */}
+                        <option value="warmup">Warmup (Purple)</option>
                         <option value="footwork">Footwork (Yellow)</option>
-                        <option value="point">Point Construction (Black)</option>
-                        <option value="match">Match Play (Amber)</option>
-                        <option value="doubles">Doubles Strategy (Pink)</option>
-                        <option value="mental">Mental Toughness (Rose)</option>
-                        <option value="slice">Slice / Drop Shots (Teal)</option>
-                        <option value="overhead">Overheads (Dark Red)</option>
-                        <option value="lob">Lobs (Lime)</option>
-                        <option value="pattern">Patterns (Indigo)</option>
-                        <option value="fun">Fun Games (Cyan)</option>
+                        <option value="volley">Volley (Red)</option>
+                        <option value="backhand">Backhand (Orange)</option>
+                        <option value="forehand">Forehand (Amber)</option>
+                        <option value="serve">Serve (Green)</option>
+                        <option value="rally">Rally (Blue)</option>
+                        <option value="slice">Slice (Lime)</option>
+                        <option value="overhead">Overhead (Teal)</option>
+                        <option value="drop shot">Drop Shot (Cyan)</option>
+                        <option value="strategy">Strategy (Pink)</option>
+                        <option value="net play">Net Play (Rose)</option>
+                        <option value="conditioning">Conditioning (Sky)</option>
+                        <option value="fun game">Fun Game (Indigo)</option>
+                        <option value="mental training">Mental Training (Fuchsia)</option>
+                        {/* Add any other categories from the old list if they don't map directly, or create a default */}
+                        <option value="groundstroke">Groundstrokes (Blue - General)</option> {/* Kept for compatibility if needed, though Rally/Backhand/Forehand are more specific */}
+                        <option value="point">Point Construction (Gray - Default)</option> {/* Example, if no specific color */}
+                        <option value="match">Match Play (Gray - Default)</option>
+                        <option value="doubles">Doubles Strategy (Gray - Default)</option>
+                        <option value="return">Return (Gray - Default)</option>
+                        <option value="lob">Lobs (Gray - Default)</option>
+                        <option value="pattern">Patterns (Gray - Default)</option>
+                        <option value="other">Other (Gray - Default)</option>
                       </select>
                     </div>
                   </div>
