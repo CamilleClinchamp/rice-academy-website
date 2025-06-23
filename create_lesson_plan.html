@@ -1333,8 +1333,7 @@
                           draggable
                           onDragStart={(e) => handleDragStart(e, act)}
                           onDoubleClick={() => openDrillInfoModal(act)}
-                          className={`text-white p-3 rounded cursor-move shadow-md transition-transform hover:scale-105`}
-                          style={{ backgroundColor: act.color }}
+                          className={`${act.color} text-white p-3 rounded cursor-move shadow-md transition-transform hover:scale-105`}
                         >
                           {act.name}
                         </div>
@@ -1397,9 +1396,8 @@
                       return (
                         <div
                           key={item.id}
-                          className={`absolute left-4 right-4 rounded text-white p-2 text-sm shadow-md cursor-grab active:cursor-grabbing z-10`}
+                          className={`${item.color} absolute left-4 right-4 rounded text-white p-2 text-sm shadow-md cursor-grab active:cursor-grabbing z-10`}
                           style={{
-                            backgroundColor: item.color,
                             top: `${topPercent}%`,
                             height: `${heightPercent}%`,
                           }}
