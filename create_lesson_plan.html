@@ -730,7 +730,7 @@
           // Add the color property to the saved drill for UI display
           const newActivity = {
             ...savedDrill.drill, // The backend returns { success, message, drill }
-            color: getCategoryColor(savedDrill.drill.category),
+            color: getCategoryColor(savedDrill.drill.category.toLowerCase()),
           };
           setActivities((prevActivities) => [...prevActivities, newActivity]);
           alert('Drill saved successfully!');
@@ -1396,7 +1396,7 @@
                       return (
                         <div
                           key={item.id}
-                          className={`${item.color} absolute left-4 right-4 rounded text-white p-2 text-sm shadow-md cursor-grab active:cursor-grabbing z-10`}
+                          className={`${getCategoryColor(item.category)} absolute left-4 right-4 rounded text-white p-2 text-sm shadow-md cursor-grab active:cursor-grabbing z-10`}
                           style={{
                             top: `${topPercent}%`,
                             height: `${heightPercent}%`,
