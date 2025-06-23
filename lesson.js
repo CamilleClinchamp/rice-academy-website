@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { pool } = require('../server'); // Use the pool exported from server.js
+const { pool } = require('./server'); // Use the pool exported from server.js
 
 // POST /api/lessons - Create a new lesson with activities
 router.post('/', async (req, res) => {
