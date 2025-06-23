@@ -630,21 +630,22 @@
   const { useState, useRef, useEffect } = React;
 
   const defaultColors = {
-    "warmup": "bg-purple-400",
-    "footwork": "bg-yellow-400",
-    "volley": "bg-red-400",
-    "backhand": "bg-orange-400",
-    "forehand": "bg-amber-400",
-    "serve": "bg-green-400",
-    "rally": "bg-blue-400",
-    "slice": "bg-lime-400",
-    "overhead": "bg-teal-400",
-    "drop shot": "bg-cyan-400",
-    "strategy": "bg-pink-400",
-    "net play": "bg-rose-400",
-    "conditioning": "bg-sky-400",
-    "fun game": "bg-indigo-400",
-    "mental training": "bg-fuchsia-400"
+    "volley": "bg-red-500",       // Label: Volleys
+    "groundstroke": "bg-blue-500",// Label: Groundstrokes
+    "fitness": "bg-green-500",    // Label: Fitness
+    "serve": "bg-purple-500",   // Label: Serves
+    "return": "bg-orange-500",    // Label: Return
+    "footwork": "bg-yellow-500",  // Label: Footwork
+    "point": "bg-black",          // Label: Point
+    "match": "bg-amber-700",      // Label: Match
+    "doubles": "bg-pink-500",     // Label: Doubles
+    "mental": "bg-rose-700",      // Label: Mental
+    "slice": "bg-teal-600",       // Label: Slice
+    "overhead": "bg-rose-900",    // Label: Overheads
+    "lob": "bg-lime-600",         // Label: Lobs
+    "pattern": "bg-indigo-700",   // Label: Patterns
+    "fun": "bg-cyan-500"          // Label: Fun
+    // The getCategoryColor function has a fallback for unknown categories: || 'bg-gray-300'
   };
 
   function App() {
@@ -1186,31 +1187,22 @@
                         onChange={handleInputChange}
                         className="w-full border border-gray-300 rounded px-3 py-2 mt-1"
                       >
-                        {/* Options aligned with defaultColors keys */}
-                        <option value="warmup">Warmup (Purple)</option>
+                        <option value="volley">Volleys (Red)</option>
+                        <option value="groundstroke">Groundstrokes (Blue)</option>
+                        <option value="fitness">Fitness (Green)</option>
+                        <option value="serve">Serves (Purple)</option>
+                        <option value="return">Return (Orange)</option>
                         <option value="footwork">Footwork (Yellow)</option>
-                        <option value="volley">Volley (Red)</option>
-                        <option value="backhand">Backhand (Orange)</option>
-                        <option value="forehand">Forehand (Amber)</option>
-                        <option value="serve">Serve (Green)</option>
-                        <option value="rally">Rally (Blue)</option>
-                        <option value="slice">Slice (Lime)</option>
-                        <option value="overhead">Overhead (Teal)</option>
-                        <option value="drop shot">Drop Shot (Cyan)</option>
-                        <option value="strategy">Strategy (Pink)</option>
-                        <option value="net play">Net Play (Rose)</option>
-                        <option value="conditioning">Conditioning (Sky)</option>
-                        <option value="fun game">Fun Game (Indigo)</option>
-                        <option value="mental training">Mental Training (Fuchsia)</option>
-                        {/* Add any other categories from the old list if they don't map directly, or create a default */}
-                        <option value="groundstroke">Groundstrokes (Blue - General)</option> {/* Kept for compatibility if needed, though Rally/Backhand/Forehand are more specific */}
-                        <option value="point">Point Construction (Gray - Default)</option> {/* Example, if no specific color */}
-                        <option value="match">Match Play (Gray - Default)</option>
-                        <option value="doubles">Doubles Strategy (Gray - Default)</option>
-                        <option value="return">Return (Gray - Default)</option>
-                        <option value="lob">Lobs (Gray - Default)</option>
-                        <option value="pattern">Patterns (Gray - Default)</option>
-                        <option value="other">Other (Gray - Default)</option>
+                        <option value="point">Point (Black)</option>
+                        <option value="match">Match (Amber)</option>
+                        <option value="doubles">Doubles (Pink)</option>
+                        <option value="mental">Mental (Rose)</option>
+                        <option value="slice">Slice (Teal)</option>
+                        <option value="overhead">Overheads (Dark Rose)</option>
+                        <option value="lob">Lobs (Lime)</option>
+                        <option value="pattern">Patterns (Indigo)</option>
+                        <option value="fun">Fun (Cyan)</option>
+                        <option value="other">Other (Gray)</option>
                       </select>
                     </div>
                   </div>
