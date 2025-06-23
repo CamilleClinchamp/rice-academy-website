@@ -3725,6 +3725,69 @@ app.get('/api/parent-players', async (req, res) => {
     }
 });
 
+// ---- API Endpoint for Saving Lesson Plan ----
+app.post('/api/save-lesson-plan', async (req, res) => {
+  // TODO: Add authentication to ensure the user is a coach and get coachId from session
+  const { coachId, title, skill_level, lesson_day, drills } = req.body;
+
+  // Basic Validation
+  if (!coachId || !title || !skill_level || !lesson_day || !drills || !Array.isArray(drills)) {
+    return res.status(400).json({ success: false, message: 'Missing required fields or invalid data format.' });
+  }
+  if (drills.some(drill => !drill.name || drill.duration === undefined || drill.position === undefined)) {
+    return res.status(400).json({ success: false, message: 'Each drill must have a name, duration, and position.' });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // Calculate total duration from drills
+    const totalDuration = drills.reduce((sum, drill) => sum + (drill.duration || 0), 0);
+
+    // Insert into lessons table
+    const lessonInsertQuery = `
+      INSERT INTO lessons (coach_id, title, duration, skill_level, lesson_day)
+      VALUES ($1, $2, $3, $4, $5)
+      RETURNING id;
+    `;
+    const lessonInsertValues = [coachId, title, totalDuration, skill_level, lesson_day];
+    const lessonResult = await client.query(lessonInsertQuery, lessonInsertValues);
+    const newLessonId = lessonResult.rows[0].id;
+
+    // Insert into lesson_activities table
+    const activityInsertPromises = drills.map(drill => {
+      const activityInsertQuery = `
+        INSERT INTO lesson_activities (lesson_id, name, description, category, color, position, duration)
+        VALUES ($1, $2, $3, $4, $5, $6, $7);
+      `;
+      const activityInsertValues = [
+        newLessonId,
+        drill.name,
+        drill.description || null,
+        drill.category || null,
+        drill.color || null,
+        drill.position,
+        drill.duration
+      ];
+      return client.query(activityInsertQuery, activityInsertValues);
+    });
+
+    await Promise.all(activityInsertPromises);
+
+    await client.query('COMMIT');
+    res.status(201).json({ success: true, message: 'Lesson plan saved successfully.', lessonId: newLessonId });
+
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('Error saving lesson plan:', err);
+    res.status(500).json({ success: false, message: 'Failed to save lesson plan due to a server error.' });
+  } finally {
+    client.release();
+  }
+});
+
+
 // ---- Fallback/Generic Routes (should be last among route handlers) ----
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));

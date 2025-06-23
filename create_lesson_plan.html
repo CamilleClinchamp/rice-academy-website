@@ -785,30 +785,95 @@
     };
 
     // Renamed from handleSaveWithCategory
-    const handleSaveLessonFromModal = () => { 
+    const handleSaveLessonFromModal = async () => { 
       if (!lessonCategory || !selectedDay) {
         alert("Please select both a category and a day for the lesson.");
         return;
       }
 
-      const newLesson = {
-        id: Date.now(),
+      // Map frontend categories to backend skill_level values
+      let skillLevel;
+      switch (lessonCategory) {
+        case 'Kid Camp':
+          skillLevel = 'Kids Camp';
+          break;
+        case 'High Level':
+          skillLevel = 'Advanced';
+          break;
+        case 'Adult Clinic':
+          skillLevel = 'Adult Clinic';
+          break;
+        case 'Private':
+          skillLevel = 'Private'; // Assuming 'Private' is a valid skill_level, or adjust as needed
+          break;
+        default:
+          skillLevel = lessonCategory; // Fallback or error handling might be needed
+      }
+
+      const preparedDrills = droppedItems.map(drill => ({
+        name: drill.name,
+        description: drill.description || "", // Ensure description is not undefined
+        category: drill.category,
+        color: drill.color,
+        position: drill.position,
+        duration: drill.duration,
+      }));
+
+      // Calculate total duration from drills
+      const totalCalculatedDuration = preparedDrills.reduce((sum, drill) => sum + drill.duration, 0);
+
+      const lessonData = {
+        coachId: 1, // Placeholder: This needs to be dynamically set, e.g., from session
         title: lessonTitle || 'Untitled Lesson',
-        category: lessonCategory,
-        day: selectedDay, // Add the selected day
-        duration: lessonDuration,
-        activities: [...droppedItems],
+        skill_level: skillLevel,
+        lesson_day: selectedDay,
+        drills: preparedDrills,
+        // total_duration will be calculated on the backend from drills
       };
-      setSavedLessons((prev) => [...prev, newLesson]);
-      setIsCategoryModalOpen(false); // Close the modal
 
-      alert(`Lesson "${newLesson.title}" saved successfully for ${selectedDay} under "${lessonCategory}"!`);
+      try {
+        const response = await fetch('/api/save-lesson-plan', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(lessonData),
+        });
 
-      // Reset states for next lesson creation
-      setLessonTitle(''); 
-      setLessonCategory('');
-      setSelectedDay('');
-      setModalView('category'); // Reset modal view for next time
+        if (response.ok) {
+          const result = await response.json();
+          alert(`Lesson "${lessonData.title}" saved successfully! Lesson ID: ${result.lessonId}`);
+          
+          // Add to local saved lessons if needed, or refresh from backend
+          // For now, mimicking old behavior slightly for UI consistency
+          const newLessonForUI = {
+            id: result.lessonId, // Use the ID from the backend
+            title: lessonData.title,
+            category: lessonCategory, // Keep original category for UI filtering if it differs from skill_level
+            day: lessonData.lesson_day,
+            duration: totalCalculatedDuration, // Use calculated duration
+            activities: [...droppedItems], // Keep original droppedItems for UI structure
+          };
+          setSavedLessons((prev) => [...prev, newLessonForUI]);
+          
+          setIsCategoryModalOpen(false); // Close the modal
+
+          // Reset states for next lesson creation
+          setLessonTitle(''); 
+          setLessonCategory('');
+          setSelectedDay('');
+          setDroppedItems([]); // Clear the timeline
+          setLessonDuration(0); // Reset lesson duration selector
+          setModalView('category'); // Reset modal view for next time
+
+        } else {
+          const errorData = await response.json();
+          alert(`Error saving lesson: ${errorData.message || response.statusText}`);
+        }
+      } catch (error) {
+        console.error('Failed to save lesson:', error);
+        alert('Failed to save lesson. See console for details.');
+      }
     };
 
     const filteredLessons =
