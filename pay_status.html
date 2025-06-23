@@ -631,11 +631,16 @@ footer.site-footer {
         dynamicStudentsData = data; // Store fetched data
         
         // Initial calculation of balanceOwed based on fetched data, if not already calculated by API
-        // The API now calculates balanceOwed, so this step might be redundant if API is source of truth
-        // However, keeping it for consistency with original `calculateBalanceOwed` if local toggles happen.
+        // The API now calculates balanceOwed based on `!paid`.
+        // The client-side calculateBalanceOwed will also be updated to match this.
+        // If API sends pre-calculated balanceOwed, this client-side recalculation can be removed
+        // or kept for consistency during local toggles. For now, let's assume API sends it.
+        // If not, uncomment and ensure calculateBalanceOwed is correct:
+        /*
         dynamicStudentsData.forEach(student => {
             student.balanceOwed = calculateBalanceOwed(student.classes);
         });
+        */
 
         renderDesktopTable(dynamicStudentsData);
         renderMobileCards(dynamicStudentsData);
@@ -655,7 +660,7 @@ footer.site-footer {
 
     function calculateBalanceOwed(classes) {
       return classes.reduce(
-        (total, cls) => (!cls.paid && cls.attended ? total + cls.cost : total),
+        (total, cls) => (!cls.paid ? total + cls.cost : total), // Only add cost if NOT paid
         0
       );
     }
@@ -700,12 +705,11 @@ footer.site-footer {
           div.innerHTML = `
             <span class="text-sm text-gray-600">${cls.day}</span>
             <button 
-              ${!cls.attended ? 'disabled' : ''}
               class="ml-2 px-4 py-2 rounded-full text-base font-medium shadow-sm transition-all duration-200 transform hover:scale-105 focus:outline-none ${
                 cls.paid
   ? "bg-green-600 hover:bg-green-700 text-white"
   : "bg-red-600 hover:bg-red-700 text-white"
-              } ${!cls.attended ? "opacity-50 cursor-not-allowed" : ""}"
+              }"
             >
               ${cls.paid ? "Paid" : "Unpaid"}
             </button>
@@ -755,12 +759,11 @@ footer.site-footer {
           div.innerHTML = `
             <span class="text-base text-gray-700">${cls.day}</span>
             <button 
-              ${!cls.attended ? 'disabled' : ''}
               class="px-5 py-2.5 rounded-full text-base font-medium shadow-sm transition-all duration-200 transform hover:scale-105 active:scale-95 focus:outline-none ${
                 cls.paid
                   ? "bg-green-500 hover:bg-green-600 text-white"
                   : "bg-orange-400 hover:bg-orange-500 text-white"
-              } ${!cls.attended ? "opacity-50 cursor-not-allowed" : ""}"
+              }"
             >
               ${cls.paid ? "Paid" : "Unpaid"}
             </button>

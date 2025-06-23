@@ -3024,7 +3024,6 @@ app.get('/api/payment-status', async (req, res) => {
           b.id AS booking_id,
           TO_CHAR(b.date, 'YYYY-MM-DD') AS lesson_date, -- Formatting date as YYYY-MM-DD
           b.program AS lesson_program,
-          b.attended,
           b.paid,
           b.lesson_cost
         FROM bookings b
@@ -3074,7 +3073,7 @@ app.get('/api/payment-status', async (req, res) => {
           booking_id: row.booking_id 
         });
 
-        if (row.attended && !row.paid) {
+        if (!row.paid) { // If the lesson is not paid, it contributes to the balance owed.
           record.balanceOwed += lessonCost;
         }
       }
