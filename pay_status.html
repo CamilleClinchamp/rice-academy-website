@@ -714,8 +714,9 @@ footer.site-footer {
               ${cls.paid ? "Paid" : "Unpaid"}
             </button>
           `;
-          div.querySelector("button").addEventListener("click", () =>
-            togglePaymentStatus(student.id, cls.day)
+          const button = div.querySelector("button");
+          button.addEventListener("click", (event) =>
+            togglePaymentStatus(student.id, cls.day, cls.booking_id, event.target)
           );
           container.appendChild(div);
         });
@@ -768,32 +769,101 @@ footer.site-footer {
               ${cls.paid ? "Paid" : "Unpaid"}
             </button>
           `;
-          div.querySelector("button").addEventListener("click", () =>
-            togglePaymentStatus(student.id, cls.day)
+          const button = div.querySelector("button");
+          button.addEventListener("click", (event) =>
+            togglePaymentStatus(student.id, cls.day, cls.booking_id, event.target)
           );
           container.appendChild(div);
         });
       });
     }
 
-    function togglePaymentStatus(studentId, classDay) {
-      // Use dynamicStudentsData instead of studentsData
-      dynamicStudentsData.forEach((student) => {
-        if (student.id === studentId) {
-          student.classes.forEach((cls) => {
-            // Note: classDay in the original static data was simple like "Monday".
-            // Now it's "YYYY-MM-DD - ProgramName". The comparison must match this.
-            // The `cls.day` passed to this function from the event listener will be the correct, complex string.
-            if (cls.day === classDay) {
-              cls.paid = !cls.paid;
-            }
-          });
-          student.balanceOwed = calculateBalanceOwed(student.classes);
-        }
-      });
+    async function togglePaymentStatus(studentId, classDay, bookingId, buttonElement) {
+      let originalPaidStatus;
+      let newPaidStatus;
 
-      renderDesktopTable([...dynamicStudentsData]); // Use spread to pass a copy if functions modify it, though current ones don't seem to.
-      renderMobileCards([...dynamicStudentsData]);
+      // Find the class and get its current status
+      const student = dynamicStudentsData.find(s => s.id === studentId);
+      if (!student) return;
+      const classToUpdate = student.classes.find(c => c.day === classDay && c.booking_id === bookingId);
+      if (!classToUpdate) return;
+
+      originalPaidStatus = classToUpdate.paid;
+      newPaidStatus = !originalPaidStatus;
+
+      // Optimistic UI Update (local data and button appearance)
+      classToUpdate.paid = newPaidStatus;
+      student.balanceOwed = calculateBalanceOwed(student.classes);
+      
+      // Update button immediately
+      buttonElement.textContent = newPaidStatus ? "Paid" : "Unpaid";
+      buttonElement.classList.toggle("bg-green-600", newPaidStatus); // Desktop paid
+      buttonElement.classList.toggle("bg-red-600", !newPaidStatus); // Desktop unpaid
+      buttonElement.classList.toggle("hover:bg-green-700", newPaidStatus);
+      buttonElement.classList.toggle("hover:bg-red-700", !newPaidStatus);
+      
+      // Mobile specific classes (if different)
+      buttonElement.classList.toggle("bg-green-500", newPaidStatus); // Mobile paid
+      buttonElement.classList.toggle("bg-orange-400", !newPaidStatus); // Mobile unpaid
+      buttonElement.classList.toggle("hover:bg-green-600", newPaidStatus);
+      buttonElement.classList.toggle("hover:bg-orange-500", !newPaidStatus);
+
+
+      // Update the balance displayed in the mobile view
+      const balanceElementMobile = document.getElementById(`balance-${student.id}`);
+      if (balanceElementMobile) {
+          balanceElementMobile.textContent = `$${student.balanceOwed.toFixed(2)}`;
+      }
+      // Update the balance displayed in the desktop view (indirectly via re-render, or directly if preferred)
+      // For now, full re-render will handle desktop balance, but direct update is more efficient.
+      // Let's find the desktop balance cell and update it.
+      // This requires knowing the structure or adding an ID. For simplicity, current re-render handles it.
+      // Re-rendering specific rows/cells would be an optimization.
+      // For now, we will re-render the tables to reflect the balance change.
+      // This is not ideal for performance but matches the current structure.
+      // A better approach would be to update the specific balance cell directly.
+      renderDesktopTable([...dynamicStudentsData]); 
+      renderMobileCards([...dynamicStudentsData]); // This will re-render the specific card with updated balance
+
+      try {
+        const response = await fetch('/api/update-payment-status', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            bookingId: bookingId,
+            newStatus: newPaidStatus,
+          }),
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.message || `Server error: ${response.status}`);
+        }
+
+        const result = await response.json();
+        console.log('Payment status updated successfully:', result);
+        // UI is already updated optimistically. If server sends back the final state,
+        // you could re-verify or update based on result.updatedBooking if needed.
+        // For example, if the server modified something else or confirmed the 'paid' status.
+        // classToUpdate.paid = result.updatedBooking.paid; // Ensure local state matches server
+        // student.balanceOwed = calculateBalanceOwed(student.classes);
+        // renderDesktopTable([...dynamicStudentsData]); 
+        // renderMobileCards([...dynamicStudentsData]);
+
+      } catch (error) {
+        console.error('Failed to update payment status:', error);
+        alert(`Failed to update payment status: ${error.message}. Reverting change.`);
+
+        // Revert the local data
+        classToUpdate.paid = originalPaidStatus;
+        student.balanceOwed = calculateBalanceOwed(student.classes);
+
+        // Re-render to show the reverted state
+        renderDesktopTable([...dynamicStudentsData]);
+        renderMobileCards([...dynamicStudentsData]);
+      }
     }
 
     // Initial Render - Call fetchPaymentData to load data from API

@@ -3105,6 +3105,52 @@ app.get('/api/payment-status', async (req, res) => {
   }
 });
 
+// ---- API Endpoint for Updating Payment Status ----
+app.post('/api/update-payment-status', async (req, res) => {
+  // Check session for admin or coach status
+  if (!req.session.user || !(req.session.user.isAdmin || req.session.user.isCoach)) {
+    // Check if it's a coach logged in via the coach portal
+    if (!req.session.coachId || !req.session.coachName) {
+        return res.status(403).json({ message: 'Forbidden: Admin or Coach access required.' });
+    }
+    // If it is a coach, let's augment req.session.user for consistent checks later if needed,
+    // or simply rely on this check. For this route, this check is sufficient.
+    // console.log('Access granted to coach:', req.session.coachName);
+  }
+
+  const { bookingId, newStatus } = req.body;
+
+  // Validate input
+  if (bookingId === undefined || typeof newStatus !== 'boolean') {
+    return res.status(400).json({ message: 'Invalid input: bookingId and newStatus (boolean) are required.' });
+  }
+
+  const parsedBookingId = parseInt(bookingId, 10);
+  if (isNaN(parsedBookingId) || parsedBookingId <= 0) {
+    return res.status(400).json({ message: 'Invalid bookingId format.' });
+  }
+
+  let client;
+  try {
+    client = await pool.connect();
+    const query = 'UPDATE bookings SET paid = $1 WHERE id = $2 RETURNING id, paid;';
+    const result = await client.query(query, [newStatus, parsedBookingId]);
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ message: 'Booking not found.' });
+    }
+
+    res.status(200).json({ success: true, message: 'Payment status updated successfully.', updatedBooking: result.rows[0] });
+  } catch (err) {
+    console.error('Error updating payment status:', err);
+    res.status(500).json({ success: false, message: 'Failed to update payment status due to a server error.' });
+  } finally {
+    if (client) {
+      client.release();
+    }
+  }
+});
+
 
 // ---- Admin Expense Tracking Routes ----
 app.post('/api/admin/expenses', async (req, res) => {
