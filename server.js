@@ -3788,7 +3788,7 @@ app.post('/api/save-lesson-plan', async (req, res) => {
 });
 
 // ---- Lesson Plan Routes (New) ----
-const lessonRoutes = require('./routes/lessons');
+const lessonRoutes = require('../routes/lessons'); // Adjusted path assuming server.js is in src/
 app.use('/api/lessons', lessonRoutes);
 
 
