@@ -655,6 +655,9 @@
     const [savedLessons, setSavedLessons] = useState([]);
     const [currentView, setCurrentView] = useState('planner');
     const [selectedCategory, setSelectedCategory] = useState('all');
+    // const [showDayOfWeekButtons, setShowDayOfWeekButtons] = useState(false); // No longer needed
+    const [selectedDay, setSelectedDay] = useState(''); 
+    const [modalView, setModalView] = useState('category'); // 'category' or 'day'
     const timelineRef = useRef(null);
     const durations = [30, 60, 90, 120];
     const [dragging, setDragging] = useState(null);
@@ -771,24 +774,41 @@
     const isLongLesson = lessonDuration >= 60;
     const timeStep = isLongLesson ? 10 : 5;
 
-    const handleSaveLessonClick = () => {
+    const handleSaveLessonClick = () => { // This is the button that OPENS the modal
+      setModalView('category'); // Reset to category view
+      setLessonCategory('');    // Clear previous category
+      setSelectedDay('');       // Clear previous day
+      // Lesson title (lessonTitle) is kept as it's entered before this point.
+      // If you want to clear it too, uncomment the line below:
+      // setLessonTitle(''); 
       setIsCategoryModalOpen(true);
     };
 
-    const handleSaveWithCategory = () => {
-      if (!lessonCategory) return;
+    // Renamed from handleSaveWithCategory
+    const handleSaveLessonFromModal = () => { 
+      if (!lessonCategory || !selectedDay) {
+        alert("Please select both a category and a day for the lesson.");
+        return;
+      }
+
       const newLesson = {
         id: Date.now(),
         title: lessonTitle || 'Untitled Lesson',
         category: lessonCategory,
+        day: selectedDay, // Add the selected day
         duration: lessonDuration,
         activities: [...droppedItems],
       };
       setSavedLessons((prev) => [...prev, newLesson]);
-      setIsCategoryModalOpen(false);
-      alert(`Lesson "${lessonTitle || 'Untitled Lesson'}" saved successfully under "${lessonCategory}"!`);
+      setIsCategoryModalOpen(false); // Close the modal
+
+      alert(`Lesson "${newLesson.title}" saved successfully for ${selectedDay} under "${lessonCategory}"!`);
+
+      // Reset states for next lesson creation
+      setLessonTitle(''); 
       setLessonCategory('');
-      setLessonTitle('');
+      setSelectedDay('');
+      setModalView('category'); // Reset modal view for next time
     };
 
     const filteredLessons =
@@ -804,6 +824,10 @@
     const closeDrillInfoModal = () => {
       setIsDrillInfoModalOpen(false);
       setSelectedDrill(null);
+    };
+
+    const handleDayOfWeekSelect = (day) => {
+      setSelectedDay(day); // Just set the selected day
     };
 
     return (
@@ -1014,39 +1038,76 @@
             {/* Category Modal */}
             {isCategoryModalOpen && (
               <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                <div className="bg-white p-6 rounded-lg shadow-xl w-80 animate-fadeIn">
-                  <h3 className="text-lg font-semibold mb-4">Select Lesson Category</h3>
-                  <div className="space-y-2">
-                    {categories.map((category) => (
-                      <button
-                        key={category}
-                        onClick={() => setLessonCategory(category)}
-                        className={`w-full py-2 rounded-lg border ${
-                          lessonCategory === category
-                            ? 'bg-teal-600 text-white'
-                            : 'bg-white hover:bg-gray-100'
-                        }`}
-                      >
-                        {category}
-                      </button>
-                    ))}
-                  </div>
+                <div className="bg-white p-6 rounded-lg shadow-xl w-96 animate-fadeIn"> {/* Increased width for better layout */}
+                  {modalView === 'category' && (
+                    <>
+                      <h3 className="text-lg font-semibold mb-4">Select Lesson Category</h3>
+                      <div className="space-y-2">
+                        {categories.map((category) => (
+                          <button
+                            key={category}
+                            onClick={() => {
+                              setLessonCategory(category);
+                              setModalView('day'); 
+                            }}
+                            className={`w-full py-2 rounded-lg border ${
+                              lessonCategory === category
+                                ? 'bg-indigo-600 text-white' 
+                                : 'bg-white hover:bg-gray-100'
+                            }`}
+                          >
+                            {category}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+
+                  {modalView === 'day' && (
+                    <>
+                      <h3 className="text-lg font-semibold mb-4">Select Day for Lesson</h3>
+                      <p className="text-sm text-gray-600 mb-1">Category: {lessonCategory}</p>
+                      <p className="text-sm text-gray-600 mb-3">Title: {lessonTitle || "Untitled Lesson"}</p>
+                      <div className="space-y-2">
+                        {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((day) => (
+                          <button
+                            key={day}
+                            onClick={() => handleDayOfWeekSelect(day)}
+                            className={`w-full py-2 rounded-lg border ${
+                              selectedDay === day
+                                ? 'bg-indigo-600 text-white'
+                                : 'bg-white hover:bg-gray-100'
+                            }`}
+                          >
+                            {day}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+
                   <div className="mt-6 flex justify-end space-x-2">
                     <button
                       onClick={() => {
                         setIsCategoryModalOpen(false);
+                        // Reset states are handled by handleSaveLessonClick for opening,
+                        // and by handleSaveLessonFromModal for saving.
+                        // If cancel is clicked, we might want to reset modalView, lessonCategory, selectedDay
+                        setModalView('category');
                         setLessonCategory('');
-                        setLessonTitle('');
+                        setSelectedDay('');
                       }}
                       className="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
                     >
                       Cancel
                     </button>
                     <button
-                      onClick={handleSaveWithCategory}
-                      disabled={!lessonCategory}
+                      onClick={handleSaveLessonFromModal}
+                      disabled={modalView === 'category' || (modalView === 'day' && !selectedDay) || !lessonCategory}
                       className={`px-4 py-2 bg-teal-600 text-white rounded-lg ${
-                        !lessonCategory ? 'opacity-50 cursor-not-allowed' : 'hover:bg-teal-700'
+                        (modalView === 'category' || (modalView === 'day' && !selectedDay) || !lessonCategory)
+                          ? 'opacity-50 cursor-not-allowed'
+                          : 'hover:bg-teal-700'
                       }`}
                     >
                       Save Lesson
@@ -1205,6 +1266,26 @@
                 </button>
               </div>
             )}
+
+            {/* Day of the Week Buttons - This block should be removed as logic moved into modal */}
+            {/* 
+            {showDayOfWeekButtons && (
+              <div className="mt-6 p-4 border-t border-gray-200">
+                <h3 className="text-lg font-semibold mb-3 text-center">Select Day for Lesson: "{lessonTitle || 'Untitled Lesson'}"</h3>
+                <div className="flex flex-wrap justify-center gap-3">
+                  {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((day) => (
+                    <button
+                      key={day}
+                      onClick={() => handleDayOfWeekSelect(day)} // This handleDayOfWeekSelect was also updated
+                      className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-lg shadow-md transition-transform transform hover:scale-105"
+                    >
+                      {day}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            */}
           </>
         )}
 
@@ -1244,6 +1325,7 @@
                   <div key={lesson.id} className="bg-white p-4 rounded shadow border border-gray-200">
                     <h3 className="text-lg font-semibold mb-2">{lesson.title}</h3>
                     <p className="text-sm text-gray-600 mb-2">Category: {lesson.category}</p>
+                     {lesson.day && <p className="text-sm text-gray-600 mb-2">Day: {lesson.day}</p>}
                     <p className="text-sm text-gray-600 mb-2">Duration: {lesson.duration} minutes</p>
                     <ul className="list-disc list-inside text-sm">
                       {lesson.activities.map((act, idx) => (
