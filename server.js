@@ -3793,6 +3793,68 @@ app.post('/api/save-lesson-plan', async (req, res) => {
   }
 });
 
+// ---- API Endpoint for Retrieving All Lesson Plans ----
+app.get('/api/lesson-plans', async (req, res) => {
+  // TODO: Add authentication to filter by coach_id if necessary
+  console.log('[Backend Logging] /api/lesson-plans HIT');
+  const client = await pool.connect();
+  try {
+    // Fetch all lessons
+    const lessonsQuery = `
+      SELECT id, coach_id, title, duration, skill_level, lesson_day 
+      FROM lessons 
+      ORDER BY id DESC;
+    `; // Fetches newest first
+    const lessonsResult = await client.query(lessonsQuery);
+    const lessons = lessonsResult.rows;
+
+    if (lessons.length === 0) {
+      return res.status(200).json([]); // Return empty array if no lessons
+    }
+
+    // For each lesson, fetch its activities
+    const lessonPlansWithActivities = [];
+    for (const lesson of lessons) {
+      const activitiesQuery = `
+        SELECT id, name, description, category, color, position, duration 
+        FROM lesson_activities 
+        WHERE lesson_id = $1 
+        ORDER BY position ASC;
+      `;
+      const activitiesResult = await client.query(activitiesQuery, [lesson.id]);
+      
+      // Frontend expects 'category' for filtering and 'day' for display in the saved card
+      // The 'lessons' table stores 'skill_level' and 'lesson_day'
+      // We need to map these back or ensure the frontend uses the correct field names
+      // For now, let's add the `lesson_day` as `day` and use `skill_level` to derive `category` for UI consistency
+      // This mapping might need refinement based on how `categories` array on frontend is used for filtering
+      let uiCategory = lesson.skill_level; // Default
+      if (lesson.skill_level === 'Kids Camp') uiCategory = 'Kid Camp';
+      else if (lesson.skill_level === 'Advanced') uiCategory = 'High Level';
+      else if (lesson.skill_level === 'Adult Clinic') uiCategory = 'Adult Clinic';
+      else if (lesson.skill_level === 'Private') uiCategory = 'Private';
+
+
+      lessonPlansWithActivities.push({
+        ...lesson,
+        day: lesson.lesson_day, // Map lesson_day to day
+        category: uiCategory, // Map skill_level to category for UI
+        activities: activitiesResult.rows,
+      });
+    }
+
+    console.log('[Backend Logging] Sending ${lessonPlansWithActivities.length} lesson plans.');
+    res.status(200).json(lessonPlansWithActivities);
+
+  } catch (err) {
+    console.error('[Backend Logging] Error retrieving lesson plans:', err);
+    res.status(500).json({ success: false, message: 'Failed to retrieve lesson plans.', error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+
 // ---- Lesson Plan Routes (New) ----
 const lessonRoutes = require('./lesson.js'); // Assuming lesson.js is in the same directory as server.js at runtime
 app.use('/api/lessons', lessonRoutes);

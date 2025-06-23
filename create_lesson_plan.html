@@ -771,6 +771,33 @@
       };
     }, [dragging]);
 
+    // Effect to fetch saved lessons when the component mounts
+    useEffect(() => {
+      const fetchSavedLessons = async () => {
+        console.log('[Frontend Logging] Fetching saved lessons...');
+        try {
+          const response = await fetch('/api/lesson-plans');
+          if (response.ok) {
+            const data = await response.json();
+            console.log('[Frontend Logging] Received saved lessons:', JSON.stringify(data, null, 2));
+            // Ensure the structure matches what the Saved Lessons view expects
+            // The backend now returns 'day' and 'category' mapped correctly, and 'activities'
+            setSavedLessons(data);
+          } else {
+            console.error('[Frontend Logging] Error fetching saved lessons - Response not OK:', response.status, response.statusText);
+            const errorData = await response.json();
+            console.error('[Frontend Logging] Error data from server (fetch saved lessons):', errorData);
+            // Optionally, inform the user: alert('Could not load saved lessons.');
+          }
+        } catch (error) {
+          console.error('[Frontend Logging] Failed to fetch saved lessons (catch block):', error);
+          // Optionally, inform the user: alert('Could not load saved lessons due to a network error.');
+        }
+      };
+
+      fetchSavedLessons();
+    }, []); // Empty dependency array means this runs once on mount
+
     const isLongLesson = lessonDuration >= 60;
     const timeStep = isLongLesson ? 10 : 5;
 
