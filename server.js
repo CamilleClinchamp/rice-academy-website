@@ -163,6 +163,34 @@ ensureGeneralScheduleTable().catch(err => {
   // process.exit(1); // Optionally exit if schema setup is critical
 });
 
+// Function to ensure 'drills' table exists
+async function ensureDrillsTable() {
+  const client = await pool.connect();
+  try {
+    const createDrillsTableQuery = `
+      CREATE TABLE IF NOT EXISTS drills (
+          id SERIAL PRIMARY KEY,
+          name TEXT NOT NULL,
+          description TEXT,
+          category VARCHAR(100), -- Adjusted length based on typical category names seen in frontend
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+    `;
+    await client.query(createDrillsTableQuery);
+    console.log('Table "drills" is ready (created if it did not exist).');
+  } catch (err) {
+    console.error('Error creating "drills" table:', err.stack);
+  } finally {
+    client.release();
+  }
+}
+
+// Call this function at startup
+ensureDrillsTable().catch(err => {
+  console.error('Failed to ensure drills schema:', err.stack);
+  // process.exit(1); // Optionally exit if schema setup is critical
+});
+
 // Function to ensure 'student_id' column and FK exist in 'bookings' table
 async function ensureBookingsStudentIdSchema() {
   const client = await pool.connect();
@@ -3767,6 +3795,65 @@ app.get('/api/parent-players', async (req, res) => {
       res.status(500).json({ message: 'Failed to fetch parent-player data due to a server error.' });
     }
 });
+
+// ---- API Endpoints for Drills ----
+
+// GET /api/drills - Fetches all drills
+app.get('/api/drills', async (req, res) => {
+  // Optional: Add authentication if drills are user/coach specific in the future
+  console.log('[Backend Logging] GET /api/drills HIT');
+  const client = await pool.connect();
+  try {
+    const query = 'SELECT id, name, description, category, created_at FROM drills ORDER BY name ASC;'; // Order alphabetically
+    const { rows } = await client.query(query);
+    res.status(200).json(rows);
+  } catch (err) {
+    console.error('[Backend Logging] Error retrieving drills:', err);
+    res.status(500).json({ success: false, message: 'Failed to retrieve drills.', error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+// POST /api/drills - Creates a new drill
+app.post('/api/drills', async (req, res) => {
+  // Optional: Add authentication to associate with a coach_id if needed
+  console.log('[Backend Logging] POST /api/drills HIT');
+  const { name, description, category } = req.body;
+
+  if (!name || name.trim() === '') {
+    return res.status(400).json({ success: false, message: 'Drill name is required.' });
+  }
+  // Category can be optional or have a default if not provided.
+  // Description can be optional.
+
+  const client = await pool.connect();
+  try {
+    const insertQuery = `
+      INSERT INTO drills (name, description, category)
+      VALUES ($1, $2, $3)
+      RETURNING id, name, description, category, created_at;
+    `;
+    const insertValues = [
+      name.trim(),
+      description || null, // Ensure null if empty or not provided
+      category || 'other'  // Default category if not provided
+    ];
+    const result = await client.query(insertQuery, insertValues);
+    const newDrill = result.rows[0];
+
+    console.log('[Backend Logging] Drill saved successfully. Drill ID:', newDrill.id);
+    res.status(201).json({ success: true, message: 'Drill saved successfully.', drill: newDrill });
+
+  } catch (err) {
+    console.error('[Backend Logging] Error saving drill:', err);
+    // Check for specific DB errors, e.g., unique constraint if name were unique
+    res.status(500).json({ success: false, message: 'Failed to save drill due to a server error.', error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
 
 // ---- API Endpoint for Saving Lesson Plan ----
 app.post('/api/save-lesson-plan', async (req, res) => {

@@ -639,13 +639,7 @@
     const [lessonCategory, setLessonCategory] = useState('');
     const [lessonTitle, setLessonTitle] = useState(''); // NEW: Lesson Title
     const [selectedDrill, setSelectedDrill] = useState(null);
-    const [activities, setActivities] = useState([
-      { id: 1, name: 'X Drill', description: '', category: 'other', color: 'bg-blue-500' },
-      { id: 2, name: 'Warm-Up', description: '', category: 'volley', color: 'bg-red-500' },
-      { id: 3, name: 'Passing Practice', description: '', category: 'serve', color: 'bg-indigo-500' },
-      { id: 4, name: 'Shooting Drills', description: '', category: 'groundstroke', color: 'bg-yellow-500' },
-      { id: 5, name: 'Cool Down', description: '', category: 'other', color: 'bg-green-500' },
-    ]);
+    const [activities, setActivities] = useState([]); // Initialize as empty, will be populated from backend
     const [newDrill, setNewDrill] = useState({
       name: '',
       description: '',
@@ -688,25 +682,68 @@
       setNewDrill((prev) => ({ ...prev, [name]: value }));
     };
 
-    const saveDrill = () => {
-      if (!newDrill.name.trim()) return;
-      const getCategoryColor = (category) => {
-        switch (category) {
-          case 'volley': return 'bg-red-500';
-          case 'serve': return 'bg-blue-500';
-          case 'groundstroke': return 'bg-yellow-500';
-          default: return 'bg-green-500';
-        }
-      };
-      const newActivity = {
-        id: Date.now(),
-        name: newDrill.name,
-        description: newDrill.description,
+    const getCategoryColor = (category) => { // Moved out to be reusable
+      switch (category) {
+        case 'volley': return 'bg-red-500';
+        case 'serve': return 'bg-blue-500'; // This was bg-blue-500 in original, but example used bg-indigo-500. Standardizing.
+        case 'groundstroke': return 'bg-yellow-500';
+        // Added more from the category filter for consistency
+        case 'fitness': return 'bg-green-500';
+        case 'return': return 'bg-orange-500';
+        case 'footwork': return 'bg-yellow-500'; // Note: groundstroke is also yellow, consider distinct colors
+        case 'point': return 'bg-black';
+        case 'match': return 'bg-amber-700';
+        case 'doubles': return 'bg-pink-500';
+        case 'mental': return 'bg-rose-700';
+        case 'slice': return 'bg-teal-600';
+        case 'overhead': return 'bg-rose-900';
+        case 'lob': return 'bg-lime-600';
+        case 'pattern': return 'bg-indigo-700';
+        case 'fun': return 'bg-cyan-500';
+        default: return 'bg-gray-500'; // Default for 'other' or uncategorized
+      }
+    };
+
+    const saveDrill = async () => {
+      if (!newDrill.name.trim()) {
+        alert("Drill name cannot be empty.");
+        return;
+      }
+
+      const drillToSave = {
+        name: newDrill.name.trim(),
+        description: newDrill.description.trim(),
         category: newDrill.category,
-        color: getCategoryColor(newDrill.category),
       };
-      setActivities((prev) => [...prev, newActivity]);
-      closeDrillModal();
+
+      try {
+        const response = await fetch('/api/drills', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(drillToSave),
+        });
+
+        if (response.ok) {
+          const savedDrill = await response.json();
+          // Add the color property to the saved drill for UI display
+          const newActivity = {
+            ...savedDrill.drill, // The backend returns { success, message, drill }
+            color: getCategoryColor(savedDrill.drill.category),
+          };
+          setActivities((prevActivities) => [...prevActivities, newActivity]);
+          alert('Drill saved successfully!');
+          closeDrillModal();
+        } else {
+          const errorData = await response.json();
+          console.error('Error saving drill - Response not OK:', response.status, errorData);
+          alert(`Error saving drill: ${errorData.message || response.statusText}`);
+        }
+      } catch (error) {
+        console.error('Failed to save drill (catch block):', error);
+        alert('Failed to save drill. See console for details.');
+      }
     };
 
     const handleDragStart = (e, activity) => {
@@ -797,6 +834,37 @@
 
       fetchSavedLessons();
     }, []); // Empty dependency array means this runs once on mount
+
+    // Effect to fetch all drills when the component mounts
+    useEffect(() => {
+      const fetchAllDrills = async () => {
+        console.log('[Frontend Logging] Fetching all drills...');
+        try {
+          const response = await fetch('/api/drills');
+          if (response.ok) {
+            const fetchedDrills = await response.json();
+            console.log('[Frontend Logging] Received all drills:', JSON.stringify(fetchedDrills, null, 2));
+            // Transform fetched drills to include the color property for UI display
+            const drillsWithColor = fetchedDrills.map(drill => ({
+              ...drill,
+              color: getCategoryColor(drill.category),
+            }));
+            setActivities(drillsWithColor);
+          } else {
+            console.error('[Frontend Logging] Error fetching all drills - Response not OK:', response.status, response.statusText);
+            const errorData = await response.json();
+            console.error('[Frontend Logging] Error data from server (fetch all drills):', errorData);
+            alert('Could not load existing drills.');
+          }
+        } catch (error) {
+          console.error('[Frontend Logging] Failed to fetch all drills (catch block):', error);
+          alert('Could not load existing drills due to a network error.');
+        }
+      };
+
+      fetchAllDrills();
+    }, []); // Empty dependency array means this runs once on mount
+
 
     const isLongLesson = lessonDuration >= 60;
     const timeStep = isLongLesson ? 10 : 5;
