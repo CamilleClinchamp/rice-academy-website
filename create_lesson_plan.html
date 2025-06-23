@@ -1,9 +1,556 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <link rel="icon" href="/icon.png" type="image/png">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Lesson Planner</title>
+  <title>Lesson Planner - C2 Tennis Academy</title>
+
+  <!-- Fonts from index.html -->
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cosmic+Octo:wght@400;700&display=swap" rel="stylesheet">
+  
+  <!-- Footer CSS from index.html -->
+  <link rel="stylesheet" href="footer.css">
+  
+  <!-- Styles from index.html -->
+  <style>
+    @keyframes spin {
+        from {
+            transform: rotate(0deg);
+        }
+        to {
+            transform: rotate(360deg);
+        }
+    }
+    /* ===== Blue “Explore” button ===== */
+    .explore-button {
+      font-family: Arial, sans-serif; /* same as <body> */
+      font-size: 1rem;                /* matches nav links’ default */
+      font-weight: 400;               /* normal weight, like the links */
+      background-color: #3b82f6;
+      color: white;
+      padding: 0.75rem 2rem;
+      border: none;
+      border-radius: 9999px;
+      box-shadow:
+        0 10px 15px -3px rgba(0, 0, 0, 0.1),
+        0   4px  6px -2px rgba(0, 0, 0, 0.05);
+      cursor: pointer;
+      transform-origin: center center;
+      transition: background-color 0.2s ease,
+                  transform 0.2s ease;
+    }
+
+    .explore-button:hover {
+      background-color: #2563eb;
+      transform: scale(1.05);
+    }
+    html, body {
+      height: 100%;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      font-family: Arial, sans-serif;
+      background-color: #f3f4f6; /* bg-gray-100 from original create_lesson_plan body class */
+    }
+    main.main-content-padding { /* Modified to target main with class */
+      flex: 1;
+      padding-top: 20px;
+      padding-bottom: 20px;
+      /* Horizontal padding is not desired, so only vertical */
+    }
+    /* Footer style from original, assuming it's global or at least used here */
+    footer {
+      background-color: #0c3c78;
+      color: white;
+      text-align: center;
+      padding: 20px;
+      position: relative; /* Kept from original, might not be needed globally */
+    }
+    
+    /* === Full-screen hero container === */
+    .hero {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      background: url('newbackground.png') center/cover no-repeat;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+    }
+
+    /* === Centered content === */
+    .hero-content {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: white;
+    }
+
+    /* === Animation keyframe === */
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* === Staggered animated elements === */
+    .hero-title,
+    .hero-subtitle,
+    .hero-cta {
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeSlide 0.6s ease-out forwards;
+    }
+    .hero-title {
+      animation-delay: 0.3s;
+      font-size: 3rem;
+      margin: 0;
+    }
+    .hero-subtitle {
+      animation-delay: 0.6s;
+      font-size: 1.5rem;
+      margin: 1rem 0 0;
+    }
+    .hero-cta {
+      animation-delay: 0.9s;
+      display: inline-block;
+      margin-top: 2rem;
+      padding: 0.75rem 1.5rem;
+      background-color: #d8f352; /* C2 green */
+      color: #0c3c78;            /* C2 dark */
+      text-decoration: none;
+      font-weight: bold;
+      border-radius: 9999px;
+      transition: transform 0.2s ease;
+    }
+    .hero-cta:hover {
+      transform: scale(1.05);
+    }
+    .hero-cta:active {
+      transform: scale(0.95);
+    }
+    
+    /* === Global Header & Navigation Styles (Revised for Desktop) === */
+     header {
+       background-color: #0c3c78; 
+       color: white; 
+       padding: 30px 20px; /* MODIFIED */
+       position: relative; 
+       text-align: center; 
+     }
+     .header-content { /* Wraps site-title and mobile-menu-toggle */
+       display: flex; justify-content: center; align-items: center; /* Centered title for desktop */
+       max-width: 1200px; 
+       margin: 0 auto;
+       position: relative; /* For mobile, allows toggle to be on the side */
+     }
+     .site-title { text-align: center; } /* Title centered */
+     .site-title h1 { 
+       font-size: 2.2em;    /* MODIFIED */
+       margin-top: 0;
+       margin-bottom: 0.25em; 
+       color: white; 
+     } 
+     .site-title p { 
+       font-size: 1em;    
+       margin-top: 0;
+       margin-bottom: 0;
+       color: #f0f0f0;
+     }
+
+     .mobile-menu-toggle { display: none; background: none; border: none; color: white; font-size: 28px; cursor: pointer; padding: 5px; }
+
+     nav.main-navigation { background-color: #092e5e; }
+     .nav-wrapper-desktop { /* Contains only the navigation links for desktop */
+         display: flex; justify-content: center; align-items: center;
+         width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 20px; box-sizing: border-box;
+     }
+     ul.nav-links-desktop { list-style: none; margin: 0; padding: 0; display: flex; }
+     ul.nav-links-desktop li a { color: white; padding: 14px 20px; text-decoration: none; display: block; } /* MODIFIED */
+     ul.nav-links-desktop li a:hover { background-color: #0f4fa0; }
+     ul.nav-links-desktop li a.highlighted-nav { background-color: #d8f352; color: black; font-weight: bold; border-radius: 5px; }
+     ul.nav-links-desktop li a.highlighted-nav:hover { background-color: #c1da3b; }
+
+     .auth-buttons-desktop { /* Now absolutely positioned within header */
+       position: absolute;
+       top: 20px; 
+       right: 20px; 
+       display: flex;
+       align-items: center;
+     }
+     .auth-buttons-desktop a button, .auth-buttons-desktop button {
+       background-color: white; color: #0c3c78; border: none; padding: 10px 20px; /* MODIFIED */
+       margin-left: 10px; border-radius: 5px; font-weight: bold; cursor: pointer;
+       transition: all 0.3s ease; white-space: nowrap;
+     }
+     .auth-buttons-desktop a button:hover, .auth-buttons-desktop button:hover { background-color: #0f4fa0; color: white; }
+
+     /* Mobile menu container and its contents' base styles remain mostly unchanged */
+     .mobile-menu-container {
+       display: none; background-color: #092e5e; position: fixed;
+       top: 0; left: 0; width: 100%; height: 100%;
+       z-index: 1000; 
+       padding-top: 20px; 
+       box-sizing: border-box; overflow-y: auto; text-align: center;
+     }
+     nav.main-navigation.mobile-menu--open .mobile-menu-container { display: block; }
+     .mobile-menu-close {
+        display: block; 
+        position: absolute;
+        top: 15px;
+        right: 20px;
+        background: none;
+        border: none;
+        color: white;
+        font-size: 28px;
+        cursor: pointer;
+     }
+     ul.nav-links-mobile { list-style: none; padding: 0; margin: 20px 0; }
+     ul.nav-links-mobile li a {
+       color: white; padding: 15px 20px; text-decoration: none; display: block;
+       border-bottom: 1px solid #0c3c78;
+     }
+     ul.nav-links-mobile li:last-child a { border-bottom: none; }
+     ul.nav-links-mobile li a:hover { background-color: #0f4fa0; }
+     .auth-buttons-mobile { padding: 20px; }
+     .auth-buttons-mobile a button, .auth-buttons-mobile button {
+       background-color: #d8f352; color: #0c3c78; border: none; padding: 12px 20px;
+       border-radius: 5px; font-weight: bold; cursor: pointer; display: block;
+       width: 80%; max-width: 250px; margin: 10px auto; box-sizing: border-box;
+     }
+     .auth-buttons-mobile a button:hover, .auth-buttons-mobile button:hover { background-color: #c1da3b; }
+     
+
+     @media (max-width: 768px) {
+       /* General body text adjust if not already global for mobile */
+       body { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+
+       header { padding: 10px 15px; /* Adjusted mobile header padding - this is NOT the one to change */ }
+       .header-content {
+         justify-content: space-between; /* Title left, toggle right for mobile */
+         width:100%; 
+       }
+       .site-title { text-align: left; } /* Title to the left on mobile */
+       /* Mobile site title font sizes (overriding the new desktop ones) */
+       .site-title h1 { font-size: 1.2em; margin-bottom: 0; /* Reset bottom margin for mobile if needed */ }
+       .site-title p { display: none; } 
+
+       .mobile-menu-toggle { display: block; } /* Show hamburger */
+       
+       .nav-wrapper-desktop { display: none; } /* Hide desktop nav links */
+       .auth-buttons-desktop { display: none; } /* Hide desktop (absolute) auth buttons */
+
+       nav.main-navigation { padding: 0; background-color: transparent; } /* Nav becomes container for mobile menu only */
+     }
+
+    /* Page-specific responsive styles for index.html (Hero section) */
+    /* Hero Section specific responsive styles from old rules */
+    @media (max-width: 768px) {
+        .hero-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            box-sizing: border-box;
+            text-align: center;
+        }
+
+        .hero .hero-logo {
+            max-width: 240px;
+            width: 70%;
+            height: auto;
+            margin-top: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .hero {
+            padding: 20px 15px; /* Adjusted padding for full vh */
+            min-height: 100vh; /* Make hero section full viewport height */
+            /* background-image: url('mobilebackground.png'); Removed */
+            background-image: url('blackbackground.png');
+            background-size: cover;
+            background-position: center center;
+            background-repeat: no-repeat;
+            /* Add flexbox properties for vertical centering of content */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-sizing: border-box; /* Ensure padding doesn't add to 100vh */
+        }
+
+        .mobile-hero-spinning-image {
+            max-width: 70%; /* Make image smaller than container */
+            max-height: 70vh; /* Ensure it doesn't get too tall */
+            object-fit: contain; /* Show whole image, scaled down, letterboxed if needed */
+            display: block; /* Ensure it's displayed for animation */
+            animation-name: spin;
+            animation-duration: 20s;
+            animation-iteration-count: infinite;
+            animation-timing-function: linear;
+            /* Centering is handled by parent .hero flex properties */
+        }
+
+        .hero h1 {
+            font-size: 3.0em; /* Adjusted font size */
+            color: white; /* Adjusted color */
+            position: static;
+            width: 100%; /* Adjusted width */
+            max-width: 100%; /* Max-width for safety */
+            text-align: center; /* Ensure text is centered */
+            margin-top: 1rem;
+            margin-bottom: 1rem;
+        }
+        .hero p {
+            font-size: 1.1em; 
+            color: white; /* Changed for visibility on black background */
+            text-shadow: none; 
+        }
+    }
+
+    @media (max-width: 480px) {
+      .hero-title {
+        font-size: 2rem; /* Smaller on mobile phones */
+      }
+      .hero-subtitle {
+        font-size: 1rem;
+      }
+      .hero-cta {
+        padding: 0.5rem 1rem;
+        font-size: 0.8rem;
+      }
+      .hero .hero-logo {
+        max-width: 200px;
+        width: 60%;
+        height: auto;
+        margin-top: 0.75rem;
+        margin-bottom: 1.25rem;
+      }
+    }
+    /* Make desktop nav links more pill-shaped */
+    ul.nav-links-desktop li a {
+      border-radius: 9999px;
+    }
+
+    /* Ensure highlighted tab stays pill-shaped */
+    ul.nav-links-desktop li a.highlighted-nav {
+      border-radius: 9999px;
+    }
+
+    /* Make mobile nav links match */
+    ul.nav-links-mobile li a {
+      border-radius: 9999px;
+    }
+    /* Override the highlighted “Book” pill to be fully rounded */
+    ul.nav-links-desktop li a.highlighted-nav {
+      border-radius: 9999px;
+    }
+
+    /* If you also want the mobile “Book” link rounded, do: */
+    ul.nav-links-mobile li a.highlighted-nav {
+      border-radius: 9999px;
+    }
+
+    /* Make all footer links white */
+    .site-footer a {
+      color: white !important;
+    }
+
+    /* Color the social-icon <img> white via CSS filter */
+    .social-icon {
+      filter: brightness(0) invert(1);
+    }
+
+    /* Footer contact icons */
+    .contact-item {
+      display: flex;
+      align-items: center;
+      margin: 6px 0;
+    }
+    .contact-item .contact-icon {
+      width: 20px;
+      height: 20px;
+      fill: white;
+      margin-right: 8px;
+    }
+
+    /* Newsletter form */
+    .newsletter-signup input[type="email"] {
+      width: calc(100% - 90px);
+      padding: 10px;
+      margin-right: 5px;
+      border: 1px solid #ccc;
+      border-radius: 3px;
+      box-sizing: border-box;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .newsletter-signup button[type="submit"] {
+      width: 80px;
+      padding: 10px;
+      background-color: #d8f352;
+      color: #0c3c78;
+      border: none;
+      border-radius: 3px;
+      cursor: pointer;
+      font-weight: bold;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .newsletter-signup button[type="submit"]:hover {
+      background-color: #c1da3b;
+    }
+    .newsletter-message {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 3px;
+      font-size: 0.9em;
+    }
+    .newsletter-message.success {
+      background-color: #e6ffed;
+      color: #006421;
+      border: 1px solid #c3e6cb;
+    }
+    .newsletter-message.error {
+      background-color: #ffe6e6;
+      color: #800000;
+      border: 1px solid #f5c6cb;
+    }
+
+    @media (max-width: 480px) {
+      .newsletter-signup input[type="email"],
+      .newsletter-signup button[type="submit"] {
+        width: 100%;
+        display: block;
+        margin-right: 0;
+        margin-bottom: 5px;
+      }
+      .newsletter-signup input[type="email"] {
+        margin-bottom: 10px;
+      }
+    }
+
+    .footer-logo {
+      display: block;
+      max-width: 120px;
+      margin: 0 auto 12px;
+    }
+
+    /* Final wrapper override */
+    .footer-wrapper {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: nowrap;
+      align-items: center;
+    }
+
+    .footer-col {
+      flex: 0 0 auto;
+      margin: 0 16px;
+    }
+
+    /* ---- Reduce footer height ---- */
+    footer.site-footer {
+      /* shrink top & bottom padding from 20px to 8px */
+      padding: 8px 10px;
+    }
+
+    /* tighten up column gutters */
+    .footer-col {
+      /* shrink margin from 10px to 5px */
+      flex: 1 1 200px;
+      margin: 5px;
+    }
+
+    /* reduce spacing under each heading */
+    .footer-col h4 {
+      margin-bottom: 4px; /* was 8px */
+    }
+
+    /* tighten up contact items vertically */
+    .contact-item {
+      margin: 4px 0; /* was 6px 0 */
+    }
+
+    /* if you want the newsletter and social blocks a bit tighter: */
+    .newsletter-signup,
+    .social {
+      margin-bottom: 8px; /* add if you need extra control */
+    }
+
+    .hero-content {
+      /* add a little gap between items */
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.10rem;   /* ← controls vertical spacing */
+    }
+
+    .hero-logo {
+      max-width: 200px;
+      width: 50%;
+      
+      /* remove animation margin */
+      margin: -0.8rem auto 0;  /* pull it up by 0.2rem */
+      
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeSlide 0.6s ease-out forwards;
+      animation-delay: 0.6s;
+    }
+
+    /* apply it just to the hero */
+    .hero-content {
+      font-family: 'Cosmic Octo', sans-serif;
+    }
+
+    /* or override only the title and button */
+    .hero-title,
+    .hero-cta {
+      font-family: 'Cosmic Octo', sans-serif;
+    }
+    .hero-title {
+      font-size: 3rem;   /* tweak as desired */
+    }
+
+    .hero-title,
+    .hero-cta {
+      font-family: 'Orbitron', sans-serif;
+    }
+.footer-col.social {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.footer-col.social h4 {
+  margin-bottom: 8px;
+}
+
+.footer-col.social a {
+  margin: 0 6px;
+  display: inline-block;
+}
+    .social-icons {
+  display: flex;
+  justify-content: center;
+  gap: 1px;
+}
+  </style>
+
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>  
   <!-- React & ReactDOM from CDN -->
@@ -22,638 +569,879 @@
     }
   </style>
 </head>
-<body class="min-h-screen bg-gray-100 p-6">
-  <div id="app"></div>
-  <!-- React App Code -->
-  <script type="text/babel">
-    const { useState, useRef, useEffect } = React;
-    function App() {
-      const [lessonDuration, setLessonDuration] = useState(0);
-      const [selectedDrillCategory, setSelectedDrillCategory] = useState('all');
-      const [isModalOpen, setIsModalOpen] = useState(false);
-      const [isDrillModalOpen, setIsDrillModalOpen] = useState(false);
-      const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
-      const [isDrillInfoModalOpen, setIsDrillInfoModalOpen] = useState(false);
-      const [lessonCategory, setLessonCategory] = useState('');
-      const [selectedDrill, setSelectedDrill] = useState(null);
-      const [activities, setActivities] = useState([
-        { id: 1, name: 'X Drill', description: '', category: 'other', color: 'bg-blue-500' },
-        { id: 2, name: 'Warm-Up', description: '', category: 'volley', color: 'bg-red-500' },
-        { id: 3, name: 'Passing Practice', description: '', category: 'serve', color: 'bg-indigo-500' },
-        { id: 4, name: 'Shooting Drills', description: '', category: 'groundstroke', color: 'bg-yellow-500' },
-        { id: 5, name: 'Cool Down', description: '', category: 'other', color: 'bg-green-500' },
-      ]);
-      const [newDrill, setNewDrill] = useState({
-        name: '',
-        description: '',
-        category: 'other',
-      });
-      const [droppedItems, setDroppedItems] = useState([]);
-      const [savedLessons, setSavedLessons] = useState([]);
-      const [currentView, setCurrentView] = useState('planner');
-      const [selectedCategory, setSelectedCategory] = useState('all');
-      const timelineRef = useRef(null);
-      const durations = [30, 60, 90, 120];
-      const [dragging, setDragging] = useState(null);
-      const categories = ['Kid Camp', 'High Level', 'Adult Clinic', 'Private'];
-      
-      // Function to remove an item from the timeline
-      const removeItemFromTimeline = (itemId) => {
-        setDroppedItems(prevItems => prevItems.filter(item => item.id !== itemId));
-      };
-      
-      const openModal = () => setIsModalOpen(true);
-      const closeModal = () => setIsModalOpen(false);
-      
-      const confirmDuration = () => {
-        if (lessonDuration > 0) {
-          setDroppedItems([]);
-          closeModal();
-        }
-      };
-      
-      const openDrillModal = () => {
-        setNewDrill({ name: '', description: '', category: 'other' });
-        setIsDrillModalOpen(true);
-      };
-      
-      const closeDrillModal = () => setIsDrillModalOpen(false);
-      
-      const handleInputChange = (e) => {
-        const { name, value } = e.target;
-        setNewDrill((prev) => ({ ...prev, [name]: value }));
-      };
-      
-      const saveDrill = () => {
-        if (!newDrill.name.trim()) return;
-        const getCategoryColor = (category) => {
-          switch (category) {
-            case 'volley': return 'bg-red-500';
-            case 'serve': return 'bg-blue-500';
-            case 'groundstroke': return 'bg-yellow-500';
-            default: return 'bg-green-500';
+<body>
+  <header>
+    <div class="header-content">
+      <div class="site-title">
+        <h1>C2 Tennis Academy</h1>
+        <p>Developing Champions On and Off the Court</p>
+      </div>
+      <button class="mobile-menu-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mainNavigation">
+        &#9776; <!-- Hamburger icon -->
+      </button>
+    </div>
+    <div class="auth-buttons-desktop" id="authContainerDesktop">
+      <a href="register.html"><button id="registerBtnDesktop">Register</button></a>
+      <a href="login.html"><button id="loginBtnDesktop">Login</button></a>
+    </div>
+  </header>
+
+  <nav class="main-navigation" id="mainNavigation">
+    <div class="nav-wrapper-desktop"> 
+       <ul class="nav-links-desktop">
+         <li><a href="/index.html">Home</a></li>
+         <li><a href="/about.html">About</a></li>
+         <li><a href="/programs.html">Programs</a></li>
+         <li><a href="/schedule.html">Schedule</a></li>
+         <li><a href="/contact.html">Contact</a></li>
+         <li><a href="booking.html" class="highlighted-nav">Book</a></li>
+       </ul>
+    </div>
+
+    <div class="mobile-menu-container">
+      <button class="mobile-menu-close" aria-label="Close navigation menu">&times;</button>
+      <ul class="nav-links-mobile">
+        <li><a href="/index.html">Home</a></li>
+        <li><a href="/about.html">About</a></li>
+        <li><a href="/programs.html">Programs</a></li>
+        <li><a href="/schedule.html">Schedule</a></li>
+        <li><a href="/contact.html">Contact</a></li>
+        <li><a href="booking.html">Book</a></li>
+      </ul>
+      <div class="auth-buttons-mobile" id="authContainerMobile">
+        <a href="register.html"><button id="registerBtnMobile">Register</button></a>
+        <a href="login.html"><button id="loginBtnMobile">Login</button></a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="pt-12">
+  <div class="w-full px-4 pb-24">
+    <div class="mb-8 text-center">
+      <div class="text-3xl font-bold text-gray-900">Lesson Plan Builder</div>
+      <p class="mt-1 text-sm text-gray-600">Create, save, and manage your custom tennis lesson plans</p>
+    </div>
+    <div id="app" class="p-6"></div>
+  </div>
+</main>
+    
+    <!-- React App Code -->
+    <script type="text/babel">
+      const { useState, useRef, useEffect } = React;
+      function App() {
+        const [lessonDuration, setLessonDuration] = useState(0);
+        const [selectedDrillCategory, setSelectedDrillCategory] = useState('all');
+        const [isModalOpen, setIsModalOpen] = useState(false);
+        const [isDrillModalOpen, setIsDrillModalOpen] = useState(false);
+        const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+        const [isDrillInfoModalOpen, setIsDrillInfoModalOpen] = useState(false);
+        const [lessonCategory, setLessonCategory] = useState('');
+        const [selectedDrill, setSelectedDrill] = useState(null);
+        const [activities, setActivities] = useState([
+          { id: 1, name: 'X Drill', description: '', category: 'other', color: 'bg-blue-500' },
+          { id: 2, name: 'Warm-Up', description: '', category: 'volley', color: 'bg-red-500' },
+          { id: 3, name: 'Passing Practice', description: '', category: 'serve', color: 'bg-indigo-500' },
+          { id: 4, name: 'Shooting Drills', description: '', category: 'groundstroke', color: 'bg-yellow-500' },
+          { id: 5, name: 'Cool Down', description: '', category: 'other', color: 'bg-green-500' },
+        ]);
+        const [newDrill, setNewDrill] = useState({
+          name: '',
+          description: '',
+          category: 'other',
+        });
+        const [droppedItems, setDroppedItems] = useState([]);
+        const [savedLessons, setSavedLessons] = useState([]);
+        const [currentView, setCurrentView] = useState('planner');
+        const [selectedCategory, setSelectedCategory] = useState('all');
+        const timelineRef = useRef(null);
+        const durations = [30, 60, 90, 120];
+        const [dragging, setDragging] = useState(null);
+        const categories = ['Kid Camp', 'High Level', 'Adult Clinic', 'Private'];
+        
+        // Function to remove an item from the timeline
+        const removeItemFromTimeline = (itemId) => {
+          setDroppedItems(prevItems => prevItems.filter(item => item.id !== itemId));
+        };
+        
+        const openModal = () => setIsModalOpen(true);
+        const closeModal = () => setIsModalOpen(false);
+        
+        const confirmDuration = () => {
+          if (lessonDuration > 0) {
+            setDroppedItems([]);
+            closeModal();
           }
         };
         
-        const newActivity = {
-          id: Date.now(),
-          name: newDrill.name,
-          description: newDrill.description,
-          category: newDrill.category,
-          color: getCategoryColor(newDrill.category),
+        const openDrillModal = () => {
+          setNewDrill({ name: '', description: '', category: 'other' });
+          setIsDrillModalOpen(true);
         };
         
-        setActivities((prev) => [...prev, newActivity]);
-        closeDrillModal();
-      };
-      
-      const handleDragStart = (e, activity) => {
-        e.dataTransfer.setData('activity', JSON.stringify(activity));
-      };
-      
-      const handleDrop = (e) => {
-        e.preventDefault();
-        const activityData = e.dataTransfer.getData('activity');
-        const activity = JSON.parse(activityData);
-        const rect = timelineRef.current.getBoundingClientRect();
-        const y = e.clientY - rect.top;
-        const minutePerPixel = lessonDuration / rect.height;
-        const minuteAtDrop = Math.floor(y * minutePerPixel);
-        setDroppedItems((prev) => [
-          ...prev,
-          { ...activity, position: minuteAtDrop, duration: 10 },
-        ]);
-      };
-      
-      const handleMouseDown = (id, type) => (e) => {
-        e.stopPropagation();
-        e.preventDefault();
-        setDragging({ id, type });
-      };
-      
-      const handleMouseMove = (e) => {
-        if (!dragging || !timelineRef.current) return;
-        const rect = timelineRef.current.getBoundingClientRect();
-        const y = e.clientY - rect.top;
-        const minutePerPixel = lessonDuration / rect.height;
-        const newMinute = Math.max(0, Math.min(lessonDuration, Math.floor(y * minutePerPixel)));
-        setDroppedItems((prev) =>
-          prev.map((item) => {
-            if (item.id !== dragging.id) return item;
-            let newPosition = item.position;
-            let newDuration = item.duration;
-            if (dragging.type === 'top') {
-              const delta = newMinute - item.position;
-              newPosition = Math.max(0, item.position + delta);
-              newDuration = Math.max(5, item.duration - delta);
-            } else if (dragging.type === 'bottom') {
-              newDuration = Math.max(5, newMinute - item.position);
-            } else if (dragging.type === 'move') {
-              newPosition = Math.max(0, Math.min(newMinute, lessonDuration - item.duration));
+        const closeDrillModal = () => setIsDrillModalOpen(false);
+        
+        const handleInputChange = (e) => {
+          const { name, value } = e.target;
+          setNewDrill((prev) => ({ ...prev, [name]: value }));
+        };
+        
+        const saveDrill = () => {
+          if (!newDrill.name.trim()) return;
+          const getCategoryColor = (category) => {
+            switch (category) {
+              case 'volley': return 'bg-red-500';
+              case 'serve': return 'bg-blue-500';
+              case 'groundstroke': return 'bg-yellow-500';
+              default: return 'bg-green-500';
             }
-            return { ...item, position: newPosition, duration: newDuration };
-          })
-        );
-      };
-      
-      const handleMouseUp = () => {
-        setDragging(null);
-      };
-      
-      useEffect(() => {
-        window.addEventListener('mousemove', handleMouseMove);
-        window.addEventListener('mouseup', handleMouseUp);
-        return () => {
-          window.removeEventListener('mousemove', handleMouseMove);
-          window.removeEventListener('mouseup', handleMouseUp);
-        };
-      }, [dragging]);
-      
-      const isLongLesson = lessonDuration >= 60;
-      const timeStep = isLongLesson ? 10 : 5;
-      
-      const handleSaveLessonClick = () => {
-        setIsCategoryModalOpen(true);
-      };
-      
-      const handleSaveWithCategory = () => {
-        if (!lessonCategory) return;
-        const newLesson = {
-          id: Date.now(),
-          category: lessonCategory,
-          duration: lessonDuration,
-          activities: [...droppedItems],
-        };
-        setSavedLessons((prev) => [...prev, newLesson]);
-        setIsCategoryModalOpen(false);
-        alert(`Lesson saved successfully under "${lessonCategory}"!`);
-        setLessonCategory('');
-      };
-      
-      const filteredLessons =
-        selectedCategory === 'all'
-          ? savedLessons
-          : savedLessons.filter((l) => l.category === selectedCategory);
+          };
           
-      const openDrillInfoModal = (drill) => {
-        setSelectedDrill(drill);
-        setIsDrillInfoModalOpen(true);
-      };
-      
-      const closeDrillInfoModal = () => {
-        setIsDrillInfoModalOpen(false);
-        setSelectedDrill(null);
-      };
-      
-      return (
-        <React.Fragment>
-          {/* Navigation Tabs */}
-          <div className="mb-6 flex gap-4 border-b pb-4">
-            <button
-              onClick={() => setCurrentView('planner')}
-              className={`px-4 py-2 rounded-lg ${
-                currentView === 'planner' ? 'bg-indigo-600 text-white' : 'bg-gray-200'
-              }`}
-            >
-              Lesson Planner
-            </button>
-            <button
-              onClick={() => setCurrentView('saved')}
-              className={`px-4 py-2 rounded-lg ${
-                currentView === 'saved' ? 'bg-teal-600 text-white' : 'bg-gray-200'
-              }`}
-            >
-              Saved Lessons
-            </button>
-          </div>
+          const newActivity = {
+            id: Date.now(),
+            name: newDrill.name,
+            description: newDrill.description,
+            category: newDrill.category,
+            color: getCategoryColor(newDrill.category),
+          };
           
-          {/* Drill Info Modal */}
-          {isDrillInfoModalOpen && selectedDrill && (
-            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-              <div className="bg-white p-6 rounded-lg shadow-xl w-[400px] animate-fadeIn">
-                <h3 className="text-lg font-semibold mb-2">{selectedDrill.name}</h3>
-                <p className="text-sm text-gray-700 whitespace-pre-line">
-                  {selectedDrill.description || 'No description provided.'}
-                </p>
-                <div className="mt-4 flex justify-end">
-                  <button
-                    onClick={closeDrillInfoModal}
-                    className="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
-                  >
-                    Close
-                  </button>
+          setActivities((prev) => [...prev, newActivity]);
+          closeDrillModal();
+        };
+        
+        const handleDragStart = (e, activity) => {
+          e.dataTransfer.setData('activity', JSON.stringify(activity));
+        };
+        
+        const handleDrop = (e) => {
+          e.preventDefault();
+          const activityData = e.dataTransfer.getData('activity');
+          const activity = JSON.parse(activityData);
+          const rect = timelineRef.current.getBoundingClientRect();
+          const y = e.clientY - rect.top;
+          const minutePerPixel = lessonDuration / rect.height;
+          const minuteAtDrop = Math.floor(y * minutePerPixel);
+          setDroppedItems((prev) => [
+            ...prev,
+            { ...activity, position: minuteAtDrop, duration: 10 },
+          ]);
+        };
+        
+        const handleMouseDown = (id, type) => (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          setDragging({ id, type });
+        };
+        
+        const handleMouseMove = (e) => {
+          if (!dragging || !timelineRef.current) return;
+          const rect = timelineRef.current.getBoundingClientRect();
+          const y = e.clientY - rect.top;
+          const minutePerPixel = lessonDuration / rect.height;
+          const newMinute = Math.max(0, Math.min(lessonDuration, Math.floor(y * minutePerPixel)));
+          setDroppedItems((prev) =>
+            prev.map((item) => {
+              if (item.id !== dragging.id) return item;
+              let newPosition = item.position;
+              let newDuration = item.duration;
+              if (dragging.type === 'top') {
+                const delta = newMinute - item.position;
+                newPosition = Math.max(0, item.position + delta);
+                newDuration = Math.max(5, item.duration - delta);
+              } else if (dragging.type === 'bottom') {
+                newDuration = Math.max(5, newMinute - item.position);
+              } else if (dragging.type === 'move') {
+                newPosition = Math.max(0, Math.min(newMinute, lessonDuration - item.duration));
+              }
+              return { ...item, position: newPosition, duration: newDuration };
+            })
+          );
+        };
+        
+        const handleMouseUp = () => {
+          setDragging(null);
+        };
+        
+        useEffect(() => {
+          window.addEventListener('mousemove', handleMouseMove);
+          window.addEventListener('mouseup', handleMouseUp);
+          return () => {
+            window.removeEventListener('mousemove', handleMouseMove);
+            window.removeEventListener('mouseup', handleMouseUp);
+          };
+        }, [dragging]);
+        
+        const isLongLesson = lessonDuration >= 60;
+        const timeStep = isLongLesson ? 10 : 5;
+        
+        const handleSaveLessonClick = () => {
+          setIsCategoryModalOpen(true);
+        };
+        
+        const handleSaveWithCategory = () => {
+          if (!lessonCategory) return;
+          const newLesson = {
+            id: Date.now(),
+            category: lessonCategory,
+            duration: lessonDuration,
+            activities: [...droppedItems],
+          };
+          setSavedLessons((prev) => [...prev, newLesson]);
+          setIsCategoryModalOpen(false);
+          alert(`Lesson saved successfully under "${lessonCategory}"!`);
+          setLessonCategory('');
+        };
+        
+        const filteredLessons =
+          selectedCategory === 'all'
+            ? savedLessons
+            : savedLessons.filter((l) => l.category === selectedCategory);
+            
+        const openDrillInfoModal = (drill) => {
+          setSelectedDrill(drill);
+          setIsDrillInfoModalOpen(true);
+        };
+        
+        const closeDrillInfoModal = () => {
+          setIsDrillInfoModalOpen(false);
+          setSelectedDrill(null);
+        };
+        
+        return (
+          <React.Fragment>
+            {/* Navigation Tabs */}
+            <div className="mb-6 flex gap-4 border-b pb-4">
+              <button
+                onClick={() => setCurrentView('planner')}
+                className={`px-4 py-2 rounded-lg ${
+                  currentView === 'planner' ? 'bg-indigo-600 text-white' : 'bg-gray-200'
+                }`}
+              >
+                Lesson Planner
+              </button>
+              <button
+                onClick={() => setCurrentView('saved')}
+                className={`px-4 py-2 rounded-lg ${
+                  currentView === 'saved' ? 'bg-teal-600 text-white' : 'bg-gray-200'
+                }`}
+              >
+                Saved Lessons
+              </button>
+            </div>
+            
+            {/* Drill Info Modal */}
+            {isDrillInfoModalOpen && selectedDrill && (
+              <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                <div className="bg-white p-6 rounded-lg shadow-xl w-[400px] animate-fadeIn">
+                  <h3 className="text-lg font-semibold mb-2">{selectedDrill.name}</h3>
+                  <p className="text-sm text-gray-700 whitespace-pre-line">
+                    {selectedDrill.description || 'No description provided.'}
+                  </p>
+                  <div className="mt-4 flex justify-end">
+                    <button
+                      onClick={closeDrillInfoModal}
+                      className="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
+                    >
+                      Close
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
-          
-          {/* Lesson Planner View */}
-          {currentView === 'planner' && (
-            <>
-              <div className="mb-6 flex flex-wrap justify-between items-center gap-4">
-  <div className="flex gap-4">
-    <button
-      onClick={openModal}
-      className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-lg shadow-md transition-transform transform hover:scale-105"
-    >
-      Create New Lesson
-    </button>
-    <button
-      onClick={openDrillModal}
-      className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2 rounded-lg shadow-md transition-transform transform hover:scale-105"
-    >
-      Create Drill
-    </button>
-  </div>
+            )}
+            
+            {/* Lesson Planner View */}
+            {currentView === 'planner' && (
+              <>
+                <div className="mb-6 flex flex-wrap justify-between items-center gap-4">
+    <div className="flex gap-4">
+      <button
+        onClick={openModal}
+        className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-lg shadow-md transition-transform transform hover:scale-105"
+      >
+        Create New Lesson
+      </button>
+      <button
+        onClick={openDrillModal}
+        className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2 rounded-lg shadow-md transition-transform transform hover:scale-105"
+      >
+        Create Drill
+      </button>
+    </div>
 
-  {/* Legend with small dots */}
-  <div className="flex flex-wrap items-center gap-3">
-  <span className="text-sm font-medium text-gray-700 mr-2">Categories:</span>
-  {[
-    ['All', 'all', 'bg-gray-400'],
-    ['Volleys', 'volley', 'bg-red-500'],
-    ['Groundstrokes', 'groundstroke', 'bg-blue-500'],
-    ['Fitness', 'fitness', 'bg-green-500'],
-    ['Serves', 'serve', 'bg-purple-500'],
-    ['Return', 'return', 'bg-orange-500'],
-    ['Footwork', 'footwork', 'bg-yellow-500'],
-    ['Point', 'point', 'bg-black'],
-    ['Match', 'match', 'bg-amber-700'],
-    ['Doubles', 'doubles', 'bg-pink-500'],
-    ['Mental', 'mental', 'bg-rose-700'],
-    ['Slice', 'slice', 'bg-teal-600'],
-    ['Overheads', 'overhead', 'bg-rose-900'],
-    ['Lobs', 'lob', 'bg-lime-600'],
-    ['Patterns', 'pattern', 'bg-indigo-700'],
-    ['Fun', 'fun', 'bg-cyan-500'],
-  ].map(([label, key, color]) => (
-    <button
-      key={key}
-      onClick={() => setSelectedDrillCategory(key)}
-      className={`flex items-center space-x-1 text-xs px-2 py-1 rounded-full border ${
-        selectedDrillCategory === key
-          ? 'border-black font-bold'
-          : 'border-transparent hover:border-gray-400'
-      }`}
-    >
-      <span className={`w-3 h-3 rounded-full ${color}`}></span>
-      <span>{label}</span>
-    </button>
-  ))}
-</div>
-</div>
-              
-              {/* Duration Modal */}
-              {isModalOpen && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                  <div className="bg-white p-6 rounded-lg shadow-xl w-80 animate-fadeIn">
-                    <h3 className="text-lg font-semibold mb-4">Select Lesson Duration</h3>
-                    <div className="space-y-2">
-                      {durations.map((duration) => (
-                        <button
-                          key={duration}
-                          onClick={() => setLessonDuration(duration)}
-                          className={`w-full py-2 rounded-lg border ${
-                            lessonDuration === duration
-                              ? 'bg-indigo-600 text-white'
-                              : 'bg-white hover:bg-gray-100'
-                          }`}
-                        >
-                          {duration} Minutes
-                        </button>
-                      ))}
-                    </div>
-                    <div className="mt-6 flex justify-end space-x-2">
-                      <button
-                        onClick={closeModal}
-                        className="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        onClick={confirmDuration}
-                        className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
-                      >
-                        Confirm
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-              
-              {/* Drill Modal */}
-              {isDrillModalOpen && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                  <div className="bg-white p-6 rounded-lg shadow-xl w-[400px] animate-fadeIn">
-                    <h3 className="text-lg font-semibold mb-4">Create New Drill</h3>
-                    <div className="space-y-4">
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700">Name</label>
-                        <input
-                          type="text"
-                          name="name"
-                          value={newDrill.name}
-                          onChange={handleInputChange}
-                          className="w-full border border-gray-300 rounded px-3 py-2 mt-1"
-                          placeholder="e.g. Serve Accuracy Drill"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700">Description</label>
-                        <textarea
-                          name="description"
-                          value={newDrill.description}
-                          onChange={handleInputChange}
-                          className="w-full border border-gray-300 rounded px-3 py-2 mt-1"
-                          placeholder="Optional description..."
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700">Category</label>
-                        <select
-  name="category"
-  value={newDrill.category}
-  onChange={handleInputChange}
-  className="w-full border border-gray-300 rounded px-3 py-2 mt-1"
->
-  <option value="volley">Volleys (Red)</option>
-  <option value="groundstroke">Groundstrokes (Blue)</option>
-  <option value="fitness">Fitness (Green)</option>
-  <option value="serve">Serves (Purple)</option>
-  <option value="return">Return (Orange)</option>
-  <option value="footwork">Footwork (Yellow)</option>
-  <option value="point">Point Construction (Black)</option>
-  <option value="match">Match Play (Amber)</option>
-  <option value="doubles">Doubles Strategy (Pink)</option>
-  <option value="mental">Mental Toughness (Rose)</option>
-  <option value="slice">Slice / Drop Shots (Teal)</option>
-  <option value="overhead">Overheads (Dark Red)</option>
-  <option value="lob">Lobs (Lime)</option>
-  <option value="pattern">Patterns (Indigo)</option>
-  <option value="fun">Fun Games (Cyan)</option>
-</select>
-                      </div>
-                    </div>
-                    <div className="mt-6 flex justify-end space-x-2">
-                      <button
-                        onClick={closeDrillModal}
-                        className="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        onClick={saveDrill}
-                        className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700"
-                      >
-                        Save Drill
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-              
-              {/* Category Modal */}
-              {isCategoryModalOpen && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                  <div className="bg-white p-6 rounded-lg shadow-xl w-80 animate-fadeIn">
-                    <h3 className="text-lg font-semibold mb-4">Select Lesson Category</h3>
-                    <div className="space-y-2">
-                      {categories.map((category) => (
-                        <button
-                          key={category}
-                          onClick={() => setLessonCategory(category)}
-                          className={`w-full py-2 rounded-lg border ${
-                            lessonCategory === category
-                              ? 'bg-teal-600 text-white'
-                              : 'bg-white hover:bg-gray-100'
-                          }`}
-                        >
-                          {category}
-                        </button>
-                      ))}
-                    </div>
-                    <div className="mt-6 flex justify-end space-x-2">
-                      <button
-                        onClick={() => {
-                          setIsCategoryModalOpen(false);
-                          setLessonCategory('');
-                        }}
-                        className="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        onClick={handleSaveWithCategory}
-                        disabled={!lessonCategory}
-                        className={`px-4 py-2 bg-teal-600 text-white rounded-lg ${
-                          !lessonCategory ? 'opacity-50 cursor-not-allowed' : 'hover:bg-teal-700'
-                        }`}
-                      >
-                        Save Lesson
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-              
-              {/* Main Content */}
-              {lessonDuration > 0 ? (
-                <div className="flex gap-6 mt-6 h-[600px]">
-                  {/* Activity Blocks */}
-                  <div className="w-64 flex-shrink-0">
-                    <h3 className="font-semibold mb-4">Available Activities</h3>
-                    <div className="space-y-2">
-                      {activities
-                        .filter((act) => selectedDrillCategory === 'all' || act.category === selectedDrillCategory)
-                        .map((act) => (
-                        <div
-                          key={act.id}
-                          draggable
-                          onDragStart={(e) => handleDragStart(e, act)}
-                          onDoubleClick={() => openDrillInfoModal(act)}
-                          className={`${act.color} text-white p-3 rounded cursor-move shadow-md transition-transform hover:scale-105`}
-                        >
-                          {act.name}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                  
-                  {/* Timeline Area */}
-                  <div className="flex-1 flex overflow-hidden bg-white rounded shadow border border-gray-300">
-                    {/* Time Labels */}
-                    <div className="w-24 border-r border-gray-300 flex-shrink-0 relative">
-                      {Array.from({ length: lessonDuration / timeStep + 1 }).map((_, i) => {
-                        const time = i * timeStep;
-                        const hour = Math.floor(time / 60);
-                        const minute = time % 60;
-                        const formattedTime = `${String(hour).padStart(1, '0')}:${String(minute).padStart(2, '0')}`;
-                        const heightPercent = (timeStep / lessonDuration) * 100;
-                        return (
-                          <div
-                            key={i}
-                            className="absolute left-0 right-0 text-xs text-gray-500 text-center"
-                            style={{
-                              top: `${i * heightPercent}%`,
-                              height: `${heightPercent}%`,
-                              lineHeight: `${heightPercent * 6}px`,
-                            }}
+    {/* Legend with small dots */}
+    <div className="flex flex-wrap items-center gap-3">
+    <span className="text-sm font-medium text-gray-700 mr-2">Categories:</span>
+    {[
+      ['All', 'all', 'bg-gray-400'],
+      ['Volleys', 'volley', 'bg-red-500'],
+      ['Groundstrokes', 'groundstroke', 'bg-blue-500'],
+      ['Fitness', 'fitness', 'bg-green-500'],
+      ['Serves', 'serve', 'bg-purple-500'],
+      ['Return', 'return', 'bg-orange-500'],
+      ['Footwork', 'footwork', 'bg-yellow-500'],
+      ['Point', 'point', 'bg-black'],
+      ['Match', 'match', 'bg-amber-700'],
+      ['Doubles', 'doubles', 'bg-pink-500'],
+      ['Mental', 'mental', 'bg-rose-700'],
+      ['Slice', 'slice', 'bg-teal-600'],
+      ['Overheads', 'overhead', 'bg-rose-900'],
+      ['Lobs', 'lob', 'bg-lime-600'],
+      ['Patterns', 'pattern', 'bg-indigo-700'],
+      ['Fun', 'fun', 'bg-cyan-500'],
+    ].map(([label, key, color]) => (
+      <button
+        key={key}
+        onClick={() => setSelectedDrillCategory(key)}
+        className={`flex items-center space-x-1 text-xs px-2 py-1 rounded-full border ${
+          selectedDrillCategory === key
+            ? 'border-black font-bold'
+            : 'border-transparent hover:border-gray-400'
+        }`}
+      >
+        <span className={`w-3 h-3 rounded-full ${color}`}></span>
+        <span>{label}</span>
+      </button>
+    ))}
+  </div>
+  </div>
+                
+                {/* Duration Modal */}
+                {isModalOpen && (
+                  <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                    <div className="bg-white p-6 rounded-lg shadow-xl w-80 animate-fadeIn">
+                      <h3 className="text-lg font-semibold mb-4">Select Lesson Duration</h3>
+                      <div className="space-y-2">
+                        {durations.map((duration) => (
+                          <button
+                            key={duration}
+                            onClick={() => setLessonDuration(duration)}
+                            className={`w-full py-2 rounded-lg border ${
+                              lessonDuration === duration
+                                ? 'bg-indigo-600 text-white'
+                                : 'bg-white hover:bg-gray-100'
+                            }`}
                           >
-                            {formattedTime}
+                            {duration} Minutes
+                          </button>
+                        ))}
+                      </div>
+                      <div className="mt-6 flex justify-end space-x-2">
+                        <button
+                          onClick={closeModal}
+                          className="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={confirmDuration}
+                          className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
+                        >
+                          Confirm
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                
+                {/* Drill Modal */}
+                {isDrillModalOpen && (
+                  <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                    <div className="bg-white p-6 rounded-lg shadow-xl w-[400px] animate-fadeIn">
+                      <h3 className="text-lg font-semibold mb-4">Create New Drill</h3>
+                      <div className="space-y-4">
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700">Name</label>
+                          <input
+                            type="text"
+                            name="name"
+                            value={newDrill.name}
+                            onChange={handleInputChange}
+                            className="w-full border border-gray-300 rounded px-3 py-2 mt-1"
+                            placeholder="e.g. Serve Accuracy Drill"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700">Description</label>
+                          <textarea
+                            name="description"
+                            value={newDrill.description}
+                            onChange={handleInputChange}
+                            className="w-full border border-gray-300 rounded px-3 py-2 mt-1"
+                            placeholder="Optional description..."
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700">Category</label>
+                          <select
+    name="category"
+    value={newDrill.category}
+    onChange={handleInputChange}
+    className="w-full border border-gray-300 rounded px-3 py-2 mt-1"
+  >
+    <option value="volley">Volleys (Red)</option>
+    <option value="groundstroke">Groundstrokes (Blue)</option>
+    <option value="fitness">Fitness (Green)</option>
+    <option value="serve">Serves (Purple)</option>
+    <option value="return">Return (Orange)</option>
+    <option value="footwork">Footwork (Yellow)</option>
+    <option value="point">Point Construction (Black)</option>
+    <option value="match">Match Play (Amber)</option>
+    <option value="doubles">Doubles Strategy (Pink)</option>
+    <option value="mental">Mental Toughness (Rose)</option>
+    <option value="slice">Slice / Drop Shots (Teal)</option>
+    <option value="overhead">Overheads (Dark Red)</option>
+    <option value="lob">Lobs (Lime)</option>
+    <option value="pattern">Patterns (Indigo)</option>
+    <option value="fun">Fun Games (Cyan)</option>
+  </select>
+                        </div>
+                      </div>
+                      <div className="mt-6 flex justify-end space-x-2">
+                        <button
+                          onClick={closeDrillModal}
+                          className="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={saveDrill}
+                          className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700"
+                        >
+                          Save Drill
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                
+                {/* Category Modal */}
+                {isCategoryModalOpen && (
+                  <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                    <div className="bg-white p-6 rounded-lg shadow-xl w-80 animate-fadeIn">
+                      <h3 className="text-lg font-semibold mb-4">Select Lesson Category</h3>
+                      <div className="space-y-2">
+                        {categories.map((category) => (
+                          <button
+                            key={category}
+                            onClick={() => setLessonCategory(category)}
+                            className={`w-full py-2 rounded-lg border ${
+                              lessonCategory === category
+                                ? 'bg-teal-600 text-white'
+                                : 'bg-white hover:bg-gray-100'
+                            }`}
+                          >
+                            {category}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="mt-6 flex justify-end space-x-2">
+                        <button
+                          onClick={() => {
+                            setIsCategoryModalOpen(false);
+                            setLessonCategory('');
+                          }}
+                          className="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={handleSaveWithCategory}
+                          disabled={!lessonCategory}
+                          className={`px-4 py-2 bg-teal-600 text-white rounded-lg ${
+                            !lessonCategory ? 'opacity-50 cursor-not-allowed' : 'hover:bg-teal-700'
+                          }`}
+                        >
+                          Save Lesson
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                
+                {/* Main Content */}
+                {lessonDuration > 0 ? (
+                  <div className="flex gap-6 mt-6 h-[600px]">
+                    {/* Activity Blocks */}
+                    <div className="w-64 flex-shrink-0">
+                      <h3 className="font-semibold mb-4">Available Activities</h3>
+                      <div className="space-y-2">
+                        {activities
+                          .filter((act) => selectedDrillCategory === 'all' || act.category === selectedDrillCategory)
+                          .map((act) => (
+                          <div
+                            key={act.id}
+                            draggable
+                            onDragStart={(e) => handleDragStart(e, act)}
+                            onDoubleClick={() => openDrillInfoModal(act)}
+                            className={`${act.color} text-white p-3 rounded cursor-move shadow-md transition-transform hover:scale-105`}
+                          >
+                            {act.name}
                           </div>
-                        );
-                      })}
+                        ))}
+                      </div>
                     </div>
                     
-                    {/* Droppable Area */}
-                    <div
-                      ref={timelineRef}
-                      onDrop={handleDrop}
-                      onDragOver={(e) => e.preventDefault()}
-                      className="flex-1 relative bg-white overflow-hidden"
-                    >
-                      {/* Grid Lines */}
-                      <div className="absolute inset-0 pointer-events-none">
-                        {Array.from({ length: lessonDuration / timeStep }).map((_, i) => {
-                          const topPercent = (i * timeStep / lessonDuration) * 100;
-                          const isMajor = i % 2 === 0;
+                    {/* Timeline Area */}
+                    <div className="flex-1 flex overflow-hidden bg-white rounded shadow border border-gray-300">
+                      {/* Time Labels */}
+                      <div className="w-24 border-r border-gray-300 flex-shrink-0 relative">
+                        {Array.from({ length: lessonDuration / timeStep + 1 }).map((_, i) => {
+                          const time = i * timeStep;
+                          const hour = Math.floor(time / 60);
+                          const minute = time % 60;
+                          const formattedTime = `${String(hour).padStart(1, '0')}:${String(minute).padStart(2, '0')}`;
+                          const heightPercent = (timeStep / lessonDuration) * 100;
                           return (
                             <div
                               key={i}
-                              className={`absolute left-0 right-0 h-[1px] ${
-                                isMajor ? 'bg-gray-300' : 'bg-gray-200'
-                              }`}
-                              style={{ top: `${topPercent}%` }}
-                            ></div>
+                              className="absolute left-0 right-0 text-xs text-gray-500 text-center"
+                              style={{
+                                top: `${i * heightPercent}%`,
+                                height: `${heightPercent}%`,
+                                lineHeight: `${heightPercent * 6}px`,
+                              }}
+                            >
+                              {formattedTime}
+                            </div>
                           );
                         })}
                       </div>
                       
-                      {/* Dropped Items */}
-                      {droppedItems.map((item) => {
-                        const topPercent = (item.position / lessonDuration) * 100;
-                        const heightPercent = (item.duration / lessonDuration) * 100;
-                        const showLabel = heightPercent >= 6;
+                      {/* Droppable Area */}
+                      <div
+                        ref={timelineRef}
+                        onDrop={handleDrop}
+                        onDragOver={(e) => e.preventDefault()}
+                        className="flex-1 relative bg-white overflow-hidden"
+                      >
+                        {/* Grid Lines */}
+                        <div className="absolute inset-0 pointer-events-none">
+                          {Array.from({ length: lessonDuration / timeStep }).map((_, i) => {
+                            const topPercent = (i * timeStep / lessonDuration) * 100;
+                            const isMajor = i % 2 === 0;
+                            return (
+                              <div
+                                key={i}
+                                className={`absolute left-0 right-0 h-[1px] ${
+                                  isMajor ? 'bg-gray-300' : 'bg-gray-200'
+                                }`}
+                                style={{ top: `${topPercent}%` }}
+                              ></div>
+                            );
+                          })}
+                        </div>
                         
-                        return (
-                          <div
-                            key={item.id}
-                            className={`${item.color} absolute left-4 right-4 rounded text-white p-2 text-sm shadow-md cursor-grab active:cursor-grabbing z-10`}
-                            style={{
-                              top: `${topPercent}%`,
-                              height: `${heightPercent}%`,
-                            }}
-                            onMouseDown={handleMouseDown(item.id, 'move')}
-                          >
-                            <div className="flex justify-between items-start">
-                              <span>{item.name}</span>
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  removeItemFromTimeline(item.id);
-                                }}
-                                className="ml-2 text-white hover:text-gray-200 focus:outline-none"
-                                title="Delete activity"
-                              >
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                              </button>
-                            </div>
-                            
-                            {showLabel && (
-                              <div className="mt-1 text-xs opacity-90">
-                                {Math.round(item.duration)} min
+                        {/* Dropped Items */}
+                        {droppedItems.map((item) => {
+                          const topPercent = (item.position / lessonDuration) * 100;
+                          const heightPercent = (item.duration / lessonDuration) * 100;
+                          const showLabel = heightPercent >= 6;
+                          
+                          return (
+                            <div
+                              key={item.id}
+                              className={`${item.color} absolute left-4 right-4 rounded text-white p-2 text-sm shadow-md cursor-grab active:cursor-grabbing z-10`}
+                              style={{
+                                top: `${topPercent}%`,
+                                height: `${heightPercent}%`,
+                              }}
+                              onMouseDown={handleMouseDown(item.id, 'move')}
+                            >
+                              <div className="flex justify-between items-start">
+                                <span>{item.name}</span>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    removeItemFromTimeline(item.id);
+                                  }}
+                                  className="ml-2 text-white hover:text-gray-200 focus:outline-none"
+                                  title="Delete activity"
+                                >
+                                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                  </svg>
+                                </button>
                               </div>
-                            )}
-                            
-                            {/* Resize Handles */}
-                            <div
-                              className="absolute top-0 left-0 right-0 h-2 cursor-ns-resize opacity-0 hover:opacity-100 bg-black bg-opacity-30 rounded-t"
-                              onMouseDown={handleMouseDown(item.id, 'top')}
-                            ></div>
-                            <div
-                              className="absolute bottom-0 left-0 right-0 h-2 cursor-ns-resize opacity-0 hover:opacity-100 bg-black bg-opacity-30 rounded-b"
-                              onMouseDown={handleMouseDown(item.id, 'bottom')}
-                            ></div>
-                          </div>
-                        );
-                      })}
+                              
+                              {showLabel && (
+                                <div className="mt-1 text-xs opacity-90">
+                                  {Math.round(item.duration)} min
+                                </div>
+                              )}
+                              
+                              {/* Resize Handles */}
+                              <div
+                                className="absolute top-0 left-0 right-0 h-2 cursor-ns-resize opacity-0 hover:opacity-100 bg-black bg-opacity-30 rounded-t"
+                                onMouseDown={handleMouseDown(item.id, 'top')}
+                              ></div>
+                              <div
+                                className="absolute bottom-0 left-0 right-0 h-2 cursor-ns-resize opacity-0 hover:opacity-100 bg-black bg-opacity-30 rounded-b"
+                                onMouseDown={handleMouseDown(item.id, 'bottom')}
+                              ></div>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ) : (
-                <p className="text-gray-500 italic">No lesson created yet.</p>
-              )}
-              
-              {/* Save Button */}
-              {lessonDuration > 0 && droppedItems.length > 0 && (
-                <div className="mt-6 flex justify-end">
+                ) : (
+                  <p className="text-gray-500 italic">No lesson created yet.</p>
+                )}
+                
+                {/* Save Button */}
+                {lessonDuration > 0 && droppedItems.length > 0 && (
+                  <div className="mt-6 flex justify-end">
+                    <button
+                      onClick={handleSaveLessonClick}
+                      className="bg-teal-600 hover:bg-teal-700 text-white px-6 py-2 rounded-lg shadow-md transition-transform transform hover:scale-105"
+                    >
+                      Save Lesson
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+            
+            {/* Saved Lessons View */}
+            {currentView === 'saved' && (
+              <>
+                <div className="mb-4 flex flex-wrap gap-2">
                   <button
-                    onClick={handleSaveLessonClick}
-                    className="bg-teal-600 hover:bg-teal-700 text-white px-6 py-2 rounded-lg shadow-md transition-transform transform hover:scale-105"
-                  >
-                    Save Lesson
-                  </button>
-                </div>
-              )}
-            </>
-          )}
-          
-          {/* Saved Lessons View */}
-          {currentView === 'saved' && (
-            <>
-              <div className="mb-4 flex flex-wrap gap-2">
-                <button
-                  onClick={() => setSelectedCategory('all')}
-                  className={`px-4 py-2 rounded-full border transition-colors ${
-                    selectedCategory === 'all'
-                      ? 'bg-indigo-600 text-white border-indigo-600'
-                      : 'bg-white text-gray-700 hover:bg-gray-100 border-gray-300'
-                  }`}
-                >
-                  All
-                </button>
-                {categories.map((cat) => (
-                  <button
-                    key={cat}
-                    onClick={() => setSelectedCategory(cat)}
+                    onClick={() => setSelectedCategory('all')}
                     className={`px-4 py-2 rounded-full border transition-colors ${
-                      selectedCategory === cat
-                        ? 'bg-teal-600 text-white border-teal-600'
+                      selectedCategory === 'all'
+                        ? 'bg-indigo-600 text-white border-indigo-600'
                         : 'bg-white text-gray-700 hover:bg-gray-100 border-gray-300'
                     }`}
                   >
-                    {cat}
+                    All
                   </button>
-                ))}
-              </div>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredLessons.length === 0 ? (
-                  <p className="col-span-full text-gray-500 italic">No saved lessons found.</p>
-                ) : (
-                  filteredLessons.map((lesson) => (
-                    <div key={lesson.id} className="bg-white p-4 rounded shadow border border-gray-200">
-                      <h3 className="text-lg font-semibold mb-2">{lesson.category} Lesson</h3>
-                      <p className="text-sm text-gray-600 mb-2">Duration: {lesson.duration} minutes</p>
-                      <ul className="list-disc list-inside text-sm">
-                        {lesson.activities.map((act, idx) => (
-                          <li key={idx} className="text-gray-800">{act.name} ({act.duration} min)</li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))
-                )}
-              </div>
-            </>
-          )}
-        </React.Fragment>
-      );
+                  {categories.map((cat) => (
+                    <button
+                      key={cat}
+                      onClick={() => setSelectedCategory(cat)}
+                      className={`px-4 py-2 rounded-full border transition-colors ${
+                        selectedCategory === cat
+                          ? 'bg-teal-600 text-white border-teal-600'
+                          : 'bg-white text-gray-700 hover:bg-gray-100 border-gray-300'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {filteredLessons.length === 0 ? (
+                    <p className="col-span-full text-gray-500 italic">No saved lessons found.</p>
+                  ) : (
+                    filteredLessons.map((lesson) => (
+                      <div key={lesson.id} className="bg-white p-4 rounded shadow border border-gray-200">
+                        <h3 className="text-lg font-semibold mb-2">{lesson.category} Lesson</h3>
+                        <p className="text-sm text-gray-600 mb-2">Duration: {lesson.duration} minutes</p>
+                        <ul className="list-disc list-inside text-sm">
+                          {lesson.activities.map((act, idx) => (
+                            <li key={idx} className="text-gray-800">{act.name} ({act.duration} min)</li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </>
+            )}
+          </React.Fragment>
+        );
+      }
+      // Render App
+      const root = ReactDOM.createRoot(document.getElementById('app'));
+      root.render(<App />);
+    </script>
+    <!-- Original content of create_lesson_plan.html ends here -->
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-wrapper">
+     <!-- Contact Details -->
+      <div class="footer-col">
+        <img src="C2white.png" alt="C2 Tennis Academy logo" class="footer-logo" />
+        <h4>Contact Us</h4>
+      
+        <p class="contact-item">
+          <!-- Phone icon (Heroicon phone) -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="contact-icon" viewBox="0 0 24 24">
+            <path d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l.82 2.464a1 1 0 01-.161.995l-2.16 2.16a16.025 16.025 0 006.586 6.586l2.16-2.16a1 1 0 01.995-.161l2.464.82a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.715 21 3 14.285 3 6V5z"/>
+          </svg>
+          <a href="tel:6827022027">682-702-2027</a>
+        </p>
+      
+        <p class="contact-item">
+        <!-- Mail icon (Material Design envelope) -->
+        <svg xmlns="http://www.w3.org/2000/svg" class="contact-icon" viewBox="0 0 24 24">
+          <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16
+                   c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+        </svg>
+        <a href="mailto:c2tennisacademy@gmail.com">c2tennisacademy@gmail.com</a>
+      </p>
+      </div>
+  
+      <!-- Newsletter Signup Form -->
+      <div class="footer-col newsletter-signup">
+        <h4>Subscribe to our Newsletter</h4>
+        <form id="newsletterForm">
+          <input type="email" id="newsletterEmail" name="email" placeholder="Enter your email" required>
+          <button type="submit">Subscribe</button>
+        </form>
+        <div id="newsletterMessage" class="newsletter-message" style="display: none;"></div>
+      </div>
+  
+      <!-- Social Icons -->
+      <!-- Social Icons -->
+<div class="footer-col social">
+  <h4>Follow Us</h4>
+  <div class="social-icons">
+    <a href="https://www.instagram.com/c2tennisacademy/" target="_blank" rel="noopener">
+      <img src="https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/instagram.svg" alt="Instagram" class="social-icon">
+    </a>
+    <a href="https://www.facebook.com" target="_blank" rel="noopener">
+      <img src="https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/facebook.svg" alt="Facebook" class="social-icon">
+    </a>
+  </div>
+</div>
+  
+      <!-- Branding -->
+      <div class="footer-col">
+        <p>© 2025 C2 Tennis Academy. All Rights Reserved.<br>
+        Developing Champions On &amp; Off the Court</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts from index.html (menu toggle, session check) -->
+  <script>
+  document.addEventListener('DOMContentLoaded', () => {
+    // --- Menu Toggle Script ---
+    const menuToggle = document.querySelector('.mobile-menu-toggle');
+    const mobileMenuClose = document.querySelector('.mobile-menu-close');
+    const mainNav = document.querySelector('nav.main-navigation');
+
+    if (menuToggle && mainNav && mobileMenuClose) {
+        menuToggle.addEventListener('click', () => {
+            const isMenuOpen = mainNav.classList.toggle('mobile-menu--open');
+            menuToggle.setAttribute('aria-expanded', isMenuOpen);
+        });
+
+        mobileMenuClose.addEventListener('click', () => {
+            mainNav.classList.remove('mobile-menu--open');
+            menuToggle.setAttribute('aria-expanded', 'false');
+        });
     }
-    // Render App
-    const root = ReactDOM.createRoot(document.getElementById('app'));
-    root.render(<App />);
-  </script>
+
+    const mobileNavLinks = document.querySelectorAll('.mobile-menu-container a');
+    if (mainNav && mobileNavLinks.length > 0) {
+        mobileNavLinks.forEach(link => {
+            link.addEventListener('click', () => {
+                if (mainNav.classList.contains('mobile-menu--open')) {
+                    mainNav.classList.remove('mobile-menu--open');
+                    if(menuToggle) menuToggle.setAttribute('aria-expanded', 'false');
+                }
+            });
+        });
+    }
+
+    // --- Session Check Script ---
+    async function checkSession() {
+      try {
+        const res = await fetch('/api/check-session', {
+          credentials: 'include'
+        });
+        
+        const data = await res.json(); 
+        
+        const authContainerDesktop = document.getElementById('authContainerDesktop');
+        const authContainerMobile = document.getElementById('authContainerMobile');
+
+        const portal = data.isAdmin ? 'admin.html' 
+                     : data.isCoach ? 'instructor_portal.html' 
+                     : 'parent_portal.html';
+        const portalName = data.isAdmin ? 'Admin Portal' 
+                         : data.isCoach ? 'Instructor Portal' 
+                         : 'Parent Portal';
+
+        const loggedInHTML =
+            '<a href="' + portal + '"><button>' + portalName + '</button></a>' +
+            '<button onclick="logout()">Logout</button>';
+
+        const loggedInMobileHTML =
+            '<a href="' + portal + '"><button>' + portalName + '</button></a>' +
+            '<button onclick="logout()">Logout</button>';
+
+        const loggedOutHTML = `
+            <a href="register.html"><button id="registerBtnDesktop">Register</button></a>
+            <a href="login.html"><button id="loginBtnDesktop">Login</button></a>
+        `;
+        const loggedOutMobileHTML = `
+            <a href="register.html"><button id="registerBtnMobile">Register</button></a>
+            <a href="login.html"><button id="loginBtnMobile">Login</button></a>
+        `;
+
+        if (data.loggedIn) {
+            if (authContainerDesktop) authContainerDesktop.innerHTML = loggedInHTML;
+            if (authContainerMobile) authContainerMobile.innerHTML = loggedInMobileHTML;
+            
+            const existingGreeting = document.querySelector('.welcome-greeting');
+            if (existingGreeting) existingGreeting.remove();
+
+            const greeting = document.createElement('div');
+            greeting.className = 'welcome-greeting'; 
+            greeting.textContent = 'Welcome, ' + (data.firstName || 'User') + '!';
+            greeting.style.cssText = 'background:#0c3c78;color:white;padding:10px;text-align:center;font-weight:bold;';
+            
+            if(document.body.firstChild) {
+                 document.body.insertBefore(greeting, document.body.firstChild);
+            } else {
+                 document.body.appendChild(greeting);
+            }
+
+        } else {
+            if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
+            if (authContainerMobile) authContainerMobile.innerHTML = loggedOutMobileHTML;
+            const existingGreeting = document.querySelector('.welcome-greeting');
+            if (existingGreeting) existingGreeting.remove();
+        }
+      } catch (err) {
+        console.log('Session check or user not logged in:', err.message);
+        const authContainerDesktop = document.getElementById('authContainerDesktop');
+        const authContainerMobile = document.getElementById('authContainerMobile');
+        const loggedOutHTML = `
+            <a href="register.html"><button id="registerBtnDesktop">Register</button></a>
+            <a href="login.html"><button id="loginBtnDesktop">Login</button></a>
+        `;
+        const loggedOutMobileHTML = `
+            <a href="register.html"><button id="registerBtnMobile">Register</button></a>
+            <a href="login.html"><button id="loginBtnMobile">Login</button></a>
+        `;
+        if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
+        if (authContainerMobile) authContainerMobile.innerHTML = loggedOutMobileHTML;
+        const existingGreeting = document.querySelector('.welcome-greeting');
+        if (existingGreeting) existingGreeting.remove();
+      }
+    }
+
+    checkSession(); 
+  });
+
+  function logout() {
+    fetch('/api/logout', {
+      method: 'POST',
+      credentials: 'include'
+    }).then(() => {
+        document.cookie = "userFirstName=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+        const existingGreeting = document.querySelector('.welcome-greeting');
+        if (existingGreeting) existingGreeting.remove();
+        location.reload();
+    });
+  }
+</script>
+
 </body>
 </html>
