@@ -1,6 +1,6 @@
 require('dotenv').config();
 const express = require('express');
-const path = require('path');
+const path = require('path'); // Ensure path is required
 const { Pool } = require('pg');
 const bcrypt = require('bcryptjs');
 const StripeNode = require('stripe'); // Renamed to avoid conflict with stripe instance
@@ -3788,7 +3788,7 @@ app.post('/api/save-lesson-plan', async (req, res) => {
 });
 
 // ---- Lesson Plan Routes (New) ----
-const lessonRoutes = require('../routes/lessons'); // Adjusted path assuming server.js is in src/
+const lessonRoutes = require(path.join(__dirname, '../routes/lessons')); // Using path.join
 app.use('/api/lessons', lessonRoutes);
 
 
