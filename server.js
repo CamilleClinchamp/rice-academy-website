@@ -3854,6 +3854,41 @@ app.post('/api/drills', async (req, res) => {
   }
 });
 
+// DELETE /api/drills/:id - Deletes a specific drill
+app.delete('/api/drills/:id', async (req, res) => {
+  console.log(`[Backend Logging] DELETE /api/drills/${req.params.id} HIT`);
+  const { id } = req.params;
+  const drillId = parseInt(id, 10);
+
+  if (isNaN(drillId) || drillId <= 0) {
+    return res.status(400).json({ success: false, message: 'Invalid drill ID.' });
+  }
+
+  const client = await pool.connect();
+  try {
+    // Optional: Check if the drill is part of any lesson_activities
+    // If so, you might want to prevent deletion or handle it (e.g., set lesson_activities.drill_id to null or cascade delete)
+    // For now, we will directly delete the drill.
+
+    const deleteQuery = 'DELETE FROM drills WHERE id = $1';
+    const result = await client.query(deleteQuery, [drillId]);
+
+    if (result.rowCount === 0) {
+      console.log(`[Backend Logging] Drill ID ${drillId} not found for deletion.`);
+      return res.status(404).json({ success: false, message: 'Drill not found.' });
+    }
+
+    console.log(`[Backend Logging] Successfully deleted drill ID ${drillId}.`);
+    res.status(200).json({ success: true, message: 'Drill deleted successfully.' });
+
+  } catch (err) {
+    console.error(`[Backend Logging] Error deleting drill ID ${drillId}:`, err);
+    res.status(500).json({ success: false, message: 'Failed to delete drill due to a server error.', error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
 
 // ---- API Endpoint for Saving Lesson Plan ----
 app.post('/api/save-lesson-plan', async (req, res) => {
