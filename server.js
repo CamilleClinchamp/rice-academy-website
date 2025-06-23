@@ -3788,7 +3788,7 @@ app.post('/api/save-lesson-plan', async (req, res) => {
 });
 
 // ---- Lesson Plan Routes (New) ----
-const lessonRoutes = require(path.join(__dirname, '../routes/lessons')); // Using path.join
+const lessonRoutes = require('./lessons.js'); // Assuming lessons.js is in the same directory as server.js at runtime
 app.use('/api/lessons', lessonRoutes);
 
 
