@@ -29,6 +29,7 @@
     const { useState, useRef, useEffect } = React;
     function App() {
       const [lessonDuration, setLessonDuration] = useState(0);
+      const [selectedDrillCategory, setSelectedDrillCategory] = useState('all');
       const [isModalOpen, setIsModalOpen] = useState(false);
       const [isDrillModalOpen, setIsDrillModalOpen] = useState(false);
       const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
@@ -267,30 +268,39 @@
 
   {/* Legend with small dots */}
   <div className="flex flex-wrap items-center gap-3">
-    <span className="text-sm font-medium text-gray-700 mr-2">Categories:</span>
-    {[
-      ['Volleys', 'bg-red-500'],
-      ['Groundstrokes', 'bg-blue-500'],
-      ['Fitness', 'bg-green-500'],
-      ['Serves', 'bg-purple-500'],
-      ['Return', 'bg-orange-500'],
-      ['Footwork', 'bg-yellow-500'],
-      ['Point', 'bg-black'],
-      ['Match', 'bg-amber-700'],
-      ['Doubles', 'bg-pink-500'],
-      ['Mental', 'bg-rose-700'],
-      ['Slice', 'bg-teal-600'],
-      ['Overheads', 'bg-rose-900'],
-      ['Lobs', 'bg-lime-600'],
-      ['Patterns', 'bg-indigo-700'],
-      ['Fun', 'bg-cyan-500'],
-    ].map(([label, color]) => (
-      <div key={label} className="flex items-center space-x-1 text-xs text-gray-700">
-        <span className={`w-3 h-3 rounded-full ${color}`}></span>
-        <span>{label}</span>
-      </div>
-    ))}
-  </div>
+  <span className="text-sm font-medium text-gray-700 mr-2">Categories:</span>
+  {[
+    ['All', 'all', 'bg-gray-400'],
+    ['Volleys', 'volley', 'bg-red-500'],
+    ['Groundstrokes', 'groundstroke', 'bg-blue-500'],
+    ['Fitness', 'fitness', 'bg-green-500'],
+    ['Serves', 'serve', 'bg-purple-500'],
+    ['Return', 'return', 'bg-orange-500'],
+    ['Footwork', 'footwork', 'bg-yellow-500'],
+    ['Point', 'point', 'bg-black'],
+    ['Match', 'match', 'bg-amber-700'],
+    ['Doubles', 'doubles', 'bg-pink-500'],
+    ['Mental', 'mental', 'bg-rose-700'],
+    ['Slice', 'slice', 'bg-teal-600'],
+    ['Overheads', 'overhead', 'bg-rose-900'],
+    ['Lobs', 'lob', 'bg-lime-600'],
+    ['Patterns', 'pattern', 'bg-indigo-700'],
+    ['Fun', 'fun', 'bg-cyan-500'],
+  ].map(([label, key, color]) => (
+    <button
+      key={key}
+      onClick={() => setSelectedDrillCategory(key)}
+      className={`flex items-center space-x-1 text-xs px-2 py-1 rounded-full border ${
+        selectedDrillCategory === key
+          ? 'border-black font-bold'
+          : 'border-transparent hover:border-gray-400'
+      }`}
+    >
+      <span className={`w-3 h-3 rounded-full ${color}`}></span>
+      <span>{label}</span>
+    </button>
+  ))}
+</div>
 </div>
               
               {/* Duration Modal */}
@@ -453,7 +463,9 @@
                   <div className="w-64 flex-shrink-0">
                     <h3 className="font-semibold mb-4">Available Activities</h3>
                     <div className="space-y-2">
-                      {activities.map((act) => (
+                      {activities
+                        .filter((act) => selectedDrillCategory === 'all' || act.category === selectedDrillCategory)
+                        .map((act) => (
                         <div
                           key={act.id}
                           draggable
