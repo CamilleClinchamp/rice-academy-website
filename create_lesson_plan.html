@@ -629,6 +629,24 @@
   <script type="text/babel">
   const { useState, useRef, useEffect } = React;
 
+  const defaultColors = {
+    "warmup": "bg-purple-400",
+    "footwork": "bg-yellow-400",
+    "volley": "bg-red-400",
+    "backhand": "bg-orange-400",
+    "forehand": "bg-amber-400",
+    "serve": "bg-green-400",
+    "rally": "bg-blue-400",
+    "slice": "bg-lime-400",
+    "overhead": "bg-teal-400",
+    "drop shot": "bg-cyan-400",
+    "strategy": "bg-pink-400",
+    "net play": "bg-rose-400",
+    "conditioning": "bg-sky-400",
+    "fun game": "bg-indigo-400",
+    "mental training": "bg-fuchsia-400"
+  };
+
   function App() {
     const [lessonDuration, setLessonDuration] = useState(0);
     const [selectedDrillCategory, setSelectedDrillCategory] = useState('all');
@@ -682,26 +700,8 @@
       setNewDrill((prev) => ({ ...prev, [name]: value }));
     };
 
-    const getCategoryColor = (category) => { // Moved out to be reusable
-      switch (category) {
-        case 'volley': return 'bg-red-500';
-        case 'serve': return 'bg-blue-500'; // This was bg-blue-500 in original, but example used bg-indigo-500. Standardizing.
-        case 'groundstroke': return 'bg-yellow-500';
-        // Added more from the category filter for consistency
-        case 'fitness': return 'bg-green-500';
-        case 'return': return 'bg-orange-500';
-        case 'footwork': return 'bg-yellow-500'; // Note: groundstroke is also yellow, consider distinct colors
-        case 'point': return 'bg-black';
-        case 'match': return 'bg-amber-700';
-        case 'doubles': return 'bg-pink-500';
-        case 'mental': return 'bg-rose-700';
-        case 'slice': return 'bg-teal-600';
-        case 'overhead': return 'bg-rose-900';
-        case 'lob': return 'bg-lime-600';
-        case 'pattern': return 'bg-indigo-700';
-        case 'fun': return 'bg-cyan-500';
-        default: return 'bg-gray-500'; // Default for 'other' or uncategorized
-      }
+    const getCategoryColor = (category) => {
+      return defaultColors[category.toLowerCase()] || 'bg-gray-300';
     };
 
     const saveDrill = async () => {
