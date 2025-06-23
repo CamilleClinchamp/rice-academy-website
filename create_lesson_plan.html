@@ -4,36 +4,37 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Lesson Planner</title>
-  <script src="https://cdn.tailwindcss.com"></script> 
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>  
+  <!-- React & ReactDOM from CDN -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>  
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>  
+  <!-- Babel for JSX support in browser -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>  
+  <!-- Fade Animation -->
   <style>
     @keyframes fadeIn {
       from { opacity: 0; }
       to { opacity: 1; }
     }
     .animate-fadeIn {
-      animation: fadeIn 0.3s ease-in-out;
+      animation: fadeIn 0.2s ease-in-out;
     }
   </style>
 </head>
 <body class="min-h-screen bg-gray-100 p-6">
-  <div id="root"></div>
-
-  <!-- React and Babel Scripts -->
-  <script src="https://unpkg.com/react@18/umd/react.development.js"  crossorigin></script>
-  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"  crossorigin></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script> 
-
-  <!-- JSX Script -->
+  <div id="app"></div>
+  <!-- React App Code -->
   <script type="text/babel">
-
     const { useState, useRef, useEffect } = React;
-
     function App() {
       const [lessonDuration, setLessonDuration] = useState(0);
       const [isModalOpen, setIsModalOpen] = useState(false);
       const [isDrillModalOpen, setIsDrillModalOpen] = useState(false);
       const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+      const [isDrillInfoModalOpen, setIsDrillInfoModalOpen] = useState(false);
       const [lessonCategory, setLessonCategory] = useState('');
+      const [selectedDrill, setSelectedDrill] = useState(null);
       const [activities, setActivities] = useState([
         { id: 1, name: 'X Drill', description: '', category: 'other', color: 'bg-blue-500' },
         { id: 2, name: 'Warm-Up', description: '', category: 'volley', color: 'bg-red-500' },
@@ -47,26 +48,41 @@
         category: 'other',
       });
       const [droppedItems, setDroppedItems] = useState([]);
+      const [savedLessons, setSavedLessons] = useState([]);
+      const [currentView, setCurrentView] = useState('planner');
+      const [selectedCategory, setSelectedCategory] = useState('all');
       const timelineRef = useRef(null);
       const durations = [30, 60, 90, 120];
       const [dragging, setDragging] = useState(null);
+      const categories = ['Kid Camp', 'High Level', 'Adult Clinic', 'Private'];
+      
+      // Function to remove an item from the timeline
+      const removeItemFromTimeline = (itemId) => {
+        setDroppedItems(prevItems => prevItems.filter(item => item.id !== itemId));
+      };
+      
       const openModal = () => setIsModalOpen(true);
       const closeModal = () => setIsModalOpen(false);
+      
       const confirmDuration = () => {
         if (lessonDuration > 0) {
           setDroppedItems([]);
           closeModal();
         }
       };
+      
       const openDrillModal = () => {
         setNewDrill({ name: '', description: '', category: 'other' });
         setIsDrillModalOpen(true);
       };
+      
       const closeDrillModal = () => setIsDrillModalOpen(false);
+      
       const handleInputChange = (e) => {
         const { name, value } = e.target;
         setNewDrill((prev) => ({ ...prev, [name]: value }));
       };
+      
       const saveDrill = () => {
         if (!newDrill.name.trim()) return;
         const getCategoryColor = (category) => {
@@ -77,6 +93,7 @@
             default: return 'bg-green-500';
           }
         };
+        
         const newActivity = {
           id: Date.now(),
           name: newDrill.name,
@@ -84,12 +101,15 @@
           category: newDrill.category,
           color: getCategoryColor(newDrill.category),
         };
+        
         setActivities((prev) => [...prev, newActivity]);
         closeDrillModal();
       };
+      
       const handleDragStart = (e, activity) => {
         e.dataTransfer.setData('activity', JSON.stringify(activity));
       };
+      
       const handleDrop = (e) => {
         e.preventDefault();
         const activityData = e.dataTransfer.getData('activity');
@@ -103,11 +123,13 @@
           { ...activity, position: minuteAtDrop, duration: 10 },
         ]);
       };
+      
       const handleMouseDown = (id, type) => (e) => {
         e.stopPropagation();
         e.preventDefault();
         setDragging({ id, type });
       };
+      
       const handleMouseMove = (e) => {
         if (!dragging || !timelineRef.current) return;
         const rect = timelineRef.current.getBoundingClientRect();
@@ -132,9 +154,11 @@
           })
         );
       };
+      
       const handleMouseUp = () => {
         setDragging(null);
       };
+      
       useEffect(() => {
         window.addEventListener('mousemove', handleMouseMove);
         window.addEventListener('mouseup', handleMouseUp);
@@ -143,188 +167,441 @@
           window.removeEventListener('mouseup', handleMouseUp);
         };
       }, [dragging]);
+      
       const isLongLesson = lessonDuration >= 60;
       const timeStep = isLongLesson ? 10 : 5;
+      
       const handleSaveLessonClick = () => {
         setIsCategoryModalOpen(true);
       };
+      
       const handleSaveWithCategory = () => {
         if (!lessonCategory) return;
+        const newLesson = {
+          id: Date.now(),
+          category: lessonCategory,
+          duration: lessonDuration,
+          activities: [...droppedItems],
+        };
+        setSavedLessons((prev) => [...prev, newLesson]);
         setIsCategoryModalOpen(false);
         alert(`Lesson saved successfully under "${lessonCategory}"!`);
+        setLessonCategory('');
       };
-      const categories = ['Kid Camp', 'High Level', 'Adult Clinic', 'Private'];
-
+      
+      const filteredLessons =
+        selectedCategory === 'all'
+          ? savedLessons
+          : savedLessons.filter((l) => l.category === selectedCategory);
+          
+      const openDrillInfoModal = (drill) => {
+        setSelectedDrill(drill);
+        setIsDrillInfoModalOpen(true);
+      };
+      
+      const closeDrillInfoModal = () => {
+        setIsDrillInfoModalOpen(false);
+        setSelectedDrill(null);
+      };
+      
       return (
         <React.Fragment>
-          <div className="mb-6 flex gap-4">
-            <button onClick={openModal} className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-lg shadow-md transition-transform transform hover:scale-105">
-              Create New Lesson
+          {/* Navigation Tabs */}
+          <div className="mb-6 flex gap-4 border-b pb-4">
+            <button
+              onClick={() => setCurrentView('planner')}
+              className={`px-4 py-2 rounded-lg ${
+                currentView === 'planner' ? 'bg-indigo-600 text-white' : 'bg-gray-200'
+              }`}
+            >
+              Lesson Planner
             </button>
-            <button onClick={openDrillModal} className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2 rounded-lg shadow-md transition-transform transform hover:scale-105">
-              Create Drill
+            <button
+              onClick={() => setCurrentView('saved')}
+              className={`px-4 py-2 rounded-lg ${
+                currentView === 'saved' ? 'bg-teal-600 text-white' : 'bg-gray-200'
+              }`}
+            >
+              Saved Lessons
             </button>
           </div>
-
-          {/* Modal for setting lesson duration */}
-          {isModalOpen && (
+          
+          {/* Drill Info Modal */}
+          {isDrillInfoModalOpen && selectedDrill && (
             <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-              <div className="bg-white p-6 rounded-lg shadow-xl w-80 animate-fadeIn">
-                <h3 className="text-lg font-semibold mb-4">Select Lesson Duration</h3>
-                <div className="space-y-2">
-                  {durations.map((duration) => (
-                    <button key={duration} onClick={() => setLessonDuration(duration)} className={`w-full py-2 rounded-lg border ${lessonDuration === duration ? 'bg-indigo-600 text-white' : 'bg-white hover:bg-gray-100'}`}>
-                      {duration} Minutes
-                    </button>
-                  ))}
-                </div>
-                <div className="mt-6 flex justify-end space-x-2">
-                  <button onClick={closeModal} className="px-4 py-2 bg-gray-200 rounded-lg">
-                    Cancel
-                  </button>
-                  <button onClick={confirmDuration} className="px-4 py-2 bg-indigo-600 text-white rounded-lg">
-                    Confirm
+              <div className="bg-white p-6 rounded-lg shadow-xl w-[400px] animate-fadeIn">
+                <h3 className="text-lg font-semibold mb-2">{selectedDrill.name}</h3>
+                <p className="text-sm text-gray-700 whitespace-pre-line">
+                  {selectedDrill.description || 'No description provided.'}
+                </p>
+                <div className="mt-4 flex justify-end">
+                  <button
+                    onClick={closeDrillInfoModal}
+                    className="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
+                  >
+                    Close
                   </button>
                 </div>
               </div>
             </div>
           )}
-
-          {/* Modal for creating a new drill */}
-          {isDrillModalOpen && (
-            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-              <div className="bg-white p-6 rounded-lg shadow-xl w-[400px]">
-                <h3 className="text-lg font-semibold mb-4">Create New Drill</h3>
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700">Name</label>
-                    <input type="text" name="name" value={newDrill.name} onChange={handleInputChange} className="w-full border border-gray-300 rounded px-3 py-2 mt-1" placeholder="e.g. Serve Accuracy Drill" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700">Description</label>
-                    <textarea name="description" value={newDrill.description} onChange={handleInputChange} className="w-full border border-gray-300 rounded px-3 py-2 mt-1" placeholder="Optional description..." />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700">Category</label>
-                    <select name="category" value={newDrill.category} onChange={handleInputChange} className="w-full border border-gray-300 rounded px-3 py-2 mt-1">
-                      <option value="volley">Volley (Red)</option>
-                      <option value="serve">Serve (Blue)</option>
-                      <option value="groundstroke">Ground Stroke (Yellow)</option>
-                      <option value="other">Other (Green)</option>
-                    </select>
-                  </div>
-                </div>
-                <div className="mt-6 flex justify-end space-x-2">
-                  <button onClick={closeDrillModal} className="px-4 py-2 bg-gray-200 rounded-lg">
-                    Cancel
-                  </button>
-                  <button onClick={saveDrill} className="px-4 py-2 bg-emerald-600 text-white rounded-lg">
-                    Save Drill
-                  </button>
-                </div>
+          
+          {/* Lesson Planner View */}
+          {currentView === 'planner' && (
+            <>
+              <div className="mb-6 flex gap-4">
+                <button
+                  onClick={openModal}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-lg shadow-md transition-transform transform hover:scale-105"
+                >
+                  Create New Lesson
+                </button>
+                <button
+                  onClick={openDrillModal}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2 rounded-lg shadow-md transition-transform transform hover:scale-105"
+                >
+                  Create Drill
+                </button>
               </div>
-            </div>
-          )}
-
-          {/* Category Selection Modal */}
-          {isCategoryModalOpen && (
-            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-              <div className="bg-white p-6 rounded-lg shadow-xl w-80 animate-fadeIn">
-                <h3 className="text-lg font-semibold mb-4">Select Lesson Category</h3>
-                <div className="space-y-2">
-                  {categories.map((category) => (
-                    <button key={category} onClick={() => setLessonCategory(category)} className={`w-full py-2 rounded-lg border ${lessonCategory === category ? 'bg-teal-600 text-white' : 'bg-white hover:bg-gray-100'}`}>
-                      {category}
-                    </button>
-                  ))}
+              
+              {/* Duration Modal */}
+              {isModalOpen && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                  <div className="bg-white p-6 rounded-lg shadow-xl w-80 animate-fadeIn">
+                    <h3 className="text-lg font-semibold mb-4">Select Lesson Duration</h3>
+                    <div className="space-y-2">
+                      {durations.map((duration) => (
+                        <button
+                          key={duration}
+                          onClick={() => setLessonDuration(duration)}
+                          className={`w-full py-2 rounded-lg border ${
+                            lessonDuration === duration
+                              ? 'bg-indigo-600 text-white'
+                              : 'bg-white hover:bg-gray-100'
+                          }`}
+                        >
+                          {duration} Minutes
+                        </button>
+                      ))}
+                    </div>
+                    <div className="mt-6 flex justify-end space-x-2">
+                      <button
+                        onClick={closeModal}
+                        className="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        onClick={confirmDuration}
+                        className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
+                      >
+                        Confirm
+                      </button>
+                    </div>
+                  </div>
                 </div>
-                <div className="mt-6 flex justify-end space-x-2">
-                  <button onClick={() => { setIsCategoryModalOpen(false); setLessonCategory(''); }} className="px-4 py-2 bg-gray-200 rounded-lg">
-                    Cancel
-                  </button>
-                  <button onClick={handleSaveWithCategory} disabled={!lessonCategory} className={`px-4 py-2 bg-teal-600 text-white rounded-lg ${!lessonCategory ? 'opacity-50 cursor-not-allowed' : ''}`}>
+              )}
+              
+              {/* Drill Modal */}
+              {isDrillModalOpen && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                  <div className="bg-white p-6 rounded-lg shadow-xl w-[400px] animate-fadeIn">
+                    <h3 className="text-lg font-semibold mb-4">Create New Drill</h3>
+                    <div className="space-y-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700">Name</label>
+                        <input
+                          type="text"
+                          name="name"
+                          value={newDrill.name}
+                          onChange={handleInputChange}
+                          className="w-full border border-gray-300 rounded px-3 py-2 mt-1"
+                          placeholder="e.g. Serve Accuracy Drill"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700">Description</label>
+                        <textarea
+                          name="description"
+                          value={newDrill.description}
+                          onChange={handleInputChange}
+                          className="w-full border border-gray-300 rounded px-3 py-2 mt-1"
+                          placeholder="Optional description..."
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700">Category</label>
+                        <select
+                          name="category"
+                          value={newDrill.category}
+                          onChange={handleInputChange}
+                          className="w-full border border-gray-300 rounded px-3 py-2 mt-1"
+                        >
+                          <option value="volley">Volley (Red)</option>
+                          <option value="serve">Serve (Blue)</option>
+                          <option value="groundstroke">Ground Stroke (Yellow)</option>
+                          <option value="other">Other (Green)</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className="mt-6 flex justify-end space-x-2">
+                      <button
+                        onClick={closeDrillModal}
+                        className="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        onClick={saveDrill}
+                        className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700"
+                      >
+                        Save Drill
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+              
+              {/* Category Modal */}
+              {isCategoryModalOpen && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                  <div className="bg-white p-6 rounded-lg shadow-xl w-80 animate-fadeIn">
+                    <h3 className="text-lg font-semibold mb-4">Select Lesson Category</h3>
+                    <div className="space-y-2">
+                      {categories.map((category) => (
+                        <button
+                          key={category}
+                          onClick={() => setLessonCategory(category)}
+                          className={`w-full py-2 rounded-lg border ${
+                            lessonCategory === category
+                              ? 'bg-teal-600 text-white'
+                              : 'bg-white hover:bg-gray-100'
+                          }`}
+                        >
+                          {category}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="mt-6 flex justify-end space-x-2">
+                      <button
+                        onClick={() => {
+                          setIsCategoryModalOpen(false);
+                          setLessonCategory('');
+                        }}
+                        className="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        onClick={handleSaveWithCategory}
+                        disabled={!lessonCategory}
+                        className={`px-4 py-2 bg-teal-600 text-white rounded-lg ${
+                          !lessonCategory ? 'opacity-50 cursor-not-allowed' : 'hover:bg-teal-700'
+                        }`}
+                      >
+                        Save Lesson
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+              
+              {/* Main Content */}
+              {lessonDuration > 0 ? (
+                <div className="flex gap-6 mt-6 h-[600px]">
+                  {/* Activity Blocks */}
+                  <div className="w-64 flex-shrink-0">
+                    <h3 className="font-semibold mb-4">Available Activities</h3>
+                    <div className="space-y-2">
+                      {activities.map((act) => (
+                        <div
+                          key={act.id}
+                          draggable
+                          onDragStart={(e) => handleDragStart(e, act)}
+                          onDoubleClick={() => openDrillInfoModal(act)}
+                          className={`${act.color} text-white p-3 rounded cursor-move shadow-md transition-transform hover:scale-105`}
+                        >
+                          {act.name}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  
+                  {/* Timeline Area */}
+                  <div className="flex-1 flex overflow-hidden bg-white rounded shadow border border-gray-300">
+                    {/* Time Labels */}
+                    <div className="w-24 border-r border-gray-300 flex-shrink-0 relative">
+                      {Array.from({ length: lessonDuration / timeStep + 1 }).map((_, i) => {
+                        const time = i * timeStep;
+                        const hour = Math.floor(time / 60);
+                        const minute = time % 60;
+                        const formattedTime = `${String(hour).padStart(1, '0')}:${String(minute).padStart(2, '0')}`;
+                        const heightPercent = (timeStep / lessonDuration) * 100;
+                        return (
+                          <div
+                            key={i}
+                            className="absolute left-0 right-0 text-xs text-gray-500 text-center"
+                            style={{
+                              top: `${i * heightPercent}%`,
+                              height: `${heightPercent}%`,
+                              lineHeight: `${heightPercent * 6}px`,
+                            }}
+                          >
+                            {formattedTime}
+                          </div>
+                        );
+                      })}
+                    </div>
+                    
+                    {/* Droppable Area */}
+                    <div
+                      ref={timelineRef}
+                      onDrop={handleDrop}
+                      onDragOver={(e) => e.preventDefault()}
+                      className="flex-1 relative bg-white overflow-hidden"
+                    >
+                      {/* Grid Lines */}
+                      <div className="absolute inset-0 pointer-events-none">
+                        {Array.from({ length: lessonDuration / timeStep }).map((_, i) => {
+                          const topPercent = (i * timeStep / lessonDuration) * 100;
+                          const isMajor = i % 2 === 0;
+                          return (
+                            <div
+                              key={i}
+                              className={`absolute left-0 right-0 h-[1px] ${
+                                isMajor ? 'bg-gray-300' : 'bg-gray-200'
+                              }`}
+                              style={{ top: `${topPercent}%` }}
+                            ></div>
+                          );
+                        })}
+                      </div>
+                      
+                      {/* Dropped Items */}
+                      {droppedItems.map((item) => {
+                        const topPercent = (item.position / lessonDuration) * 100;
+                        const heightPercent = (item.duration / lessonDuration) * 100;
+                        const showLabel = heightPercent >= 6;
+                        
+                        return (
+                          <div
+                            key={item.id}
+                            className={`${item.color} absolute left-4 right-4 rounded text-white p-2 text-sm shadow-md cursor-grab active:cursor-grabbing z-10`}
+                            style={{
+                              top: `${topPercent}%`,
+                              height: `${heightPercent}%`,
+                            }}
+                            onMouseDown={handleMouseDown(item.id, 'move')}
+                          >
+                            <div className="flex justify-between items-start">
+                              <span>{item.name}</span>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  removeItemFromTimeline(item.id);
+                                }}
+                                className="ml-2 text-white hover:text-gray-200 focus:outline-none"
+                                title="Delete activity"
+                              >
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                              </button>
+                            </div>
+                            
+                            {showLabel && (
+                              <div className="mt-1 text-xs opacity-90">
+                                {Math.round(item.duration)} min
+                              </div>
+                            )}
+                            
+                            {/* Resize Handles */}
+                            <div
+                              className="absolute top-0 left-0 right-0 h-2 cursor-ns-resize opacity-0 hover:opacity-100 bg-black bg-opacity-30 rounded-t"
+                              onMouseDown={handleMouseDown(item.id, 'top')}
+                            ></div>
+                            <div
+                              className="absolute bottom-0 left-0 right-0 h-2 cursor-ns-resize opacity-0 hover:opacity-100 bg-black bg-opacity-30 rounded-b"
+                              onMouseDown={handleMouseDown(item.id, 'bottom')}
+                            ></div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-gray-500 italic">No lesson created yet.</p>
+              )}
+              
+              {/* Save Button */}
+              {lessonDuration > 0 && droppedItems.length > 0 && (
+                <div className="mt-6 flex justify-end">
+                  <button
+                    onClick={handleSaveLessonClick}
+                    className="bg-teal-600 hover:bg-teal-700 text-white px-6 py-2 rounded-lg shadow-md transition-transform transform hover:scale-105"
+                  >
                     Save Lesson
                   </button>
                 </div>
-              </div>
-            </div>
+              )}
+            </>
           )}
-
-          {/* Main Content */}
-          {lessonDuration > 0 ? (
-            <div className="flex gap-6 mt-6 h-[600px]">
-              <div className="w-64 flex-shrink-0">
-                <h3 className="font-semibold mb-4">Available Activities</h3>
-                <div className="space-y-2">
-                  {activities.map((act) => (
-                    <div key={act.id} draggable onDragStart={(e) => handleDragStart(e, act)} className={`${act.color} text-white p-3 rounded cursor-move shadow-md transition-transform hover:scale-105`}>
-                      {act.name}
+          
+          {/* Saved Lessons View */}
+          {currentView === 'saved' && (
+            <>
+              <div className="mb-4 flex flex-wrap gap-2">
+                <button
+                  onClick={() => setSelectedCategory('all')}
+                  className={`px-4 py-2 rounded-full border transition-colors ${
+                    selectedCategory === 'all'
+                      ? 'bg-indigo-600 text-white border-indigo-600'
+                      : 'bg-white text-gray-700 hover:bg-gray-100 border-gray-300'
+                  }`}
+                >
+                  All
+                </button>
+                {categories.map((cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`px-4 py-2 rounded-full border transition-colors ${
+                      selectedCategory === cat
+                        ? 'bg-teal-600 text-white border-teal-600'
+                        : 'bg-white text-gray-700 hover:bg-gray-100 border-gray-300'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredLessons.length === 0 ? (
+                  <p className="col-span-full text-gray-500 italic">No saved lessons found.</p>
+                ) : (
+                  filteredLessons.map((lesson) => (
+                    <div key={lesson.id} className="bg-white p-4 rounded shadow border border-gray-200">
+                      <h3 className="text-lg font-semibold mb-2">{lesson.category} Lesson</h3>
+                      <p className="text-sm text-gray-600 mb-2">Duration: {lesson.duration} minutes</p>
+                      <ul className="list-disc list-inside text-sm">
+                        {lesson.activities.map((act, idx) => (
+                          <li key={idx} className="text-gray-800">{act.name} ({act.duration} min)</li>
+                        ))}
+                      </ul>
                     </div>
-                  ))}
-                </div>
+                  ))
+                )}
               </div>
-              <div className="flex-1 flex overflow-hidden bg-white rounded shadow border border-gray-300">
-                <div className="w-24 border-r border-gray-300 flex-shrink-0 relative">
-                  {Array.from({ length: lessonDuration / timeStep + 1 }).map((_, i) => {
-                    const time = i * timeStep;
-                    const hour = Math.floor(time / 60);
-                    const minute = time % 60;
-                    const formattedTime = `${String(hour).padStart(1, '0')}:${String(minute).padStart(2, '0')}`;
-                    const heightPercent = (timeStep / lessonDuration) * 100;
-                    return (
-                      <div key={i} className="absolute left-0 right-0 text-xs text-gray-500 text-center" style={{ top: `${i * heightPercent}%`, height: `${heightPercent}%`, lineHeight: `${heightPercent * 6}px` }}>
-                        {formattedTime}
-                      </div>
-                    );
-                  })}
-                </div>
-                <div ref={timelineRef} onDrop={handleDrop} onDragOver={(e) => e.preventDefault()} className="flex-1 relative bg-white overflow-hidden">
-                  <div className="absolute inset-0 pointer-events-none">
-                    {Array.from({ length: lessonDuration / timeStep }).map((_, i) => {
-                      const topPercent = (i * timeStep / lessonDuration) * 100;
-                      const isMajor = i % 2 === 0;
-                      return (
-                        <div key={i} className={`absolute left-0 right-0 h-[1px] ${isMajor ? 'bg-gray-300' : 'bg-gray-200'}`} style={{ top: `${topPercent}%` }}>
-                          <div className="absolute -left-1 w-1 h-full bg-gray-300 opacity-70"></div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  {droppedItems.map((item) => {
-                    const topPercent = (item.position / lessonDuration) * 100;
-                    const heightPercent = (item.duration / lessonDuration) * 100;
-                    const showLabel = heightPercent >= 6;
-                    return (
-                      <div key={item.id} className={`${item.color} absolute left-4 right-4 rounded text-white p-2 text-sm shadow-md cursor-grab active:cursor-grabbing z-10`} style={{ top: `${topPercent}%`, height: `${heightPercent}%` }} onMouseDown={handleMouseDown(item.id, 'move')}>
-                        <div className="flex justify-between">
-                          <span>{item.name}</span>
-                          {showLabel && <span className="text-xs opacity-90">{item.duration} min</span>}
-                        </div>
-                        <div className="absolute top-0 left-0 right-0 h-2 cursor-ns-resize opacity-0 hover:opacity-100 bg-black bg-opacity-30 rounded-t" onMouseDown={handleMouseDown(item.id, 'top')}></div>
-                        <div className="absolute bottom-0 left-0 right-0 h-2 cursor-ns-resize opacity-0 hover:opacity-100 bg-black bg-opacity-30 rounded-b" onMouseDown={handleMouseDown(item.id, 'bottom')}></div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <p className="text-gray-500 italic">No lesson created yet.</p>
-          )}
-
-          {lessonDuration > 0 && droppedItems.length > 0 && (
-            <div className="mt-6 flex justify-end">
-              <button onClick={handleSaveLessonClick} className="bg-teal-600 hover:bg-teal-700 text-white px-6 py-2 rounded-lg shadow-md transition-transform transform hover:scale-105">
-                Save Lesson
-              </button>
-            </div>
+            </>
           )}
         </React.Fragment>
       );
     }
-
-    // Render the App component into the root div
-    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+    // Render App
+    const root = ReactDOM.createRoot(document.getElementById('app'));
+    root.render(<App />);
   </script>
 </body>
 </html>
