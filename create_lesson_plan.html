@@ -1025,7 +1025,7 @@
           <button
             onClick={() => setCurrentView('planner')}
             className={`px-4 py-2 rounded-lg ${
-              currentView === 'planner' ? 'bg-indigo-600 text-white' : 'bg-gray-200'
+              currentView === 'planner' ? 'bg-indigo-600 text-white' : 'bg-gray-200 hover:bg-indigo-500 hover:text-white'
             }`}
           >
             Lesson Planner
@@ -1033,10 +1033,18 @@
           <button
             onClick={() => setCurrentView('saved')}
             className={`px-4 py-2 rounded-lg ${
-              currentView === 'saved' ? 'bg-teal-600 text-white' : 'bg-gray-200'
+              currentView === 'saved' ? 'bg-teal-600 text-white' : 'bg-gray-200 hover:bg-teal-500 hover:text-white'
             }`}
           >
             Saved Lessons
+          </button>
+          <button
+            onClick={() => setCurrentView('savedDrills')}
+            className={`px-4 py-2 rounded-lg ${
+              currentView === 'savedDrills' ? 'bg-green-600 text-white' : 'bg-gray-200 hover:bg-green-500 hover:text-white'
+            }`}
+          >
+            Saved Drills
           </button>
         </div>
 
@@ -1533,6 +1541,74 @@
                 ))
               )}
             </div>
+          </>
+        )}
+
+        {/* Saved Drills View */}
+        {currentView === 'savedDrills' && (
+          <>
+            <div className="mb-6 flex flex-wrap justify-between items-center gap-4">
+              <h2 className="text-2xl font-semibold text-gray-800">All Saved Drills</h2>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-sm font-medium text-gray-700 mr-2">Filter by Category:</span>
+                {[
+                  ['All', 'all', 'bg-gray-400'],
+                  ['Volleys', 'volley', defaultColors.volley || 'bg-red-500'],
+                  ['Groundstrokes', 'groundstroke', defaultColors.groundstroke || 'bg-blue-500'],
+                  ['Fitness', 'fitness', defaultColors.fitness || 'bg-green-500'],
+                  ['Serves', 'serve', defaultColors.serve || 'bg-purple-500'],
+                  ['Return', 'return', defaultColors.return || 'bg-orange-500'],
+                  ['Footwork', 'footwork', defaultColors.footwork || 'bg-yellow-500'],
+                  ['Point', 'point', defaultColors.point || 'bg-black'],
+                  ['Match', 'match', defaultColors.match || 'bg-amber-700'],
+                  ['Doubles', 'doubles', defaultColors.doubles || 'bg-pink-500'],
+                  ['Mental', 'mental', defaultColors.mental || 'bg-rose-700'],
+                  ['Slice', 'slice', defaultColors.slice || 'bg-teal-600'],
+                  ['Overheads', 'overhead', defaultColors.overhead || 'bg-rose-900'],
+                  ['Lobs', 'lob', defaultColors.lob || 'bg-lime-600'],
+                  ['Patterns', 'pattern', defaultColors.pattern || 'bg-indigo-700'],
+                  ['Fun', 'fun', defaultColors.fun || 'bg-cyan-500'],
+                ].map(([label, key, color]) => (
+                  <button
+                    key={key}
+                    onClick={() => setSelectedDrillCategory(key)}
+                    className={`flex items-center space-x-1 text-xs px-2 py-1 rounded-full border ${
+                      selectedDrillCategory === key
+                        ? 'border-black font-bold ring-2 ring-offset-1 ring-black'
+                        : 'border-transparent hover:border-gray-400'
+                    }`}
+                  >
+                    <span className={`w-3 h-3 rounded-full ${color}`}></span>
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {activities.length === 0 ? (
+              <p className="text-gray-500 italic">No drills created yet. Go to "Lesson Planner" to create some!</p>
+            ) : (
+              <div className="space-y-4">
+                {activities
+                  .filter(drill => selectedDrillCategory === 'all' || drill.category === selectedDrillCategory)
+                  .map(drill => (
+                    <div key={drill.id || drill.name} className="bg-white p-4 rounded-lg shadow border border-gray-200">
+                      <h3 className="text-lg font-semibold text-gray-800 mb-1">{drill.name}</h3>
+                      <p className="text-sm text-gray-600 whitespace-pre-line">
+                        {drill.description || 'No description provided.'}
+                      </p>
+                      <div className="mt-2">
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getCategoryColor(drill.category)} text-white`}>
+                          {drill.category.charAt(0).toUpperCase() + drill.category.slice(1)}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                {activities.filter(drill => selectedDrillCategory === 'all' || drill.category === selectedDrillCategory).length === 0 && (
+                    <p className="text-gray-500 italic">No drills found for the selected category.</p>
+                )}
+              </div>
+            )}
           </>
         )}
       </React.Fragment>
