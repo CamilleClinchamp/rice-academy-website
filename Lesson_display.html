@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Tennis Lesson Drills</title>
+  <script src="https://cdn.tailwindcss.com"></script> 
+  <style>
+    .modal {
+      display: none;
+    }
+    .modal.active {
+      display: flex;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-900 min-h-screen">
+
+  <!-- Header -->
+  <header class="bg-white shadow-sm">
+    <div class="container mx-auto px-4 py-6 flex justify-between items-center">
+      <h1 class="text-3xl font-bold text-teal-600">Tennis Lesson Drills</h1>
+    </div>
+  </header>
+
+  <!-- Filters -->
+  <section class="bg-white py-6 shadow-sm sticky top-0 z-10">
+    <div class="container mx-auto px-4 space-y-4">
+      <div>
+        <h2 class="font-medium text-gray-700 mb-2">Filter by Level:</h2>
+        <div class="flex flex-wrap gap-2">
+          <button data-filter="level" data-value="All Levels" class="filter-btn px-4 py-2 rounded-full bg-gray-200 hover:bg-gray-300 text-gray-700 transition-colors">All Levels</button>
+          <button data-filter="level" data-value="Adult Clinic" class="filter-btn px-4 py-2 rounded-full bg-gray-200 hover:bg-gray-300 text-gray-700 transition-colors">Adult Clinic</button>
+          <button data-filter="level" data-value="High Level" class="filter-btn px-4 py-2 rounded-full bg-gray-200 hover:bg-gray-300 text-gray-700 transition-colors">High Level</button>
+          <button data-filter="level" data-value="Kids Camp" class="filter-btn px-4 py-2 rounded-full bg-gray-200 hover:bg-gray-300 text-gray-700 transition-colors">Kids Camp</button>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="font-medium text-gray-700 mb-2">Filter by Day:</h2>
+        <div class="flex flex-wrap gap-2">
+          <button data-filter="day" data-value="All Days" class="filter-btn px-4 py-2 rounded-full bg-gray-200 hover:bg-gray-300 text-gray-700 transition-colors">All Days</button>
+          <button data-filter="day" data-value="Monday" class="filter-btn px-4 py-2 rounded-full bg-gray-200 hover:bg-gray-300 text-gray-700 transition-colors">Monday</button>
+          <button data-filter="day" data-value="Tuesday" class="filter-btn px-4 py-2 rounded-full bg-gray-200 hover:bg-gray-300 text-gray-700 transition-colors">Tuesday</button>
+          <button data-filter="day" data-value="Wednesday" class="filter-btn px-4 py-2 rounded-full bg-gray-200 hover:bg-gray-300 text-gray-700 transition-colors">Wednesday</button>
+          <button data-filter="day" data-value="Thursday" class="filter-btn px-4 py-2 rounded-full bg-gray-200 hover:bg-gray-300 text-gray-700 transition-colors">Thursday</button>
+          <button data-filter="day" data-value="Friday" class="filter-btn px-4 py-2 rounded-full bg-gray-200 hover:bg-gray-300 text-gray-700 transition-colors">Friday</button>
+          <button data-filter="day" data-value="Saturday" class="filter-btn px-4 py-2 rounded-full bg-gray-200 hover:bg-gray-300 text-gray-700 transition-colors">Saturday</button>
+          <button data-filter="day" data-value="Sunday" class="filter-btn px-4 py-2 rounded-full bg-gray-200 hover:bg-gray-300 text-gray-700 transition-colors">Sunday</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Content -->
+  <main id="drill-container" class="container mx-auto px-4 py-8"></main>
+
+  <!-- Modal -->
+  <div id="modal" class="modal fixed inset-0 bg-black bg-opacity-50 items-center justify-center p-4 hidden z-50">
+    <div class="bg-white rounded-lg shadow-lg max-w-2xl w-full p-6 relative max-h-[90vh] overflow-y-auto">
+      <button id="close-modal" class="absolute top-3 right-3 text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+      <h2 id="modal-title" class="text-2xl font-bold text-teal-700 mb-4"></h2>
+      <ul id="modal-content" class="space-y-4"></ul>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-white shadow-inner py-6 mt-12">
+    <div class="container mx-auto px-4 text-center text-gray-600">
+      <p>&copy; <span id="year"></span> Tennis Training Hub</p>
+    </div>
+  </footer>
+
+  <!-- Script -->
+  <script>
+    const drills = [
+      {
+        id: 1,
+        name: "Warm-Up",
+        duration: 10,
+        level: "All Levels",
+        day: "Monday",
+        children: [
+          {
+            id: 11,
+            name: "Volley to Volley",
+            duration: 5,
+            level: "All Levels",
+            day: "Monday",
+            description: "One player stands on one side of the net while the other hits volleys across. Focus is on quick hands and positioning at the net."
+          },
+          {
+            id: 12,
+            name: "Run & Hit",
+            duration: 25,
+            level: "All Levels",
+            day: "Monday",
+            description: "Players alternate hitting groundstrokes while moving laterally across the baseline. Improves footwork and consistency under movement."
+          }
+        ]
+      },
+      {
+        id: 2,
+        name: "Forehand Focus",
+        duration: 30,
+        level: "High Level",
+        day: "Tuesday",
+        children: [
+          {
+            id: 21,
+            name: "Crosscourt Rally",
+            duration: 15,
+            level: "High Level",
+            day: "Tuesday",
+            description: "Two players rally forehands crosscourt for sustained periods. Emphasizes rhythm, depth, and topspin production."
+          },
+          {
+            id: 22,
+            name: "Down the Line Practice",
+            duration: 15,
+            level: "High Level",
+            day: "Tuesday",
+            description: "Players practice hitting forehands down the line. Helps in developing aggressive patterns and court awareness."
+          }
+        ]
+      },
+      {
+        id: 3,
+        name: "Kids Fun Games",
+        duration: 45,
+        level: "Kids Camp",
+        day: "Wednesday",
+        children: [
+          {
+            id: 31,
+            name: "Mini Tennis Game",
+            duration: 20,
+            level: "Kids Camp",
+            day: "Wednesday",
+            description: "A simplified version of tennis played on a smaller court. Encourages hand-eye coordination and fun competition."
+          },
+          {
+            id: 32,
+            name: "Red Ball Challenge",
+            duration: 25,
+            level: "Kids Camp",
+            day: "Wednesday",
+            description: "Kids hit red foam balls over the net into targets. Great for motor skill development and focus."
+          }
+        ]
+      },
+      {
+        id: 4,
+        name: "Match Simulation",
+        duration: 60,
+        level: "High Level",
+        day: "Sunday",
+        description: "Full match simulation including serve-return, approach shots, and net play. Designed to mimic real match conditions.",
+        children: []
+      }
+    ];
+
+    let selectedLevel = "All Levels";
+    let selectedDay = "All Days";
+
+    function filterDrills() {
+      return drills.filter(drill =>
+        (selectedLevel === "All Levels" || drill.level === selectedLevel) &&
+        (selectedDay === "All Days" || drill.day === selectedDay)
+      );
+    }
+
+    function groupByDay(drills) {
+      const grouped = {};
+      drills.forEach(drill => {
+        if (!grouped[drill.day]) grouped[drill.day] = [];
+        grouped[drill.day].push(drill);
+      });
+      return grouped;
+    }
+
+    function renderDrills() {
+      const container = document.getElementById("drill-container");
+      container.innerHTML = "";
+      const filtered = filterDrills();
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12 bg-white rounded-lg shadow">
+            <svg class="w-16 h-16 mx-auto text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <h3 class="text-xl font-medium mt-4 text-gray-700">No Drills Found</h3>
+            <p class="text-gray-500 mt-2">Try adjusting your filters.</p>
+          </div>`;
+        return;
+      }
+
+      if (selectedDay === "All Days") {
+        const grouped = groupByDay(filtered);
+        Object.entries(grouped).forEach(([day, drillsForDay]) => {
+          const section = document.createElement("section");
+          section.className = "mb-10";
+
+          const title = document.createElement("h2");
+          title.className = "text-2xl font-semibold mb-4 text-teal-700";
+          title.textContent = day;
+
+          const drillList = document.createElement("div");
+          drillList.className = "space-y-4";
+
+          drillsForDay.forEach(drill => {
+            const card = createDrillCard(drill);
+            drillList.appendChild(card);
+          });
+
+          const totalDuration = drillsForDay.reduce((sum, d) => sum + d.duration + (d.children?.reduce((cSum, c) => cSum + c.duration, 0) || 0), 0);
+
+          const totalTime = document.createElement("div");
+          totalTime.className = "mt-3 text-right text-gray-700 font-medium";
+          totalTime.innerHTML = `Total Session Duration: <span class="font-bold">${totalDuration} minutes</span>`;
+
+          section.appendChild(title);
+          section.appendChild(drillList);
+          section.appendChild(totalTime);
+          container.appendChild(section);
+        });
+      } else {
+        const title = document.createElement("h2");
+        title.className = "text-2xl font-semibold mb-4 text-teal-700";
+        title.textContent = `Practice Plan for ${selectedDay}`;
+        container.appendChild(title);
+
+        const drillList = document.createElement("div");
+        drillList.className = "space-y-4";
+
+        filtered.forEach(drill => {
+          const card = createDrillCard(drill);
+          drillList.appendChild(card);
+        });
+
+        const totalDuration = filtered.reduce((sum, d) => sum + d.duration + (d.children?.reduce((cSum, c) => cSum + c.duration, 0) || 0), 0);
+
+        const totalTime = document.createElement("div");
+        totalTime.className = "mt-3 text-right text-gray-700 font-medium";
+        totalTime.innerHTML = `Total Session Duration: <span class="font-bold">${totalDuration} minutes</span>`;
+
+        container.appendChild(drillList);
+        container.appendChild(totalTime);
+      }
+    }
+
+    function createDrillCard(drill) {
+      const div = document.createElement("div");
+      div.className = "bg-white p-4 rounded-lg shadow border-l-4 border-teal-500 cursor-pointer hover:shadow-md transition-shadow";
+      div.addEventListener("click", () => showModal(drill));
+
+      const header = document.createElement("div");
+      header.className = "flex justify-between items-start";
+
+      const name = document.createElement("h3");
+      name.className = "text-xl font-medium";
+      name.textContent = drill.name;
+
+      const durationBadge = document.createElement("span");
+      durationBadge.className = "bg-teal-100 text-teal-700 px-3 py-1 rounded-full text-sm";
+      durationBadge.textContent = `${drill.duration + (drill.children?.reduce((sum, c) => sum + c.duration, 0) || 0)} mins`;
+
+      const level = document.createElement("p");
+      level.className = "text-gray-600 mt-1";
+      level.textContent = `Level: ${drill.level}`;
+
+      header.appendChild(name);
+      header.appendChild(durationBadge);
+      div.appendChild(header);
+      div.appendChild(level);
+
+      if (drill.children && drill.children.length > 0) {
+        const ul = document.createElement("ul");
+        ul.className = "mt-3 pl-5 space-y-2 border-l-2 border-gray-200";
+        drill.children.forEach(child => {
+          const li = document.createElement("li");
+          li.className = "flex justify-between text-gray-700";
+          li.innerHTML = `<span>${child.name}</span><span class="text-sm text-gray-500">${child.duration} mins</span>`;
+          ul.appendChild(li);
+        });
+        div.appendChild(ul);
+      }
+
+      return div;
+    }
+
+    function showModal(drillGroup) {
+      const modal = document.getElementById("modal");
+      const title = document.getElementById("modal-title");
+      const content = document.getElementById("modal-content");
+
+      title.textContent = drillGroup.name;
+      content.innerHTML = "";
+
+      if (drillGroup.children && drillGroup.children.length > 0) {
+        drillGroup.children.forEach(child => {
+          const li = document.createElement("li");
+          li.className = "border-b pb-3 last:border-b-0";
+          li.innerHTML = `
+            <h3 class="text-lg font-medium text-gray-800">${child.name}</h3>
+            <p class="text-gray-600 mt-1">${child.description}</p>
+            <div class="text-sm text-gray-500 mt-1">
+              Duration: ${child.duration} mins | Level: ${child.level}
+            </div>
+          `;
+          content.appendChild(li);
+        });
+      }
+
+      modal.classList.add("active");
+    }
+
+    document.getElementById("close-modal").addEventListener("click", () => {
+      document.getElementById("modal").classList.remove("active");
+    });
+
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", e => {
+        const filterType = e.target.dataset.filter;
+        const value = e.target.dataset.value;
+
+        if (filterType === "level") selectedLevel = value;
+        if (filterType === "day") selectedDay = value;
+
+        document.querySelectorAll(`.filter-btn[data-filter='${filterType}']`).forEach(b => {
+          b.classList.remove("bg-teal-600", "text-white");
+          b.classList.add("bg-gray-200", "text-gray-700");
+        });
+
+        e.target.classList.remove("bg-gray-200", "text-gray-700");
+        e.target.classList.add("bg-teal-600", "text-white");
+
+        renderDrills();
+      });
+    });
+
+    document.getElementById("year").textContent = new Date().getFullYear();
+
+    // Initial render
+    renderDrills();
+  </script>
+</body>
+</html>
