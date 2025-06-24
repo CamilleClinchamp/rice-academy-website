@@ -886,8 +886,8 @@
         console.log("Fetched lessons:", lessonsFromApi);
 
         allLessons = lessonsFromApi.map(lesson => {
-          // Ensure lesson.drills is an array before using .reduce or .map
-          const drillsArray = Array.isArray(lesson.drills) ? lesson.drills : [];
+          // Ensure lesson.activities is an array before using .reduce or .map
+          const drillsArray = Array.isArray(lesson.activities) ? lesson.activities : [];
           const totalDuration = drillsArray.reduce((sum, drill) => sum + (drill.duration || 0), 0);
           
           return {
