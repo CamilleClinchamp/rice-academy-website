@@ -1,798 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Admin Portal - C2 Tennis Academy</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-
+  <script src="https://cdn.tailwindcss.com "></script>
   <style>
+    /* General body and html styles needed for layout */
     html, body { height: 100%; margin: 0; display: flex; flex-direction: column; font-family: Arial, sans-serif; }
-    header, footer { background-color: #0c3c78; color: white; text-align: center; padding: 20px; }
-    nav { background-color: #092e5e; display: flex; justify-content: center; }
-    nav a { color: white; padding: 14px 20px; text-decoration: none; }
-    nav a:hover { background-color: #0f4fa0; }
-    section { flex: 1; padding: 40px 20px; max-width: 1400px; width: 90%; margin: auto; background: white; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
-    h2 { color: #0c3c78; }
-    form { margin-top: 30px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-    .full-width { grid-column: 1 / -1; }
-    label { display: block; font-weight: bold; color: #0c3c78; margin-bottom: 5px; }
-    input, select, button { width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #ccc; box-sizing: border-box; }
-    button { 
-      background-color: #0c3c78; 
-      color: white; 
-      cursor: pointer; 
-      /* Removed: width: 100%; */
-      /* Removed: grid-column: 1 / -1; */
-      /* Removed: margin-top: 20px; */
-      display: inline-block;
-      width: auto; /* Override width: 100% from input, select, button */
-      margin: 5px; /* Default margin for all buttons */
-      text-align: center; /* Center text within buttons */
-      padding: 10px 15px; /* Default padding for standard buttons */
-    }
-    button:hover { background-color: #0f4fa0; }
 
-    /* Smaller buttons / Icon buttons */
-    .btn-small {
-      padding: 5px 10px;
-      font-size: 0.9em; /* Optionally smaller font */
-    }
+    /* Header Styles */
+    header { background-color: #0c3c78; color: white; padding: 30px 20px; position: relative; text-align: center; }
+    .header-content { display: flex; justify-content: center; align-items: center; max-width: 1200px; margin: 0 auto; position: relative; }
+    .site-title { text-align: center; } 
+    .site-title h1 { font-size: 2.2em; margin-top: 0; margin-bottom: 0; color: white; } 
+    .site-title p { font-size: 1em; margin-top: 0; margin-bottom: 0; color: #f0f0f0; }
 
-    /* Specific styling for remove student button if needed */
-    .remove-student-btn {
-      background-color: #f0f0f0; /* Light gray */
-      color: #333; /* Dark gray icon/text */
-      border: 1px solid #ccc;
-      border-radius: 50%; /* Round shape */
-      padding: 4px; /* Minimal padding */
-      width: 24px; 
-      height: 24px;
-      display: flex; /* For centering content */
-      align-items: center;
-      justify-content: center;
-      font-size: 14px; /* Size of the icon/text */
-      line-height: 1; 
-      margin-left: 8px; 
-      /* margin-top, margin-bottom, margin-right will be 5px from generic button if not overridden by .btn-small or specific rule */
-    }
-    .remove-student-btn:hover {
-      background-color: #e53935; /* Red background on hover */
-      color: white;
-      border-color: #e53935; /* Match border to background */
-    }
+    /* Mobile Menu Toggle */
+    .mobile-menu-toggle { display: none; background: none; border: none; color: white; font-size: 28px; cursor: pointer; padding: 5px; }
 
-    #add-student-btn {
-      background-color: white;
-      color: #0c3c78; /* Blue text */
-      border: 1px solid #0c3c78; /* Blue border */
-      border-radius: 9999px; /* Pill/chip shape */
-      padding: 6px 12px; /* Compact padding */
-      /* display: inline-block; width: auto; margin: 5px; inherited from generic button */
-    }
-    #add-student-btn:hover {
-      background-color: #0f4fa0; /* Standard blue hover */
-      color: white;
-      border-color: #0f4fa0; /* Match border to background */
-    }
+    /* Main Navigation Styles */
+    nav.main-navigation { background-color: #092e5e; }
+    .nav-wrapper-desktop { display: flex; justify-content: center; align-items: center; width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 20px; box-sizing: border-box; }
+    ul.nav-links-desktop { list-style: none; margin: 0; padding: 0; display: flex; }
+    ul.nav-links-desktop li a { color: white; padding: 14px 20px; text-decoration: none; display: block; border-radius: 9999px; /* Pill-shape from later rules */ } 
+    ul.nav-links-desktop li a:hover { background-color: #0f4fa0; }
+    ul.nav-links-desktop li a.highlighted-nav, ul.nav-links-desktop li a.current-page { background-color: #d8f352; color: black; font-weight: bold; border-radius: 9999px; /* Pill-shape */ }
+    ul.nav-links-desktop li a.highlighted-nav:hover, ul.nav-links-desktop li a.current-page:hover { background-color: #c1da3b; }
 
-    #enable-editing-btn {
-      /* Styles like background, color, padding, radius are inherited from generic button */
-      /* Hover is also inherited */
-      margin-bottom: 10px; 
-    }
+    /* Dropdown Menu Styles (Desktop) */
+    ul.nav-links-desktop li.dropdown { position: relative; display: inline-block; }
+    ul.nav-links-desktop li.dropdown .dropbtn { /* Inherits styling from ul.nav-links-desktop li a */ }
+    ul.nav-links-desktop li.dropdown .dropdown-content { display: none; position: absolute; background-color: #092e5e; min-width: 200px; box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2); z-index: 1; border-radius: 5px; }
+    ul.nav-links-desktop li.dropdown .dropdown-content a { color: white; padding: 12px 16px; text-decoration: none; display: block; text-align: left; border-radius: 5px; }
+    ul.nav-links-desktop li.dropdown .dropdown-content a:hover { background-color: #0f4fa0; }
+    ul.nav-links-desktop li.dropdown:hover .dropdown-content { display: block; }
 
-    /* #student-name-container { display: none; } */ /* Removed to make student name always visible */
-    
-    .user-suggestions-container {
-        position: relative; /* Or absolute, depending on layout needs relative to student-search */
-    }
-    #user-suggestions {
-        display: none; /* Hidden by default */
-        position: absolute;
-        background-color: white;
-        border: 1px solid #ccc;
-        border-top: none;
-        width: calc(100% - 2px); /* Match width of student-search, accounting for border */
-        max-height: 200px;
-        overflow-y: auto;
-        z-index: 1000; /* Ensure it's above other elements */
-        box-sizing: border-box;
-    }
-    #user-suggestions div {
-        padding: 10px;
-        cursor: pointer;
-    }
-    #user-suggestions div:hover {
-        background-color: #f0f0f0;
-    }
+    /* Auth Buttons (Desktop) */
+    .auth-buttons-desktop { position: absolute; top: 20px; right: 20px; display: flex; align-items: center; gap: 15px; }
+    .auth-buttons-desktop a button, .auth-buttons-desktop button { background-color: white; color: #0c3c78; border: none; padding: 10px 20px; border-radius: 5px; font-weight: bold; cursor: pointer; transition: all 0.3s ease; white-space: nowrap; }
+    .auth-buttons-desktop a button:hover, .auth-buttons-desktop button:hover { background-color: #0f4fa0; color: white; }
 
-    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-    th, td { padding: 8px; border:1px solid #ddd; }
-    thead th { background: #0c3c78; color: white; }
-    .edit-coaches-btn { 
-        background-color: #ffc107; /* Amber */
-        color: black; 
-        /* padding is already 5px 10px, which is good */
-        border-radius: 4px; 
-        border: 1px solid #e0a800; /* Darker amber */
-        cursor: pointer; 
-        font-size: 0.9em;
-        /* margin-left: 5px; /* Will inherit 5px from generic button or can be overridden */
-    }
-    .edit-coaches-btn:hover { 
-      background-color: #0f4fa0; /* Consistent hover */
-      color: white; 
-    }
-
-    /* Modal Styles */
-    .modal {
-      display: none; 
-      position: fixed; 
-      z-index: 1001; /* Sit on top */
-      left: 0;
-      top: 0;
-      width: 100%; 
-      height: 100%; 
-      overflow: auto; 
-      background-color: rgba(0,0,0,0.4); 
-    }
-    .modal-content {
-      background-color: #fefefe;
-      margin: 10% auto; 
-      padding: 20px;
-      border: 1px solid #888;
-      width: 80%;
-      max-width: 500px;
-      border-radius: 8px;
-      box-shadow: 0 4px 8px 0 rgba(0,0,0,0.2),0 6px 20px 0 rgba(0,0,0,0.19);
-    }
-    .modal-header {
-      padding: 10px 16px;
-      background-color: #0c3c78;
-      color: white;
-      border-top-left-radius: 8px;
-      border-top-right-radius: 8px;
-    }
-    .modal-header h2 {
-      margin: 0;
-      color: white;
-    }
-    .modal-body { padding: 15px; }
-    .modal-footer {
-      padding: 10px 16px;
-      text-align: right;
-    }
-    .modal-footer button {
-      width: auto; /* Override default full-width for buttons in modal */
-      padding: 8px 15px;
-      margin-left: 10px;
-    }
-    .modal-footer button.cancel-btn {
-      background-color: #ccc;
-      color: black;
-    }
-    .modal-footer button.cancel-btn:hover {
-      background-color: #bbb; /* Keep existing distinct hover */
-    }
-    #saveCoachesChangesBtn { /* Save button in modal */
-      background-color: #0c3c78; /* Primary action color */
-      color: white;
-      border: none; /* Assuming padding and radius come from .modal-footer button or generic button */
-    }
-    /* Hover for #saveCoachesChangesBtn will be the generic blue hover from button:hover */
-
-    #save-all-btn-container { /* Styles for the container of the 'Update All Changed Prices' button */
-      text-align: right; /* Default alignment for desktop */
-      margin-bottom: 15px;
-    }
-
-    #coach-checkboxes-container label {
-        display: block;
-        margin-bottom: 8px;
-        font-weight: normal; /* Normal weight for checkbox labels */
-        color: #333; /* Darker text for readability */
-    }
-    #coach-checkboxes-container input[type="checkbox"] {
-        width: auto; /* Let checkbox size normally */
-        margin-right: 8px;
-        vertical-align: middle;
-    }
-    .session-info p { margin: 5px 0; }
-    .session-info strong { color: #0c3c78; }
+    /* Mobile Menu Container & Links */
+    .mobile-menu-container { display: none; background-color: #092e5e; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1000; padding-top: 20px; box-sizing: border-box; overflow-y: auto; text-align: center; }
+    nav.main-navigation.mobile-menu--open .mobile-menu-container { display: block; }
+    .mobile-menu-close { display: block; position: absolute; top: 10px; right: 10px; left: auto; bottom: auto; background: none; border: none; color: white; font-size: 28px; cursor: pointer; z-index: 10; }
+    ul.nav-links-mobile { list-style: none; padding: 0; margin: 50px 0 20px; }
+    ul.nav-links-mobile li a { color: white; padding: 15px 20px; text-decoration: none; display: block; border-bottom: 1px solid #0c3c78; border-radius: 9999px; /* Pill-shape */ }
+    ul.nav-links-mobile li:last-child a { border-bottom: none; }
+    ul.nav-links-mobile li a:hover { background-color: #0f4fa0; }
+    ul.nav-links-mobile li a.highlighted-nav { border-radius: 9999px; /* Pill-shape from later rules */ }
 
 
-/* === Global Header & Navigation Styles (Finalized Version) === */
-     header {
-       background-color: #0c3c78; 
-       color: white; 
-       padding: 30px 20px; 
-       position: relative; 
-       text-align: center; 
-     }
-     .header-content { 
-       display: flex; justify-content: center; align-items: center; 
-       max-width: 1200px; margin: 0 auto;
-       position: relative; 
-     }
-     .site-title { text-align: center; } 
-     .site-title h1 { 
-       font-size: 2.2em;    
-       margin-top: 0;
-       margin-bottom: 0; /* Adjusted for portal pages with no subtitle */
-       color: white; 
-     } 
-     .site-title p { 
-       font-size: 1em;    
-       margin-top: 0;
-       margin-bottom: 0;
-       color: #f0f0f0;
-       /* display: none; /* Subtitle can be shown or hidden based on page */
-     }
-     
-     .mobile-menu-toggle { display: none; background: none; border: none; color: white; font-size: 28px; cursor: pointer; padding: 5px; }
-     nav.main-navigation { background-color: #092e5e; }
-     .nav-wrapper-desktop { 
-         display: flex; justify-content: center; align-items: center;
-         width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 20px; box-sizing: border-box;
-     }
-     ul.nav-links-desktop { list-style: none; margin: 0; padding: 0; display: flex; }
-     ul.nav-links-desktop li a { color: white; padding: 14px 20px; text-decoration: none; display: block; } 
-     ul.nav-links-desktop li a:hover { background-color: #0f4fa0; }
-     ul.nav-links-desktop li a.highlighted-nav, ul.nav-links-desktop li a.current-page { 
-        background-color: #d8f352; color: black; font-weight: bold; border-radius: 5px;
-     }
-
-    /* Dropdown Menu Styles */
-    ul.nav-links-desktop li.dropdown {
-      position: relative;
-      display: inline-block;
-    }
-
-    ul.nav-links-desktop li.dropdown .dropbtn {
-      /* Inherits styling from ul.nav-links-desktop li a */
-    }
-
-    ul.nav-links-desktop li.dropdown .dropdown-content {
-      display: none;
-      position: absolute;
-      background-color: #092e5e;
-      min-width: 200px; /* Adjust as needed */
-      box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
-      z-index: 1;
-      border-radius: 5px; /* Rounded corners for the dropdown box */
-    }
-
-    ul.nav-links-desktop li.dropdown .dropdown-content a {
-      color: white;
-      padding: 12px 16px;
-      text-decoration: none;
-      display: block;
-      text-align: left;
-      border-radius: 5px; /* Rounded corners for items */
-    }
-
-    ul.nav-links-desktop li.dropdown .dropdown-content a:hover {
-      background-color: #0f4fa0;
-    }
-
-    ul.nav-links-desktop li.dropdown:hover .dropdown-content {
-      display: block;
-    }
-    
     /* Mobile Dropdown Styles */
-    ul.nav-links-mobile li.dropdown-mobile .dropbtn-mobile {
-      /* Inherits general mobile link styling */
-      /* border-bottom: 1px solid #0c3c78; /* From ul.nav-links-mobile li a */
+    ul.nav-links-mobile li.dropdown-mobile .dropbtn-mobile { /* Inherits general mobile link styling */ }
+    ul.nav-links-mobile li.dropdown-mobile .dropdown-content-mobile { display: none; background-color: #0c3c78; padding-left: 20px; }
+    ul.nav-links-mobile li.dropdown-mobile .dropdown-content-mobile a { border-radius: 5px; }
+    /* ul.nav-links-mobile li.dropdown-mobile .dropdown-content-mobile a:hover { background-color: #0f4fa0; } */ /* Already covered by general hover */
+
+
+    /* Auth Buttons (Mobile) */
+    .auth-buttons-mobile { padding: 20px; }
+    .auth-buttons-mobile a button, .auth-buttons-mobile button { background-color: #d8f352; color: #0c3c78; border: none; padding: 12px 20px; border-radius: 5px; font-weight: bold; cursor: pointer; display: block; width: 80%; max-width: 250px; margin: 10px auto; box-sizing: border-box; }
+    .auth-buttons-mobile a button:hover, .auth-buttons-mobile button:hover { background-color: #0f4fa0; color: white; }
+
+    /* Footer Styles */
+    footer { background-color: #0c3c78; color: white; text-align: center; padding: 20px; margin-top:auto; /* Pushes to bottom in flex if body is flex column */ }
+
+    /* Responsive Adjustments for Header/Nav */
+    @media (max-width: 768px) {
+      /* body { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; } */ /* This is likely not needed if Tailwind reset is active */
+      header { padding: 10px 15px; } 
+      .header-content { justify-content: space-between; width:100%; }
+      .site-title { text-align: left; }
+      .site-title h1 { font-size: 1.2em; margin-bottom: 0; }
+      .site-title p { display: none; } 
+      .mobile-menu-toggle { display: block; }
+      .nav-wrapper-desktop { display: none; }
+      .auth-buttons-desktop { display: none; } 
+      nav.main-navigation { padding: 0; background-color: transparent; } /* Important for mobile */
     }
-
-    ul.nav-links-mobile li.dropdown-mobile .dropdown-content-mobile {
-      display: none; /* Hidden by default */
-      background-color: #0c3c78; /* Slightly lighter or same as parent for visual grouping */
-      padding-left: 20px; /* Indent dropdown items */
-    }
-    
-    ul.nav-links-mobile li.dropdown-mobile .dropdown-content-mobile a {
-       /* padding: 10px 20px; /* Adjust padding if needed */
-       /* border-bottom: 1px solid #092e5e; /* Darker border for items */
-       border-radius: 5px; /* Rounded corners for mobile items */
-    }
-    
-    ul.nav-links-mobile li.dropdown-mobile .dropdown-content-mobile a:hover {
-        /* background-color: #0f4fa0; /* Consistent hover */
-    }
-
-    /* No separate :last-child border removal for items needed if using main link border style */
-    /* JavaScript will toggle display:block for .dropdown-content-mobile */
-    /* End Dropdown Menu Styles */
-
-    .auth-buttons-desktop { 
-       position: absolute;
-       top: 20px; 
-     }
-     ul.nav-links-desktop li a.highlighted-nav:hover, ul.nav-links-desktop li a.current-page:hover { background-color: #c1da3b; }
-     
-     .auth-buttons-desktop { 
-       position: absolute;
-       top: 20px; 
-       right: 20px; 
-       display: flex;
-       align-items: center;
-       gap: 15px; /* Added gap property */
-     }
-     .auth-buttons-desktop a button, .auth-buttons-desktop button {
-       background-color: white; color: #0c3c78; border: none; padding: 10px 20px; 
-       /* margin-left: 15px; */ /* Removed margin-left */
-       border-radius: 5px; font-weight: bold; cursor: pointer;
-       transition: all 0.3s ease; white-space: nowrap;
-     }
-     .auth-buttons-desktop a button:hover, .auth-buttons-desktop button:hover { background-color: #0f4fa0; color: white; }
-     .mobile-menu-container {
-       display: none; background-color: #092e5e; position: fixed;
-       top: 0; left: 0; width: 100%; height: 100%;
-       z-index: 1000; padding-top: 20px;
-       box-sizing: border-box; overflow-y: auto; text-align: center;
-     }
-     nav.main-navigation.mobile-menu--open .mobile-menu-container { display: block; }
-     .mobile-menu-close {
-        display: block; 
-        position: absolute; 
-        top: 10px; /* Adjusted */
-        right: 10px; /* Adjusted */
-        left: auto; /* Explicitly set */
-        bottom: auto; /* Explicitly set */
-        background: none; 
-        border: none; 
-        color: white; 
-        font-size: 28px; 
-        cursor: pointer;
-        z-index: 10; /* Optionally add a z-index */
-     }
-     ul.nav-links-mobile { list-style: none; padding: 0; margin: 50px 0 20px; }
-     ul.nav-links-mobile li a {
-       color: white; padding: 15px 20px; text-decoration: none; display: block;
-       border-bottom: 1px solid #0c3c78;
-     }
-     ul.nav-links-mobile li:last-child a { border-bottom: none; }
-     ul.nav-links-mobile li a:hover { background-color: #0f4fa0; }
-     .auth-buttons-mobile { padding: 20px; }
-     .auth-buttons-mobile a button, .auth-buttons-mobile button {
-       background-color: #d8f352; color: #0c3c78; border: none; padding: 12px 20px;
-       border-radius: 5px; font-weight: bold; cursor: pointer; display: block;
-       width: 80%; max-width: 250px; margin: 10px auto; box-sizing: border-box;
-     }
-     .auth-buttons-mobile a button:hover, .auth-buttons-mobile button:hover { 
-       background-color: #0f4fa0; /* Consistent hover */
-       color: white; 
-     }
-     
-     
-     footer { /* Global footer style */
-        background-color: #0c3c78; color: white; text-align: center; padding: 20px; margin-top:auto; /* Pushes to bottom in flex if body is flex column */
-     }
-
-     @media (max-width: 768px) {
-       body { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; } 
-       header { padding: 10px 15px; } 
-       .header-content {
-         justify-content: space-between; 
-         width:100%; 
-       }
-       .site-title { text-align: left; }
-       .site-title h1 { font-size: 1.2em; margin-bottom: 0; }
-       .site-title p { display: none; } 
-       .mobile-menu-toggle { display: block; }
-       .nav-wrapper-desktop { display: none; }
-       .auth-buttons-desktop { display: none; } 
-       nav.main-navigation { padding: 0; background-color: transparent; }
-
-      /* Mobile-specific layout adjustments */
-      form {
-        grid-template-columns: 1fr; /* Change to single column layout */
-      }
-
-      h2 {
-        margin-bottom: 20px; /* Add bottom margin for h2 */
-      }
-
-      section {
-        padding: 20px 10px; /* Reduce padding for smaller screens */
-      }
-
-      #all-lessons-container {
-        overflow-x: auto; /* Allow horizontal scrolling only for the table container */
-        -webkit-overflow-scrolling: touch; /* Optional: for smoother scrolling on iOS */
-      }
-
-      /* Specific Mobile Button Adjustments */
-      #add-student-btn {
-        display: block; /* Make it take its own line */
-        margin-top: 10px; /* Add some space above it */
-        margin-left: 0; /* Reset horizontal margins if any from generic */
-        margin-right: 0;
-        /* width: auto; by default from button, or set explicitly if needed */
-      }
-
-      #enable-editing-btn {
-        display: block;
-        width: 100%; /* Make it full width */
-        margin-left: auto; /* Center if not full width, but with 100% it's just for consistency */
-        margin-right: auto;
-        text-align: center; /* Center text if button itself isn't full width of text */
-        margin-bottom: 10px; /* Keep its bottom margin */
-      }
-      
-      /* Container for the 'Update All Changed Prices' button */
-      #save-all-btn-container { /* Assuming we wrap #save-all-btn in this ID, or select its existing parent */
-        text-align: center; /* Center the button within its container */
-        margin-bottom: 15px; /* Keep its bottom margin */
-      }
-      #save-all-btn-container .universal-update-prices-btn {
-          width: 100%; /* Make button full width */
-          margin-left: auto;
-          margin-right: auto;
-          box-sizing: border-box; /* Include padding in width calculation */
-      }
-
-      /* Student section mobile layout */
-      .student-section-wrapper {
-        display: flex;
-        flex-direction: column; /* Stack columns vertically */
-        gap: 0; /* Reset desktop gap, manage spacing with margins on children */
-      }
-
-      .student-inputs-column {
-        order: 1; /* Input fields appear first */
-      }
-
-      .student-button-column {
-        order: 2; /* Button column appears second (below inputs) */
-        text-align: left; /* Ensures button inside aligns left */
-      }
-
-      #add-another-student-btn {
-        margin-top: 20px;    /* Space above the button when stacked */
-        margin-left: 0;      /* Keep it left-aligned */
-        margin-bottom: 15px; /* Space below the button */
-      }
-
-      .student-input-group-half-width {
-        width: 100%; /* Override the desktop 50% width */
-      }
-
-      .half-width-input {
-        width: 100% !important; /* Ensures that inputs styled as half-width on desktop become full-width on mobile */
-      }
-    }
-  /* Override the highlighted “Book” pill to be fully rounded */
-ul.nav-links-desktop li a.highlighted-nav {
-  border-radius: 9999px;
-}
-
-/* If you also want the mobile “Book” link rounded, do: */
-ul.nav-links-mobile li a.highlighted-nav {
-  border-radius: 9999px;
-}
-/* Make desktop nav links more pill-shaped */
-ul.nav-links-desktop li a {
-  border-radius: 9999px;
-}
-
-/* Ensure highlighted tab stays pill-shaped */
-ul.nav-links-desktop li a.highlighted-nav {
-  border-radius: 9999px;
-}
-
-/* Make mobile nav links match */
-ul.nav-links-mobile li a {
-  border-radius: 9999px;
-}
-/* === End Global Header & Navigation Styles === */
-
-.explore-button {
-  font-family: Arial, sans-serif;
-  font-size: 1rem;
-  font-weight: 400;
-  background-color: #3b82f6; /* Blue background */
-  color: white !important; /* Ensure white text overrules other <a> styles */
-  padding: 0.75rem 2rem;
-  border: none;
-  border-radius: 9999px; /* Pill shape */
-  box-shadow:
-    0 10px 15px -3px rgba(0, 0, 0, 0.1),
-    0   4px  6px -2px rgba(0, 0, 0, 0.05);
-  cursor: pointer;
-  transform-origin: center center;
-  transition: background-color 0.2s ease, transform 0.2s ease;
-  text-decoration: none; /* Remove underline from <a> */
-  display: inline-block; /* Make <a> behave like a button */
-  text-align: center;
-  margin-top: 30px; /* Add some space above the button */
-}
-
-.explore-button:hover {
-  background-color: #0f4fa0; /* Consistent hover */
-  transform: scale(1.05);
-  color: white !important;
-  text-decoration: none;
-}
-.update-payment-btn {
-    background-color: #4CAF50; /* Green */
-    color: white;
-    padding: 5px 10px;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 0.9em;
-}
-.update-payment-btn:hover {
-    background-color: #45a049;
-}
-
-/* Styles for the universal update button */
-.universal-update-prices-btn {
-  font-family: Arial, sans-serif;
-  font-size: 1rem; /* Match explore-button */
-  font-weight: 400; /* Match explore-button */
-  background-color: #4CAF50; /* Green */
-  color: white !important;
-  padding: 0.75rem 1.5rem; /* New, reduced horizontal padding */
-  border: none;
-  border-radius: 9999px; /* Pill shape - Match explore-button */
-  box-shadow:
-    0 10px 15px -3px rgba(0, 0, 0, 0.1),
-    0   4px  6px -2px rgba(0, 0, 0, 0.05); /* Match explore-button */
-  cursor: pointer;
-  transform-origin: center center;
-  transition: background-color 0.2s ease, transform 0.2s ease; /* Match explore-button */
-  text-decoration: none;
-  display: inline-block; /* Prevent full-width */
-  text-align: center;
-  /* margin-top: 10px; /* Optional: adjust as needed */
-  /* margin-bottom: 10px; /* Optional: adjust as needed */
-}
-
-.universal-update-prices-btn:hover {
-  background-color: #0f4fa0; /* Consistent hover */
-  transform: scale(1.05); /* Match explore-button */
-  color: white !important;
-  text-decoration: none;
-}
-
-.universal-update-prices-btn:disabled {
-   background-color: #cccccc; /* Grey out when disabled */
-   color: #666666;
-   cursor: not-allowed;
-   transform: none; /* No hover effect when disabled */
-   box-shadow: none; /* No shadow when disabled */
-}
-
-/* Styles for View Contact Modal Content */
-#contact-details-container p {
-  margin: 5px 0;
-  line-height: 1.4;
-}
-
-.student-contact-entry {
-  margin-bottom: 15px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid #eee;
-}
-
-.student-contact-entry:last-child {
-  border-bottom: none;
-  margin-bottom: 0;
-}
-
-#contact-details-container strong {
-  color: #0c3c78;
-  margin-right: 5px;
-}
-/* End Styles for View Contact Modal Content */
-
-    #student-name-container {
-      margin-bottom: 20px;
-    }
-
-    #additional-students-container > div {
-      margin-bottom: 20px;
-      padding-bottom: 10px; /* Optional, for internal structure */
-      border-bottom: 1px dashed #eee; /* Optional, for internal structure */
-    }
-    #additional-students-container > div:last-child {
-      margin-bottom: 0;
-      border-bottom: none;
-    }
-
-    #add-another-student-btn {
-      display: block; /* For left alignment and own line */
-      width: auto;
-      max-width: fit-content; /* Prevent growth */
-      padding: 6px 12px;
-      border-radius: 9999px;   /* Pill-shape */
-      background-color: white;
-      color: #0c3c78;
-      border: 1px solid #0c3c78;
-      font-size: 0.9em;
-      text-align: center;
-      cursor: pointer;
-      margin-top: 20px;
-      margin-left: 0;      /* Ensures left alignment */
-      margin-right: auto;  /* Assists left alignment for block element */
-      margin-bottom: 15px;
-    }
-
-    #add-another-student-btn:hover {
-      background-color: #0f4fa0;
-      color: white;
-      border-color: #0f4fa0;
-    }
-
-    .student-input-group-half-width { /* This class is added by JavaScript to the DIVs of added students */
-      /* This class is intended for the PARENT div of the input, not the input itself. */
-      /* If you want the text input to be half-width, that's handled differently. */
-      /* For now, this rule is a placeholder if the DIV itself needs to be 50% */
-    }
-    
-    .half-width-input {
-      width: 50% !important; /* Applied to the <input type="text"> elements themselves */
-    }
-
-    :root {
-      --primary-color: #4F46E5;
-      --accent-color: #6366F1;
-      --bg-color: #f9fafb;
-      --text-color: #111827;
-      --border-color: #e5e7eb;
-      --selected-bg: #bfdbfe;
-      --hover-bg: #e0e7ff;
-    }
-
-    /* Ensure asterisk box-sizing doesn't conflict if already defined globally */
-    /* * { box-sizing: border-box; } */ /* Commented out if global one exists */
-
-    /* body styling from example might conflict, use with caution or adapt */
-    /* body {
-      font-family: 'Segoe UI', sans-serif;
-      background-color: var(--bg-color);
-      color: var(--text-color);
-      margin: 0;
-      padding: 2rem;
-    } */
-
-    .picker-container {
-      max-width: 900px;
-      width: 100%;
-      margin: 20px auto; /* Added margin for better spacing within the page */
-      background: white;
-      border-radius: 0.75rem;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-      display: flex;
-      overflow: hidden;
-      height: 500px;
-      z-index: 1002; /* Ensure it's above other content like modals */
-      position: relative; /* Relative position can be useful if it's part of the normal flow */
-    }
-
-    .calendar-view {
-      width: 70%;
-      padding: 1.5rem;
-      border-right: 1px solid var(--border-color);
-      overflow-y: auto;
-    }
-
-    .time-slots {
-      width: 30%;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    .slots-container {
-      flex-grow: 1;
-      overflow-y: auto;
-      padding: 1.5rem;
-    }
-
-    .calendar-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 1rem;
-    }
-
-    .calendar-header button { /* Specificity for picker buttons */
-      background: none;
-      border: none;
-      cursor: pointer;
-      font-weight: bold;
-      font-size: 1rem;
-      padding: 0.5rem; /* Added padding for easier clicking */
-      color: var(--primary-color); /* Use theme color */
-    }
-    .calendar-header button:hover {
-      background-color: var(--hover-bg); /* Hover effect */
-    }
-
-    .calendar-grid {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 0.5rem;
-      text-align: center;
-    }
-
-    .day-name,
-    .date-cell {
-      font-weight: 500;
-      padding: 0.5rem;
-      border-radius: 0.375rem;
-      cursor: pointer;
-      transition: background 0.2s ease;
-    }
-
-    .day-name {
-      opacity: 0.6;
-      font-size: 0.8em; /* Slightly smaller day names */
-    }
-
-    .date-cell:hover {
-      background-color: var(--hover-bg);
-    }
-
-    .date-cell.selected {
-      background-color: var(--primary-color);
-      color: white !important; /* Ensure text is white */
-    }
-    
-    /* Ensure selected date cell text is white if it's an anchor or button */
-    .date-cell.selected a, .date-cell.selected button {
-        color: white !important;
-    }
-
-
-    .time-slots h3 {
-      padding: 0 1.5rem 0.5rem;
-      margin-top: 0; /* Reset margin if needed */
-      font-size: 1.2em; /* Adjust size */
-      color: var(--text-color);
-    }
-
-    .slots {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-    }
-
-    .slot {
-      padding: 0.5rem 0.75rem;
-      border-radius: 0.375rem;
-      cursor: pointer;
-      transition: background 0.2s ease;
-      border: 1px solid var(--border-color);
-      text-align: center; /* Center text in time slots */
-    }
-
-    .slot:hover {
-      background-color: var(--hover-bg);
-    }
-
-    .slot.selected {
-      background-color: var(--accent-color);
-      color: white !important; /* Ensure text is white */
-    }
-    
-    /* Ensure selected slot text is white if it's an anchor or button */
-    .slot.selected a, .slot.selected button {
-        color: white !important;
-    }
-
-
-    .output {
-      padding: 1rem;
-      background: #f3f4f6;
-      font-size: 1.1rem;
-      font-weight: 500;
-      text-align: center;
-      border-top: 1px solid var(--border-color);
-      color: var(--text-color);
+    /* Ensure section content has some padding if it's not already handled by Tailwind on the inner elements */
+    section.main-content {
+        flex: 1; /* Allows footer to be pushed down */
+        padding: 20px; /* Default padding, adjust as needed */
+        /* The max-width and margin:auto for centering will be handled by the existing Tailwind div */
     }
   </style>
 </head>
+<body class="bg-gray-50 min-h-screen" style="display: flex; flex-direction: column; font-family: Arial, sans-serif;"> <!-- py-8 px-4 sm:px-6 lg:px-8 removed from body, will be on section or inner div -->
+
+  <header>
+    <div class="header-content">
+      <div class="site-title">
+        <h1>Admin Portal</h1> <!-- Specific title -->
+        <p>C2 Tennis Academy</p> <!-- Consistent subtitle -->
+      </div>
+      <button class="mobile-menu-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mainNavigation">
+        &#9776; <!-- Hamburger icon -->
+      </button>
+    </div>
+    <div class="auth-buttons-desktop" id="authContainerDesktop">
+      <!-- Populated by checkSession JS - will show Logout, Admin Home etc. -->
+    </div>
+  </header>
+
+  <nav class="main-navigation" id="mainNavigation">
+    <div class="nav-wrapper-desktop"> 
+       <ul class="nav-links-desktop">
+          <li class="dropdown">
+            <a href="javascript:void(0)" class="dropbtn">Users & Finance</a>
+            <div class="dropdown-content">
+              <a href="user_management.html">Users</a>
+              <a href="pay_status.html">Payment Status</a>
+              <a href="finances.html">Finances</a>
+            </div>
+          </li>
+          <li class="dropdown">
+            <a href="javascript:void(0)" class="dropbtn">Lessons</a>
+            <div class="dropdown-content">
+              <a href="admin_history.html">View Lesson History</a>
+              <a href="Lesson_display.html">Lessons Plan</a>
+              <a href="create_lesson_plan.html">Create Lesson</a>
+            </div>
+          </li>
+          <li><a href="schedule_change.html">Modify Schedule</a></li>
+         <!-- No "Book" link by default for admin, can be added if needed -->
+       </ul>
+    </div>
+    <div class="mobile-menu-container">
+      <button class="mobile-menu-close" aria-label="Close navigation menu">&times;</button>
+      <ul class="nav-links-mobile">
+        <li class="dropdown-mobile">
+          <a href="javascript:void(0)" class="dropbtn-mobile">Users & Finance</a>
+          <div class="dropdown-content-mobile">
+            <a href="user_management.html">Users</a>
+            <a href="pay_status.html">Payment Status</a>
+            <a href="finances.html">Finances</a>
+          </div>
+        </li>
+        <li class="dropdown-mobile">
+          <a href="javascript:void(0)" class="dropbtn-mobile">Lessons</a>
+          <div class="dropdown-content-mobile">
+            <a href="admin_history.html">View Lesson History</a>
+            <a href="Lesson_display.html">Lessons Plan</a>
+            <a href="create_lesson_plan.html">Create Lesson</a>
+          </div>
+        </li>
+        <li><a href="schedule_change.html">Modify Schedule</a></li>
+      </ul>
+      <div class="auth-buttons-mobile" id="authContainerMobile">
+        <!-- Populated by checkSession JS -->
+      </div>
+    </div>
+  </nav>
+
+  <section class="main-content"> <!-- Wrapper for existing content -->
+    <div class="max-w-6xl mx-auto py-8 px-4 sm:px-6 lg:px-8"> <!-- Moved Tailwind padding here -->
+      <h1 class="text-3xl font-bold text-center text-gray-900 mb-8">Admin Portal</h1>
+
+      <!-- Navigation -->
+      <div class="flex justify-center gap-4 mb-8">
+        <button onclick="setView('form')" class="px-5 py-2 rounded-md bg-blue-600 text-white">Add New Lesson</button>
+        <button onclick="setView('table')" class="px-5 py-2 rounded-md bg-white border border-gray-300 text-gray-700 hover:bg-gray-100">Upcoming Lessons</button>
+      </div>
+
+      <!-- Form View -->
+      <div id="form-view" class="hidden">
+        <form id="lesson-form" class="bg-white shadow-lg rounded-lg p-6 space-y-6">
+          <!-- Lesson Type Selection -->
+          <div class="space-y-4">
+            <label class="block text-lg font-medium text-gray-700">Lesson Type</label>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="lesson-type-buttons">
+              <!-- Filled dynamically -->
+            </div>
+          </div>
+
+          <!-- Coach Selection -->
+          <div id="coach-selection" class="space-y-4 hidden">
+            <label class="block text-lg font-medium text-gray-700" id="coach-label">Select Coach(es)</label>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="coach-buttons">
+              <!-- Filled dynamically -->
+            </div>
+          </div>
+
+          <!-- Date and Time -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="space-y-4">
+              <label class="block text-lg font-medium text-gray-700">Select Date</label>
+              <input type="date" id="lesson-date" class="w-full p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" required/>
+            </div>
+
+            <div class="space-y-4">
+              <label class="block text-lg font-medium text-gray-700">Select Time</label>
+              <select id="lesson-time" class="w-full p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" required>
+                <option value="">-- Choose a Time --</option>
+                <!-- Filled dynamically -->
+              </select>
+            </div>
+          </div>
+
+          <!-- Student Info -->
+          <div class="space-y-4">
+            <label class="block text-lg font-medium text-gray-700">Add Students</label>
+            <div id="student-list"></div>
+            <button type="button" onclick="addStudentRow()" class="mt-2 px-4 py-2 bg-blue-50 text-blue-600 rounded-md hover:bg-blue-100 transition-colors">+ Add Another Student</button>
+          </div>
+
+          <!-- Submit Button -->
+          <div class="pt-6">
+            <button type="submit" class="w-full py-3 px-4 rounded-md text-white font-medium bg-blue-600 hover:bg-blue-700">Add Lesson</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Table View -->
+      <div id="table-view" class="hidden">
+        <div class="bg-white shadow-lg rounded-lg overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th class="px-6 py-3 text-left text-sm font-medium text-gray-700 uppercase tracking-wider">Program</th>
+                  <th class="px-6 py-3 text-left text-sm font-medium text-gray-700 uppercase tracking-wider">Coach</th>
+                  <th class="px-6 py-3 text-left text-sm font-medium text-gray-700 uppercase tracking-wider">Date</th>
+                  <th class="px-6 py-3 text-left text-sm font-medium text-gray-700 uppercase tracking-wider">Time</th>
+                  <th class="px-6 py-3 text-left text-sm font-medium text-gray-700 uppercase tracking-wider">Students</th>
+                  <th class="px-6 py-3 text-right text-sm font-medium text-gray-700 uppercase tracking-wider">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="lessons-table-body" class="bg-white divide-y divide-gray-200">
+                <!-- Filled dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>&copy; 2025 C2 Tennis Academy. All rights reserved.</p>
+  </footer>
+
+  <script>
+    const defaultPrices = {
+      "Summer Camp - Day Pass": 30,
+      "Summer Camp - Week Pass": 130,
+      "Kids Camp - Day Pass": 30,
+      "Kids Camp - Week Pass": 80,
+      "Private": 80,
+      "Adult Clinic": 60
+    };
+
+    const coaches = ["Diana Carvajalino", "Paula Carvajalino", "Ricardo Carvajalino", "Zachary Capone"];
+    const lessonOptions = [
+      "Summer Camp - Day Pass",
+      "Summer Camp - Week Pass",
+      "Kids Camp - Day Pass",
+      "Kids Camp - Week Pass",
+      "Private",
+      "Adult Clinic"
+    ];
+
+    let lessons = JSON.parse(localStorage.getItem("lessons")) || [];
+
+    let lessonType = "";
+    let selectedCoaches = [];
+    let students = [{ name: "", amount: "" }];
+    let selectedDate = "";
+    let selectedTime = "";
+
+    function setView(view) {
+      document.getElementById("form-view").classList.toggle("hidden", view !== "form");
+      document.getElementById("table-view").classList.toggle("hidden", view !== "table");
+    }
+
+    function generateTimeOptions() {
+      const select = document.getElementById("lesson-time");
+      select.innerHTML = '<option value="">-- Choose a Time --</option>';
+      for (let hour = 6; hour <= 22; hour++) {
+        const hour12 = hour % 12 || 12;
+        const ampm = hour < 12 ? "AM" : "PM";
+        const time = `${hour12}:00 ${ampm}`;
+        select.innerHTML += `<option value="${time}">${time}</option>`;
+      }
+    }
+
+    function populateLessonTypes() {
+      const container = document.getElementById("lesson-type-buttons");
+      container.innerHTML = "";
+      lessonOptions.forEach(type => {
+        container.innerHTML += `
+          <button type="button" onclick="selectLessonType('${type}')" class="p-4 border rounded-md border-gray-300 hover:bg-gray-50">${type}</button>
+        `;
+      });
+    }
+
+    function selectLessonType(type) {
+      lessonType = type;
+      renderCoaches();
+    }
+
+    function renderCoaches() {
+      const container = document.getElementById("coach-buttons");
+      const label = document.getElementById("coach-label");
+      container.innerHTML = "";
+      coaches.forEach(coach => {
+        const isSelected = selectedCoaches.includes(coach);
+        const disabled = lessonType === "Private" && selectedCoaches.length === 1 && !isSelected;
+        container.innerHTML += `
+          <button type="button" onclick="toggleCoach('${coach}')" class="p-3 border rounded-md ${isSelected ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-300 hover:bg-gray-50'} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}">
+            ${coach}
+          </button>
+        `;
+      });
+
+      label.textContent = lessonType === "Private" ? "Select Coach (One Only)" : "Select Coach(es)";
+      document.getElementById("coach-selection").classList.remove("hidden");
+    }
+
+    function toggleCoach(coach) {
+      if (lessonType === "Private") {
+        selectedCoaches = [coach];
+      } else {
+        const index = selectedCoaches.indexOf(coach);
+        index > -1 ? selectedCoaches.splice(index, 1) : selectedCoaches.push(coach);
+      }
+      renderCoaches();
+    }
+
+    function addStudentRow() {
+      const price = defaultPrices[lessonType] || "";
+      students.push({ name: "", amount: price.toString() });
+      renderStudents();
+    }
+
+    function updateStudent(index, field, value) {
+      students[index][field] = value;
+    }
+
+   function renderStudents() {
+  const container = document.getElementById("student-list");
+  container.innerHTML = "";
+  students.forEach((student, idx) => {
+    container.innerHTML += `
+      <div class="flex flex-col sm:flex-row gap-3 items-center mb-4">
+        <div class="w-8 text-right text-gray-600 font-medium">${idx + 1}.</div>
+        <input type="text" placeholder="Student Name" oninput="updateStudent(${idx}, 'name', this.value)" value="${student.name}" class="flex-1 p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"/>
+        <input type="number" placeholder="Amount ($)" oninput="updateStudent(${idx}, 'amount', this.value)" value="${student.amount}" class="w-full sm:w-40 p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"/>
+      </div>
+    `;
+  });
+}
+
+    function groupLessons() {
+      const groups = {};
+      lessons.forEach(lesson => {
+        lesson.students.forEach(student => {
+          const key = `${lesson.program}|${lesson.date}|${lesson.time}|${lesson.coaches.join(',')}`;
+          if (!groups[key]) {
+            groups[key] = { program: lesson.program, date: lesson.date, time: lesson.time, coaches: lesson.coaches, students: [], ids: [] };
+          }
+          groups[key].students.push(student.name);
+          groups[key].ids.push(lesson.id);
+        });
+      });
+      return Object.values(groups);
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("lessons-table-body");
+      const grouped = groupLessons();
+      if (grouped.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-4 text-center text-gray-500">No upcoming lessons yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = "";
+      grouped.forEach(group => {
+        tbody.innerHTML += `
+          <tr>
+            <td class="px-6 py-4 whitespace-nowrap">${group.program}</td>
+            <td class="px-6 py-4 whitespace-nowrap">${group.coaches.join(", ")}</td>
+            <td class="px-6 py-4 whitespace-nowrap">${new Date(group.date).toDateString()}</td>
+            <td class="px-6 py-4 whitespace-nowrap">${group.time}</td>
+            <td class="px-6 py-4 whitespace-nowrap">${group.students.join(", ")} (${group.students.length})</td>
+            <td class="px-6 py-4 whitespace-nowrap text-right text-sm space-x-2">
+              <button onclick="editLesson(${group.ids[0]})" class="text-blue-600 hover:text-blue-900">Edit</button>
+              <button onclick="deleteLessons([${group.ids.join(",")}])" class="text-red-600 hover:text-red-900">Delete</button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function editLesson(id) {
+      const lesson = lessons.find(l => l.id === id);
+      lessonType = lesson.program;
+      selectedCoaches = lesson.coaches;
+      selectedDate = lesson.date;
+      selectedTime = lesson.time;
+      students = lesson.students.map(s => ({ name: s.name, amount: s.amount }));
+      renderForm();
+      renderCoaches();
+      setView("form");
+    }
+
+    function deleteLessons(ids) {
+      lessons = lessons.filter(l => !ids.includes(l.id));
+      saveLessons();
+      renderTable();
+    }
+
+    function saveLessons() {
+      localStorage.setItem("lessons", JSON.stringify(lessons));
+    }
+
+    function resetForm() {
+      lessonType = "";
+      selectedCoaches = [];
+      students = [{ name: "", amount: "" }];
+      document.getElementById("lesson-type-buttons").querySelectorAll("button").forEach(b => b.classList.remove("border-blue-500"));
+      document.getElementById("student-list").innerHTML = "";
+    }
+
+    document.getElementById("lesson-form").addEventListener("submit", function(e) {
+      e.preventDefault();
+      const formData = {
+        id: Date.now(),
+        program: lessonType,
+        coaches: selectedCoaches,
+        students: students.filter(s => s.name && s.amount),
+        date: document.getElementById("lesson-date").value,
+        time: document.getElementById("lesson-time").value,
+        contact: "Parent Contact Info"
+      };
+      lessons.push(formData);
+      saveLessons();
+      alert("Lesson added successfully!");
+      resetForm();
+      renderForm();
+      renderCoaches();
+      setView("table");
+    });
+
+    function renderForm() {
+      populateLessonTypes();
+      generateTimeOptions();
+      renderStudents();
+    }
+
+    // Initialize
+    renderForm();
+    renderTable();
+    setView("form");
+  </script>
+
+  <script>
+    // --- Mobile Menu Toggle Script (from admin.html) ---
+    const menuToggle = document.querySelector('.mobile-menu-toggle');
+    const mobileMenuClose = document.querySelector('.mobile-menu-close');
+    const mainNav = document.querySelector('nav.main-navigation');
+
+    if (menuToggle && mainNav && mobileMenuClose) {
+        menuToggle.addEventListener('click', () => {
+            const isMenuOpen = mainNav.classList.toggle('mobile-menu--open');
+            menuToggle.setAttribute('aria-expanded', isMenuOpen);
+            // Removed innerHTML changes for toggle button for robustness
+        });
+
+        mobileMenuClose.addEventListener('click', () => {
+            mainNav.classList.remove('mobile-menu--open');
+            if (menuToggle) { 
+               menuToggle.setAttribute('aria-expanded', 'false');
+            }
+        });
+    }
+
+    const mobileNavLinks = document.querySelectorAll('.mobile-menu-container a');
+    if (mainNav && mobileNavLinks.length > 0) { 
+        mobileNavLinks.forEach(link => {
+            link.addEventListener('click', () => {
+                if (mainNav.classList.contains('mobile-menu--open')) {
+                    mainNav.classList.remove('mobile-menu--open');
+                    if (menuToggle) { 
+                        menuToggle.setAttribute('aria-expanded', 'false');
+                    }
+                }
+            });
+        });
+    }
+    
+    // --- Mobile Dropdown Toggle Script (from admin.html) ---
+    const mobileDropdownButtons = document.querySelectorAll('.dropbtn-mobile');
+    mobileDropdownButtons.forEach(button => {
+      button.addEventListener('click', (event) => {
+        event.preventDefault(); 
+        const content = button.nextElementSibling;
+        if (content && content.classList.contains('dropdown-content-mobile')) {
+          document.querySelectorAll('.dropdown-content-mobile').forEach(otherContent => {
+            if (otherContent !== content) {
+              otherContent.style.display = 'none';
+            }
+          });
+          content.style.display = content.style.display === 'block' ? 'none' : 'block';
+        }
+      });
+    });
+
+    // --- checkSession and logout functions for Admin Portal (from admin.html) --- 
+    async function checkSession() {
+        const existingGreeting = document.querySelector('.welcome-greeting');
+        if (existingGreeting) existingGreeting.remove();
+         
+        try {
+            const res = await fetch('/api/check-session', { credentials: 'include' });
+            const data = await res.json(); 
+
+            const authContainerDesktop = document.getElementById('authContainerDesktop');
+            const authContainerMobile = document.getElementById('authContainerMobile');
+            
+            if (data && data.loggedIn === true && data.isAdmin === true) {
+                const portalButtonText = data.firstName ? 'Admin (' + data.firstName + ')' : 'Admin Portal';
+                const loggedInHTML = '<a href="admin.html"><button>' + portalButtonText + '</button></a><button onclick="logout()">Logout</button>';
+                const loggedInMobileHTML = loggedInHTML; 
+
+                if (authContainerDesktop) authContainerDesktop.innerHTML = loggedInHTML;
+                if (authContainerMobile) authContainerMobile.innerHTML = loggedInMobileHTML;
+
+                const welcomeMessageText = data.firstName ? 'Welcome, ' + data.firstName + '!' : 'Welcome, Admin!';
+                const greeting = document.createElement('div');
+                greeting.className = 'welcome-greeting';
+                greeting.textContent = welcomeMessageText;
+                greeting.style.cssText = 'background:#0c3c78;color:white;padding:10px;text-align:center;font-weight:bold;';
+                
+                const firstChildOfBody = document.body.firstChild;
+                if(firstChildOfBody) { 
+                    document.body.insertBefore(greeting, firstChildOfBody);
+                } else { 
+                    document.body.appendChild(greeting);
+                }
+            } else {
+                console.warn('User not logged in as admin or session check failed. Redirect to login.html would occur.');
+                const loggedOutHTML = '<a href="login.html"><button>Login</button></a>';
+                if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
+                if (authContainerMobile) authContainerMobile.innerHTML = loggedOutHTML;
+            }
+        } catch (err) {
+            console.error('Session check failed:', err);
+            console.warn('Session check API call failed. Redirect to login.html would occur.');
+            const authContainerDesktop = document.getElementById('authContainerDesktop');
+            const authContainerMobile = document.getElementById('authContainerMobile');
+            const loggedOutHTML = '<a href="login.html"><button>Login</button></a>';
+            if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
+            if (authContainerMobile) authContainerMobile.innerHTML = loggedOutHTML;
+        }
+    }
+
+    window.logout = function() { 
+        fetch('/api/logout', { method: 'POST', credentials: 'include' })
+            .then(() => {
+                const existingGreeting = document.querySelector('.welcome-greeting');
+                if (existingGreeting) existingGreeting.remove();
+                document.cookie = "userFirstName=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+                console.warn('User logged out. Redirect to login.html would occur.');
+                const authContainerDesktop = document.getElementById('authContainerDesktop');
+                const authContainerMobile = document.getElementById('authContainerMobile');
+                const loggedOutHTML = '<a href="login.html"><button>Login</button></a>';
+                if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
+                if (authContainerMobile) authContainerMobile.innerHTML = loggedOutHTML;
+            });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      checkSession();
+    });
+  </script>
+</body>
+</html>
