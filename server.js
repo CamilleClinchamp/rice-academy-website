@@ -2459,17 +2459,17 @@ app.post('/api/admin/lessons', async (req, res) => {
   
   const referralSourceForDb = (referral_source && referral_source.trim() !== '') ? referral_source.trim() : null;
   
-  let costForDb = null;
-  if (lesson_cost !== undefined && lesson_cost !== null && String(lesson_cost).trim() !== '') { // Check for empty string too
-      const parsedCost = parseFloat(lesson_cost);
-      if (!isNaN(parsedCost)) { // Ensure it's a valid number
-          costForDb = parsedCost;
-      } else {
-        // Potentially return an error if lesson_cost is provided but invalid
-        // console.warn(`Invalid lesson_cost received: ${lesson_cost}. Will be treated as null.`);
-      }
-  }
-
+  // Global lesson_cost from req.body is no longer the primary source for student bookings.
+  // It can be removed or kept as a fallback if no per-student cost is provided,
+  // but the new frontend sends per-student cost.
+  // For clarity, we will prioritize studentObj.lesson_cost.
+  // let costForDb = null; // This was the global lesson_cost
+  // if (lesson_cost !== undefined && lesson_cost !== null && String(lesson_cost).trim() !== '') { 
+  //     const parsedCost = parseFloat(lesson_cost);
+  //     if (!isNaN(parsedCost)) { 
+  //         costForDb = parsedCost;
+  //     }
+  // }
 
   let lessonsAddedCount = 0;
   const client = await pool.connect();
@@ -2547,7 +2547,7 @@ app.post('/api/admin/lessons', async (req, res) => {
           false, // paid
           null,  // session_id
           referralSourceForDb,
-          costForDb,
+          studentObj.lesson_cost !== undefined ? parseFloat(studentObj.lesson_cost) : null, // Use student specific cost
           linkedStudentIdForDb,
           actualParentUserIdDb
         ];
@@ -2577,7 +2577,7 @@ app.post('/api/admin/lessons', async (req, res) => {
           false, 
           null,  
           referralSourceForDb,
-          costForDb,
+          studentObj.lesson_cost !== undefined ? parseFloat(studentObj.lesson_cost) : null, // Use student specific cost
           linkedStudentIdForDb, // This is child's students.id
           actualParentUserIdDb  // This is parent's users.id, also goes into bookings.parent_user_id
         ];

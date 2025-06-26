@@ -478,17 +478,65 @@
         // No 'contact' field as per requirements
       };
 
-      lessons.push(formData);
-      saveLessons(); // Save to localStorage
+      // lessons.push(formData); // No longer pushing to local array directly
+      // saveLessons(); // Save to localStorage - will be replaced by server-side saving
 
-      resetForm(); // Clear the form fields and related state variables
-      renderForm(); // Re-initialize form (populates lesson types, time options, and calls renderStudents)
-      // renderCoaches() is called within renderForm if lessonType was set, but after resetForm, lessonType is "",
-      // so coach selection will be hidden. This is correct.
+      // Prepare data for the server
+      const serverData = {
+        program: lessonType,
+        coachName: selectedCoaches.length > 0 ? selectedCoaches[0] : null,
+        coachName2: selectedCoaches.length > 1 ? selectedCoaches[1] : null,
+        coachName3: selectedCoaches.length > 2 ? selectedCoaches[2] : null,
+        date: lessonDateValue,
+        time: lessonTimeValue,
+        students: validStudents.map(s => ({ 
+          name: s.name, 
+          lesson_cost: parseFloat(s.amount) || 0 
+          // 'id' for student_id linking can be added here if student selection UI is implemented
+        })),
+        // referral_source and overall lesson_cost can be added if needed by the endpoint for this specific form
+        // For now, lesson_cost is per student.
+      };
 
-      setView("table"); // Switch view to the table
-      renderTable(); // Re-render the lessons table
-      // alert("Lesson added successfully!"); // Removed as per plan
+      fetch('/api/admin/lessons', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(serverData),
+      })
+      .then(response => response.json().then(data => ({ ok: response.ok, status: response.status, body: data })))
+      .then(res => {
+        if (res.ok) {
+          alert('Lesson added successfully to the database!');
+          // Clear form and refresh table from server or update local representation
+          resetForm(); 
+          renderForm(); 
+          
+          // Optionally, fetch updated lessons from server to refresh table view
+          // For now, we'll assume the local representation (if kept) or a page reload would show updates.
+          // To keep it simple and rely on server, we might need a function to fetch all lessons for the table.
+          // Let's clear local lessons and re-render. If server is source of truth, table should be empty or refetched.
+          lessons = []; // Clear local lessons array as DB is the source
+          saveLessons(); // Update localStorage to be empty (or remove localStorage usage entirely for lessons)
+          renderTable(); // This will show an empty table or should be updated to fetch from server
+
+          setView('table'); // Switch to table view
+        } else {
+          console.error('Failed to add lesson:', res.body);
+          alert(`Error adding lesson: ${res.body.message || 'Unknown server error'}`);
+        }
+      })
+      .catch(error => {
+        console.error('Error submitting lesson:', error);
+        alert('Error submitting lesson. See console for details.');
+      });
+
+      // Original UI update logic - some parts might be redundant if page reloads or fetches new data
+      // resetForm(); 
+      // renderForm(); 
+      // setView("table"); 
+      // renderTable(); 
     });
 
     function renderForm() {
