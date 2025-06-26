@@ -420,29 +420,75 @@
     function resetForm() {
       lessonType = "";
       selectedCoaches = [];
-      students = [{ name: "", amount: "" }];
-      document.getElementById("lesson-type-buttons").querySelectorAll("button").forEach(b => b.classList.remove("border-blue-500"));
+      students = [{ name: "", amount: "" }]; // Reset to one empty student
+      // Clear visual selection of lesson type buttons
+      document.getElementById("lesson-type-buttons").querySelectorAll("button").forEach(b => {
+        b.classList.remove("border-blue-500", "bg-blue-50", "text-blue-700");
+        b.classList.add("border-gray-300", "hover:bg-gray-50");
+      });
+      // Clear visual selection of coach buttons and hide coach section
+      document.getElementById("coach-buttons").innerHTML = ""; // Clear current coach buttons
+      document.getElementById("coach-selection").classList.add("hidden");
+      // Clear date and time fields
+      document.getElementById("lesson-date").value = "";
+      document.getElementById("lesson-time").value = "";
+      // Reset student list display (renderStudents will be called by renderForm)
       document.getElementById("student-list").innerHTML = "";
+      // Reset global date/time variables if they exist (though not strictly necessary if form fields are primary source)
+      selectedDate = "";
+      selectedTime = "";
     }
 
     document.getElementById("lesson-form").addEventListener("submit", function(e) {
       e.preventDefault();
+
+      // Validate required fields before proceeding
+      if (!lessonType) {
+        alert("Please select a lesson type.");
+        return;
+      }
+      if (selectedCoaches.length === 0) {
+        alert("Please select at least one coach.");
+        return;
+      }
+      const lessonDateValue = document.getElementById("lesson-date").value;
+      if (!lessonDateValue) {
+        alert("Please select a date.");
+        return;
+      }
+      const lessonTimeValue = document.getElementById("lesson-time").value;
+      if (!lessonTimeValue) {
+        alert("Please select a time.");
+        return;
+      }
+      const validStudents = students.filter(s => s.name.trim() && s.amount.trim());
+      if (validStudents.length === 0) {
+        alert("Please add at least one student with a name and amount.");
+        return;
+      }
+
+
       const formData = {
-        id: Date.now(),
+        id: Date.now(), // Unique ID
         program: lessonType,
-        coaches: selectedCoaches,
-        students: students.filter(s => s.name && s.amount),
-        date: document.getElementById("lesson-date").value,
-        time: document.getElementById("lesson-time").value,
-        contact: "Parent Contact Info"
+        coaches: [...selectedCoaches], // Ensure it's a copy and has the coach names
+        students: validStudents.map(s => ({ name: s.name, amount: parseFloat(s.amount) || 0 })), // Ensure amount is a number
+        date: lessonDateValue,
+        time: lessonTimeValue
+        // No 'contact' field as per requirements
       };
+
       lessons.push(formData);
-      saveLessons();
-      alert("Lesson added successfully!");
-      resetForm();
-      renderForm();
-      renderCoaches();
-      setView("table");
+      saveLessons(); // Save to localStorage
+
+      resetForm(); // Clear the form fields and related state variables
+      renderForm(); // Re-initialize form (populates lesson types, time options, and calls renderStudents)
+      // renderCoaches() is called within renderForm if lessonType was set, but after resetForm, lessonType is "",
+      // so coach selection will be hidden. This is correct.
+
+      setView("table"); // Switch view to the table
+      renderTable(); // Re-render the lessons table
+      // alert("Lesson added successfully!"); // Removed as per plan
     });
 
     function renderForm() {
