@@ -184,6 +184,38 @@
      ul.nav-links-desktop li a.highlighted-nav { background-color: #d8f352; color: black; font-weight: bold; border-radius: 5px; }
      ul.nav-links-desktop li a.highlighted-nav:hover { background-color: #c1da3b; }
 
+    /* Desktop Dropdown Styles - Can be handled by Tailwind if classes are added to HTML */
+    /*
+    .nav-links-desktop .dropdown {
+        position: relative; 
+    }
+    .nav-links-desktop .dropdown .dropdown-content {
+        display: none; 
+        position: absolute;
+        top: 100%; 
+        left: 0;
+        background-color: #092e5e; 
+        min-width: 200px; 
+        box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+        z-index: 10; 
+        border-radius: 0 0 5px 5px; 
+    }
+    .nav-links-desktop .dropdown:hover .dropdown-content {
+        display: block; 
+    }
+    .nav-links-desktop .dropdown .dropdown-content a {
+        color: white;
+        padding: 12px 16px;
+        text-decoration: none;
+        display: block;
+        text-align: left; 
+        border-radius: 0; 
+    }
+    .nav-links-desktop .dropdown .dropdown-content a:hover {
+        background-color: #0f4fa0; 
+    }
+    */
+
      .auth-buttons-desktop { /* Now absolutely positioned within header */
        position: absolute;
        top: 20px; 
@@ -225,6 +257,29 @@
      }
      ul.nav-links-mobile li:last-child a { border-bottom: none; }
      ul.nav-links-mobile li a:hover { background-color: #0f4fa0; }
+
+    /* Mobile Dropdown Content Styling */
+    .dropdown-content-mobile {
+        background-color: #082850; /* Slightly darker shade for visual nesting */
+        margin-left: 20px; /* Indent submenu items slightly */
+        border-radius: 0 0 8px 8px; /* Optional: round bottom corners of the submenu block */
+        overflow: hidden; /* Ensures content respects border-radius */
+        padding-top: 5px;
+        padding-bottom: 5px;
+        /* Ensure it's hidden by default if JS isn't controlling it, though JS does this */
+        /* display: none; */ 
+    }
+
+    .dropdown-content-mobile a {
+        border-radius: 0 !important; /* Remove pill shape from items within mobile dropdown */
+        padding: 10px 20px; /* Adjust padding for items */
+        /* border-bottom is inherited from `ul.nav-links-mobile li a` */
+    }
+
+    .dropdown-content-mobile a:last-child {
+        border-bottom: none; /* Remove border for the last item in a submenu */
+    }
+
      .auth-buttons-mobile { padding: 20px; }
      .auth-buttons-mobile a button, .auth-buttons-mobile button {
        background-color: #d8f352; color: #0c3c78; border: none; padding: 12px 20px;
@@ -559,32 +614,32 @@ footer.site-footer {
   <nav class="main-navigation" id="mainNavigation">
     <div class="nav-wrapper-desktop"> 
        <ul class="nav-links-desktop">
-          <li class="dropdown">
+          <li class="dropdown group relative">
             <a href="javascript:void(0)" class="dropbtn current-page">Users & Finance</a>
-            <div class="dropdown-content">
-              <a href="user_management.html">Users</a>
-              <a href="finances.html">Finances</a>
+            <div class="dropdown-content hidden group-hover:block absolute top-full left-0 bg-[#092e5e] min-w-[200px] shadow-lg z-10 rounded-b-md">
+              <a href="user_management.html" class="text-white px-4 py-3 block text-left rounded-none hover:bg-[#0f4fa0]">Users</a>
+              <a href="finances.html" class="text-white px-4 py-3 block text-left rounded-none hover:bg-[#0f4fa0]">Finances</a>
             </div>
           </li>
-          <li class="dropdown">
+          <li class="dropdown group relative">
             <a href="javascript:void(0)" class="dropbtn">Lessons</a>
-            <div class="dropdown-content">
-              <a href="admin_history.html">View Lesson History</a>
-              <a href="Lesson_display.html">Lessons Plan</a>
-              <a href="create_lesson_plan.html">Create Lesson</a>
-              <a href="Lesson_display.html">Lesson Display</a>
-              <a href="admin.html">Admin</a>
+            <div class="dropdown-content hidden group-hover:block absolute top-full left-0 bg-[#092e5e] min-w-[200px] shadow-lg z-10 rounded-b-md">
+              <a href="admin_history.html" class="text-white px-4 py-3 block text-left rounded-none hover:bg-[#0f4fa0]">View Lesson History</a>
+              <a href="Lesson_display.html" class="text-white px-4 py-3 block text-left rounded-none hover:bg-[#0f4fa0]">Lessons Plan</a>
+              <a href="create_lesson_plan.html" class="text-white px-4 py-3 block text-left rounded-none hover:bg-[#0f4fa0]">Create Lesson</a>
+              <a href="Lesson_display.html" class="text-white px-4 py-3 block text-left rounded-none hover:bg-[#0f4fa0]">Lesson Display</a>
+              <a href="admin.html" class="text-white px-4 py-3 block text-left rounded-none hover:bg-[#0f4fa0]">Admin</a>
             </div>
           </li>
           <li><a href="schedule_change.html">Modify Schedule</a></li>
-          <li class="dropdown">
+          <li class="dropdown group relative">
             <a href="javascript:void(0)" class="dropbtn">App Pages</a>
-            <div class="dropdown-content">
-              <a href="index.html">Home</a>
-              <a href="schedule.html">Schedule</a>
-              <a href="about.html">About</a>
-              <a href="programs.html">Programs</a>
-              <a href="mission.html">Mission</a>
+            <div class="dropdown-content hidden group-hover:block absolute top-full left-0 bg-[#092e5e] min-w-[200px] shadow-lg z-10 rounded-b-md">
+              <a href="index.html" class="text-white px-4 py-3 block text-left rounded-none hover:bg-[#0f4fa0]">Home</a>
+              <a href="schedule.html" class="text-white px-4 py-3 block text-left rounded-none hover:bg-[#0f4fa0]">Schedule</a>
+              <a href="about.html" class="text-white px-4 py-3 block text-left rounded-none hover:bg-[#0f4fa0]">About</a>
+              <a href="programs.html" class="text-white px-4 py-3 block text-left rounded-none hover:bg-[#0f4fa0]">Programs</a>
+              <a href="mission.html" class="text-white px-4 py-3 block text-left rounded-none hover:bg-[#0f4fa0]">Mission</a>
             </div>
           </li>
          <!-- No "Book" link by default for admin, can be added if needed -->
