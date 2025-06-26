@@ -1,0 +1,2941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Portal - C2 Tennis Academy</title>
+
+  <style>
+    html, body { height: 100%; margin: 0; display: flex; flex-direction: column; font-family: Arial, sans-serif; }
+    header, footer { background-color: #0c3c78; color: white; text-align: center; padding: 20px; }
+    nav { background-color: #092e5e; display: flex; justify-content: center; }
+    nav a { color: white; padding: 14px 20px; text-decoration: none; }
+    nav a:hover { background-color: #0f4fa0; }
+    section { flex: 1; padding: 40px 20px; max-width: 1400px; width: 90%; margin: auto; background: white; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+    h2 { color: #0c3c78; }
+    form { margin-top: 30px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .full-width { grid-column: 1 / -1; }
+    label { display: block; font-weight: bold; color: #0c3c78; margin-bottom: 5px; }
+    input, select, button { width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #ccc; box-sizing: border-box; }
+    button { 
+      background-color: #0c3c78; 
+      color: white; 
+      cursor: pointer; 
+      /* Removed: width: 100%; */
+      /* Removed: grid-column: 1 / -1; */
+      /* Removed: margin-top: 20px; */
+      display: inline-block;
+      width: auto; /* Override width: 100% from input, select, button */
+      margin: 5px; /* Default margin for all buttons */
+      text-align: center; /* Center text within buttons */
+      padding: 10px 15px; /* Default padding for standard buttons */
+    }
+    button:hover { background-color: #0f4fa0; }
+
+    /* Smaller buttons / Icon buttons */
+    .btn-small {
+      padding: 5px 10px;
+      font-size: 0.9em; /* Optionally smaller font */
+    }
+
+    /* Specific styling for remove student button if needed */
+    .remove-student-btn {
+      background-color: #f0f0f0; /* Light gray */
+      color: #333; /* Dark gray icon/text */
+      border: 1px solid #ccc;
+      border-radius: 50%; /* Round shape */
+      padding: 4px; /* Minimal padding */
+      width: 24px; 
+      height: 24px;
+      display: flex; /* For centering content */
+      align-items: center;
+      justify-content: center;
+      font-size: 14px; /* Size of the icon/text */
+      line-height: 1; 
+      margin-left: 8px; 
+      /* margin-top, margin-bottom, margin-right will be 5px from generic button if not overridden by .btn-small or specific rule */
+    }
+    .remove-student-btn:hover {
+      background-color: #e53935; /* Red background on hover */
+      color: white;
+      border-color: #e53935; /* Match border to background */
+    }
+
+    #add-student-btn {
+      background-color: white;
+      color: #0c3c78; /* Blue text */
+      border: 1px solid #0c3c78; /* Blue border */
+      border-radius: 9999px; /* Pill/chip shape */
+      padding: 6px 12px; /* Compact padding */
+      /* display: inline-block; width: auto; margin: 5px; inherited from generic button */
+    }
+    #add-student-btn:hover {
+      background-color: #0f4fa0; /* Standard blue hover */
+      color: white;
+      border-color: #0f4fa0; /* Match border to background */
+    }
+
+    #enable-editing-btn {
+      /* Styles like background, color, padding, radius are inherited from generic button */
+      /* Hover is also inherited */
+      margin-bottom: 10px; 
+    }
+
+    /* #student-name-container { display: none; } */ /* Removed to make student name always visible */
+    
+    .user-suggestions-container {
+        position: relative; /* Or absolute, depending on layout needs relative to student-search */
+    }
+    #user-suggestions {
+        display: none; /* Hidden by default */
+        position: absolute;
+        background-color: white;
+        border: 1px solid #ccc;
+        border-top: none;
+        width: calc(100% - 2px); /* Match width of student-search, accounting for border */
+        max-height: 200px;
+        overflow-y: auto;
+        z-index: 1000; /* Ensure it's above other elements */
+        box-sizing: border-box;
+    }
+    #user-suggestions div {
+        padding: 10px;
+        cursor: pointer;
+    }
+    #user-suggestions div:hover {
+        background-color: #f0f0f0;
+    }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th, td { padding: 8px; border:1px solid #ddd; }
+    thead th { background: #0c3c78; color: white; }
+    .edit-coaches-btn { 
+        background-color: #ffc107; /* Amber */
+        color: black; 
+        /* padding is already 5px 10px, which is good */
+        border-radius: 4px; 
+        border: 1px solid #e0a800; /* Darker amber */
+        cursor: pointer; 
+        font-size: 0.9em;
+        /* margin-left: 5px; /* Will inherit 5px from generic button or can be overridden */
+    }
+    .edit-coaches-btn:hover { 
+      background-color: #0f4fa0; /* Consistent hover */
+      color: white; 
+    }
+
+    /* Modal Styles */
+    .modal {
+      display: none; 
+      position: fixed; 
+      z-index: 1001; /* Sit on top */
+      left: 0;
+      top: 0;
+      width: 100%; 
+      height: 100%; 
+      overflow: auto; 
+      background-color: rgba(0,0,0,0.4); 
+    }
+    .modal-content {
+      background-color: #fefefe;
+      margin: 10% auto; 
+      padding: 20px;
+      border: 1px solid #888;
+      width: 80%;
+      max-width: 500px;
+      border-radius: 8px;
+      box-shadow: 0 4px 8px 0 rgba(0,0,0,0.2),0 6px 20px 0 rgba(0,0,0,0.19);
+    }
+    .modal-header {
+      padding: 10px 16px;
+      background-color: #0c3c78;
+      color: white;
+      border-top-left-radius: 8px;
+      border-top-right-radius: 8px;
+    }
+    .modal-header h2 {
+      margin: 0;
+      color: white;
+    }
+    .modal-body { padding: 15px; }
+    .modal-footer {
+      padding: 10px 16px;
+      text-align: right;
+    }
+    .modal-footer button {
+      width: auto; /* Override default full-width for buttons in modal */
+      padding: 8px 15px;
+      margin-left: 10px;
+    }
+    .modal-footer button.cancel-btn {
+      background-color: #ccc;
+      color: black;
+    }
+    .modal-footer button.cancel-btn:hover {
+      background-color: #bbb; /* Keep existing distinct hover */
+    }
+    #saveCoachesChangesBtn { /* Save button in modal */
+      background-color: #0c3c78; /* Primary action color */
+      color: white;
+      border: none; /* Assuming padding and radius come from .modal-footer button or generic button */
+    }
+    /* Hover for #saveCoachesChangesBtn will be the generic blue hover from button:hover */
+
+    #save-all-btn-container { /* Styles for the container of the 'Update All Changed Prices' button */
+      text-align: right; /* Default alignment for desktop */
+      margin-bottom: 15px;
+    }
+
+    #coach-checkboxes-container label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: normal; /* Normal weight for checkbox labels */
+        color: #333; /* Darker text for readability */
+    }
+    #coach-checkboxes-container input[type="checkbox"] {
+        width: auto; /* Let checkbox size normally */
+        margin-right: 8px;
+        vertical-align: middle;
+    }
+    .session-info p { margin: 5px 0; }
+    .session-info strong { color: #0c3c78; }
+
+
+/* === Global Header & Navigation Styles (Finalized Version) === */
+     header {
+       background-color: #0c3c78; 
+       color: white; 
+       padding: 30px 20px; 
+       position: relative; 
+       text-align: center; 
+     }
+     .header-content { 
+       display: flex; justify-content: center; align-items: center; 
+       max-width: 1200px; margin: 0 auto;
+       position: relative; 
+     }
+     .site-title { text-align: center; } 
+     .site-title h1 { 
+       font-size: 2.2em;    
+       margin-top: 0;
+       margin-bottom: 0; /* Adjusted for portal pages with no subtitle */
+       color: white; 
+     } 
+     .site-title p { 
+       font-size: 1em;    
+       margin-top: 0;
+       margin-bottom: 0;
+       color: #f0f0f0;
+       /* display: none; /* Subtitle can be shown or hidden based on page */
+     }
+     
+     .mobile-menu-toggle { display: none; background: none; border: none; color: white; font-size: 28px; cursor: pointer; padding: 5px; }
+     nav.main-navigation { background-color: #092e5e; }
+     .nav-wrapper-desktop { 
+         display: flex; justify-content: center; align-items: center;
+         width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 20px; box-sizing: border-box;
+     }
+     ul.nav-links-desktop { list-style: none; margin: 0; padding: 0; display: flex; }
+     ul.nav-links-desktop li a { color: white; padding: 14px 20px; text-decoration: none; display: block; } 
+     ul.nav-links-desktop li a:hover { background-color: #0f4fa0; }
+     ul.nav-links-desktop li a.highlighted-nav, ul.nav-links-desktop li a.current-page { 
+        background-color: #d8f352; color: black; font-weight: bold; border-radius: 5px;
+     }
+
+    /* Dropdown Menu Styles */
+    ul.nav-links-desktop li.dropdown {
+      position: relative;
+      display: inline-block;
+    }
+
+    ul.nav-links-desktop li.dropdown .dropbtn {
+      /* Inherits styling from ul.nav-links-desktop li a */
+    }
+
+    ul.nav-links-desktop li.dropdown .dropdown-content {
+      display: none;
+      position: absolute;
+      background-color: #092e5e;
+      min-width: 200px; /* Adjust as needed */
+      box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+      z-index: 1;
+      border-radius: 5px; /* Rounded corners for the dropdown box */
+    }
+
+    ul.nav-links-desktop li.dropdown .dropdown-content a {
+      color: white;
+      padding: 12px 16px;
+      text-decoration: none;
+      display: block;
+      text-align: left;
+      border-radius: 5px; /* Rounded corners for items */
+    }
+
+    ul.nav-links-desktop li.dropdown .dropdown-content a:hover {
+      background-color: #0f4fa0;
+    }
+
+    ul.nav-links-desktop li.dropdown:hover .dropdown-content {
+      display: block;
+    }
+    
+    /* Mobile Dropdown Styles */
+    ul.nav-links-mobile li.dropdown-mobile .dropbtn-mobile {
+      /* Inherits general mobile link styling */
+      /* border-bottom: 1px solid #0c3c78; /* From ul.nav-links-mobile li a */
+    }
+
+    ul.nav-links-mobile li.dropdown-mobile .dropdown-content-mobile {
+      display: none; /* Hidden by default */
+      background-color: #0c3c78; /* Slightly lighter or same as parent for visual grouping */
+      padding-left: 20px; /* Indent dropdown items */
+    }
+    
+    ul.nav-links-mobile li.dropdown-mobile .dropdown-content-mobile a {
+       /* padding: 10px 20px; /* Adjust padding if needed */
+       /* border-bottom: 1px solid #092e5e; /* Darker border for items */
+       border-radius: 5px; /* Rounded corners for mobile items */
+    }
+    
+    ul.nav-links-mobile li.dropdown-mobile .dropdown-content-mobile a:hover {
+        /* background-color: #0f4fa0; /* Consistent hover */
+    }
+
+    /* No separate :last-child border removal for items needed if using main link border style */
+    /* JavaScript will toggle display:block for .dropdown-content-mobile */
+    /* End Dropdown Menu Styles */
+
+    .auth-buttons-desktop { 
+       position: absolute;
+       top: 20px; 
+     }
+     ul.nav-links-desktop li a.highlighted-nav:hover, ul.nav-links-desktop li a.current-page:hover { background-color: #c1da3b; }
+     
+     .auth-buttons-desktop { 
+       position: absolute;
+       top: 20px; 
+       right: 20px; 
+       display: flex;
+       align-items: center;
+       gap: 15px; /* Added gap property */
+     }
+     .auth-buttons-desktop a button, .auth-buttons-desktop button {
+       background-color: white; color: #0c3c78; border: none; padding: 10px 20px; 
+       /* margin-left: 15px; */ /* Removed margin-left */
+       border-radius: 5px; font-weight: bold; cursor: pointer;
+       transition: all 0.3s ease; white-space: nowrap;
+     }
+     .auth-buttons-desktop a button:hover, .auth-buttons-desktop button:hover { background-color: #0f4fa0; color: white; }
+     .mobile-menu-container {
+       display: none; background-color: #092e5e; position: fixed;
+       top: 0; left: 0; width: 100%; height: 100%;
+       z-index: 1000; padding-top: 20px;
+       box-sizing: border-box; overflow-y: auto; text-align: center;
+     }
+     nav.main-navigation.mobile-menu--open .mobile-menu-container { display: block; }
+     .mobile-menu-close {
+        display: block; 
+        position: absolute; 
+        top: 10px; /* Adjusted */
+        right: 10px; /* Adjusted */
+        left: auto; /* Explicitly set */
+        bottom: auto; /* Explicitly set */
+        background: none; 
+        border: none; 
+        color: white; 
+        font-size: 28px; 
+        cursor: pointer;
+        z-index: 10; /* Optionally add a z-index */
+     }
+     ul.nav-links-mobile { list-style: none; padding: 0; margin: 50px 0 20px; }
+     ul.nav-links-mobile li a {
+       color: white; padding: 15px 20px; text-decoration: none; display: block;
+       border-bottom: 1px solid #0c3c78;
+     }
+     ul.nav-links-mobile li:last-child a { border-bottom: none; }
+     ul.nav-links-mobile li a:hover { background-color: #0f4fa0; }
+     .auth-buttons-mobile { padding: 20px; }
+     .auth-buttons-mobile a button, .auth-buttons-mobile button {
+       background-color: #d8f352; color: #0c3c78; border: none; padding: 12px 20px;
+       border-radius: 5px; font-weight: bold; cursor: pointer; display: block;
+       width: 80%; max-width: 250px; margin: 10px auto; box-sizing: border-box;
+     }
+     .auth-buttons-mobile a button:hover, .auth-buttons-mobile button:hover { 
+       background-color: #0f4fa0; /* Consistent hover */
+       color: white; 
+     }
+     
+     
+     footer { /* Global footer style */
+        background-color: #0c3c78; color: white; text-align: center; padding: 20px; margin-top:auto; /* Pushes to bottom in flex if body is flex column */
+     }
+
+     @media (max-width: 768px) {
+       body { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; } 
+       header { padding: 10px 15px; } 
+       .header-content {
+         justify-content: space-between; 
+         width:100%; 
+       }
+       .site-title { text-align: left; }
+       .site-title h1 { font-size: 1.2em; margin-bottom: 0; }
+       .site-title p { display: none; } 
+       .mobile-menu-toggle { display: block; }
+       .nav-wrapper-desktop { display: none; }
+       .auth-buttons-desktop { display: none; } 
+       nav.main-navigation { padding: 0; background-color: transparent; }
+
+      /* Mobile-specific layout adjustments */
+      form {
+        grid-template-columns: 1fr; /* Change to single column layout */
+      }
+
+      h2 {
+        margin-bottom: 20px; /* Add bottom margin for h2 */
+      }
+
+      section {
+        padding: 20px 10px; /* Reduce padding for smaller screens */
+      }
+
+      #all-lessons-container {
+        overflow-x: auto; /* Allow horizontal scrolling only for the table container */
+        -webkit-overflow-scrolling: touch; /* Optional: for smoother scrolling on iOS */
+      }
+
+      /* Specific Mobile Button Adjustments */
+      #add-student-btn {
+        display: block; /* Make it take its own line */
+        margin-top: 10px; /* Add some space above it */
+        margin-left: 0; /* Reset horizontal margins if any from generic */
+        margin-right: 0;
+        /* width: auto; by default from button, or set explicitly if needed */
+      }
+
+      #enable-editing-btn {
+        display: block;
+        width: 100%; /* Make it full width */
+        margin-left: auto; /* Center if not full width, but with 100% it's just for consistency */
+        margin-right: auto;
+        text-align: center; /* Center text if button itself isn't full width of text */
+        margin-bottom: 10px; /* Keep its bottom margin */
+      }
+      
+      /* Container for the 'Update All Changed Prices' button */
+      #save-all-btn-container { /* Assuming we wrap #save-all-btn in this ID, or select its existing parent */
+        text-align: center; /* Center the button within its container */
+        margin-bottom: 15px; /* Keep its bottom margin */
+      }
+      #save-all-btn-container .universal-update-prices-btn {
+          width: 100%; /* Make button full width */
+          margin-left: auto;
+          margin-right: auto;
+          box-sizing: border-box; /* Include padding in width calculation */
+      }
+
+      /* Student section mobile layout */
+      .student-section-wrapper {
+        display: flex;
+        flex-direction: column; /* Stack columns vertically */
+        gap: 0; /* Reset desktop gap, manage spacing with margins on children */
+      }
+
+      .student-inputs-column {
+        order: 1; /* Input fields appear first */
+      }
+
+      .student-button-column {
+        order: 2; /* Button column appears second (below inputs) */
+        text-align: left; /* Ensures button inside aligns left */
+      }
+
+      #add-another-student-btn {
+        margin-top: 20px;    /* Space above the button when stacked */
+        margin-left: 0;      /* Keep it left-aligned */
+        margin-bottom: 15px; /* Space below the button */
+      }
+
+      .student-input-group-half-width {
+        width: 100%; /* Override the desktop 50% width */
+      }
+
+      .half-width-input {
+        width: 100% !important; /* Ensures that inputs styled as half-width on desktop become full-width on mobile */
+      }
+    }
+  /* Override the highlighted “Book” pill to be fully rounded */
+ul.nav-links-desktop li a.highlighted-nav {
+  border-radius: 9999px;
+}
+
+/* If you also want the mobile “Book” link rounded, do: */
+ul.nav-links-mobile li a.highlighted-nav {
+  border-radius: 9999px;
+}
+/* Make desktop nav links more pill-shaped */
+ul.nav-links-desktop li a {
+  border-radius: 9999px;
+}
+
+/* Ensure highlighted tab stays pill-shaped */
+ul.nav-links-desktop li a.highlighted-nav {
+  border-radius: 9999px;
+}
+
+/* Make mobile nav links match */
+ul.nav-links-mobile li a {
+  border-radius: 9999px;
+}
+/* === End Global Header & Navigation Styles === */
+
+.explore-button {
+  font-family: Arial, sans-serif;
+  font-size: 1rem;
+  font-weight: 400;
+  background-color: #3b82f6; /* Blue background */
+  color: white !important; /* Ensure white text overrules other <a> styles */
+  padding: 0.75rem 2rem;
+  border: none;
+  border-radius: 9999px; /* Pill shape */
+  box-shadow:
+    0 10px 15px -3px rgba(0, 0, 0, 0.1),
+    0   4px  6px -2px rgba(0, 0, 0, 0.05);
+  cursor: pointer;
+  transform-origin: center center;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+  text-decoration: none; /* Remove underline from <a> */
+  display: inline-block; /* Make <a> behave like a button */
+  text-align: center;
+  margin-top: 30px; /* Add some space above the button */
+}
+
+.explore-button:hover {
+  background-color: #0f4fa0; /* Consistent hover */
+  transform: scale(1.05);
+  color: white !important;
+  text-decoration: none;
+}
+.update-payment-btn {
+    background-color: #4CAF50; /* Green */
+    color: white;
+    padding: 5px 10px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.9em;
+}
+.update-payment-btn:hover {
+    background-color: #45a049;
+}
+
+/* Styles for the universal update button */
+.universal-update-prices-btn {
+  font-family: Arial, sans-serif;
+  font-size: 1rem; /* Match explore-button */
+  font-weight: 400; /* Match explore-button */
+  background-color: #4CAF50; /* Green */
+  color: white !important;
+  padding: 0.75rem 1.5rem; /* New, reduced horizontal padding */
+  border: none;
+  border-radius: 9999px; /* Pill shape - Match explore-button */
+  box-shadow:
+    0 10px 15px -3px rgba(0, 0, 0, 0.1),
+    0   4px  6px -2px rgba(0, 0, 0, 0.05); /* Match explore-button */
+  cursor: pointer;
+  transform-origin: center center;
+  transition: background-color 0.2s ease, transform 0.2s ease; /* Match explore-button */
+  text-decoration: none;
+  display: inline-block; /* Prevent full-width */
+  text-align: center;
+  /* margin-top: 10px; /* Optional: adjust as needed */
+  /* margin-bottom: 10px; /* Optional: adjust as needed */
+}
+
+.universal-update-prices-btn:hover {
+  background-color: #0f4fa0; /* Consistent hover */
+  transform: scale(1.05); /* Match explore-button */
+  color: white !important;
+  text-decoration: none;
+}
+
+.universal-update-prices-btn:disabled {
+   background-color: #cccccc; /* Grey out when disabled */
+   color: #666666;
+   cursor: not-allowed;
+   transform: none; /* No hover effect when disabled */
+   box-shadow: none; /* No shadow when disabled */
+}
+
+/* Styles for View Contact Modal Content */
+#contact-details-container p {
+  margin: 5px 0;
+  line-height: 1.4;
+}
+
+.student-contact-entry {
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #eee;
+}
+
+.student-contact-entry:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+}
+
+#contact-details-container strong {
+  color: #0c3c78;
+  margin-right: 5px;
+}
+/* End Styles for View Contact Modal Content */
+
+    #student-name-container {
+      margin-bottom: 20px;
+    }
+
+    #additional-students-container > div {
+      margin-bottom: 20px;
+      padding-bottom: 10px; /* Optional, for internal structure */
+      border-bottom: 1px dashed #eee; /* Optional, for internal structure */
+    }
+    #additional-students-container > div:last-child {
+      margin-bottom: 0;
+      border-bottom: none;
+    }
+
+    #add-another-student-btn {
+      display: block; /* For left alignment and own line */
+      width: auto;
+      max-width: fit-content; /* Prevent growth */
+      padding: 6px 12px;
+      border-radius: 9999px;   /* Pill-shape */
+      background-color: white;
+      color: #0c3c78;
+      border: 1px solid #0c3c78;
+      font-size: 0.9em;
+      text-align: center;
+      cursor: pointer;
+      margin-top: 20px;
+      margin-left: 0;      /* Ensures left alignment */
+      margin-right: auto;  /* Assists left alignment for block element */
+      margin-bottom: 15px;
+    }
+
+    #add-another-student-btn:hover {
+      background-color: #0f4fa0;
+      color: white;
+      border-color: #0f4fa0;
+    }
+
+    .student-input-group-half-width { /* This class is added by JavaScript to the DIVs of added students */
+      /* This class is intended for the PARENT div of the input, not the input itself. */
+      /* If you want the text input to be half-width, that's handled differently. */
+      /* For now, this rule is a placeholder if the DIV itself needs to be 50% */
+    }
+    
+    .half-width-input {
+      width: 50% !important; /* Applied to the <input type="text"> elements themselves */
+    }
+
+    :root {
+      --primary-color: #4F46E5;
+      --accent-color: #6366F1;
+      --bg-color: #f9fafb;
+      --text-color: #111827;
+      --border-color: #e5e7eb;
+      --selected-bg: #bfdbfe;
+      --hover-bg: #e0e7ff;
+    }
+
+    /* Ensure asterisk box-sizing doesn't conflict if already defined globally */
+    /* * { box-sizing: border-box; } */ /* Commented out if global one exists */
+
+    /* body styling from example might conflict, use with caution or adapt */
+    /* body {
+      font-family: 'Segoe UI', sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      margin: 0;
+      padding: 2rem;
+    } */
+
+    .picker-container {
+      max-width: 900px;
+      width: 100%;
+      margin: 20px auto; /* Added margin for better spacing within the page */
+      background: white;
+      border-radius: 0.75rem;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+      display: flex;
+      overflow: hidden;
+      height: 500px;
+      z-index: 1002; /* Ensure it's above other content like modals */
+      position: relative; /* Relative position can be useful if it's part of the normal flow */
+    }
+
+    .calendar-view {
+      width: 70%;
+      padding: 1.5rem;
+      border-right: 1px solid var(--border-color);
+      overflow-y: auto;
+    }
+
+    .time-slots {
+      width: 30%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .slots-container {
+      flex-grow: 1;
+      overflow-y: auto;
+      padding: 1.5rem;
+    }
+
+    .calendar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .calendar-header button { /* Specificity for picker buttons */
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 1rem;
+      padding: 0.5rem; /* Added padding for easier clicking */
+      color: var(--primary-color); /* Use theme color */
+    }
+    .calendar-header button:hover {
+      background-color: var(--hover-bg); /* Hover effect */
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 0.5rem;
+      text-align: center;
+    }
+
+    .day-name,
+    .date-cell {
+      font-weight: 500;
+      padding: 0.5rem;
+      border-radius: 0.375rem;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .day-name {
+      opacity: 0.6;
+      font-size: 0.8em; /* Slightly smaller day names */
+    }
+
+    .date-cell:hover {
+      background-color: var(--hover-bg);
+    }
+
+    .date-cell.selected {
+      background-color: var(--primary-color);
+      color: white !important; /* Ensure text is white */
+    }
+    
+    /* Ensure selected date cell text is white if it's an anchor or button */
+    .date-cell.selected a, .date-cell.selected button {
+        color: white !important;
+    }
+
+
+    .time-slots h3 {
+      padding: 0 1.5rem 0.5rem;
+      margin-top: 0; /* Reset margin if needed */
+      font-size: 1.2em; /* Adjust size */
+      color: var(--text-color);
+    }
+
+    .slots {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .slot {
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.375rem;
+      cursor: pointer;
+      transition: background 0.2s ease;
+      border: 1px solid var(--border-color);
+      text-align: center; /* Center text in time slots */
+    }
+
+    .slot:hover {
+      background-color: var(--hover-bg);
+    }
+
+    .slot.selected {
+      background-color: var(--accent-color);
+      color: white !important; /* Ensure text is white */
+    }
+    
+    /* Ensure selected slot text is white if it's an anchor or button */
+    .slot.selected a, .slot.selected button {
+        color: white !important;
+    }
+
+
+    .output {
+      padding: 1rem;
+      background: #f3f4f6;
+      font-size: 1.1rem;
+      font-weight: 500;
+      text-align: center;
+      border-top: 1px solid var(--border-color);
+      color: var(--text-color);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-content">
+    <div class="site-title">
+      <h1>Admin Portal</h1> <!-- Specific title -->
+      <p>C2 Tennis Academy</p> <!-- Consistent subtitle -->
+    </div>
+    <button class="mobile-menu-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mainNavigation">
+      &#9776; <!-- Hamburger icon -->
+    </button>
+  </div>
+  <div class="auth-buttons-desktop" id="authContainerDesktop">
+    <!-- Populated by checkSession JS - will show Logout, Admin Home etc. -->
+  </div>
+</header>
+
+<nav class="main-navigation" id="mainNavigation">
+  <div class="nav-wrapper-desktop"> 
+     <ul class="nav-links-desktop">
+        <li class="dropdown">
+          <a href="javascript:void(0)" class="dropbtn">Users & Finance</a>
+          <div class="dropdown-content">
+            <a href="user_management.html">Users</a>
+            <a href="pay_status.html">Payment Status</a>
+            <a href="finances.html">Finances</a>
+          </div>
+        </li>
+        <li class="dropdown">
+          <a href="javascript:void(0)" class="dropbtn">Lessons</a>
+          <div class="dropdown-content">
+            <a href="admin_history.html">View Lesson History</a>
+            <a href="Lesson_display.html">Lessons Plan</a>
+            <a href="create_lesson_plan.html">Create Lesson</a>
+          </div>
+        </li>
+        <li><a href="schedule_change.html">Modify Schedule</a></li>
+       <!-- No "Book" link by default for admin, can be added if needed -->
+     </ul>
+  </div>
+  <div class="mobile-menu-container">
+    <button class="mobile-menu-close" aria-label="Close navigation menu">&times;</button>
+    <ul class="nav-links-mobile">
+      <li class="dropdown-mobile">
+        <a href="javascript:void(0)" class="dropbtn-mobile">Users & Finance</a>
+        <div class="dropdown-content-mobile">
+          <a href="user_management.html">Users</a>
+          <a href="pay_status.html">Payment Status</a>
+          <a href="finances.html">Finances</a>
+        </div>
+      </li>
+      <li class="dropdown-mobile">
+        <a href="javascript:void(0)" class="dropbtn-mobile">Lessons</a>
+        <div class="dropdown-content-mobile">
+          <a href="admin_history.html">View Lesson History</a>
+          <a href="Lesson_display.html">Lessons Plan</a>
+          <a href="create_lesson_plan.html">Create Lesson</a>
+        </div>
+      </li>
+      <li><a href="schedule_change.html">Modify Schedule</a></li>
+    </ul>
+    <div class="auth-buttons-mobile" id="authContainerMobile">
+      <!-- Populated by checkSession JS -->
+    </div>
+  </div>
+</nav>
+
+  <section>
+    <h2>Add / Edit Lesson</h2>
+    <form id="lesson-form">
+      <input type="hidden" id="lesson-id" />
+
+      <!-- Program -->
+      <div class="full-width">
+        <label for="program">Program</label>
+        <select id="program" required>
+          <option value="" disabled selected>Choose a program</option>
+          <option value="Private Lesson">Private Lesson</option>
+          <option value="Summer Camp - Day Pass">Summer Camp - Day Pass</option>
+          <option value="Summer Camp - Week Pass">Summer Camp - Week Pass</option>
+          <option value="Kids Camp - Day Pass">Kids Camp - Day Pass</option>
+          <option value="Kids Camp - Week Pass">Kids Camp - Week Pass</option>
+          <option value="Adult Clinics">Adult Clinics</option>
+        </select>
+      </div>
+
+      <!-- Student (for Private Lessons) -->
+      <div id="student-name-container" class="full-width"> <!-- Restored full-width -->
+        <!-- <label for="student-names-list">Student Name(s)</label>
+        <div id="student-names-list">
+          <div>
+            <input type="text" class="student-name-entry" name="student_names[]" required placeholder="Student Name">
+            <button type="button" class="remove-student-btn" style="display: none;">🗑</button>
+          </div>
+        </div>
+        <button type="button" id="add-student-btn" style="display: none;">+ Add Student</button> -->
+
+        <label for="student-search_0">Student</label>
+        <input id="student-search_0" name="student_name_0" type="text" placeholder="Start typing a name..." autocomplete="off" style="width: 100%;" />
+        <div id="user-suggestions_0" class="user-suggestions-container"></div> 
+        <input type="hidden" id="student-id_0" name="student_id_0" />
+      </div>
+
+    <div id="additional-students-container" class="full-width">
+        <!-- Dynamically added student inputs will go here -->
+      </div>
+
+      <button type="button" id="add-another-student-btn">+ Add Another Student</button>
+
+      <!-- Referral Source (for Private Lessons) -->
+      <div id="referral-source-container" class="full-width" style="display: none;">
+        <label for="referral_source">Referral Source</label>
+        <select id="referral_source" name="referral_source">
+          <option value="" selected>None</option>
+          <option value="Ricardo">Referred by Ricardo</option>
+          <option value="Jacob">Jacob's Own</option>
+          <option value="Paula">Paula's Own</option>
+          <option value="Zachary Capone">Zachary Capone’s Own (10%)</option>
+          <option value="RicardoOwn">Ricardo's Own</option>
+        </select>
+      </div>
+
+      <!-- Coach -->
+      <div id="coach-container">
+        <label for="coach">Coach #1</label>
+        <select id="coach" required>
+          <option value="" disabled selected>Choose a coach</option>
+          <option>Ricardo Carvajalino</option>
+          <option>Jacob Capone</option>
+          <option>Zachary Capone</option>
+          <option>Paula Carvajalino</option>
+          <option>Diana Carvajalino</option>
+        </select>
+      </div>
+
+      <!-- Coach #2 -->
+      <div id="coach2-container" style="display: none;">
+        <label for="coach2">Coach #2</label>
+        <select id="coach2">
+          <option value="" selected>None</option>
+          <option>Ricardo Carvajalino</option>
+          <option>Jacob Capone</option>
+          <option>Zachary Capone</option>
+          <option>Paula Carvajalino</option>
+          <option>Diana Carvajalino</option>
+        </select>
+      </div>
+
+      <!-- Coach #3 -->
+      <div id="coach3-container" style="display: none;">
+        <label for="coach3">Coach #3</label>
+        <select id="coach3">
+          <option value="" selected>None</option>
+          <option>Ricardo Carvajalino</option>
+          <option>Jacob Capone</option>
+          <option>Zachary Capone</option>
+          <option>Paula Caravajalino</option>
+          <option>Diana Carvajalino</option>
+        </select>
+      </div>
+
+      <div>
+        <label>Date & Time</label>
+        <input type="hidden" id="hiddenDate" name="hiddenDate">
+        <input type="hidden" id="hiddenTime" name="hiddenTime">
+            <input type="text" id="dateTimeDisplay" placeholder="Click to select date and time" readonly style="cursor: pointer; background-color: #fff; border: 1px solid #ccc; padding: 10px; border-radius: 5px; width: 100%; box-sizing: border-box;">
+      </div>
+  <div class="picker-container" style="display: none;">
+    <div class="calendar-view">
+      <div class="calendar-header">
+        <button id="prevMonth"><</button>
+        <span id="monthYear"></span>
+        <button id="nextMonth">></button>
+      </div>
+      <div class="calendar-grid" id="calendarGrid"></div>
+    </div>
+    <div class="time-slots">
+      <h3>Select a Time Slot</h3>
+      <div class="slots-container">
+        <div class="slots" id="timeSlots"></div>
+      </div>
+      <div class="output" id="output">Select a date</div>
+    </div>
+  </div>
+
+      <!-- Price -->
+      <div>
+        <label for="lesson-price">Price</label>
+        <input type="number" id="lesson-price" name="lesson_price" placeholder="Enter price" step="0.01" min="0">
+      </div>
+
+      <div class="full-width form-actions"> <!-- Wrapper for form submit button -->
+        <button type="submit">Save Lesson</button>
+      </div>
+    </form>
+
+    <!-- All Scheduled Lessons -->
+    <h2>Scheduled Lessons Overview</h2>
+    <div id="save-all-btn-container"> <!-- Inline styles removed -->
+        <button id="save-all-btn" class="universal-update-prices-btn" disabled>Save All Changes</button>
+    </div>
+    <button id="enable-editing-btn">Enable Editing</button> <!-- Inline style removed -->
+    <div id="private-lessons-section" style="margin-bottom: 30px;">
+        <h3>Private Lessons</h3>
+        <div id="private-lessons-table-container">Loading private lessons...</div>
+    </div>
+
+    <div id="camp-lessons-section" style="margin-bottom: 30px;">
+        <h3>Camps & Passes</h3>
+        <div id="camp-lessons-table-container">Loading camp & pass lessons...</div>
+    </div>
+
+    <div id="clinic-lessons-section" style="margin-bottom: 30px;">
+        <h3>Clinics & Other Group Lessons</h3>
+        <div id="clinic-lessons-table-container">Loading clinic lessons...</div>
+    </div>
+
+    <div id="other-bookings-section" style="margin-bottom: 30px;">
+        <h3>Other Bookings</h3>
+        <div id="other-bookings-table-container">Loading other bookings...</div>
+    </div>
+    <div style="text-align: center; margin-top: 40px; margin-bottom: 20px;"> <!-- Wrapper for centering -->
+      <a href="admin_history.html" class="explore-button">View Lesson History</a>
+      <a href="finances.html" class="explore-button" style="margin-left: 10px;">View Finances</a>
+      <a href="schedule_change.html" class="explore-button" style="margin-left: 10px;">Modify Schedule</a>
+    </div>
+  </section>
+
+  <footer>
+    <p>&copy; 2025 C2 Tennis Academy. All rights reserved.</p>
+  </footer>
+
+  <!-- Edit Coaches Modal -->
+  <div id="editCoachesModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Edit Coaches for Session</h2>
+      </div>
+      <div class="modal-body">
+        <div class="session-info">
+          <p><strong>Program:</strong> <span id="modalSessionProgram"></span></p>
+          <p><strong>Date:</strong> <span id="modalSessionDate"></span></p>
+          <p><strong>Time:</strong> <span id="modalSessionTime"></span></p>
+        </div>
+        <hr>
+        <p><strong>Assign Coaches:</strong></p>
+        <div id="coach-checkboxes-container">
+          <!-- Coach checkboxes will be populated here by JavaScript -->
+        </div>
+        <input type="hidden" id="modalOriginalBookingIds">
+        <input type="hidden" id="modalLessonCost">
+        <input type="hidden" id="modalStudentName">
+        <input type="hidden" id="modalStudentEmail">
+        <input type="hidden" id="modalStudentPhone">
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="cancelEditCoachesBtn" class="cancel-btn">Cancel</button>
+        <button type="button" id="saveCoachesChangesBtn">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- View Contact Modal -->
+  <div id="viewContactModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Contact Information</h2>
+      </div>
+      <div class="modal-body">
+        <div id="contact-details-container">
+          <!-- Contact details will be populated here by JavaScript -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="closeViewContactBtn" class="cancel-btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Toggle student field
+    const programEl = document.getElementById('program');
+    const studentDiv = document.getElementById('student-name-container');
+    const referralSourceDiv = document.getElementById('referral-source-container');
+    const referralSourceSelect = document.getElementById('referral_source');
+    // const addStudentBtn = document.getElementById('add-student-btn');
+
+    // Coach selection elements
+    const coach1Container = document.getElementById('coach-container');
+    const coach1Select = document.getElementById('coach');
+    const coach2Container = document.getElementById('coach2-container');
+    const coach2Select = document.getElementById('coach2');
+    const coach3Container = document.getElementById('coach3-container');
+    const coach3Select = document.getElementById('coach3');
+    const priceInputEl = document.getElementById('lesson-price');
+    // const studentNameEl = document.getElementById('student-name'); // Old element, replaced by studentNamesList
+    let studentRowCounter = 0; // Counter for additional student rows
+
+    const updatePrice = () => {
+      const selectedProgram = programEl.value;
+      // Fix: Assume 1 student if a student name is entered, or default to manual pricing for camps.
+      // For now, let's make multi-student program prices default to manual input to avoid incorrect calculations.
+      let numStudents = 1; // Default assumption for single entry.
+      // Or, more robustly, check if student-search_0 has a value.
+      // const studentNameValue = document.getElementById('student-search_0').value.trim();
+      // numStudents = studentNameValue ? 1 : 0; // This could set price to 0 if no student, may not be desired.
+
+      let calculatedPrice = 0;
+
+      switch (selectedProgram) {
+        case 'Summer Camp - Day Pass':
+        case 'Summer Camp - Week Pass':
+        case 'Kids Camp - Day Pass':
+        case 'Kids Camp - Week Pass':
+          // Price for these were per student. With single student input,
+          // behavior needs clarification. For now, allow manual input.
+          priceInputEl.value = ''; // Allow manual input
+          // priceInputEl.readOnly = false; // Ensure editable
+          return; 
+        case 'Adult Clinics':
+          calculatedPrice = 20; // Flat rate, numStudents doesn't matter
+          priceInputEl.value = calculatedPrice.toFixed(2);
+          // priceInputEl.readOnly = true;
+          break;
+        case 'Private Lesson':
+          priceInputEl.value = ''; 
+          // priceInputEl.readOnly = false;
+          return; 
+        default:
+          priceInputEl.value = ''; 
+          // priceInputEl.readOnly = false;
+          return;
+      }
+      // If a price was calculated (e.g., for Adult Clinics), set it.
+      // For other cases, it will have returned early.
+      // This check prevents trying to call toFixed(2) on an uninitialized calculatedPrice
+      // if none of the cases matched and didn't return.
+      if (calculatedPrice > 0 || selectedProgram === 'Adult Clinics') { // Ensure 0.00 is also set if needed
+          priceInputEl.value = calculatedPrice.toFixed(2);
+      }
+    };
+
+    const addStudentEntry = () => {
+      const newStudentGroup = document.createElement('div');
+      newStudentGroup.innerHTML = `
+        <input type="text" class="student-name-entry" name="student_names[]" required placeholder="Student Name">
+        <button type="button" class="remove-student-btn">🗑</button>
+      `; // btn-small class removed here
+      studentNamesList.appendChild(newStudentGroup);
+      // Visibility of remove button will be handled by handleProgramChange or specific logic after adding
+      const programType = programEl.value;
+      const isPrivateLesson = ['Private Lessons', 'Tennis Private'].includes(programType);
+      const removeBtn = newStudentGroup.querySelector('.remove-student-btn');
+      if (removeBtn) {
+          removeBtn.style.display = isPrivateLesson || studentNamesList.children.length <= 1 ? 'none' : 'flex'; // Changed to flex
+      }
+      updatePrice(); // Update price when a student entry is added
+    };
+
+    const handleProgramChange = () => {
+      const selectedProgram = programEl.value;
+      const privateLessonPrograms = ['Private Lessons', 'Tennis Private'];
+      const isPrivateLesson = privateLessonPrograms.includes(selectedProgram);
+
+      studentDiv.style.display = 'block'; // Student container is always visible with new autocomplete
+
+      const addStudentBtn = document.getElementById('add-student-btn'); // Get it here for hiding
+      if (addStudentBtn) { // Check if it exists (it might be commented out)
+          addStudentBtn.style.display = 'none'; // Always hide, as autocomplete handles student selection
+      }
+
+      // The old logic for studentNamesList and addStudentEntry is now largely irrelevant
+      // as those elements are replaced by the student-search_0 autocomplete.
+      // If 'student-names-list' was entirely removed (not just its content),
+      // then studentNamesList.children operations would fail.
+      // For this step, we assume student-name-container now holds the autocomplete.
+
+      // If we need to interact with the new elements based on program type:
+      const studentSearchInput = document.getElementById('student-search_0');
+      // studentNamesList.innerHTML = ''; // Clear old student entries
+
+      if (isPrivateLesson) {
+        // For private lessons, ensure only one student name entry if studentNamesList is still used
+        // For now, assuming student-search_0 replaces this.
+        if (studentSearchInput) studentSearchInput.required = true; // This might need adjustment with multiple students logic
+        // if (addStudentBtn) addStudentBtn.style.display = 'none';
+      } else {
+        // For group lessons, allow multiple entries
+        if (studentSearchInput) studentSearchInput.required = false; // Or true if at least one student is always needed
+        // if (addStudentBtn) addStudentBtn.style.display = 'inline-block';
+        // Ensure at least one student entry exists for group lessons if studentNamesList is used
+      }
+      
+      referralSourceDiv.style.display = isPrivateLesson ? 'block' : 'none';
+      referralSourceSelect.required = isPrivateLesson;
+
+      if (!isPrivateLesson) {
+        referralSourceSelect.value = ''; // Reset value if not a private lesson
+      }
+
+      // Coach visibility and requirement logic
+      const multiCoachPrograms = [
+        "Summer Camp - Day Pass",
+        "Summer Camp - Week Pass",
+        "Kids Camp - Day Pass",
+        "Kids Camp - Week Pass",
+        "Adult Clinics",
+        "High Performance Training"
+      ];
+
+      if (privateLessonPrograms.includes(selectedProgram)) {
+        // single-coach UI
+        coach1Container.style.display = "block";
+        coach2Container.style.display = "none";
+        coach3Container.style.display = "none";
+        coach1Select.required = true;
+        coach2Select.required = coach3Select.required = false;
+        coach2Select.value = coach3Select.value = "";
+      } else if (multiCoachPrograms.includes(selectedProgram)) {
+        // allow up to 3 coaches
+        coach1Container.style.display =
+        coach2Container.style.display =
+        coach3Container.style.display = "block";
+        coach1Select.required = true;
+        // 2 & 3 optional
+        coach2Select.required = coach3Select.required = false;
+      } else {
+        // for anything else (e.g. other one-off group programs), default to single
+        coach1Container.style.display = "block";
+        coach2Container.style.display =
+        coach3Container.style.display = "none";
+        coach1Select.required = true;
+        coach2Select.required = coach3Select.required = false;
+        coach2Select.value = coach3Select.value = "";
+      }
+      updatePrice(); // Update price when program changes
+    };
+
+    programEl.addEventListener('change', handleProgramChange);
+
+    // Event listener for "Add Student" button - This button is now commented out/removed.
+    // const addStudentBtn = document.getElementById('add-student-btn'); // Already potentially null
+    // if (addStudentBtn) {
+    //   addStudentBtn.addEventListener('click', () => {
+    //     // addStudentEntry(); // This function manipulates the old structure
+    //     // ... old logic ...
+    //   });
+    // }
+
+    // Event listener for "Remove Student" buttons (using event delegation) - This structure is commented out/removed.
+    // const studentNamesList = document.getElementById('student-names-list'); // Already potentially null
+    // if (studentNamesList) {
+    //   studentNamesList.addEventListener('click', (event) => {
+    //     // ... old logic ...
+    //   });
+    // }
+
+    // Initial call to set student/coach fields based on default or pre-selected program
+    handleProgramChange(); 
+    updatePrice(); // Also call updatePrice directly on initial load
+
+    // Submit new lesson
+    document.getElementById('lesson-form').addEventListener('submit', async e => {
+      e.preventDefault();
+
+      const selectedProgram = programEl.value;
+      const privateLessonPrograms = ['Private Lessons', 'Tennis Private'];
+      const isPrivateLesson = privateLessonPrograms.includes(selectedProgram);
+      const referralSourceValue = referralSourceSelect.value;
+
+      const studentsData = [];
+      // Process the first student (index 0)
+      const studentNameValue_0 = document.getElementById('student-search_0').value.trim();
+      const studentIdValue_0 = document.getElementById('student-id_0').value;
+
+      if (studentNameValue_0) {
+        studentsData.push({ name: studentNameValue_0, id: studentIdValue_0 });
+      }
+
+      // Process additional students
+      for (let i = 1; i <= studentRowCounter; i++) {
+        const studentNameInput = document.getElementById(`student-search_${i}`);
+        if (studentNameInput) { // Check if the row still exists (might have been removed)
+          const studentNameValue = studentNameInput.value.trim();
+          const studentIdValue = document.getElementById(`student-id_${i}`).value;
+          if (studentNameValue) {
+            studentsData.push({ name: studentNameValue, id: studentIdValue });
+          }
+        }
+      }
+
+      if (studentsData.length === 0) {
+        alert('At least one student name is required.');
+        return;
+      }
+
+      if (isPrivateLesson && studentsData.length > 1) {
+        alert('Private lessons can only have one student. Please remove additional students or change the program type.');
+        return;
+      }
+      
+      if (isPrivateLesson && !referralSourceValue) {
+        alert('Please select a referral source for private lessons.');
+        return;
+      }
+      
+      const payload = {
+        program: selectedProgram,
+        coachName: document.getElementById('coach').value,
+        coachName2: document.getElementById('coach2').value,
+        coachName3: document.getElementById('coach3').value,
+        date: document.getElementById('hiddenDate').value,
+        time: document.getElementById('hiddenTime').value,
+        lesson_cost: document.getElementById('lesson-price').valueAsNumber || 0,
+        students: studentsData, // Use the array of students
+        referral_source: isPrivateLesson ? referralSourceValue : null
+      };
+
+      const res = await fetch('/api/admin/lessons', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        let unlinkedStudentWarning = false;
+        studentsData.forEach(student => {
+          if (!student.id) {
+            unlinkedStudentWarning = true;
+          }
+        });
+        if (unlinkedStudentWarning) {
+            alert('Lesson saved. Note: One or more students were entered manually and are not linked to a parent account.');
+        } else {
+            alert('Lesson saved');
+        }
+        loadAllLessons();
+        e.target.reset(); // This will trigger the reset event listener
+      } else {
+        const errorData = await res.json();
+        alert('Save failed: ' + (errorData.message || await res.text()));
+      }
+    });
+
+    // Handle form reset event
+    document.getElementById('lesson-form').addEventListener('reset', () => {
+        studentDiv.style.display = 'block'; 
+
+        // Clear and reset the first student input (index 0)
+        if (document.getElementById('student-search_0')) {
+            document.getElementById('student-search_0').value = '';
+        }
+        if (document.getElementById('student-id_0')) {
+            document.getElementById('student-id_0').value = '';
+        }
+        if (document.getElementById('user-suggestions_0')) {
+            document.getElementById('user-suggestions_0').innerHTML = '';
+            document.getElementById('user-suggestions_0').style.display = 'none';
+        }
+
+        // Clear additional student rows
+        const additionalStudentsContainer = document.getElementById('additional-students-container');
+        if (additionalStudentsContainer) {
+            additionalStudentsContainer.innerHTML = '';
+        }
+        studentRowCounter = 0; // Reset the counter
+        
+        // The old studentNamesList is commented out.
+        // const studentNamesList = document.getElementById('student-names-list');
+        // if (studentNamesList) {
+        //     studentNamesList.innerHTML = ''; 
+        // }
+        
+        referralSourceDiv.style.display = 'none'; 
+        referralSourceSelect.required = false; 
+        referralSourceSelect.value = '';
+        document.getElementById('lesson-price').value = '';
+        
+        if(programEl.options.length > 0 && programEl.options[0].value === "" && programEl.options[0].disabled){
+            programEl.value = "";
+        }
+        // Crucially, call handleProgramChange() AFTER resetting the program dropdown and clearing students.
+        // This will ensure the student input area is correctly set up for the placeholder program state.
+        handleProgramChange();
+        updatePrice(); // Update price on form reset
+    });
+  </script>
+  <script>
+    let editingEnabled = false;
+  // Helper function to format time to 12-hour AM/PM
+  function formatTime_12hr(timeStr) {
+    if (!timeStr || !timeStr.includes(':')) {
+      return timeStr; // Return original if invalid
+    }
+    const parts = timeStr.split(':');
+    let hours = parseInt(parts[0], 10);
+    const minutes = parseInt(parts[1], 10);
+    
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12;
+    hours = hours ? hours : 12; // the hour '0' should be '12'
+    
+    const minutesStr = minutes < 10 ? '0' + minutes : minutes;
+    
+    return hours + ':' + minutesStr + ' ' + ampm;
+  }
+
+  // Helper function to check for input changes across all tables and update the save button state
+  function checkGlobalInputChanges() {
+    const saveBtn = document.getElementById('save-all-btn');
+    if (!saveBtn) {
+        console.error('checkGlobalInputChanges: Save button not found.');
+        return;
+    }
+
+    const allTableContainerIds = [
+        'private-lessons-table-container',
+        'camp-lessons-table-container',
+        'clinic-lessons-table-container',
+        'other-bookings-table-container'
+    ];
+    let hasOverallChanges = false;
+
+    for (const containerId of allTableContainerIds) {
+        const container = document.getElementById(containerId);
+        if (!container) {
+            continue; 
+        }
+
+        // Check cost inputs
+        const costInputs = container.querySelectorAll('.lesson-cost-input');
+        for (const inputField of costInputs) {
+            const originalCostStr = inputField.getAttribute('data-original-cost');
+            const originalCost = parseFloat(originalCostStr);
+            const currentValue = inputField.value.trim();
+
+            if (currentValue === '' && (originalCostStr === '' || isNaN(originalCost))) {
+                continue;
+            }
+            if (currentValue === '' && (originalCostStr !== '' && !isNaN(originalCost)) ) {
+                hasOverallChanges = true;
+                break;
+            }
+            const currentCost = parseFloat(currentValue);
+            if (isNaN(currentCost) && currentValue !== '') {
+                // This case means the input is not a valid number but is not empty.
+                // Depending on requirements, you might want to flag this as a change or prevent submission.
+                // For now, it's not counted as a "valid change" for enabling the button.
+                continue;
+            }
+            if (currentValue !== '' && isNaN(originalCost) && !isNaN(currentCost)) { // New valid price for previously empty
+                hasOverallChanges = true;
+                break;
+            }
+            if (!isNaN(originalCost) && !isNaN(currentCost) && currentCost !== originalCost) { 
+                hasOverallChanges = true;
+                break;
+            }
+        }
+        if (hasOverallChanges) break;
+
+        // Check referral selects
+        const referralSelects = container.querySelectorAll('.referral-select');
+        for (const sel of referralSelects) {
+            if (sel.value !== sel.dataset.originalReferral) {
+                hasOverallChanges = true;
+                break;
+            }
+        }
+        if (hasOverallChanges) break;
+
+        // Check time inputs
+        const timeInputs = container.querySelectorAll('.editable-time');
+        for (const inputField of timeInputs) {
+            const originalTime = inputField.getAttribute('data-original-time'); // HH:MM:SS or empty
+            const newTime = inputField.value; // HH:MM or empty
+
+            // Change detection logic (consistent with handleSaveChanges)
+            if (!originalTime && newTime) { // Was empty, now has value
+                hasOverallChanges = true;
+                break;
+            } else if (originalTime && !newTime) { // Had value, now empty
+                hasOverallChanges = true;
+                break;
+            } else if (originalTime && newTime && originalTime.substring(0,5) !== newTime) { // Both have values, and they differ
+                hasOverallChanges = true;
+                break;
+            }
+        }
+        if (hasOverallChanges) break; 
+    }
+    saveBtn.disabled = !hasOverallChanges;
+  }
+
+  // Helper function to render a table for a specific set of lessons
+  function renderLessonsTable(lessonsArray, containerId, placeholderMessage) {
+    console.log('ADMIN.HTML: renderLessonsTable START for container:', containerId, 'with lessons:', lessonsArray.length, 'First lesson if exists:', lessonsArray[0]);
+    const coachColors = {
+        'Ricardo Carvajalino': '#e0f7fa', // Light cyan/blue
+        'Jacob Capone': '#fff9c4',      // Light yellow
+
+        'Zachary Capone': '#c8e6c9',     // Alias for Zach
+       
+        'Paula Carvajalino': '#f3e5f5',  // Light purple
+
+        'Diana Carvajalino': '#90EE90'
+    };
+    const container = document.getElementById(containerId);
+    if (!container) {
+      console.error('Container not found for ID:', containerId);
+      return;
+    }
+
+    if (lessonsArray.length === 0) {
+      console.log('ADMIN.HTML: Rendering placeholder for:', containerId);
+      container.innerHTML = `<p>${placeholderMessage}</p>`;
+      return;
+    }
+
+    let html = `
+      <table style="width:100%; border-collapse:collapse; margin-top:10px;">
+        <thead>
+          <tr style="background:#0c3c78; color:white;">
+            <th style="padding:8px; border:1px solid #ddd;">Program</th>
+            <th style="padding:8px; border:1px solid #ddd;">Coach</th>
+            <th style="padding:8px; border:1px solid #ddd;">Date</th>
+            <th style="padding:8px; border:1px solid #ddd;">Time</th>
+            <th style="padding:8px; border:1px solid #ddd;">Student</th>
+            <th style="padding:8px; border:1px solid #ddd;">Contact</th>
+            <th style="padding:8px; border:1px solid #ddd;">Lesson Cost</th>
+            ${containerId === 'private-lessons-table-container' ? '<th style="padding:8px; border:1px solid #ddd;">Payout Type</th>' : ''}
+            <th style="padding:8px; border:1px solid #ddd;">Actions</th>
+            ${containerId === 'camp-lessons-table-container' ? '<th style="padding:8px; border:1px solid #ddd;">Attendance / Pass Status</th>' : ''}
+          </tr>
+        </thead>
+        <tbody>
+    `;
+
+    lessonsArray.forEach(les => {
+      const dateStr = new Date(les.date).toLocaleDateString();
+      const formattedTime = formatTime_12hr(les.time);
+      const refVal = les.referral_source || ''; // Defined for use in referral select
+      
+      let rowStyle = '';
+      const isCampTable = containerId === 'camp-lessons-table-container';
+
+      // For camp table, coach display and data-id will be different.
+      let coachDisplay = '';
+      let currentLessonIdOrIds = les.id; // Default for non-camp or non-grouped lessons
+
+      if (isCampTable && les.coaches && Array.isArray(les.coaches)) {
+        coachDisplay = les.coaches.join(', ');
+        currentLessonIdOrIds = les.booking_ids ? les.booking_ids.join(',') : les.id; // Use booking_ids for grouped
+         // For grouped camps, background color could be based on the program or be neutral
+      } else if (containerId === 'private-lessons-table-container' && les.coach && coachColors[les.coach]) {
+        rowStyle = `background-color: ${coachColors[les.coach]};`;
+        coachDisplay = les.coach;
+      } else {
+        coachDisplay = les.coach || 'N/A';
+      }
+
+      const timeCellContent = editingEnabled
+        ? `<input type="time" class="editable-time" value="${les.time ? les.time.substring(0,5) : ''}" data-id="${currentLessonIdOrIds}" data-original-time="${les.time || ''}">`
+        : formattedTime;
+
+      html += `
+        <tr data-id="${currentLessonIdOrIds}" ${rowStyle ? `style="${rowStyle}"` : ''}>
+          <td style="padding:8px; border:1px solid #ddd;">${les.program}</td>
+          <td style="padding:8px; border:1px solid #ddd;">${coachDisplay}</td>
+          <td style="padding:8px; border:1px solid #ddd;">${dateStr}</td>
+          <td style="padding:8px; border:1px solid #ddd;">${timeCellContent}</td>
+          <td style="padding:8px; border:1px solid #ddd;">${
+            (() => {
+              if (les.student && typeof les.student === 'string' && les.student.trim() !== '') {
+                return les.student; // Directly display the content of the student field
+              } else if (les.students_data && Array.isArray(les.students_data) && les.students_data.length > 0) {
+                // Fallback or alternative way students might be represented (e.g., for specific camp structures)
+                return les.students_data.map(student => student.name).join(', ');
+              } else {
+                return '—'; // Default fallback if neither is available
+              }
+            })()
+          }</td>
+          <td style="padding:8px; border:1px solid #ddd;">
+            ${(() => {
+              let nValue = 1;
+              let studentsDataString;
+              if (les.students_data && Array.isArray(les.students_data) && les.students_data.length > 0) {
+                studentsDataString = JSON.stringify(les.students_data).replace(/'/g, "&apos;").replace(/"/g, "&quot;");
+                nValue = les.students_data.length;
+              } else if (isCampTable && les.booking_ids) { // Camp table but no les.students_data, prepare for API call
+                studentsDataString = '[]'; // Empty array signals to modal to fetch if needed
+                nValue = les.booking_ids.length;
+              } else {
+                // Fallback for non-camp tables or if les.students_data is not available
+                const fallbackStudentData = [{
+                  name: les.student || null,
+                  email: les.email || null,
+                  phone: les.phone || null
+                }];
+                studentsDataString = JSON.stringify(fallbackStudentData).replace(/'/g, "&apos;").replace(/"/g, "&quot;");
+                nValue = 1; // Assuming single student from les.student
+              }
+              return `<button class="btn-small view-contact-btn" data-students='${studentsDataString}'>View Contact (${nValue})</button>`;
+            })()}
+          </td>
+          <td style="padding:8px; border:1px solid #ddd;">$<input type="number" class="lesson-cost-input" data-booking-id="${isCampTable && les.booking_ids ? les.booking_ids[0] : les.id}" value="${les.lesson_cost !== null && les.lesson_cost !== undefined ? les.lesson_cost : ''}" data-original-cost="${les.lesson_cost !== null && les.lesson_cost !== undefined ? les.lesson_cost : ''}" placeholder="N/A" style="width: 70px;" ${!editingEnabled ? 'disabled' : ''}></td>`;
+          
+      if (containerId === 'private-lessons-table-container') {
+        html += `
+          <td style="padding:8px; border:1px solid #ddd;">
+            <select class="referral-select" data-booking-id="${les.id}" data-original-referral="${refVal}" style="min-width:140px;" ${!editingEnabled ? 'disabled' : ''}>
+              <option value="" ${refVal === '' ? 'selected' : ''}>None</option>
+              <option value="Ricardo" ${refVal === 'Ricardo' ? 'selected' : ''}>Referred by Ricardo ($20)</option>
+              <option value="Jacob" ${refVal === 'Jacob' ? 'selected' : ''}>Jacob’s Own ($10)</option>
+              <option value="Paula" ${refVal === 'Paula' ? 'selected' : ''}>Paula’s Own (10%)</option>
+              <option value="Zachary" ${refVal === 'Zachary' ? 'selected' : ''}>Zach’s Own (10%)</option>
+              <option value="RicardoOwn" ${les.coach === 'Ricardo Carvajalino' && refVal !== 'Ricardo' ? 'selected' : ''}>Ricardo’s Own (100%)</option>
+            </select>
+          </td>
+        `;
+      }
+          
+      html += `<td style="padding:8px; border:1px solid #ddd;">`;
+      if (isCampTable && les.booking_ids && Array.isArray(les.booking_ids)) {
+        // Delete button is always available for these grouped sessions
+        html += `<button class="btn-small" onclick="deleteGroupedCampLesson('${les.booking_ids.join(',')}')">Delete Session</button>`;
+        
+        // Edit Coaches button only appears if editingEnabled is true
+        if (editingEnabled) {
+          html += `<button class="edit-coaches-btn btn-small" 
+                           data-program="${les.program}" 
+                           data-date="${les.date}" 
+                           data-time="${les.time}" 
+                           data-booking-ids="${les.booking_ids.join(',')}" 
+                           data-coaches="${les.coaches.join(',')}">Edit Coaches</button>`;
+        }
+      } else { // For non-camp table items or items not correctly grouped
+        html += `<button class="btn-small" onclick="deleteAdminLesson(${les.id})">Delete</button>`;
+      }
+      html += `</td>`;
+
+      if (containerId === 'camp-lessons-table-container') {
+        const programName = les.program ? les.program.toLowerCase() : '';
+        let isPassType = false;
+        let totalPassDays = 0;
+        // For grouped lessons, attendance might be tracked per original booking ID.
+        // This example uses the first booking ID for simplicity if one ID is needed.
+        const attendanceBookingId = (les.booking_ids && les.booking_ids.length > 0) ? les.booking_ids[0] : les.id;
+
+        if (programName.includes('week pass')) {
+            isPassType = true;
+            totalPassDays = 5; 
+        } else if (programName.includes('day pass')) {
+            isPassType = true;
+            totalPassDays = 1;
+        }
+
+        if (isPassType) {
+            if (totalPassDays > 1) { // Week pass
+                html += '<td>';
+                html += `<div>Days: <span class="days-used" data-booking-id="${attendanceBookingId}">0</span> / <span class="total-days">${totalPassDays}</span> used</div>`;
+                html += `<div class="attendance-markers" style="margin-top: 5px; display: flex; flex-wrap: wrap;">`;
+                for (let i = 0; i < totalPassDays; i++) {
+                    html += `<label style="display: inline-block; margin-right: 8px; font-size: 0.9em;">
+                               <input type="checkbox" class="attendance-checkbox" data-booking-id="${attendanceBookingId}" data-day-index="${i}"> D${i + 1}
+                             </label>`;
+                }
+                html += `</div></td>`;
+            } else { // Day pass (totalPassDays === 1)
+                html += '<td>';
+                html += `<div>Status: <span class="attendance-status" data-booking-id="${attendanceBookingId}">Not Attended</span></div>`;
+                html += `<div class="attendance-markers" style="margin-top: 5px;">
+                           <label style="display: inline-block; font-size: 0.9em;">
+                             <input type="checkbox" class="attendance-checkbox" data-booking-id="${attendanceBookingId}" data-day-index="0"> Mark Attended
+                           </label>
+                         </div></td>`;
+            }
+        } else { // Not a pass type, but could be a non-pass camp/clinic displayed in this table.
+             // If it's a grouped camp session (not a pass), show 'N/A' or specific group attendance UI if developed.
+             // For now, 'N/A' for simplicity if not a pass type.
+            html += `<td>N/A</td>`;
+        }
+      }
+      html += `</tr>`;
+    });
+
+    html += `</tbody></table>`;
+    container.innerHTML = html;
+
+// **NEW** time-picker listeners:
+const timeInputs = container.querySelectorAll('.editable-time');
+timeInputs.forEach(i => {
+  // use 'input' or 'change' — either will work for <input type="time">
+  i.addEventListener('change', checkGlobalInputChanges);
+});
+    checkGlobalInputChanges(); // Add this line
+    console.log('ADMIN.HTML: Rendering actual table into:', containerId, 'HTML length:', html.length > 0 ? html.length : 'EMPTY!');
+
+    // Event listeners for .update-cost-btn are removed as the buttons themselves are removed.
+
+    const costInputsInTable = container.querySelectorAll('.lesson-cost-input');
+    costInputsInTable.forEach(input => {
+        input.addEventListener('input', function() {
+            checkGlobalInputChanges(); // Changed from checkTableInputChanges
+        });
+    });
+    // Initial check for button state when table loads will be handled by a call after innerHTML is set
+
+    if (containerId === 'camp-lessons-table-container') {
+        const checkboxes = document.querySelectorAll(`#${containerId} .attendance-checkbox`);
+        checkboxes.forEach(checkbox => {
+            checkbox.addEventListener('change', (event) => {
+                const bookingId = event.target.getAttribute('data-booking-id');
+                const dayIndex = parseInt(event.target.getAttribute('data-day-index'));
+                handleAttendanceChange(bookingId, dayIndex, event.target.checked);
+            });
+        });
+    }
+
+    // Event listener for new referral type dropdowns
+    const referralSelects = container.querySelectorAll('.referral-select');
+    referralSelects.forEach(selectEl => {
+      selectEl.addEventListener('change', checkGlobalInputChanges);
+    });
+  }
+
+  // handlePayoutTypeChange function is removed.
+  // Load & render the admin lessons table
+  async function loadAllLessons() {
+    const res = await fetch('/api/admin/lessons', { credentials: 'include' });
+    // Initial error check (applies to all tables if fetch fails)
+    if (!res.ok) {
+      const errorMsg = '<p style="color:red;">Could not load lessons data.</p>';
+      document.getElementById('private-lessons-table-container').innerHTML = errorMsg;
+      document.getElementById('camp-lessons-table-container').innerHTML = errorMsg;
+      document.getElementById('clinic-lessons-table-container').innerHTML = errorMsg;
+      document.getElementById('other-bookings-table-container').innerHTML = errorMsg;
+      return;
+    }
+    const lessons = await res.json();
+    console.log('ADMIN.HTML: Fetched total lessons:', lessons.length, 'First two:', lessons.slice(0,2));
+
+    const campLikePrograms = ["Summer Camp / Group Lessons", "High Performance Training", "Adult Clinics", "Summer Camp - Day Pass", "Summer Camp - Week Pass", "Kids Camp - Day Pass", "Kids Camp - Week Pass"];
+    const now = new Date();
+    const upcomingLessons = lessons.filter(les => {
+        if (!les.date) return false; // Skip if no date
+        // Ensure date is in YYYY-MM-DD format before splitting
+        const dateStr = typeof les.date === 'string' && les.date.length >= 10 ? les.date.substring(0, 10) : null;
+        if (!dateStr) {
+            console.warn('ADMIN.HTML: Invalid or missing date string for lesson:', les);
+            return false;
+        }
+        const dateParts = dateStr.split('-');
+        if (dateParts.length !== 3) return false;
+
+        const year = parseInt(dateParts[0]);
+        const month = parseInt(dateParts[1]) - 1; // JS months are 0-indexed
+        const day = parseInt(dateParts[2]);
+
+        let hours = 0, minutes = 0, seconds = 0; 
+        if (les.time) { // HH:MM or HH:MM:SS
+            const timeParts = les.time.split(':');
+            if (timeParts.length >= 2) {
+                hours = parseInt(timeParts[0]);
+                minutes = parseInt(timeParts[1]);
+                seconds = timeParts[2] ? parseInt(timeParts[2]) : 0;
+            }
+        }
+        
+        try {
+            const lessonDate = new Date(year, month, day, hours, minutes, seconds);
+            if (isNaN(lessonDate.getTime())) { // Check if the constructed date is valid
+                 console.warn('ADMIN.HTML: Constructed invalid date for lesson:', les, 'using Y/M/D H:M:S', year, month, day, hours, minutes, seconds);
+                 return false;
+            }
+            const nowDateOnly = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            if (lessonDate >= nowDateOnly) { 
+                 if (lessonDate.toDateString() === now.toDateString()) { 
+                     return lessonDate >= now; 
+                 }
+                 return true; 
+            }
+            return false;
+        } catch (e) {
+            console.error(`ADMIN.HTML: Error processing date for lesson:`, les, e);
+            return false;
+        }
+    });
+    console.log('ADMIN.HTML: Filtered upcoming lessons count:', upcomingLessons.length, 'First two:', upcomingLessons.slice(0,2));
+
+    const privateLessons = [];
+    const clinicLessons = []; // For 'Adult Clinics', 'High Performance Training' (if not grouped with camps)
+    const otherBookings = [];
+    
+    // Grouping logic for camp-like lessons
+    const groupedCampLessons = {};
+    upcomingLessons.forEach(les => {
+        const programName = les.program; // Use original program name for matching
+        if (campLikePrograms.includes(programName)) {
+            // Use raw date (YYYY-MM-DD) and time (HH:MM:SS) for grouping key to avoid timezone/format issues.
+            const groupKey = `${programName}-${les.date}-${les.time}`;
+            if (!groupedCampLessons[groupKey]) {
+                groupedCampLessons[groupKey] = {
+                    ...les, // Spread the first lesson's details
+                    coaches: [les.coach],
+                    booking_ids: [les.id],
+                    // Ensure student, email, phone, referral_source are handled if they vary (they shouldn't for same session)
+                    // For display, these will likely be 'N/A' or taken from the first lesson.
+                    student: les.student || '', // Keep original student if any, or empty
+                    email: les.email || '',
+                    phone: les.phone || '',
+                    referral_source: les.referral_source || null
+                };
+            } else {
+                if (les.coach && !groupedCampLessons[groupKey].coaches.includes(les.coach)) {
+                    groupedCampLessons[groupKey].coaches.push(les.coach);
+                }
+                groupedCampLessons[groupKey].booking_ids.push(les.id);
+                // Potentially update lesson_cost if it varies, though it should be consistent for a session.
+                // For simplicity, the first lesson's cost is used.
+            }
+        } else if (programName && (programName.toLowerCase().includes('private') || programName.toLowerCase().includes('tennis private'))) {
+            privateLessons.push(les);
+        } else if (programName && (programName.toLowerCase().includes('clinic') || programName.toLowerCase().includes('high performance'))) {
+            // This is a fallback if some clinics are not caught by campLikePrograms or have distinct handling.
+            // If 'High Performance Training' and 'Adult Clinics' are ALWAYS grouped like camps, they won't reach here.
+            clinicLessons.push(les);
+        } else {
+            otherBookings.push(les);
+        }
+    });
+
+    const processedCampLessons = Object.values(groupedCampLessons);
+    console.log('ADMIN.HTML: Processed Grouped Camp Lessons:', processedCampLessons.length, 'First entry:', processedCampLessons[0]);
+    
+    // Now categorize remaining non-camp lessons (if any clinics were not grouped)
+    // This part might need adjustment based on whether 'Adult Clinics' and 'High Performance' are exclusively in campLikePrograms
+    // For now, assuming campLikePrograms handles them, so clinicLessons might be empty or for other types.
+
+    console.log('ADMIN.HTML: Categorized - Private:', privateLessons.length, 'Clinics (non-grouped):', clinicLessons.length, 'Other:', otherBookings.length);
+
+    renderLessonsTable(privateLessons, 'private-lessons-table-container', 'No private lessons scheduled.');
+    renderLessonsTable(processedCampLessons, 'camp-lessons-table-container', 'No camp or pass lessons scheduled.');
+    renderLessonsTable(clinicLessons, 'clinic-lessons-table-container', 'No clinic or other group lessons scheduled.'); // Shows non-grouped clinics
+    renderLessonsTable(otherBookings, 'other-bookings-table-container', 'No other bookings.');
+    checkGlobalInputChanges();
+  }
+
+  // Placeholder for the new function
+  async function deleteGroupedCampLesson(bookingIdsString) {
+    console.log("Attempting to delete grouped camp session with Booking IDs:", bookingIdsString);
+    
+    const bookingIds = bookingIdsString.split(',').map(idStr => parseInt(idStr.trim(), 10)).filter(id => !isNaN(id) && id > 0);
+
+    if (bookingIds.length === 0) {
+      alert('No valid booking IDs found to delete.');
+      return;
+    }
+
+    if (!confirm(`Are you sure you want to delete this entire camp session? This will delete ${bookingIds.length} lesson(s). This action cannot be undone.`)) {
+        return;
+    }
+
+    try {
+        const res = await fetch('/api/admin/lessons/bulk', {
+            method: 'DELETE',
+            credentials: 'include',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ ids: bookingIds })
+        });
+
+        const responseData = await res.json(); // Try to parse JSON regardless of status for error messages
+
+        if (res.ok) {
+            alert(responseData.message || `Entire camp session deleted successfully. ${bookingIds.length} lessons removed.`);
+            loadAllLessons(); // Refresh the table
+        } else {
+            alert(`Failed to delete camp session: ${responseData.message || 'Unknown server error.'}`);
+            console.error('Error deleting grouped camp session:', responseData);
+        }
+    } catch (err) {
+        alert('An error occurred while trying to delete the camp session. Check console for details.');
+        console.error('Error in deleteGroupedCampLesson:', err);
+    }
+  }
+
+
+  async function deleteAdminLesson(id) {
+    if (!confirm('Are you sure you want to delete this lesson?')) return;
+    const res = await fetch(`/api/admin/lessons/${id}`, {
+      method: 'DELETE',
+      credentials: 'include'
+    });
+    if (res.ok) {
+      loadAllLessons();
+    } else {
+      alert('Delete failed: ' + await res.text());
+    }
+  }
+
+  // Removed handleUpdatePayment(bookingId) function (if any was left)
+  // Removed markAsPaid(bookingId) function (if any was left)
+
+  // Old handleUpdateCost function is removed.
+
+  async function handleSaveChanges() {
+    const enableBtn = document.getElementById('enable-editing-btn');
+    if (enableBtn) enableBtn.disabled = true;
+    const saveButton = document.getElementById('save-all-btn'); // Renamed variable for clarity
+    if (saveButton) saveButton.disabled = true;
+
+    const allTableContainerIds = [
+        'private-lessons-table-container',
+        'camp-lessons-table-container',
+        'clinic-lessons-table-container',
+        'other-bookings-table-container'
+    ];
+    const pendingUpdates = [];
+    const referralUpdates = []; // To store referral changes
+    const timeUpdates = []; // To store time changes
+    const results = { successes: [], failures: [] };
+
+    for (const containerId of allTableContainerIds) {
+        const container = document.getElementById(containerId);
+        if (!container) {
+            console.warn('Table container not found for ID during save:', containerId);
+            continue;
+        }
+
+        // Collect cost updates
+        const costInputFields = container.querySelectorAll('.lesson-cost-input');
+        costInputFields.forEach(inputField => {
+            const bookingId = inputField.getAttribute('data-booking-id');
+            const originalCostStr = inputField.getAttribute('data-original-cost');
+            const originalCost = parseFloat(originalCostStr); // Will be NaN if originalCostStr is empty or not a number
+            
+            const currentValue = inputField.value.trim();
+
+            if (currentValue === '') { // If input is empty, treat as no change or invalid, skip.
+                return; 
+            }
+
+            const currentCost = parseFloat(currentValue);
+
+            if (isNaN(currentCost)) {
+                // results.failures.push(`Booking ID ${bookingId}: Invalid cost format ('${currentValue}').`); // Failure will be caught by checkGlobalInputChanges, or can be added if specific feedback per field is desired here
+                return; // Skip if not a valid number
+            }
+
+            // Change detection logic:
+            // 1. If originalCost was not a number (e.g., empty field initially) AND currentCost is a number, it's an update.
+            // 2. If originalCost was a number AND currentCost is different, it's an update.
+            let isChanged = false;
+            if (isNaN(originalCost) && !isNaN(currentCost)) {
+                 isChanged = true;
+            } else if (!isNaN(originalCost) && currentCost !== originalCost) {
+                 isChanged = true;
+            }
+
+            if (isChanged) {
+                pendingUpdates.push({ bookingId, newCost: currentCost });
+            }
+        });
+
+        // Collect referral updates
+        const referralSelects = container.querySelectorAll('.referral-select');
+        referralSelects.forEach(sel => {
+            if (sel.value !== sel.dataset.originalReferral && sel.value) { // Ensure "Choose..." is not selected
+                referralUpdates.push({ id: sel.dataset.bookingId, newReferral: sel.value });
+            }
+        });
+
+        // Collect time updates from editable-time inputs within this container
+        const timeInputFields = container.querySelectorAll('.editable-time');
+        timeInputFields.forEach(inputField => {
+            const idsString = inputField.getAttribute('data-id');
+            const originalTime = inputField.getAttribute('data-original-time'); // HH:MM:SS or empty
+            const newTime = inputField.value; // HH:MM or empty
+
+            let isChanged = false;
+            if (!originalTime && newTime) {
+                isChanged = true;
+            } else if (originalTime && !newTime) {
+                isChanged = true;
+            } else if (originalTime && newTime && originalTime.substring(0,5) !== newTime) {
+                isChanged = true;
+            }
+
+            if (isChanged) {
+                const ids = idsString.split(',');
+                ids.forEach(idStr => {
+                    const id = parseInt(idStr, 10);
+                    if (!isNaN(id)) {
+                        timeUpdates.push({ id: id, field: 'time', value: newTime === '' ? null : newTime });
+                    }
+                });
+            }
+        });
+    }
+
+    if (pendingUpdates.length === 0 && referralUpdates.length === 0 && timeUpdates.length === 0) {
+        alert("No changes detected to update.");
+        if (saveButton) saveButton.disabled = true; // Should already be, but ensure
+        if (enableBtn) enableBtn.disabled = false; // Re-enable editing if nothing was changed
+        return;
+    }
+
+    const costPromises = pendingUpdates.map(item =>
+        fetch(`/api/admin/booking-payment/${item.bookingId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Credentials': 'include' },
+            body: JSON.stringify({ lesson_cost_from_req: item.newCost })
+        })
+    );
+
+    const referralPromises = referralUpdates.map(item =>
+        fetch(`/api/admin/update-booking/${item.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Credentials': 'include' },
+            body: JSON.stringify({ referral_source: item.newReferral })
+        })
+    );
+
+    const timePromises = timeUpdates.map(item =>
+        fetch(`/api/admin/history/${item.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Credentials': 'include' },
+            body: JSON.stringify({ field: item.field, value: item.value }) // field is 'time'
+        })
+    );
+
+    const allPromises = [...costPromises, ...referralPromises, ...timePromises];
+    const allSettledResults = await Promise.allSettled(allPromises);
+
+    allSettledResults.forEach((result, index) => {
+        const isCostUpdate = index < costPromises.length;
+        const isReferralUpdate = !isCostUpdate && (index < costPromises.length + referralPromises.length);
+        // const isTimeUpdate = !isCostUpdate && !isReferralUpdate; // This can be inferred
+
+        let originalItem;
+        let id;
+        let type;
+
+        if (isCostUpdate) {
+            originalItem = pendingUpdates[index];
+            id = originalItem.bookingId;
+            type = "Cost";
+        } else if (isReferralUpdate) {
+            originalItem = referralUpdates[index - costPromises.length];
+            id = originalItem.id;
+            type = "Referral";
+        } else { // isTimeUpdate
+            originalItem = timeUpdates[index - costPromises.length - referralPromises.length];
+            id = originalItem.id;
+            type = "Time";
+        }
+
+        if (result.status === 'fulfilled') {
+            if (result.value.ok) {
+                results.successes.push(`Booking ID ${id}: ${type} updated successfully.`);
+            } else {
+                // Try to parse error from server, else use status
+                result.value.json().then(errData => {
+                    results.failures.push(`Booking ID ${id}: ${type} update failed (server: ${errData.message || 'Unknown error'}).`);
+                }).catch(() => { // Catch if .json() fails (e.g. not a JSON response)
+                    results.failures.push(`Booking ID ${id}: ${type} update failed (status ${result.value.status}, unparseable error).`);
+                });
+            }
+        } else { // status === 'rejected'
+            results.failures.push(`Booking ID ${id}: ${type} update failed (network/request error: ${result.reason}).`);
+        }
+    });
+
+    let summaryMessage = "Update Summary:\n";
+    if (results.successes.length > 0) {
+        summaryMessage += `${results.successes.length} updates processed successfully.\n`;
+        // results.successes.forEach(s => summaryMessage += `- ${s}\n`); // Optional: list successes
+    }
+    if (results.failures.length > 0) {
+        summaryMessage += `${results.failures.length} updates failed:\n`;
+        results.failures.forEach(failure => {
+            summaryMessage += `- ${failure}\n`;
+        });
+    }
+    if (results.successes.length === 0 && results.failures.length === 0 && (pendingUpdates.length > 0 || referralUpdates.length > 0 || timeUpdates.length > 0)) {
+        // This case handles if all promises resolved but none were 'ok' and .json() parsing is pending
+        // However, the current logic pushes to failures if not .ok, so this might be less common
+        // For now, ensure some message is shown if updates were attempted.
+        summaryMessage = "Processing complete. Review logs if expected changes are not visible.";
+    }
+    
+    alert(summaryMessage);
+
+    loadAllLessons(); // Refresh the data
+    if (enableBtn) enableBtn.disabled = false; // Re-enable editing button
+    // Save button state will be updated by checkGlobalInputChanges via loadAllLessons
+  }
+
+function handleAttendanceChange(bookingId, dayIndex, isChecked) {
+    console.log(`Attendance change: Booking ID ${bookingId}, Day Index ${dayIndex}, Checked: ${isChecked}`);
+    // Mock UI update:
+    const daysUsedSpan = document.querySelector(`.days-used[data-booking-id="${bookingId}"]`);
+    const statusSpan = document.querySelector(`.attendance-status[data-booking-id="${bookingId}"]`);
+
+    if (daysUsedSpan) { // For multi-day passes
+        let currentDaysUsed = 0;
+        document.querySelectorAll(`.attendance-checkbox[data-booking-id="${bookingId}"]`).forEach(cb => {
+            if (cb.checked) currentDaysUsed++;
+        });
+        daysUsedSpan.textContent = currentDaysUsed;
+    } else if (statusSpan) { // For single-day passes
+        statusSpan.textContent = isChecked ? 'Attended' : 'Not Attended';
+    }
+}
+</script>
+  <script>
+  // This entire block to be added as a new script, or integrated if a single DOMContentLoaded is preferred.
+  document.addEventListener('DOMContentLoaded', () => {
+      // Attach listener for the universal update button
+      const saveBtn = document.getElementById('save-all-btn');
+      if (saveBtn) {
+          saveBtn.addEventListener('click', function() {
+              handleSaveChanges(); // Call without arguments
+          });
+      }
+
+      // --- Edit Coaches Modal Logic ---
+      const editCoachesModal = document.getElementById('editCoachesModal');
+      const cancelEditCoachesBtn = document.getElementById('cancelEditCoachesBtn');
+      const saveCoachesChangesBtn = document.getElementById('saveCoachesChangesBtn');
+      const coachCheckboxesContainer = document.getElementById('coach-checkboxes-container');
+      
+      // Define available coaches (can be dynamic later if needed)
+      const availableCoaches = [
+          "Ricardo Carvajalino", 
+          "Jacob Capone", 
+          "Zachary Capone", 
+         
+          "Paula Carvajalino",
+          "Diana Carvajalino"
+      ];
+
+      // Populate coach checkboxes
+      availableCoaches.forEach(coachName => {
+          const label = document.createElement('label');
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.name = 'modalCoach';
+          checkbox.value = coachName;
+          label.appendChild(checkbox);
+          label.appendChild(document.createTextNode(` ${coachName}`));
+          coachCheckboxesContainer.appendChild(label);
+      });
+
+      // Event listener for opening the modal (delegated to table container)
+      const campLessonsTableContainer = document.getElementById('camp-lessons-table-container');
+      if (campLessonsTableContainer) {
+        campLessonsTableContainer.addEventListener('click', async (event) => {
+            if (event.target.classList.contains('edit-coaches-btn')) {
+                const button = event.target;
+                const program = button.dataset.program;
+                const date = button.dataset.date; // This is YYYY-MM-DDTHH:MM:SS.sssZ from DB
+                const time = button.dataset.time; // This is HH:MM:SS from DB
+                const originalBookingIds = button.dataset.bookingIds.split(',').map(Number);
+                const currentCoaches = button.dataset.coaches.split(',');
+
+                // Fetch student, email, phone from the first booking ID if needed (they are N/A in table)
+                // For simplicity, assume they might be empty or not critical for camps.
+                // We'll pass empty strings for now, as server.js handles defaults.
+                document.getElementById('modalStudentName').value = ''; 
+                document.getElementById('modalStudentEmail').value = '';
+                document.getElementById('modalStudentPhone').value = '';
+
+
+                // Find the lesson_cost from the input field in the same row
+                const row = button.closest('tr');
+                const costInput = row.querySelector('.lesson-cost-input');
+                const lessonCost = costInput ? parseFloat(costInput.value) : 0; // Default to 0 if not found
+
+                document.getElementById('modalSessionProgram').textContent = program;
+                document.getElementById('modalSessionDate').textContent = new Date(date).toLocaleDateString(); // Format for display
+                document.getElementById('modalSessionTime').textContent = formatTime_12hr(time); // Format for display
+
+                // Store data needed for save operation
+                editCoachesModal.dataset.program = program;
+                editCoachesModal.dataset.date = date.substring(0,10); // Store YYYY-MM-DD
+                editCoachesModal.dataset.time = time; // Store HH:MM:SS
+                document.getElementById('modalOriginalBookingIds').value = JSON.stringify(originalBookingIds);
+                document.getElementById('modalLessonCost').value = lessonCost;
+
+
+                // Set checkboxes
+                coachCheckboxesContainer.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                    cb.checked = currentCoaches.includes(cb.value);
+                });
+                editCoachesModal.style.display = 'block';
+            }
+        });
+      } else {
+          console.warn("camp-lessons-table-container not found for modal delegation.");
+      }
+
+
+      if(cancelEditCoachesBtn) {
+        cancelEditCoachesBtn.onclick = () => {
+            editCoachesModal.style.display = 'none';
+        }
+      }
+
+      if(saveCoachesChangesBtn) {
+        saveCoachesChangesBtn.onclick = async () => {
+            const newSelectedCoaches = [];
+            coachCheckboxesContainer.querySelectorAll('input[type="checkbox"]:checked').forEach(cb => {
+                newSelectedCoaches.push(cb.value);
+            });
+
+            const payload = {
+                program: editCoachesModal.dataset.program,
+                date: editCoachesModal.dataset.date, // YYYY-MM-DD
+                time: editCoachesModal.dataset.time, // HH:MM:SS
+                originalBookingIds: JSON.parse(document.getElementById('modalOriginalBookingIds').value),
+                newCoaches: newSelectedCoaches,
+                lesson_cost: parseFloat(document.getElementById('modalLessonCost').value),
+                student: document.getElementById('modalStudentName').value,
+                email: document.getElementById('modalStudentEmail').value,
+                phone: document.getElementById('modalStudentPhone').value
+            };
+
+            try {
+                const res = await fetch('/api/admin/lessons/update-coaches', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Credentials': 'include' },
+                    body: JSON.stringify(payload)
+                });
+                const responseData = await res.json();
+                if (res.ok) {
+                    alert(responseData.message || 'Coaches updated successfully!');
+                    editCoachesModal.style.display = 'none';
+                    loadAllLessons();
+                } else {
+                    alert('Failed to update coaches: ' + (responseData.message || 'Unknown error'));
+                }
+            } catch (err) {
+                console.error('Error saving coach changes:', err);
+                alert('An error occurred while saving changes. See console for details.');
+            }
+        }
+      }
+      
+      // Close modal if user clicks outside of it
+      window.onclick = (event) => {
+          if (event.target == editCoachesModal) {
+              editCoachesModal.style.display = "none";
+          }
+      }
+      // --- End Edit Coaches Modal Logic ---
+
+      // --- View Contact Modal Logic ---
+      const viewContactModal = document.getElementById('viewContactModal');
+      const closeViewContactBtn = document.getElementById('closeViewContactBtn');
+      const contactDetailsContainer = document.getElementById('contact-details-container');
+      const mainSectionForClickDelegation = document.querySelector('section'); // Or document.body if section isn't guaranteed to cover all tables
+
+      if (mainSectionForClickDelegation && viewContactModal && closeViewContactBtn && contactDetailsContainer) {
+        mainSectionForClickDelegation.addEventListener('click', (event) => {
+          if (event.target.classList.contains('view-contact-btn')) {
+            event.preventDefault();
+            const button = event.target;
+            const studentsJson = button.dataset.students;
+            contactDetailsContainer.innerHTML = ''; // Clear previous content
+
+            try {
+              const unescapedJson = studentsJson.replace(/&apos;/g, "'").replace(/&quot;/g, '"');
+              const studentsArray = JSON.parse(unescapedJson);
+
+              if (studentsArray && studentsArray.length > 0) {
+                studentsArray.forEach(student => {
+                  const studentDiv = document.createElement('div');
+                  studentDiv.className = 'student-contact-entry';
+                  studentDiv.innerHTML = `
+                    <p><strong>Name:</strong> ${student.name || 'N/A'}</p>
+                    <p><strong>Email:</strong> ${student.email || 'N/A'}</p>
+                    <p><strong>Phone:</strong> ${student.phone || 'N/A'}</p>
+                  `;
+                  contactDetailsContainer.appendChild(studentDiv);
+                });
+              } else if (studentsArray && studentsArray.length === 0) { // Empty array from data-students, potentially trigger API call for camps
+                const row = button.closest('tr');
+                const bookingIdsString = row ? row.dataset.id : null; // This gets the composite ID string for grouped camps
+
+                if (bookingIdsString) { // bookingIdsString can be "123" or "123,456,789"
+                  contactDetailsContainer.innerHTML = '<p>Loading student details...</p>';
+                  fetch(`/api/students-by-booking-ids?ids=${bookingIdsString}`, { credentials: 'include' })
+                    .then(response => {
+                      if (!response.ok) {
+                        throw new Error(`HTTP error! Status: ${response.status}`);
+                      }
+                      return response.json();
+                    })
+                    .then(fetchedStudents => {
+                      contactDetailsContainer.innerHTML = ''; // Clear loading message
+                      if (fetchedStudents && fetchedStudents.length > 0) {
+                        fetchedStudents.forEach(student => {
+                          const studentDiv = document.createElement('div');
+                          studentDiv.className = 'student-contact-entry'; // Apply the class
+                          studentDiv.innerHTML = `
+                            <p><strong>Name:</strong> ${student.name || 'N/A'}</p>
+                            <p><strong>Email:</strong> ${student.email || 'N/A'}</p>
+                            <p><strong>Phone:</strong> ${student.phone || 'N/A'}</p>
+                          `;
+                          contactDetailsContainer.appendChild(studentDiv);
+                        });
+                      } else {
+                        contactDetailsContainer.innerHTML = '<p>No student contact details found for this session.</p>';
+                      }
+                    })
+                    .catch(err => {
+                      console.error('Error fetching student details:', err);
+                      contactDetailsContainer.innerHTML = `<p>Error fetching student details: ${err.message}</p>`;
+                    });
+                } else {
+                  contactDetailsContainer.innerHTML = '<p>Could not determine booking IDs for this session.</p>';
+                }
+              } else {
+                contactDetailsContainer.innerHTML = '<p>Could not load contact information.</p>';
+              }
+            } catch (e) {
+              console.error('Error parsing student data:', e);
+              contactDetailsContainer.innerHTML = '<p>Error loading contact details. Data might be malformed.</p>';
+            }
+            viewContactModal.style.display = 'block';
+          }
+        });
+
+        closeViewContactBtn.onclick = () => {
+          viewContactModal.style.display = 'none';
+        };
+
+        // Close modal if user clicks outside of it ( reusing existing pattern )
+        window.addEventListener('click', (event) => {
+          if (event.target == viewContactModal) {
+            viewContactModal.style.display = "none";
+          }
+        });
+      } else {
+        console.warn('One or more elements for View Contact Modal not found. Functionality might be affected.');
+        if (!mainSectionForClickDelegation) console.warn('Main section for click delegation not found.');
+        if (!viewContactModal) console.warn('viewContactModal element not found.');
+        if (!closeViewContactBtn) console.warn('closeViewContactBtn element not found.');
+        if (!contactDetailsContainer) console.warn('contactDetailsContainer element not found.');
+      }
+      // --- End View Contact Modal Logic ---
+
+      // --- Mobile Menu Toggle Script ---
+      const menuToggle = document.querySelector('.mobile-menu-toggle');
+      const mobileMenuClose = document.querySelector('.mobile-menu-close');
+      const mainNav = document.querySelector('nav.main-navigation');
+
+      if (menuToggle && mainNav && mobileMenuClose) {
+          menuToggle.addEventListener('click', () => {
+              const isMenuOpen = mainNav.classList.toggle('mobile-menu--open');
+              menuToggle.setAttribute('aria-expanded', isMenuOpen);
+              if (isMenuOpen) {
+                  menuToggle.innerHTML = '&times;'; 
+                  menuToggle.setAttribute('aria-label', 'Close navigation menu');
+              } else {
+                  menuToggle.innerHTML = '&#9776;'; 
+                  menuToggle.setAttribute('aria-label', 'Open navigation menu');
+              }
+          });
+
+          mobileMenuClose.addEventListener('click', () => {
+              mainNav.classList.remove('mobile-menu--open');
+              if (menuToggle) {
+                 menuToggle.setAttribute('aria-expanded', 'false');
+                 menuToggle.innerHTML = '&#9776;'; 
+                 menuToggle.setAttribute('aria-label', 'Open navigation menu');
+              }
+          });
+      }
+
+      const mobileNavLinks = document.querySelectorAll('.mobile-menu-container a');
+      if (mainNav && mobileNavLinks.length > 0) {
+          mobileNavLinks.forEach(link => {
+              link.addEventListener('click', () => {
+                  if (mainNav.classList.contains('mobile-menu--open')) {
+                      mainNav.classList.remove('mobile-menu--open');
+                      if (menuToggle) {
+                          menuToggle.setAttribute('aria-expanded', 'false');
+                          menuToggle.innerHTML = '&#9776;';
+                          menuToggle.setAttribute('aria-label', 'Open navigation menu');
+                      }
+                  }
+              });
+          });
+      }
+      
+      // --- Mobile Dropdown Toggle Script ---
+      const mobileDropdownButtons = document.querySelectorAll('.dropbtn-mobile');
+      mobileDropdownButtons.forEach(button => {
+        button.addEventListener('click', (event) => {
+          event.preventDefault(); // Prevent navigation if it's an actual link
+          const content = button.nextElementSibling;
+          if (content && content.classList.contains('dropdown-content-mobile')) {
+            // Close other open mobile dropdowns first
+            document.querySelectorAll('.dropdown-content-mobile').forEach(otherContent => {
+              if (otherContent !== content) {
+                otherContent.style.display = 'none';
+              }
+            });
+            // Toggle current dropdown
+            content.style.display = content.style.display === 'block' ? 'none' : 'block';
+          }
+        });
+      });
+      // --- End Mobile Dropdown Toggle Script ---
+
+      // --- checkSession and logout functions for Admin Portal --- 
+      async function checkSession() {
+          // Ensure existing greetings are removed before adding a new one to prevent duplicates from multiple calls
+          const existingGreeting = document.querySelector('.welcome-greeting');
+          if (existingGreeting) existingGreeting.remove();
+           
+          // Original admin.html had <p>Admin Portal: Welcome Admin</p> in header.
+          // New header has "Admin Portal" as h1, "C2 Tennis Academy" as p.
+          // Greeting banner will add "Welcome, [firstName]" if available, or just "Welcome, Admin".
+
+          try {
+              const res = await fetch('/api/check-session', { credentials: 'include' });
+              const data = await res.json(); 
+
+              const authContainerDesktop = document.getElementById('authContainerDesktop');
+              const authContainerMobile = document.getElementById('authContainerMobile');
+              
+              if (data && data.loggedIn === true && data.isAdmin === true) {
+                  // Corrected logic for portal button text
+                  const portalButtonText = data.firstName ? 'Admin (' + data.firstName + ')' : 'Admin Portal';
+                  
+                  const loggedInHTML = '<a href="admin.html"><button>' + portalButtonText + '</button></a><button onclick="logout()">Logout</button>';
+                  const loggedInMobileHTML = loggedInHTML; // Assuming it's the same
+
+                  if (authContainerDesktop) authContainerDesktop.innerHTML = loggedInHTML;
+                  if (authContainerMobile) authContainerMobile.innerHTML = loggedInMobileHTML;
+
+                  // Corrected logic for welcome message text
+                  const welcomeMessageText = data.firstName ? 'Welcome, ' + data.firstName + '!' : 'Welcome, Admin!';
+                  
+                  const greeting = document.createElement('div');
+                  greeting.className = 'welcome-greeting';
+                  greeting.textContent = welcomeMessageText;
+                  greeting.style.cssText = 'background:#0c3c78;color:white;padding:10px;text-align:center;font-weight:bold;';
+                  
+                  // This logic for inserting the greeting is already here.
+                  // Ensure existing greetings are removed before adding a new one to prevent duplicates from multiple calls
+                  const existingGreeting = document.querySelector('.welcome-greeting');
+                  if (existingGreeting) existingGreeting.remove();
+
+                  if(document.body.firstChild) { // Attempt to insert before first child of body
+                      document.body.insertBefore(greeting, document.body.firstChild);
+                  } else { // Fallback if body has no children
+                      document.body.appendChild(greeting);
+                  }
+              } else {
+                  // Not logged in as an Admin
+                  window.location.href = 'login.html'; 
+                  const loggedOutHTML = `<a href="login.html"><button>Login</button></a>`;
+                  if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
+                  if (authContainerMobile) authContainerMobile.innerHTML = loggedOutHTML;
+              }
+          } catch (err) {
+              console.error('Session check failed, redirecting to login:', err);
+              window.location.href = 'login.html'; 
+              const authContainerDesktop = document.getElementById('authContainerDesktop');
+              const authContainerMobile = document.getElementById('authContainerMobile');
+              const loggedOutHTML = `<a href="login.html"><button>Login</button></a>`;
+              if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
+              if (authContainerMobile) authContainerMobile.innerHTML = loggedOutHTML;
+          }
+      }
+
+      window.logout = function() { // Make logout globally accessible
+          fetch('/api/logout', { method: 'POST', credentials: 'include' })
+              .then(() => {
+                  const existingGreeting = document.querySelector('.welcome-greeting');
+                  if (existingGreeting) existingGreeting.remove();
+                  document.cookie = "userFirstName=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+                  window.location.href = 'login.html'; 
+              });
+      }
+
+      checkSession();
+      loadAllLessons(); // Initial load of lesson data
+
+      // let originalFieldStates = {}; // Removed
+
+      const enableEditingBtn = document.getElementById('enable-editing-btn');
+      if (enableEditingBtn) {
+        enableEditingBtn.addEventListener('click', () => {
+          editingEnabled = !editingEnabled; // Toggle the state
+
+          if (editingEnabled) {
+            // Enable editing mode
+            enableEditingBtn.textContent = 'Disable Editing';
+            // Manual enabling loop removed
+          } else {
+            // Disable editing mode
+            enableEditingBtn.textContent = 'Enable Editing';
+            // Manual disabling loop removed
+          }
+          loadAllLessons(); // Re-render tables with new editingEnabled state
+          // checkGlobalInputChanges() is called by renderLessonsTable indirectly.
+        });
+      } else {
+        console.warn('Enable Editing button not found on initial load.');
+      }
+  });
+  </script>
+<script>
+    // --- Provided JavaScript for the Date-Time Picker ---
+    let currentDate = new Date();
+    let selectedDate = null;
+    let selectedTime = null;
+
+    const monthYear = document.getElementById('monthYear');
+    const calendarGrid = document.getElementById('calendarGrid');
+    const timeSlotsContainer = document.getElementById('timeSlots'); // Corrected ID
+    const output = document.getElementById('output'); // Corrected ID
+
+    const daysOfWeek = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+    function renderCalendar(date) {
+        if (!monthYear || !calendarGrid) {
+            console.error("Calendar elements (monthYear or calendarGrid) not found.");
+            return;
+        }
+        monthYear.textContent = `${months[date.getMonth()]} ${date.getFullYear()}`;
+        calendarGrid.innerHTML = '';
+
+        daysOfWeek.forEach(day => {
+            const dayNameCell = document.createElement('div');
+            dayNameCell.classList.add('day-name');
+            dayNameCell.textContent = day;
+            calendarGrid.appendChild(dayNameCell);
+        });
+
+        const firstDayOfMonth = new Date(date.getFullYear(), date.getMonth(), 1).getDay();
+        const daysInMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+
+        for (let i = 0; i < firstDayOfMonth; i++) {
+            calendarGrid.appendChild(document.createElement('div'));
+        }
+
+        for (let i = 1; i <= daysInMonth; i++) {
+            const dateCell = document.createElement('div');
+            dateCell.classList.add('date-cell');
+            dateCell.textContent = i;
+            dateCell.addEventListener('click', () => selectDate(new Date(date.getFullYear(), date.getMonth(), i)));
+            calendarGrid.appendChild(dateCell);
+        }
+        highlightSelectedDate();
+    }
+
+    function selectDate(date) {
+        selectedDate = date;
+        selectedTime = null; // Reset time when a new date is selected
+        highlightSelectedDate();
+        renderTimeSlots(); // Re-render time slots for the new date
+        if (typeof window.updateOutput === 'function') window.updateOutput(); // Ensure this is called
+    }
+
+    function highlightSelectedDate() {
+        if (!calendarGrid) return;
+        Array.from(calendarGrid.children).forEach(cell => {
+            cell.classList.remove('selected');
+            if (selectedDate && parseInt(cell.textContent) === selectedDate.getDate() &&
+                currentDate.getMonth() === selectedDate.getMonth() &&
+                currentDate.getFullYear() === selectedDate.getFullYear()) {
+                cell.classList.add('selected');
+            }
+        });
+    }
+
+    function generateTimeSlots() {
+        const slots = [];
+        // Example: 9 AM to 5 PM, every 30 minutes
+        for (let hour = 7; hour <= 21; hour++) { // 7 AM to 9 PM
+            for (let minute = 0; minute < 60; minute += 30) {
+                const displayHour = hour % 12 === 0 ? 12 : hour % 12;
+                const period = hour < 12 || hour === 24 ? 'AM' : 'PM'; // Handle midnight if needed
+                const time = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+                const displayTime = `${displayHour}:${String(minute).padStart(2, '0')} ${period}`;
+                slots.push({ time, displayTime });
+            }
+        }
+        return slots;
+    }
+
+    function renderTimeSlots() {
+        if (!timeSlotsContainer) {
+            console.error("Time slots container not found.");
+            return;
+        }
+        timeSlotsContainer.innerHTML = '';
+        if (!selectedDate) {
+            // Optionally, display a message or leave empty
+            // timeSlotsContainer.textContent = 'Select a date to see available times.';
+            return;
+        }
+
+        const slotsData = generateTimeSlots();
+        slotsData.forEach(slotData => {
+            const slotElement = document.createElement('div');
+            slotElement.classList.add('slot');
+            slotElement.textContent = slotData.displayTime;
+            slotElement.dataset.time = slotData.time; // Store HH:MM
+            slotElement.addEventListener('click', () => {
+                selectedTime = slotData.time;
+                // Highlight selected slot
+                Array.from(timeSlotsContainer.children).forEach(child => child.classList.remove('selected'));
+                slotElement.classList.add('selected');
+                if (typeof window.updateOutput === 'function') window.updateOutput(); // Ensure this is called
+            });
+            timeSlotsContainer.appendChild(slotElement);
+        });
+    }
+    
+    // Global function to be called by integration script or directly
+    window.updateOutput = function() {
+        if (!output) {
+             console.error("Output element not found for picker.");
+             return;
+        }
+        if (!selectedDate) {
+            output.textContent = 'Select a date';
+        } else {
+            const options = { weekday: 'long', month: 'long', day: 'numeric' };
+            const formattedDate = selectedDate.toLocaleDateString('en-US', options);
+            if (selectedTime) {
+                // Reconstruct time display similar to slot text content
+                const timeParts = selectedTime.split(':');
+                let hours = parseInt(timeParts[0], 10);
+                const minutes = timeParts[1];
+                const period = hours >= 12 ? 'PM' : 'AM';
+                const displayHours = ((hours + 11) % 12 + 1); // Convert 0-23 to 1-12
+                output.textContent = `${formattedDate} at ${displayHours}:${minutes} ${period}`;
+            } else {
+                output.textContent = formattedDate;
+            }
+        }
+    };
+    
+    const prevMonthBtn = document.getElementById('prevMonth');
+    const nextMonthBtn = document.getElementById('nextMonth');
+
+    if (prevMonthBtn) {
+        prevMonthBtn.addEventListener('click', () => {
+            currentDate.setMonth(currentDate.getMonth() - 1);
+            renderCalendar(currentDate);
+        });
+    } else {
+        console.error("Previous month button not found");
+    }
+
+    if (nextMonthBtn) {
+        nextMonthBtn.addEventListener('click', () => {
+            currentDate.setMonth(currentDate.getMonth() + 1);
+            renderCalendar(currentDate);
+        });
+    } else {
+        console.error("Next month button not found");
+    }
+
+
+    // --- End of Provided JavaScript ---
+
+    // --- Integration JavaScript ---
+    document.addEventListener('DOMContentLoaded', () => {
+        const pickerContainer = document.querySelector('.picker-container');
+        const hiddenDateInput = document.getElementById('hiddenDate');
+        const hiddenTimeInput = document.getElementById('hiddenTime');
+        const dateTimeDisplayInput = document.getElementById('dateTimeDisplay');
+
+        // Ensure all elements are found
+        if (!pickerContainer) console.error('Picker container not found');
+        if (!hiddenDateInput) console.error('Hidden date input not found');
+        if (!hiddenTimeInput) console.error('Hidden time input not found');
+        if (!dateTimeDisplayInput) console.error('dateTimeDisplayInput not found');
+        
+
+        // Store the original updateOutput function from the picker script
+        const originalPickerUpdateOutput = window.updateOutput; 
+
+        window.updateOutput = function() {
+            // 1. Preserve the call to originalPickerUpdateOutput() or its fallback
+            if (typeof originalPickerUpdateOutput === 'function') {
+                originalPickerUpdateOutput();
+            } else {
+                const pickerOutputDiv = document.getElementById('output');
+                 if (!pickerOutputDiv) {
+                    console.error("Picker's output element (ID: output) not found by integration script.");
+                } else if (!selectedDate) {
+                    pickerOutputDiv.textContent = 'Select a date';
+                } else {
+                    const options = { weekday: 'long', month: 'long', day: 'numeric' };
+                    const formattedDate = selectedDate.toLocaleDateString('en-US', options);
+                    if (selectedTime) {
+                        const timeParts = selectedTime.split(':');
+                        let hours = parseInt(timeParts[0], 10);
+                        const minutes = timeParts[1];
+                        const period = hours >= 12 ? 'PM' : 'AM';
+                        const displayHours = ((hours + 11) % 12 + 1);
+                        pickerOutputDiv.textContent = `${formattedDate} at ${displayHours}:${minutes} ${period}`;
+                    } else {
+                        pickerOutputDiv.textContent = formattedDate;
+                    }
+                }
+            }
+
+            // 3. Preserve existing logic that updates hiddenDateInput and hiddenTimeInput
+            if (selectedDate) {
+                const year = selectedDate.getFullYear();
+                const month = (selectedDate.getMonth() + 1).toString().padStart(2, '0');
+                const day = selectedDate.getDate().toString().padStart(2, '0');
+                if (hiddenDateInput) {
+                    hiddenDateInput.value = `${year}-${month}-${day}`;
+                }
+            } else {
+                if (hiddenDateInput) hiddenDateInput.value = '';
+            }
+
+            if (selectedTime) { // selectedTime is in "HH:MM" format from the picker
+                if (hiddenTimeInput) {
+                    hiddenTimeInput.value = selectedTime;
+                }
+            } else {
+                if (hiddenTimeInput) hiddenTimeInput.value = '';
+            }
+            
+            // 4. Add new logic for dateTimeDisplayInput
+            if (dateTimeDisplayInput) {
+                if (selectedDate) {
+                    const dateOptions = { weekday: 'long', month: 'long', day: 'numeric' };
+                    let displayValue = selectedDate.toLocaleDateString('en-US', dateOptions);
+                    if (selectedTime) {
+                        const timeParts = selectedTime.split(':');
+                        let hours = parseInt(timeParts[0], 10);
+                        const minutes = timeParts[1];
+                        const period = hours >= 12 ? (hours === 24 ? 'AM' : 'PM') : 'AM'; // Corrected period for midnight
+                        hours = hours % 12;
+                        hours = hours ? hours : 12; // Convert 0 to 12 for display
+                        displayValue += ` at ${hours}:${minutes} ${period}`;
+                    }
+                    dateTimeDisplayInput.value = displayValue;
+                } else {
+                    dateTimeDisplayInput.value = ''; // Show placeholder
+                }
+            }
+
+            // 5. Add new logic: After all inputs are updated, if selectedDate, selectedTime, and dateTimeDisplayInput.value are present, then hide picker.
+            if (selectedDate && selectedTime && dateTimeDisplayInput && dateTimeDisplayInput.value && pickerContainer) {
+                 pickerContainer.style.display = 'none';
+            }
+        };
+
+        // Add event listener to dateTimeDisplayInput
+        if (dateTimeDisplayInput && pickerContainer) {
+            dateTimeDisplayInput.addEventListener('click', () => {
+                if (pickerContainer.style.display === 'none' || pickerContainer.style.display === '') {
+                    pickerContainer.style.display = 'flex';
+                    // Crucially, refresh calendar and time slots
+                    if (typeof renderCalendar === 'function' && typeof currentDate !== 'undefined') {
+                        renderCalendar(currentDate); // Ensure currentDate is from the picker's scope
+                    } else {
+                        console.error("renderCalendar function or currentDate not available to refresh picker.");
+                    }
+                    if (typeof renderTimeSlots === 'function') {
+                        renderTimeSlots(); // This will use selectedDate from picker's scope
+                    } else {
+                        console.error("renderTimeSlots function not available to refresh picker.");
+                    }
+                } else {
+                    pickerContainer.style.display = 'none';
+                }
+            });
+        }
+
+        // Initial rendering calls for the picker
+        if (typeof renderCalendar === 'function' && typeof currentDate !== 'undefined') {
+            renderCalendar(currentDate);
+        } else {
+            console.error("Picker's renderCalendar function or currentDate not found globally for initial render.");
+        }
+        if (typeof renderTimeSlots === 'function') {
+            renderTimeSlots();
+        } else {
+            console.error("Picker's renderTimeSlots function not found globally for initial render.");
+        }
+        // Call the (now augmented) updateOutput to set initial state of hidden fields and picker display
+        if (typeof window.updateOutput === 'function') {
+            window.updateOutput();
+        } else {
+             console.error("Combined updateOutput function is not defined on window for initial call.");
+        }
+
+    }); // End of DOMContentLoaded
+</script>
+
+<script>
+  // Autocomplete for Student Search - Extracted and Modified
+  function initializeAutocomplete(searchInputId, suggestionsDivId, hiddenIdInputId) {
+    const searchInput = document.getElementById(searchInputId);
+    const suggestionsDiv = document.getElementById(suggestionsDivId);
+    const hiddenIdInput = document.getElementById(hiddenIdInputId);
+
+    if (searchInput && suggestionsDiv && hiddenIdInput) {
+      searchInput.addEventListener('input', async () => {
+        const query = searchInput.value.trim();
+        hiddenIdInput.value = ''; // Clear hidden ID on every input change
+
+        if (query.length < 2) {
+          suggestionsDiv.innerHTML = '';
+          suggestionsDiv.style.display = 'none';
+          return;
+        }
+
+        try {
+          const response = await fetch(`/api/students/search?query=${encodeURIComponent(query)}`);
+          if (!response.ok) {
+            console.error('Error fetching students:', response.statusText);
+            suggestionsDiv.innerHTML = '';
+            suggestionsDiv.style.display = 'none';
+            return;
+          }
+          const students = await response.json();
+
+          suggestionsDiv.innerHTML = ''; 
+
+          if (!students || students.length === 0) {
+            suggestionsDiv.style.display = 'none';
+            return;
+          }
+
+          students.forEach(student => {
+            const option = document.createElement('div');
+            option.textContent = student.name; 
+            option.addEventListener('click', () => {
+              searchInput.value = student.name; 
+              hiddenIdInput.value = student.id; 
+              suggestionsDiv.innerHTML = '';
+              suggestionsDiv.style.display = 'none';
+            });
+            suggestionsDiv.appendChild(option);
+          });
+
+          suggestionsDiv.style.display = 'block';
+        } catch (error) {
+          console.error('Error fetching or processing students:', error);
+          suggestionsDiv.innerHTML = '';
+          suggestionsDiv.style.display = 'none';
+        }
+      });
+
+      // Global click listener to hide suggestions for this specific autocomplete instance
+      document.addEventListener('click', (event) => {
+        if (event.target !== searchInput && !suggestionsDiv.contains(event.target)) {
+          suggestionsDiv.innerHTML = '';
+          suggestionsDiv.style.display = 'none';
+        }
+      });
+    } else {
+      console.warn(`Autocomplete DOM elements not found for ${searchInputId}. Search will not work for this input.`);
+    }
+  }
+
+  // Function to add a new student input row
+  function addStudentInputRow() {
+    studentRowCounter++;
+    const originalStudentGroup = document.getElementById('student-name-container'); // This is the template (group 0)
+    const newStudentGroup = originalStudentGroup.cloneNode(true);
+
+    // Update IDs and names for the new row
+    newStudentGroup.querySelector('label').setAttribute('for', `student-search_${studentRowCounter}`);
+    
+    const nameInput = newStudentGroup.querySelector('input[type="text"]');
+    nameInput.id = `student-search_${studentRowCounter}`;
+    nameInput.name = `student_name_${studentRowCounter}`;
+    nameInput.value = ""; // Clear value
+    nameInput.placeholder = "Start typing a name...";
+    nameInput.classList.add('half-width-input');
+
+
+    const suggestionsDiv = newStudentGroup.querySelector('.user-suggestions-container');
+    suggestionsDiv.id = `user-suggestions_${studentRowCounter}`;
+    suggestionsDiv.innerHTML = ""; // Clear suggestions
+    suggestionsDiv.style.display = "none"; // Hide suggestions
+
+    const idInput = newStudentGroup.querySelector('input[type="hidden"]');
+    idInput.id = `student-id_${studentRowCounter}`;
+    idInput.name = `student_id_${studentRowCounter}`;
+    idInput.value = ""; // Clear value
+
+    // Add a "Remove" button
+    const removeBtn = document.createElement('button');
+    removeBtn.type = "button";
+    removeBtn.innerHTML = '&#128465;'; // Trash icon
+    removeBtn.classList.add('remove-student-btn');
+    removeBtn.onclick = function() { 
+        this.parentElement.remove(); 
+        // Optional: If you need to re-index or manage studentRowCounter on removal, add logic here.
+        // For now, submission logic handles non-contiguous IDs by checking if element exists.
+    };
+    newStudentGroup.appendChild(removeBtn);
+    
+    // Append the new group to the container
+    document.getElementById('additional-students-container').appendChild(newStudentGroup);
+
+    // Initialize autocomplete for the new row
+    initializeAutocomplete(`student-search_${studentRowCounter}`, `user-suggestions_${studentRowCounter}`, `student-id_${studentRowCounter}`);
+  }
+
+
+  document.addEventListener('DOMContentLoaded', () => {
+    // Initialize autocomplete for the first student input field
+    initializeAutocomplete('student-search_0', 'user-suggestions_0', 'student-id_0');
+
+    // Attach event listener to the "Add Another Student" button
+    const addStudentBtn = document.getElementById('add-another-student-btn');
+    if (addStudentBtn) {
+      addStudentBtn.addEventListener('click', addStudentInputRow);
+    } else {
+      console.warn('"Add Another Student" button not found.');
+    }
+  });
+</script>
+
+</body>
+</html>
