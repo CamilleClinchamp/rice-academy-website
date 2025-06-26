@@ -1137,6 +1137,27 @@ footer.site-footer {
                  document.body.appendChild(greeting);
             }
 
+            // Hide nav links for instructors
+            if (data.isCoach) {
+                // Desktop links
+                const desktopNavLinks = document.querySelector('.nav-links-desktop');
+                if (desktopNavLinks) {
+                    // Hide "Users & Finance" dropdown parent
+                    desktopNavLinks.children[0].style.display = 'none'; 
+                    // Hide "Lessons" dropdown parent (contains "View Lesson History" and "Admin")
+                    desktopNavLinks.children[1].style.display = 'none';
+                }
+
+                // Mobile links
+                const mobileNavLinks = document.querySelector('.nav-links-mobile');
+                if (mobileNavLinks) {
+                    // Hide "Users & Finance" dropdown parent
+                    mobileNavLinks.children[0].style.display = 'none';
+                    // Hide "Lessons" dropdown parent
+                    mobileNavLinks.children[1].style.display = 'none';
+                }
+            }
+
         } else {
             if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
             if (authContainerMobile) authContainerMobile.innerHTML = loggedOutMobileHTML;

@@ -294,6 +294,26 @@
     let students = [{ name: "", amount: "" }];
     let selectedDate = "";
     let selectedTime = "";
+    let adminUsers = []; // To store fetched admin users
+
+    async function fetchAdminUsers() {
+      try {
+        const response = await fetch('/api/admin/users');
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        adminUsers = await response.json();
+        console.log("Fetched admin users:", adminUsers); // For debugging
+        // If student rows are already on the page (e.g. during an edit flow that's populated before users are fetched),
+        // re-render them to ensure datalists are populated.
+        if (document.getElementById("student-list").children.length > 0) {
+          renderStudents();
+        }
+      } catch (error) {
+        console.error("Could not fetch admin users:", error);
+        // Handle error, e.g., by disabling student search or showing a message
+      }
+    }
 
     function setView(view) {
       document.getElementById("form-view").classList.toggle("hidden", view !== "form");
@@ -390,21 +410,94 @@
       renderStudents();
     }
 
-    function updateStudent(index, field, value) {
+    function updateStudent(index, field, value, element) { // Added element parameter
       students[index][field] = value;
+
+      if (field === 'name') {
+        const matchedUser = adminUsers.find(user => user.name.toLowerCase() === value.toLowerCase());
+        if (matchedUser) {
+          students[index].user_id = matchedUser.id;
+          if (element) { // Check if element is provided
+            element.classList.remove('border-red-500', 'border-gray-300'); // Remove other border colors
+            element.classList.add('border-green-500'); // Add Tailwind class for green border
+          }
+        } else {
+          students[index].user_id = null;
+          if (element) { // Check if element is provided
+            element.classList.remove('border-green-500');
+            // Optionally, add a different color for non-match or revert to default
+            // For now, just remove green. If input is non-empty and not matched, could be red.
+            if (value.trim() !== "") {
+                // element.classList.add('border-red-500'); // Example: Red border for non-match
+                element.classList.add('border-gray-300'); // Revert to default if not empty and no match
+            } else {
+                element.classList.add('border-gray-300'); // Revert to default if empty
+            }
+          }
+        }
+        // console.log("Updated student object:", students[index]); // For debugging
+      }
     }
 
    function renderStudents() {
   const container = document.getElementById("student-list");
-  container.innerHTML = "";
+  container.innerHTML = ""; // Clear previous student rows
+
+  // Create a single datalist element to be shared by all student name inputs
+  // This is more efficient than creating one per input if the list is large.
+  // Ensure it's only created once or cleared and repopulated if adminUsers changes.
+  let datalist = document.getElementById('admin-user-datalist');
+  if (!datalist) {
+    datalist = document.createElement('datalist');
+    datalist.id = 'admin-user-datalist';
+    document.body.appendChild(datalist); // Append somewhere in the DOM, body is fine.
+  }
+  datalist.innerHTML = ""; // Clear previous options
+  adminUsers.forEach(user => {
+    const option = document.createElement('option');
+    option.value = user.name;
+    // Optionally, you could add user.id as a data attribute to the option if needed directly,
+    // but we'll primarily rely on matching the name.
+    // option.dataset.userId = user.id; 
+    datalist.appendChild(option);
+  });
+
   students.forEach((student, idx) => {
-    container.innerHTML += `
-      <div class="flex flex-col sm:flex-row gap-3 items-center mb-4">
-        <div class="w-8 text-right text-gray-600 font-medium">${idx + 1}.</div>
-        <input type="text" placeholder="Student Name" oninput="updateStudent(${idx}, 'name', this.value)" value="${student.name}" class="flex-1 p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"/>
-        <input type="number" placeholder="Amount ($)" oninput="updateStudent(${idx}, 'amount', this.value)" value="${student.amount}" class="w-full sm:w-40 p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"/>
-      </div>
-    `;
+    const studentRow = document.createElement('div');
+    studentRow.className = "flex flex-col sm:flex-row gap-3 items-center mb-4";
+
+    const studentIndexDiv = document.createElement('div');
+    studentIndexDiv.className = "w-8 text-right text-gray-600 font-medium";
+    studentIndexDiv.textContent = `${idx + 1}.`;
+
+    const nameInput = document.createElement('input');
+    nameInput.type = "text";
+    nameInput.placeholder = "Student Name (search or type)";
+    nameInput.value = student.name;
+    nameInput.className = "flex-1 p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 transition-colors duration-200"; // Added transition
+    nameInput.setAttribute('list', 'admin-user-datalist'); // Link to the shared datalist
+    nameInput.oninput = (event) => updateStudent(idx, 'name', event.target.value, event.target); // Pass event.target
+    // Add an onchange or onblur event if you want to trigger user_id lookup specifically when the user finishes typing/selects.
+    // For now, updateStudent will handle the logic on every input.
+
+    // Initialize border based on existing user_id when re-rendering
+    if (student.user_id) {
+      nameInput.classList.remove('border-gray-300');
+      nameInput.classList.add('border-green-500');
+    }
+
+
+    const amountInput = document.createElement('input');
+    amountInput.type = "number";
+    amountInput.placeholder = "Amount ($)";
+    amountInput.value = student.amount;
+    amountInput.className = "w-full sm:w-40 p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500";
+    amountInput.oninput = (event) => updateStudent(idx, 'amount', event.target.value, event.target); // Pass event.target for consistency, though not used for amount
+    
+    studentRow.appendChild(studentIndexDiv);
+    studentRow.appendChild(nameInput);
+    studentRow.appendChild(amountInput);
+    container.appendChild(studentRow);
   });
 }
 
@@ -557,15 +650,14 @@
           if (!studentMap.has(studentKey)) {
             studentMap.set(studentKey, {
               name: l.student || "",
-              // If multiple bookings for the same student (e.g. different coaches),
-              // the cost might be split or duplicated. For now, take the cost from the first encountered booking for that student.
-              amount: (l.lesson_cost !== null && l.lesson_cost !== undefined) ? String(l.lesson_cost) : (defaultPrices[lessonType] || "").toString()
+              amount: (l.lesson_cost !== null && l.lesson_cost !== undefined) ? String(l.lesson_cost) : (defaultPrices[lessonType] || "").toString(),
+              user_id: l.user_id || null // Preserve user_id if provided by the server
             });
           }
         });
         students = Array.from(studentMap.values());
         if (students.length === 0) { // Fallback if no students found (should not happen)
-            students = [{ name: "", amount: "" }];
+            students = [{ name: "", amount: "", user_id: null }];
         }
 
         document.getElementById("lesson-date").value = selectedDate;
@@ -632,7 +724,7 @@
     function resetForm() {
       lessonType = "";
       selectedCoaches = [];
-      students = [{ name: "", amount: "" }]; // Reset to one empty student
+      students = [{ name: "", amount: "", user_id: null }]; // Reset to one empty student with user_id
       // Clear visual selection of lesson type buttons
       document.getElementById("lesson-type-buttons").querySelectorAll("button").forEach(b => {
         b.classList.remove("border-blue-500", "bg-blue-50", "text-blue-700");
@@ -706,11 +798,16 @@
         coachName3: selectedCoaches.length > 2 ? selectedCoaches[2] : null,
         date: lessonDateValue,
         time: lessonTimeValue,
-        students: validStudents.map(s => ({ 
-          name: s.name, 
-          lesson_cost: parseFloat(s.amount) || 0 
-          // 'id' for student_id linking can be added here if student selection UI is implemented
-        })),
+        students: validStudents.map(s => {
+          const studentPayload = { 
+            name: s.name, 
+            lesson_cost: parseFloat(s.amount) || 0 
+          };
+          if (s.user_id !== null && s.user_id !== undefined) {
+            studentPayload.user_id = s.user_id;
+          }
+          return studentPayload;
+        }),
         // referral_source and overall lesson_cost can be added if needed by the endpoint for this specific form
         // For now, lesson_cost is per student.
       };
@@ -723,10 +820,16 @@
           coaches: selectedCoaches,
           date: lessonDateValue,
           time: lessonTimeValue,
-          students: validStudents.map(s => ({ 
-            name: s.name, 
-            lesson_cost: parseFloat(s.amount) || 0 
-          })),
+          students: validStudents.map(s => {
+            const studentPayload = {
+              name: s.name,
+              lesson_cost: parseFloat(s.amount) || 0
+            };
+            if (s.user_id !== null && s.user_id !== undefined) {
+              studentPayload.user_id = s.user_id;
+            }
+            return studentPayload;
+          }),
         };
 
         try {
@@ -790,6 +893,7 @@
     // Initialize
     renderForm(); // Initialize form elements like time options
     fetchLessonsFromServer(); // Fetch data and render table
+     fetchAdminUsers(); // Fetch admin users for student selection
     setView("table"); // Default to table view
   </script>
 
