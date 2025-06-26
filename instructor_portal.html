@@ -610,12 +610,19 @@ ul.nav-links-mobile li a {
       const mobileNavLinks = document.querySelectorAll('.mobile-menu-container a');
       if (mainNav && mobileNavLinks.length > 0) { // mainNav check is important
           mobileNavLinks.forEach(link => {
-              link.addEventListener('click', () => {
+              link.addEventListener('click', (event) => { // Added event parameter
+                  // If the clicked link is a dropdown toggle, do not close the main menu.
+                  // The dropdown toggle script itself will handle event.preventDefault().
+                  if (link.classList.contains('dropbtn-mobile')) {
+                      return; 
+                  }
+
+                  // For all other links, close the menu.
                   if (mainNav.classList.contains('mobile-menu--open')) {
                       mainNav.classList.remove('mobile-menu--open');
-                      if (menuToggle) {
+                      if (menuToggle) { 
                           menuToggle.setAttribute('aria-expanded', 'false');
-                          menuToggle.innerHTML = '&#9776;';
+                          menuToggle.innerHTML = '&#9776;'; 
                           menuToggle.setAttribute('aria-label', 'Open navigation menu');
                       }
                   }
