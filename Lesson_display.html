@@ -819,6 +819,7 @@
 
             // Custom Navigation Logic
             if (data.isCoach && navLinksDesktopUl && navLinksMobileUl) {
+                // Coach Navigation
                 navLinksDesktopUl.innerHTML = `
                     <li class="dropdown">
                         <a href="javascript:void(0)" class="dropbtn">App Pages</a>
@@ -833,7 +834,8 @@
                     <li class="dropdown">
                         <a href="javascript:void(0)" class="dropbtn">Lesson</a>
                         <div class="dropdown-content">
-                            <a href="create_lesson_plan.html">Create Lesson</a>
+                            <a href="create_lesson_plan.html">Create Lesson Plan</a>
+                            <a href="Lesson_display.html">View Lesson Plans</a>
                             <a href="instructor_portal.html">Instructor Portal</a>
                         </div>
                     </li>
@@ -841,10 +843,11 @@
                         <a href="javascript:void(0)" class="dropbtn">Finances</a>
                         <div class="dropdown-content">
                             <a href="pay_status.html">Payment Status</a>
-                            <a href="finances.html">View Finances</a>
+                            <a href="coach_finances.html">My Finances</a>
                         </div>
                     </li>
                     <li><a href="contact.html">Contact</a></li>
+                    <li><a href="booking.html" class="highlighted-nav">Book a Session</a></li>
                 `;
                 navLinksMobileUl.innerHTML = `
                     <li class="dropdown-mobile">
@@ -860,7 +863,8 @@
                     <li class="dropdown-mobile">
                         <a href="javascript:void(0)" class="dropbtn-mobile">Lesson</a>
                         <div class="dropdown-content-mobile" style="display: none;">
-                            <a href="create_lesson_plan.html">Create Lesson</a>
+                            <a href="create_lesson_plan.html">Create Lesson Plan</a>
+                            <a href="Lesson_display.html">View Lesson Plans</a>
                             <a href="instructor_portal.html">Instructor Portal</a>
                         </div>
                     </li>
@@ -868,14 +872,14 @@
                         <a href="javascript:void(0)" class="dropbtn-mobile">Finances</a>
                         <div class="dropdown-content-mobile" style="display: none;">
                             <a href="pay_status.html">Payment Status</a>
-                            <a href="finances.html">View Finances</a>
+                            <a href="coach_finances.html">My Finances</a>
                         </div>
                     </li>
-                    <li><a href="instructor_portal.html">Instructor Portal</a></li>
-                    <li><a href="booking.html" class="highlighted-nav">Book a Session</a></li>
                     <li><a href="contact.html">Contact</a></li>
+                    <li><a href="booking.html" class="highlighted-nav">Book a Session</a></li>
                 `;
             } else if (data.isAdmin && navLinksDesktopUl && navLinksMobileUl) {
+                // Admin Navigation (matches admin.html structure)
                 navLinksDesktopUl.innerHTML = `
                     <li class="dropdown">
                         <a href="javascript:void(0)" class="dropbtn">Users & Finance</a>
@@ -889,8 +893,9 @@
                         <a href="javascript:void(0)" class="dropbtn">Lessons</a>
                         <div class="dropdown-content">
                             <a href="admin_history.html">View Lesson History</a>
-                            <a href="create_lesson_plan.html">Create Lesson</a>
-                            <a href="admin.html">Admin</a>
+                            <a href="Lesson_display.html">View Lesson Plans</a>
+                            <a href="create_lesson_plan.html">Create Lesson Plan</a>
+                            <a href="admin.html">Admin Dashboard</a>
                         </div>
                     </li>
                     <li><a href="schedule_change.html">Modify Schedule</a></li>
@@ -918,8 +923,9 @@
                         <a href="javascript:void(0)" class="dropbtn-mobile">Lessons</a>
                         <div class="dropdown-content-mobile" style="display: none;">
                             <a href="admin_history.html">View Lesson History</a>
-                            <a href="create_lesson_plan.html">Create Lesson</a>
-                            <a href="admin.html">Admin</a>
+                            <a href="Lesson_display.html">View Lesson Plans</a>
+                            <a href="create_lesson_plan.html">Create Lesson Plan</a>
+                            <a href="admin.html">Admin Dashboard</a>
                         </div>
                     </li>
                     <li><a href="schedule_change.html">Modify Schedule</a></li>
@@ -933,6 +939,24 @@
                             <a href="mission.html">Mission</a>
                         </div>
                     </li>
+                `;
+            } else {
+                // Default navigation for non-logged-in users or other roles
+                navLinksDesktopUl.innerHTML = `
+                    <li><a href="/index.html">Home</a></li>
+                    <li><a href="/about.html">About</a></li>
+                    <li><a href="/programs.html">Programs</a></li>
+                    <li><a href="/schedule.html">Schedule</a></li>
+                    <li><a href="/contact.html">Contact</a></li>
+                    <li><a href="booking.html" class="highlighted-nav">Book</a></li>
+                `;
+                navLinksMobileUl.innerHTML = `
+                    <li><a href="/index.html">Home</a></li>
+                    <li><a href="/about.html">About</a></li>
+                    <li><a href="/programs.html">Programs</a></li>
+                    <li><a href="/schedule.html">Schedule</a></li>
+                    <li><a href="/contact.html">Contact</a></li>
+                    <li><a href="booking.html">Book</a></li>
                 `;
             }
             // IMPORTANT: Re-attach mobile dropdown listeners if content was changed
