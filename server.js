@@ -2513,17 +2513,16 @@ app.post('/api/admin/lessons', async (req, res) => {
         continue; 
       }
       
-      const student_name_from_obj = studentObj.name;
-      // const received_student_id_from_obj = studentObj.id; // This was old logic, now we expect student_id or user_id
+      const studentNameFromObj = studentObj.name; // Renamed to avoid conflict if any outer scope var existed
       const received_student_id = studentObj.student_id; // This is students.id
       const received_user_id = studentObj.user_id;     // This is users.id (parent)
 
-      if (!student_name_from_obj || student_name_from_obj.trim() === '') {
+      if (!studentNameFromObj || studentNameFromObj.trim() === '') {
         console.warn('Skipping student entry with no name:', studentObj);
         continue; 
       }
       
-      let studentNameForDb = student_name_from_obj.trim();
+      let studentNameForDb = studentNameFromObj.trim();
       let linkedStudentIdForDb = null; // Will hold students.id if a student is selected
       let parentUserIdForDb = null;    // Will hold users.id (parent's ID)
 
@@ -2768,22 +2767,22 @@ app.put('/api/admin/lessons/group/update', async (req, res) => {
     // If there are no coaches, no new bookings will be created. This effectively deletes the group if coaches array is empty.
     if (coaches.length > 0) {
         for (const studentObj of students) {
-            const studentName = studentObj.name.trim();
+            // Corrected: Ensure studentName is defined from studentObj.name before trimming
+            const studentNameFromObj = studentObj.name; 
+            if (!studentNameFromObj || studentNameFromObj.trim() === '') {
+                console.warn('Update Group: Skipping student entry with no name:', studentObj);
+                continue;
+            }
+            const studentName = studentNameFromObj.trim();
             const studentLessonCost = studentObj.lesson_cost;
             
-            // For group updates, we assume each student booking is now tied to the set of coaches for the session
-            // rather than creating a booking per student per coach.
-            // So, one booking per student, with multiple coaches listed on that booking.
-            
-            // We need to determine linked_student_id and parent_user_id if student known
-            let linkedStudentIdForDb = null; // Will hold students.id
-            let parentUserIdForDb = null;    // Will hold users.id (parent's ID)
+            let linkedStudentIdForDb = null; 
+            let parentUserIdForDb = null;    
 
-            // Check if student_id or user_id was provided by the frontend
             const received_student_id = studentObj.student_id;
             const received_user_id = studentObj.user_id;
 
-            if (received_student_id) { // A student was selected
+            if (received_student_id) { 
               const studentCheck = await client.query('SELECT id, user_id FROM students WHERE id = $1', [parseInt(received_student_id, 10)]);
               if (studentCheck.rows.length > 0) {
                 linkedStudentIdForDb = studentCheck.rows[0].id;
@@ -2791,7 +2790,7 @@ app.put('/api/admin/lessons/group/update', async (req, res) => {
               } else {
                 console.warn(`Update Group Warning: Student ID ${received_student_id} provided for '${studentName}' not found. Booking will proceed without specific linking.`);
               }
-            } else if (received_user_id) { // A parent was selected
+            } else if (received_user_id) { 
               const parentCheck = await client.query('SELECT id FROM users WHERE id = $1', [parseInt(received_user_id, 10)]);
               if (parentCheck.rows.length > 0) {
                 parentUserIdForDb = parentCheck.rows[0].id;
@@ -2799,7 +2798,6 @@ app.put('/api/admin/lessons/group/update', async (req, res) => {
                  console.warn(`Update Group Warning: User ID ${received_user_id} provided for '${studentName}' not found. Booking will proceed without specific linking.`);
               }
             } else {
-              // Fallback: if no ID provided, try to find student by name (less reliable)
               const studentLookupResult = await client.query(
                   'SELECT id, user_id FROM students WHERE LOWER(name) = LOWER($1) LIMIT 1', 
                   [studentName.toLowerCase()]
