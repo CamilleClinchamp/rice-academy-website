@@ -608,7 +608,7 @@ app.post('/api/admin/lessons/update-group-details', async (req, res) => {
               booking.student,
               booking.email,
               booking.phone,
-              booking.lesson_cost,
+              booking.lesson_cost / (coaches.length || 1), // Divide cost by number of new coaches
               booking.referral_source,
               booking.paid, // Preserve paid status from original booking
               null, // session_id is typically null for manually managed/updated bookings
@@ -623,19 +623,16 @@ app.post('/api/admin/lessons/update-group-details', async (req, res) => {
 
     await client.query('COMMIT');
     
+    // Adjusted success messages to reflect potential cost division
     if (newBookingsCount > 0) {
-      res.status(200).json({ message: `Successfully updated group lesson. ${deleteResult.rowCount} original booking(s) removed, ${newBookingsCount} new booking(s) created with new details.` });
+      let message = `Successfully updated group lesson. ${deleteResult.rowCount} original booking(s) removed, ${newBookingsCount} new booking(s) created.`;
+      if (coaches.length > 1) {
+        message += ` Lesson cost was distributed among ${coaches.length} coaches.`;
+      }
+      res.status(200).json({ message });
     } else if (deleteResult.rowCount > 0) {
       res.status(200).json({ message: `Successfully removed ${deleteResult.rowCount} booking(s) from the group. No new bookings created as no coaches were provided.` });
     } else {
-      // This case implies originalBookings existed (otherwise caught earlier), but no coaches provided AND no original bookings were deleted (which is contradictory if originalBookings existed).
-      // The logic implies if originalBookings were found, they would be deleted.
-      // If deleteResult.rowCount is 0 here, it means the ANY($1::int[]) didn't match, which contradicts originalBookings.length > 0.
-      // This state should ideally not be reached if originalBookings were found.
-      // Revisiting the condition: if newBookingsCount is 0 AND deleteResult.rowCount is 0, but originalBookings.length > 0
-      // This would mean "No new coaches provided, and no original bookings were deleted despite being found."
-      // This scenario suggests an issue or an edge case not fully handled by the message.
-      // For now, keeping a general message.
       res.status(200).json({ message: 'No new bookings created (no coaches provided). Original booking status may not have changed if deletion was also zero.' });
     }
 
