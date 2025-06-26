@@ -173,23 +173,16 @@
 
      .mobile-menu-toggle { display: none; background: none; border: none; color: white; font-size: 28px; cursor: pointer; padding: 5px; }
 
-    /* Main Navigation Styles from admin.html */
-    nav.main-navigation { background-color: #092e5e; }
-    .nav-wrapper-desktop { display: flex; justify-content: center; align-items: center; width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 20px; box-sizing: border-box; }
-    ul.nav-links-desktop { list-style: none; margin: 0; padding: 0; display: flex; }
-    ul.nav-links-desktop li a { color: white; padding: 14px 20px; text-decoration: none; display: block; border-radius: 9999px; /* Pill-shape */ } 
-    ul.nav-links-desktop li a:hover { background-color: #0f4fa0; }
-    ul.nav-links-desktop li a.highlighted-nav, ul.nav-links-desktop li a.current-page { background-color: #d8f352; color: black; font-weight: bold; border-radius: 9999px; /* Pill-shape */ }
-    ul.nav-links-desktop li a.highlighted-nav:hover, ul.nav-links-desktop li a.current-page:hover { background-color: #c1da3b; }
-
-    /* Dropdown Menu Styles (Desktop) from admin.html */
-    ul.nav-links-desktop li.dropdown { position: relative; display: inline-block; }
-    ul.nav-links-desktop li.dropdown .dropbtn { /* Inherits styling */ }
-    ul.nav-links-desktop li.dropdown .dropdown-content { display: none; position: absolute; background-color: #092e5e; min-width: 200px; box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2); z-index: 1; border-radius: 5px; }
-    ul.nav-links-desktop li.dropdown .dropdown-content a { color: white; padding: 12px 16px; text-decoration: none; display: block; text-align: left; border-radius: 5px; }
-    ul.nav-links-desktop li.dropdown .dropdown-content a:hover { background-color: #0f4fa0; }
-    ul.nav-links-desktop li.dropdown:hover .dropdown-content { display: block; }
-
+     nav.main-navigation { background-color: #092e5e; }
+     .nav-wrapper-desktop { /* Contains only the navigation links for desktop */
+         display: flex; justify-content: center; align-items: center;
+         width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 20px; box-sizing: border-box;
+     }
+     ul.nav-links-desktop { list-style: none; margin: 0; padding: 0; display: flex; }
+     ul.nav-links-desktop li a { color: white; padding: 14px 20px; text-decoration: none; display: block; } /* MODIFIED */
+     ul.nav-links-desktop li a:hover { background-color: #0f4fa0; }
+     ul.nav-links-desktop li a.highlighted-nav { background-color: #d8f352; color: black; font-weight: bold; border-radius: 5px; }
+     ul.nav-links-desktop li a.highlighted-nav:hover { background-color: #c1da3b; }
 
      .auth-buttons-desktop { /* Now absolutely positioned within header */
        position: absolute;
@@ -205,23 +198,33 @@
      }
      .auth-buttons-desktop a button:hover, .auth-buttons-desktop button:hover { background-color: #0f4fa0; color: white; }
 
-    /* Mobile Menu Container & Links from admin.html */
-    .mobile-menu-container { display: none; background-color: #092e5e; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1000; padding-top: 20px; box-sizing: border-box; overflow-y: auto; text-align: center; }
-    nav.main-navigation.mobile-menu--open .mobile-menu-container { display: block; }
-    .mobile-menu-close { display: block; position: absolute; top: 10px; right: 10px; left: auto; bottom: auto; background: none; border: none; color: white; font-size: 28px; cursor: pointer; z-index: 10; }
-    ul.nav-links-mobile { list-style: none; padding: 0; margin: 50px 0 20px; }
-    ul.nav-links-mobile li a { color: white; padding: 15px 20px; text-decoration: none; display: block; border-bottom: 1px solid #0c3c78; border-radius: 9999px; /* Pill-shape */ }
-    ul.nav-links-mobile li:last-child a { border-bottom: none; }
-    ul.nav-links-mobile li a:hover { background-color: #0f4fa0; }
-    ul.nav-links-mobile li a.highlighted-nav { border-radius: 9999px; /* Pill-shape */ }
-
-
-    /* Mobile Dropdown Styles from admin.html */
-    ul.nav-links-mobile li.dropdown-mobile .dropbtn-mobile { /* Inherits general mobile link styling */ }
-    ul.nav-links-mobile li.dropdown-mobile .dropdown-content-mobile { display: none; background-color: #0c3c78; padding-left: 20px; }
-    ul.nav-links-mobile li.dropdown-mobile .dropdown-content-mobile a { border-radius: 5px; }
-    /* ul.nav-links-mobile li.dropdown-mobile .dropdown-content-mobile a:hover { background-color: #0f4fa0; } */ /* Already covered */
-
+     /* Mobile menu container and its contents' base styles remain mostly unchanged */
+     .mobile-menu-container {
+       display: none; background-color: #092e5e; position: fixed;
+       top: 0; left: 0; width: 100%; height: 100%;
+       z-index: 1000; 
+       padding-top: 20px; 
+       box-sizing: border-box; overflow-y: auto; text-align: center;
+     }
+     nav.main-navigation.mobile-menu--open .mobile-menu-container { display: block; }
+     .mobile-menu-close {
+        display: block; 
+        position: absolute;
+        top: 15px;
+        right: 20px;
+        background: none;
+        border: none;
+        color: white;
+        font-size: 28px;
+        cursor: pointer;
+     }
+     ul.nav-links-mobile { list-style: none; padding: 0; margin: 20px 0; }
+     ul.nav-links-mobile li a {
+       color: white; padding: 15px 20px; text-decoration: none; display: block;
+       border-bottom: 1px solid #0c3c78;
+     }
+     ul.nav-links-mobile li:last-child a { border-bottom: none; }
+     ul.nav-links-mobile li a:hover { background-color: #0f4fa0; }
      .auth-buttons-mobile { padding: 20px; }
      .auth-buttons-mobile a button, .auth-buttons-mobile button {
        background-color: #d8f352; color: #0c3c78; border: none; padding: 12px 20px;
@@ -231,18 +234,18 @@
      .auth-buttons-mobile a button:hover, .auth-buttons-mobile button:hover { background-color: #c1da3b; }
      
 
-    /* Responsive Adjustments for Header/Nav from admin.html */
      @media (max-width: 768px) {
        /* General body text adjust if not already global for mobile */
        body { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
 
-       header { padding: 10px 15px; } 
+       header { padding: 10px 15px; /* Adjusted mobile header padding - this is NOT the one to change */ }
        .header-content {
          justify-content: space-between; /* Title left, toggle right for mobile */
          width:100%; 
        }
        .site-title { text-align: left; } /* Title to the left on mobile */
-       .site-title h1 { font-size: 1.2em; margin-bottom: 0; }
+       /* Mobile site title font sizes (overriding the new desktop ones) */
+       .site-title h1 { font-size: 1.2em; margin-bottom: 0; /* Reset bottom margin for mobile if needed */ }
        .site-title p { display: none; } 
 
        .mobile-menu-toggle { display: block; } /* Show hamburger */
@@ -540,7 +543,7 @@ footer.site-footer {
   <header>
     <div class="header-content">
       <div class="site-title">
-        <h1>C2 Tennis Academy</h1> <!-- Title can be specific to page or generic -->
+        <h1>C2 Tennis Academy</h1>
         <p>Developing Champions On and Off the Court</p>
       </div>
       <button class="mobile-menu-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mainNavigation">
@@ -557,12 +560,10 @@ footer.site-footer {
     <div class="nav-wrapper-desktop"> 
        <ul class="nav-links-desktop">
           <li class="dropdown">
-            <a href="javascript:void(0)" class="dropbtn current-page">Users & Finance</a> <!-- Added current-page -->
+            <a href="javascript:void(0)" class="dropbtn current-page">Users & Finance</a>
             <div class="dropdown-content">
               <a href="user_management.html">Users</a>
-              <a href="pay_status.html">Payment Status</a> <!-- Ensured this link is present -->
               <a href="finances.html">Finances</a>
-              <a href="admin.html">Admin Portal</a> <!-- Link to admin portal -->
             </div>
           </li>
           <li class="dropdown">
@@ -571,6 +572,8 @@ footer.site-footer {
               <a href="admin_history.html">View Lesson History</a>
               <a href="Lesson_display.html">Lessons Plan</a>
               <a href="create_lesson_plan.html">Create Lesson</a>
+              <a href="Lesson_display.html">Lesson Display</a>
+              <a href="admin.html">Admin</a>
             </div>
           </li>
           <li><a href="schedule_change.html">Modify Schedule</a></li>
@@ -584,18 +587,17 @@ footer.site-footer {
               <a href="mission.html">Mission</a>
             </div>
           </li>
+         <!-- No "Book" link by default for admin, can be added if needed -->
        </ul>
     </div>
     <div class="mobile-menu-container">
       <button class="mobile-menu-close" aria-label="Close navigation menu">&times;</button>
       <ul class="nav-links-mobile">
         <li class="dropdown-mobile">
-          <a href="javascript:void(0)" class="dropbtn-mobile current-page">Users & Finance</a> <!-- Added current-page -->
+          <a href="javascript:void(0)" class="dropbtn-mobile current-page">Users & Finance</a>
           <div class="dropdown-content-mobile">
             <a href="user_management.html">Users</a>
-            <a href="pay_status.html">Payment Status</a>
             <a href="finances.html">Finances</a>
-            <a href="admin.html">Admin Portal</a>
           </div>
         </li>
         <li class="dropdown-mobile">
@@ -604,6 +606,8 @@ footer.site-footer {
             <a href="admin_history.html">View Lesson History</a>
             <a href="Lesson_display.html">Lessons Plan</a>
             <a href="create_lesson_plan.html">Create Lesson</a>
+            <a href="Lesson_display.html">Lesson Display</a>
+            <a href="admin.html">Admin</a>
           </div>
         </li>
         <li><a href="schedule_change.html">Modify Schedule</a></li>
@@ -668,10 +672,23 @@ footer.site-footer {
         const data = await response.json();
         dynamicStudentsData = data; // Store fetched data
         
+        // Initial calculation of balanceOwed based on fetched data, if not already calculated by API
+        // The API now calculates balanceOwed based on `!paid`.
+        // The client-side calculateBalanceOwed will also be updated to match this.
+        // If API sends pre-calculated balanceOwed, this client-side recalculation can be removed
+        // or kept for consistency during local toggles. For now, let's assume API sends it.
+        // If not, uncomment and ensure calculateBalanceOwed is correct:
+        /*
+        dynamicStudentsData.forEach(student => {
+            student.balanceOwed = calculateBalanceOwed(student.classes);
+        });
+        */
+
         renderDesktopTable(dynamicStudentsData);
         renderMobileCards(dynamicStudentsData);
       } catch (error) {
         console.error("Could not fetch payment status:", error);
+        // Optionally, display an error message in the UI
         const tbody = document.getElementById("desktop-body");
         if (tbody) {
           tbody.innerHTML = `<tr><td colspan="4" class="text-center py-8 text-red-500">Error loading data. Please try again later.</td></tr>`;
@@ -685,7 +702,7 @@ footer.site-footer {
 
     function calculateBalanceOwed(classes) {
       return classes.reduce(
-        (total, cls) => (!cls.paid ? total + cls.cost : total), 
+        (total, cls) => (!cls.paid ? total + cls.cost : total), // Only add cost if NOT paid
         0
       );
     }
@@ -807,6 +824,7 @@ footer.site-footer {
       let originalPaidStatus;
       let newPaidStatus;
 
+      // Find the class and get its current status
       const student = dynamicStudentsData.find(s => s.id === studentId);
       if (!student) return;
       const classToUpdate = student.classes.find(c => c.day === classDay && c.booking_id === bookingId);
@@ -815,26 +833,39 @@ footer.site-footer {
       originalPaidStatus = classToUpdate.paid;
       newPaidStatus = !originalPaidStatus;
 
+      // Optimistic UI Update (local data and button appearance)
       classToUpdate.paid = newPaidStatus;
       student.balanceOwed = calculateBalanceOwed(student.classes);
       
+      // Update button immediately
       buttonElement.textContent = newPaidStatus ? "Paid" : "Unpaid";
-      buttonElement.classList.toggle("bg-green-600", newPaidStatus); 
-      buttonElement.classList.toggle("bg-red-600", !newPaidStatus); 
+      buttonElement.classList.toggle("bg-green-600", newPaidStatus); // Desktop paid
+      buttonElement.classList.toggle("bg-red-600", !newPaidStatus); // Desktop unpaid
       buttonElement.classList.toggle("hover:bg-green-700", newPaidStatus);
       buttonElement.classList.toggle("hover:bg-red-700", !newPaidStatus);
       
-      buttonElement.classList.toggle("bg-green-500", newPaidStatus); 
-      buttonElement.classList.toggle("bg-orange-400", !newPaidStatus); 
+      // Mobile specific classes (if different)
+      buttonElement.classList.toggle("bg-green-500", newPaidStatus); // Mobile paid
+      buttonElement.classList.toggle("bg-orange-400", !newPaidStatus); // Mobile unpaid
       buttonElement.classList.toggle("hover:bg-green-600", newPaidStatus);
       buttonElement.classList.toggle("hover:bg-orange-500", !newPaidStatus);
 
+
+      // Update the balance displayed in the mobile view
       const balanceElementMobile = document.getElementById(`balance-${student.id}`);
       if (balanceElementMobile) {
           balanceElementMobile.textContent = `$${student.balanceOwed.toFixed(2)}`;
       }
+      // Update the balance displayed in the desktop view (indirectly via re-render, or directly if preferred)
+      // For now, full re-render will handle desktop balance, but direct update is more efficient.
+      // Let's find the desktop balance cell and update it.
+      // This requires knowing the structure or adding an ID. For simplicity, current re-render handles it.
+      // Re-rendering specific rows/cells would be an optimization.
+      // For now, we will re-render the tables to reflect the balance change.
+      // This is not ideal for performance but matches the current structure.
+      // A better approach would be to update the specific balance cell directly.
       renderDesktopTable([...dynamicStudentsData]); 
-      renderMobileCards([...dynamicStudentsData]); 
+      renderMobileCards([...dynamicStudentsData]); // This will re-render the specific card with updated balance
 
       try {
         const response = await fetch('/api/update-payment-status', {
@@ -852,34 +883,54 @@ footer.site-footer {
           const errorData = await response.json();
           throw new Error(errorData.message || `Server error: ${response.status}`);
         }
-        // const result = await response.json(); // No need to use result if UI is optimistically updated
+
+        const result = await response.json();
+        console.log('Payment status updated successfully:', result);
+        // UI is already updated optimistically. If server sends back the final state,
+        // you could re-verify or update based on result.updatedBooking if needed.
+        // For example, if the server modified something else or confirmed the 'paid' status.
+        // classToUpdate.paid = result.updatedBooking.paid; // Ensure local state matches server
+        // student.balanceOwed = calculateBalanceOwed(student.classes);
+        // renderDesktopTable([...dynamicStudentsData]); 
+        // renderMobileCards([...dynamicStudentsData]);
+
       } catch (error) {
         console.error('Failed to update payment status:', error);
         alert(`Failed to update payment status: ${error.message}. Reverting change.`);
 
+        // Revert the local data
         classToUpdate.paid = originalPaidStatus;
         student.balanceOwed = calculateBalanceOwed(student.classes);
 
+        // Re-render to show the reverted state
         renderDesktopTable([...dynamicStudentsData]);
         renderMobileCards([...dynamicStudentsData]);
       }
     }
+
+    // Initial Render - Call fetchPaymentData to load data from API
     fetchPaymentData();
+    
   </script>
   </main>
 
   <footer class="site-footer">
   <div class="footer-wrapper">
+   <!-- Contact Details -->
 <div class="footer-col">
   <img src="C2white.png" alt="C2 Tennis Academy logo" class="footer-logo" />
   <h4>Contact Us</h4>
+
   <p class="contact-item">
+    <!-- Phone icon (Heroicon phone) -->
     <svg xmlns="http://www.w3.org/2000/svg" class="contact-icon" viewBox="0 0 24 24">
       <path d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l.82 2.464a1 1 0 01-.161.995l-2.16 2.16a16.025 16.025 0 006.586 6.586l2.16-2.16a1 1 0 01.995-.161l2.464.82a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.715 21 3 14.285 3 6V5z"/>
     </svg>
     <a href="tel:6827022027">682-702-2027</a>
   </p>
+
   <p class="contact-item">
+  <!-- Mail icon (Material Design envelope) -->
   <svg xmlns="http://www.w3.org/2000/svg" class="contact-icon" viewBox="0 0 24 24">
     <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16
              c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
@@ -887,6 +938,8 @@ footer.site-footer {
   <a href="mailto:c2tennisacademy@gmail.com">c2tennisacademy@gmail.com</a>
 </p>
 </div>
+
+    <!-- Newsletter Signup Form -->
     <div class="footer-col newsletter-signup">
       <h4>Subscribe to our Newsletter</h4>
       <form id="newsletterForm">
@@ -895,6 +948,8 @@ footer.site-footer {
       </form>
       <div id="newsletterMessage" class="newsletter-message" style="display: none;"></div>
     </div>
+
+    <!-- Social Icons -->
     <div class="footer-col social">
       <h4>Follow Us</h4>
       <a href="https://www.instagram.com/c2tennisacademy/" target="_blank" rel="noopener">
@@ -904,6 +959,8 @@ footer.site-footer {
         <img src="https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/facebook.svg" alt="Facebook" class="social-icon">
       </a>
     </div>
+
+    <!-- Branding -->
     <div class="footer-col">
       <p>© 2025 C2 Tennis Academy. All Rights Reserved.<br>
       Developing Champions On &amp; Off the Court</p>
@@ -913,7 +970,7 @@ footer.site-footer {
 
   <script>
   document.addEventListener('DOMContentLoaded', () => {
-    // --- Menu Toggle Script (from admin.html) ---
+    // --- Menu Toggle Script ---
     const menuToggle = document.querySelector('.mobile-menu-toggle');
     const mobileMenuClose = document.querySelector('.mobile-menu-close');
     const mainNav = document.querySelector('nav.main-navigation');
@@ -926,19 +983,21 @@ footer.site-footer {
 
         mobileMenuClose.addEventListener('click', () => {
             mainNav.classList.remove('mobile-menu--open');
-            if (menuToggle) { // Check if menuToggle exists
-                 menuToggle.setAttribute('aria-expanded', 'false');
-            }
+            menuToggle.setAttribute('aria-expanded', 'false');
         });
     }
 
     const mobileNavLinks = document.querySelectorAll('.mobile-menu-container a');
     if (mainNav && mobileNavLinks.length > 0) { 
         mobileNavLinks.forEach(link => {
-            link.addEventListener('click', (event) => { 
+            link.addEventListener('click', (event) => { // Added event argument
+                // If the clicked link is a dropdown toggle, do not close the main menu.
                 if (link.classList.contains('dropbtn-mobile')) {
+                    // The dropdown toggle script itself will handle event.preventDefault() if needed.
                     return; 
                 }
+
+                // For all other links, close the menu.
                 if (mainNav.classList.contains('mobile-menu--open')) {
                     mainNav.classList.remove('mobile-menu--open');
                     if (menuToggle) { 
@@ -949,24 +1008,26 @@ footer.site-footer {
         });
     }
     
-    // --- Mobile Dropdown Toggle Script (from admin.html) ---
+    // --- Mobile Dropdown Toggle Script (adapted from admin.html) ---
     const mobileDropdownButtons = document.querySelectorAll('.dropbtn-mobile');
     mobileDropdownButtons.forEach(button => {
       button.addEventListener('click', (event) => {
-        event.preventDefault(); 
+        event.preventDefault(); // Prevent default link behavior
         const content = button.nextElementSibling;
         if (content && content.classList.contains('dropdown-content-mobile')) {
+          // Optional: Close other open dropdowns for accordion behavior
           document.querySelectorAll('.dropdown-content-mobile').forEach(otherContent => {
-            if (otherContent !== content && otherContent.style.display === 'block') { // Check if actually block
+            if (otherContent !== content && otherContent.style.display === 'block') {
               otherContent.style.display = 'none';
             }
           });
+          // Toggle display of the current dropdown
           content.style.display = content.style.display === 'block' ? 'none' : 'block';
         }
       });
     });
 
-    // --- Session Check Script (remains from original pay_status.html) ---
+    // --- Session Check Script ---
     async function checkSession() {
       try {
         const res = await fetch('/api/check-session', {
@@ -1006,11 +1067,12 @@ footer.site-footer {
             if (authContainerDesktop) authContainerDesktop.innerHTML = loggedInHTML;
             if (authContainerMobile) authContainerMobile.innerHTML = loggedInMobileHTML;
             
+            // Remove any existing greeting before adding a new one
             const existingGreeting = document.querySelector('.welcome-greeting');
             if (existingGreeting) existingGreeting.remove();
 
             const greeting = document.createElement('div');
-            greeting.className = 'welcome-greeting'; 
+            greeting.className = 'welcome-greeting'; // Added a class for potential styling/removal
             greeting.textContent = 'Welcome, ' + (data.firstName || 'User') + '!';
             greeting.style.cssText = 'background:#0c3c78;color:white;padding:10px;text-align:center;font-weight:bold;';
             
@@ -1023,6 +1085,7 @@ footer.site-footer {
         } else {
             if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
             if (authContainerMobile) authContainerMobile.innerHTML = loggedOutMobileHTML;
+            // Ensure any old greeting is removed if user is not logged in
             const existingGreeting = document.querySelector('.welcome-greeting');
             if (existingGreeting) existingGreeting.remove();
         }
@@ -1045,10 +1108,10 @@ footer.site-footer {
       }
     }
 
-    checkSession(); 
+    checkSession(); // Call checkSession
   });
 
-  // Global logout function (remains from original pay_status.html)
+  // Global logout function
   function logout() {
     fetch('/api/logout', {
       method: 'POST',
