@@ -121,6 +121,67 @@
        .auth-buttons-desktop { display: none; }
        nav.main-navigation { padding: 0; background-color: transparent; }
      }
+
+    /* Dropdown Menu Styles from admin.html */
+    ul.nav-links-desktop li.dropdown {
+      position: relative;
+      display: inline-block;
+    }
+
+    ul.nav-links-desktop li.dropdown .dropbtn {
+      /* Inherits styling from ul.nav-links-desktop li a */
+    }
+
+    ul.nav-links-desktop li.dropdown .dropdown-content {
+      display: none;
+      position: absolute;
+      background-color: #092e5e;
+      min-width: 200px; /* Adjust as needed */
+      box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+      z-index: 1;
+      border-radius: 5px; /* Rounded corners for the dropdown box */
+    }
+
+    ul.nav-links-desktop li.dropdown .dropdown-content a {
+      color: white;
+      padding: 12px 16px;
+      text-decoration: none;
+      display: block;
+      text-align: left;
+      border-radius: 5px; /* Rounded corners for items */
+    }
+
+    ul.nav-links-desktop li.dropdown .dropdown-content a:hover {
+      background-color: #0f4fa0;
+    }
+
+    ul.nav-links-desktop li.dropdown:hover .dropdown-content {
+      display: block;
+    }
+    
+    /* Mobile Dropdown Styles from admin.html */
+    ul.nav-links-mobile li.dropdown-mobile .dropbtn-mobile {
+      /* Inherits general mobile link styling */
+      /* border-bottom: 1px solid #0c3c78; /* From ul.nav-links-mobile li a */
+    }
+
+    ul.nav-links-mobile li.dropdown-mobile .dropdown-content-mobile {
+      display: none; /* Hidden by default */
+      background-color: #0c3c78; /* Slightly lighter or same as parent for visual grouping */
+      padding-left: 20px; /* Indent dropdown items */
+    }
+    
+    ul.nav-links-mobile li.dropdown-mobile .dropdown-content-mobile a {
+       /* padding: 10px 20px; /* Adjust padding if needed */
+       /* border-bottom: 1px solid #092e5e; /* Darker border for items */
+       border-radius: 5px; /* Rounded corners for mobile items */
+    }
+    
+    ul.nav-links-mobile li.dropdown-mobile .dropdown-content-mobile a:hover {
+        /* background-color: #0f4fa0; /* Consistent hover */
+    }
+    /* End Dropdown Menu Styles */
+
     /* Footer styles from index.html */
     footer.site-footer {
       background-color: #0c3c78;
@@ -242,20 +303,38 @@
   <nav class="main-navigation" id="mainNavigation">
     <div class="nav-wrapper-desktop"> 
        <ul class="nav-links-desktop">
-          <li><a href="admin.html">Admin Portal</a></li>
-       <li><a href="schedule_change.html">Modify Schedule</a></li>
-       <li><a href="finances.html">View Finances</a></li>
-       <li><a href="admin_history.html">View Lesson History</a></li>
+        <li><a href="admin.html">Admin Home</a></li>
+        <li class="dropdown">
+          <a href="javascript:void(0)" class="dropbtn">Lessons</a>
+          <div class="dropdown-content">
+            <a href="user_management.html">User Management</a>
+            <a href="admin_history.html">Lesson History</a>
+            <a href="Lesson_display.html">Lessons Plan</a>
+            <a href="create_lesson_plan.html">Create Lesson</a>
+          </div>
+        </li>
+        <li><a href="pay_status.html">Payment Status</a></li>
+        <li><a href="finances.html">Finances</a></li>
+        <li><a href="schedule_change.html">Modify Schedule</a></li>
        </ul>
     </div>
 
     <div class="mobile-menu-container">
       <button class="mobile-menu-close" aria-label="Close navigation menu">&times;</button>
       <ul class="nav-links-mobile">
-        <li><a href="admin.html">Admin Portal</a></li>
-       <li><a href="schedule_change.html">Modify Schedule</a></li>
-       <li><a href="finances.html">View Finances</a></li>
-       <li><a href="admin_history.html">View Lesson History</a></li>
+        <li><a href="admin.html">Admin Home</a></li>
+        <li class="dropdown-mobile">
+          <a href="javascript:void(0)" class="dropbtn-mobile">Lessons</a>
+          <div class="dropdown-content-mobile">
+            <a href="user_management.html">User Management</a>
+            <a href="admin_history.html">Lesson History</a>
+            <a href="Lesson_display.html">Lessons Plan</a>
+            <a href="create_lesson_plan.html">Create Lesson</a>
+          </div>
+        </li>
+        <li><a href="pay_status.html">Payment Status</a></li>
+        <li><a href="finances.html">Finances</a></li>
+        <li><a href="schedule_change.html">Modify Schedule</a></li>
       </ul>
       <div class="auth-buttons-mobile" id="authContainerMobile">
         <a href="register.html"><button id="registerBtnMobile">Register</button></a>
@@ -614,6 +693,27 @@
         }
       }
       checkSession();
+
+      // --- Mobile Dropdown Toggle Script (from admin.html) ---
+      const mobileDropdownButtons = document.querySelectorAll('.dropbtn-mobile');
+      mobileDropdownButtons.forEach(button => {
+        button.addEventListener('click', (event) => {
+          event.preventDefault(); // Prevent navigation if it's an actual link
+          const content = button.nextElementSibling;
+          if (content && content.classList.contains('dropdown-content-mobile')) {
+            // Close other open mobile dropdowns first
+            document.querySelectorAll('.dropdown-content-mobile').forEach(otherContent => {
+              if (otherContent !== content) {
+                otherContent.style.display = 'none';
+              }
+            });
+            // Toggle current dropdown
+            content.style.display = content.style.display === 'block' ? 'none' : 'block';
+          }
+        });
+      });
+      // --- End Mobile Dropdown Toggle Script ---
+
     });
     function logout() {
       fetch('/api/logout', { method: 'POST', credentials: 'include' })
