@@ -772,6 +772,8 @@
         
         const authContainerDesktop = document.getElementById('authContainerDesktop');
         const authContainerMobile = document.getElementById('authContainerMobile');
+        const navLinksDesktopUl = document.querySelector('.nav-links-desktop');
+        const navLinksMobileUl = document.querySelector('.nav-links-mobile');
 
         const portal = data.isAdmin ? 'admin.html' 
                      : data.isCoach ? 'instructor_portal.html' 
@@ -815,6 +817,127 @@
                  document.body.appendChild(greeting);
             }
 
+            // Custom Navigation Logic
+            if (data.isCoach && navLinksDesktopUl && navLinksMobileUl) {
+                navLinksDesktopUl.innerHTML = `
+                    <li class="dropdown">
+                        <a href="javascript:void(0)" class="dropbtn">App Pages</a>
+                        <div class="dropdown-content">
+                            <a href="index.html">Home</a>
+                            <a href="schedule.html">Schedule</a>
+                            <a href="about.html">About</a>
+                            <a href="programs.html">Programs</a>
+                            <a href="mission.html">Mission</a>
+                        </div>
+                    </li>
+                    <li class="dropdown">
+                        <a href="javascript:void(0)" class="dropbtn">Lesson</a>
+                        <div class="dropdown-content">
+                            <a href="create_lesson_plan.html">Create Lesson</a>
+                            <a href="instructor_portal.html">Instructor Portal</a>
+                        </div>
+                    </li>
+                    <li class="dropdown">
+                        <a href="javascript:void(0)" class="dropbtn">Finances</a>
+                        <div class="dropdown-content">
+                            <a href="pay_status.html">Payment Status</a>
+                            <a href="finances.html">View Finances</a>
+                        </div>
+                    </li>
+                    <li><a href="contact.html">Contact</a></li>
+                `;
+                navLinksMobileUl.innerHTML = `
+                    <li class="dropdown-mobile">
+                        <a href="javascript:void(0)" class="dropbtn-mobile">App Pages</a>
+                        <div class="dropdown-content-mobile" style="display: none;">
+                            <a href="index.html">Home</a>
+                            <a href="schedule.html">Schedule</a>
+                            <a href="about.html">About</a>
+                            <a href="programs.html">Programs</a>
+                            <a href="mission.html">Mission</a>
+                        </div>
+                    </li>
+                    <li class="dropdown-mobile">
+                        <a href="javascript:void(0)" class="dropbtn-mobile">Lesson</a>
+                        <div class="dropdown-content-mobile" style="display: none;">
+                            <a href="create_lesson_plan.html">Create Lesson</a>
+                            <a href="instructor_portal.html">Instructor Portal</a>
+                        </div>
+                    </li>
+                    <li class="dropdown-mobile">
+                        <a href="javascript:void(0)" class="dropbtn-mobile">Finances</a>
+                        <div class="dropdown-content-mobile" style="display: none;">
+                            <a href="pay_status.html">Payment Status</a>
+                            <a href="finances.html">View Finances</a>
+                        </div>
+                    </li>
+                    <li><a href="instructor_portal.html">Instructor Portal</a></li>
+                    <li><a href="booking.html" class="highlighted-nav">Book a Session</a></li>
+                    <li><a href="contact.html">Contact</a></li>
+                `;
+            } else if (data.isAdmin && navLinksDesktopUl && navLinksMobileUl) {
+                navLinksDesktopUl.innerHTML = `
+                    <li class="dropdown">
+                        <a href="javascript:void(0)" class="dropbtn">Users & Finance</a>
+                        <div class="dropdown-content">
+                            <a href="user_management.html">Users</a>
+                            <a href="pay_status.html">Payment Status</a>
+                            <a href="finances.html">Finances</a>
+                        </div>
+                    </li>
+                    <li class="dropdown">
+                        <a href="javascript:void(0)" class="dropbtn">Lessons</a>
+                        <div class="dropdown-content">
+                            <a href="admin_history.html">View Lesson History</a>
+                            <a href="create_lesson_plan.html">Create Lesson</a>
+                            <a href="admin.html">Admin</a>
+                        </div>
+                    </li>
+                    <li><a href="schedule_change.html">Modify Schedule</a></li>
+                    <li class="dropdown">
+                        <a href="javascript:void(0)" class="dropbtn">App Pages</a>
+                        <div class="dropdown-content">
+                            <a href="index.html">Home</a>
+                            <a href="schedule.html">Schedule</a>
+                            <a href="about.html">About</a>
+                            <a href="programs.html">Programs</a>
+                            <a href="mission.html">Mission</a>
+                        </div>
+                    </li>
+                `;
+                navLinksMobileUl.innerHTML = `
+                    <li class="dropdown-mobile">
+                        <a href="javascript:void(0)" class="dropbtn-mobile">Users & Finance</a>
+                        <div class="dropdown-content-mobile" style="display: none;">
+                            <a href="user_management.html">Users</a>
+                            <a href="pay_status.html">Payment Status</a>
+                            <a href="finances.html">Finances</a>
+                        </div>
+                    </li>
+                    <li class="dropdown-mobile">
+                        <a href="javascript:void(0)" class="dropbtn-mobile">Lessons</a>
+                        <div class="dropdown-content-mobile" style="display: none;">
+                            <a href="admin_history.html">View Lesson History</a>
+                            <a href="create_lesson_plan.html">Create Lesson</a>
+                            <a href="admin.html">Admin</a>
+                        </div>
+                    </li>
+                    <li><a href="schedule_change.html">Modify Schedule</a></li>
+                    <li class="dropdown-mobile">
+                        <a href="javascript:void(0)" class="dropbtn-mobile">App Pages</a>
+                        <div class="dropdown-content-mobile" style="display: none;">
+                            <a href="index.html">Home</a>
+                            <a href="schedule.html">Schedule</a>
+                            <a href="about.html">About</a>
+                            <a href="programs.html">Programs</a>
+                            <a href="mission.html">Mission</a>
+                        </div>
+                    </li>
+                `;
+            }
+            // IMPORTANT: Re-attach mobile dropdown listeners if content was changed
+            initializeMobileDropdowns(); 
+
         } else {
             if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
             if (authContainerMobile) authContainerMobile.innerHTML = loggedOutMobileHTML;
@@ -842,6 +965,33 @@
 
     checkSession(); 
   });
+
+  function initializeMobileDropdowns() {
+    const mobileDropdownButtons = document.querySelectorAll('.dropbtn-mobile');
+    mobileDropdownButtons.forEach(button => {
+      // Remove existing listeners to prevent duplicates if this function is called multiple times
+      // A more robust way would be to use a named function and remove it, or mark elements as initialized.
+      // For simplicity here, we'll rely on this being called after innerHTML is set.
+      button.replaceWith(button.cloneNode(true)); // Simple way to remove listeners: clone and replace
+    });
+    // Re-query for the new buttons after cloning
+    document.querySelectorAll('.dropbtn-mobile').forEach(button => {
+        button.addEventListener('click', (event) => {
+            event.preventDefault();
+            const content = button.nextElementSibling;
+            if (content && content.classList.contains('dropdown-content-mobile')) {
+                // Close other open dropdowns
+                document.querySelectorAll('.dropdown-content-mobile').forEach(otherContent => {
+                    if (otherContent !== content) {
+                        otherContent.style.display = 'none';
+                    }
+                });
+                // Toggle current dropdown
+                content.style.display = content.style.display === 'block' ? 'none' : 'block';
+            }
+        });
+    });
+  }
 
   function logout() {
     fetch('/api/logout', {
