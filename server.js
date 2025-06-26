@@ -1825,17 +1825,20 @@ app.get('/api/admin/users', async (req, res) => {
   try {
     const client = await pool.connect();
     try {
-      // Select id and concatenate first_name and last_name for the 'name' field
-      const result = await client.query(
-        "SELECT id, first_name || ' ' || last_name AS name FROM users ORDER BY name ASC"
-      );
+      const query = `
+        SELECT id, first_name || ' ' || last_name AS name, 'Parent' AS type FROM users
+        UNION ALL
+        SELECT id, name, 'Student' AS type FROM students
+        ORDER BY name ASC;
+      `;
+      const result = await client.query(query);
       res.json(result.rows);
     } finally {
       client.release();
     }
   } catch (err) {
-    console.error('Error fetching users for admin:', err);
-    res.status(500).json({ message: 'Error fetching users for admin' });
+    console.error('Error fetching users and students for admin:', err);
+    res.status(500).json({ message: 'Error fetching users and students for admin' });
   }
 });
 
@@ -2510,36 +2513,38 @@ app.post('/api/admin/lessons', async (req, res) => {
         continue; 
       }
       
-      let studentValueForDb = student_name_from_obj.trim();
-      let linkedStudentIdForDb = null; 
-      let actualParentUserIdDb = null; 
-      let providedStudentIdNotFound = false;
+      const student_name_from_obj = studentObj.name;
+      // const received_student_id_from_obj = studentObj.id; // This was old logic, now we expect student_id or user_id
+      const received_student_id = studentObj.student_id; // This is students.id
+      const received_user_id = studentObj.user_id;     // This is users.id (parent)
 
-      if (received_student_id_from_obj === undefined || received_student_id_from_obj === null || String(received_student_id_from_obj).trim() === '') {
-        linkedStudentIdForDb = null;
-        actualParentUserIdDb = null;
-      } else {
-        const parsedReceivedStudentId = parseInt(received_student_id_from_obj, 10);
-        if (isNaN(parsedReceivedStudentId)) {
-          linkedStudentIdForDb = null;
-          actualParentUserIdDb = null;
-          providedStudentIdNotFound = true; 
-        } else {
-          const studentResult = await client.query('SELECT id AS student_table_id, user_id FROM students WHERE id = $1', [parsedReceivedStudentId]);
-          if (studentResult.rows.length > 0) {
-            linkedStudentIdForDb = studentResult.rows[0].student_table_id; 
-            actualParentUserIdDb = studentResult.rows[0].user_id;       
-          } else {
-            linkedStudentIdForDb = null;
-            actualParentUserIdDb = null;
-            providedStudentIdNotFound = true;
-          }
-        }
+      if (!student_name_from_obj || student_name_from_obj.trim() === '') {
+        console.warn('Skipping student entry with no name:', studentObj);
+        continue; 
       }
       
-      if (providedStudentIdNotFound && received_student_id_from_obj && String(received_student_id_from_obj).trim() !== '') {
-          console.warn(`Warning: Booking for student name '${studentValueForDb}' but provided student_id '${received_student_id_from_obj}' was not found or invalid. linked_student_id and parent_user_id will be null.`);
+      let studentNameForDb = student_name_from_obj.trim();
+      let linkedStudentIdForDb = null; // Will hold students.id if a student is selected
+      let parentUserIdForDb = null;    // Will hold users.id (parent's ID)
+
+      if (received_student_id) { // A student was selected
+        const studentCheck = await client.query('SELECT id, user_id FROM students WHERE id = $1', [parseInt(received_student_id, 10)]);
+        if (studentCheck.rows.length > 0) {
+          linkedStudentIdForDb = studentCheck.rows[0].id;
+          parentUserIdForDb = studentCheck.rows[0].user_id; // Parent associated with this student
+        } else {
+          console.warn(`Warning: Student ID ${received_student_id} provided for '${studentNameForDb}' not found. Booking will proceed without linking.`);
+        }
+      } else if (received_user_id) { // A parent was selected
+        const parentCheck = await client.query('SELECT id FROM users WHERE id = $1', [parseInt(received_user_id, 10)]);
+        if (parentCheck.rows.length > 0) {
+          parentUserIdForDb = parentCheck.rows[0].id;
+          // linkedStudentIdForDb remains null as a parent was selected directly
+        } else {
+           console.warn(`Warning: User ID ${received_user_id} provided for '${studentNameForDb}' not found. Booking will proceed without linking.`);
+        }
       }
+      // If neither student_id nor user_id is provided, both linkedStudentIdForDb and parentUserIdForDb will remain null.
 
       if (isCampLikeProgram) {
         const primaryCoach = coachName && coachName.trim() !== '' ? coachName.trim() : null;
@@ -2566,23 +2571,22 @@ app.post('/api/admin/lessons', async (req, res) => {
           tertiaryCoach,
           date,
           time,
-          studentValueForDb,      
-          actualParentUserIdDb,
+          studentNameForDb,      // Corrected variable name
+          parentUserIdForDb,    // This is users.id (parent), goes into bookings.student_id (legacy) AND bookings.parent_user_id (new)
           false, // paid
           null,  // session_id
           referralSourceForDb,
-          studentObj.lesson_cost !== undefined ? parseFloat(studentObj.lesson_cost) : null, // Use student specific cost
-          linkedStudentIdForDb,
-          actualParentUserIdDb
+          studentObj.lesson_cost !== undefined ? parseFloat(studentObj.lesson_cost) : null,
+          linkedStudentIdForDb, // This is students.id
+          parentUserIdForDb     // This is users.id (parent)
         ];
         await client.query(insertQuery, values);
         lessonsAddedCount++;
       } else { // Not isCampLikeProgram (e.g., Private Lesson)
         if (!coachName || coachName.trim() === '') {
-           // Rollback transaction before throwing error
            await client.query('ROLLBACK');
            client.release();
-           return res.status(400).json({ message: `Primary coach name (coachName) is required for program type '${program}' for student ${studentValueForDb}.` });
+           return res.status(400).json({ message: `Primary coach name (coachName) is required for program type '${program}' for student ${studentNameForDb}.` }); // Corrected variable
         }
         const insertQuery = `
           INSERT INTO bookings (email, program, coach, coach2, coach3, date, time, student, student_id, paid, session_id, referral_source, lesson_cost, linked_student_id, parent_user_id)
@@ -2596,14 +2600,14 @@ app.post('/api/admin/lessons', async (req, res) => {
           (coachName3 && coachName3.trim() !== '' ? coachName3.trim() : null), 
           date,
           time,
-          studentValueForDb,      
-          actualParentUserIdDb,   // This is parent's users.id, goes into bookings.student_id
+          studentNameForDb,      // Corrected variable name
+          parentUserIdForDb,    // This is parent's users.id, goes into bookings.student_id (legacy) AND bookings.parent_user_id (new)
           false, 
           null,  
           referralSourceForDb,
-          studentObj.lesson_cost !== undefined ? parseFloat(studentObj.lesson_cost) : null, // Use student specific cost
+          studentObj.lesson_cost !== undefined ? parseFloat(studentObj.lesson_cost) : null, 
           linkedStudentIdForDb, // This is child's students.id
-          actualParentUserIdDb  // This is parent's users.id, also goes into bookings.parent_user_id
+          parentUserIdForDb     // This is parent's users.id
         ];
         await client.query(insertQuery, values);
         lessonsAddedCount++;
@@ -2772,20 +2776,40 @@ app.put('/api/admin/lessons/group/update', async (req, res) => {
             // So, one booking per student, with multiple coaches listed on that booking.
             
             // We need to determine linked_student_id and parent_user_id if student known
-            let linkedStudentIdForDb = null;
-            let parentUserIdForDb = null;
-            // Attempt to find student in 'students' table by name to get their ID and parent's user_id
-            // This is a simplified lookup; a more robust system might use unique student identifiers if names are not unique.
-            const studentLookupResult = await client.query(
-                'SELECT id, user_id FROM students WHERE LOWER(name) = LOWER($1) LIMIT 1', 
-                [studentName.toLowerCase()]
-            );
+            let linkedStudentIdForDb = null; // Will hold students.id
+            let parentUserIdForDb = null;    // Will hold users.id (parent's ID)
 
-            if (studentLookupResult.rows.length > 0) {
-                linkedStudentIdForDb = studentLookupResult.rows[0].id; // students.id
-                parentUserIdForDb = studentLookupResult.rows[0].user_id; // students.user_id (which is users.id of parent)
+            // Check if student_id or user_id was provided by the frontend
+            const received_student_id = studentObj.student_id;
+            const received_user_id = studentObj.user_id;
+
+            if (received_student_id) { // A student was selected
+              const studentCheck = await client.query('SELECT id, user_id FROM students WHERE id = $1', [parseInt(received_student_id, 10)]);
+              if (studentCheck.rows.length > 0) {
+                linkedStudentIdForDb = studentCheck.rows[0].id;
+                parentUserIdForDb = studentCheck.rows[0].user_id; 
+              } else {
+                console.warn(`Update Group Warning: Student ID ${received_student_id} provided for '${studentName}' not found. Booking will proceed without specific linking.`);
+              }
+            } else if (received_user_id) { // A parent was selected
+              const parentCheck = await client.query('SELECT id FROM users WHERE id = $1', [parseInt(received_user_id, 10)]);
+              if (parentCheck.rows.length > 0) {
+                parentUserIdForDb = parentCheck.rows[0].id;
+              } else {
+                 console.warn(`Update Group Warning: User ID ${received_user_id} provided for '${studentName}' not found. Booking will proceed without specific linking.`);
+              }
             } else {
-                console.warn(`Update Group: Student '${studentName}' not found in students table. linked_student_id and parent_user_id will be null.`);
+              // Fallback: if no ID provided, try to find student by name (less reliable)
+              const studentLookupResult = await client.query(
+                  'SELECT id, user_id FROM students WHERE LOWER(name) = LOWER($1) LIMIT 1', 
+                  [studentName.toLowerCase()]
+              );
+              if (studentLookupResult.rows.length > 0) {
+                  linkedStudentIdForDb = studentLookupResult.rows[0].id;
+                  parentUserIdForDb = studentLookupResult.rows[0].user_id;
+              } else {
+                  console.warn(`Update Group: Student '${studentName}' not found by name in students table. linked_student_id and parent_user_id will be null.`);
+              }
             }
 
             const insertQuery = `
@@ -2793,18 +2817,15 @@ app.put('/api/admin/lessons/group/update', async (req, res) => {
                 program, coach, coach2, coach3, date, time, 
                 student, lesson_cost, 
                 paid, session_id, referral_source, 
-                linked_student_id, parent_user_id
+                linked_student_id, parent_user_id, student_id -- student_id is the legacy parent user id column
               )
-              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
             `;
-            // Note: `email`, `phone` are not part of the update payload from admin.html's current edit form.
-            // `referral_source` is also not currently modifiable in the group edit form. Setting to null.
-            // `paid` status defaults to false for new bookings from an edit.
             const values = [
               program, primaryCoach, secondaryCoach, tertiaryCoach, date, time,
               studentName, studentLessonCost,
-              false, null, null, // paid, session_id, referral_source
-              linkedStudentIdForDb, parentUserIdForDb
+              false, null, null, 
+              linkedStudentIdForDb, parentUserIdForDb, parentUserIdForDb // parentUserIdForDb for both new parent_user_id and legacy student_id
             ];
             await client.query(insertQuery, values);
             newBookingsCount++;

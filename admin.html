@@ -381,26 +381,40 @@
       }
 
       container.innerHTML = ""; // Clear previous suggestions
-      matches.forEach(user => {
+      matches.forEach(item => { // Changed 'user' to 'item' to reflect it can be a user or student
         const optionDiv = document.createElement("div");
         optionDiv.className = "px-3 py-1 cursor-pointer hover:bg-blue-100";
-        optionDiv.textContent = user.name;
-        // optionDiv.dataset.id = user.id; // Not strictly needed here, id is in 'user' object
+        // Display name and type (e.g., "John Doe (Parent)" or "Jane Doe (Student)")
+        optionDiv.textContent = `${item.name} (${item.type})`; 
 
         optionDiv.onclick = () => {
-          inputElement.value = user.name; 
-          inputElement.dataset.userId = user.id; // Set userId on the input element
+          inputElement.value = item.name; // Set input to name only
+          
+          // Clear previous dataset IDs
+          delete inputElement.dataset.userId;
+          delete inputElement.dataset.studentId;
+
+          if (item.type === 'Parent') {
+            inputElement.dataset.userId = item.id;
+          } else if (item.type === 'Student') {
+            inputElement.dataset.studentId = item.id;
+          }
 
           container.classList.add("hidden"); 
 
-          // Update the corresponding student in the `students` array
           const allRows = Array.from(document.getElementById("student-list").children);
           const rowIndex = allRows.indexOf(studentRowDiv);
 
           if (rowIndex !== -1 && students[rowIndex]) {
-            students[rowIndex].name = user.name;
-            students[rowIndex].user_id = parseInt(user.id);
-            // Update visual feedback
+            students[rowIndex].name = item.name;
+            students[rowIndex].type = item.type; // Store type
+            if (item.type === 'Parent') {
+              students[rowIndex].user_id = parseInt(item.id);
+              delete students[rowIndex].student_id; // Clear other id
+            } else if (item.type === 'Student') {
+              students[rowIndex].student_id = parseInt(item.id);
+              delete students[rowIndex].user_id; // Clear other id
+            }
             inputElement.classList.remove('border-red-500', 'border-gray-300');
             inputElement.classList.add('border-green-500');
           } else {
@@ -503,7 +517,8 @@
 
     function addStudentRow() {
       const price = defaultPrices[lessonType] || "";
-      students.push({ name: "", amount: price.toString(), user_id: null }); // Ensure new rows also have user_id initialized
+      // Initialize with both id types as null, and no type
+      students.push({ name: "", amount: price.toString(), user_id: null, student_id: null, type: null }); 
       renderStudents();
     }
 
@@ -513,41 +528,62 @@
       students[index][field] = value;
 
       if (field === 'name') {
-        // If a userId was explicitly set (e.g., by clicking a suggestion),
-        // and the current input value *exactly matches* the name for that userId, keep it.
-        // Otherwise, if the name is changed to something else, clear the userId.
         const currentUserId = element ? parseInt(element.dataset.userId) : null;
-        const userForCurrentId = currentUserId ? userList.find(u => u.id === currentUserId) : null;
+        const currentStudentId = element ? parseInt(element.dataset.studentId) : null;
+        
+        let matchedItem = null;
+        if (currentUserId) {
+          matchedItem = userList.find(u => u.id === currentUserId && u.type === 'Parent');
+        } else if (currentStudentId) {
+          matchedItem = userList.find(u => u.id === currentStudentId && u.type === 'Student');
+        }
 
-        if (userForCurrentId && value.toLowerCase() === userForCurrentId.name.toLowerCase()) {
-          // Name matches the selected user, ensure user_id in array is correct
-          students[index].user_id = userForCurrentId.id;
+        if (matchedItem && value.toLowerCase() === matchedItem.name.toLowerCase()) {
+          // Name matches the selected item, ensure correct id and type in array
+          students[index].name = matchedItem.name;
+          students[index].type = matchedItem.type;
+          if (matchedItem.type === 'Parent') {
+            students[index].user_id = matchedItem.id;
+            delete students[index].student_id;
+          } else { // Student
+            students[index].student_id = matchedItem.id;
+            delete students[index].user_id;
+          }
           if (element) {
             element.classList.remove('border-red-500', 'border-gray-300');
             element.classList.add('border-green-500');
           }
         } else {
-          // Name does not match (or no userId was set), so clear userId and try to find a new match.
-          delete element.dataset.userId; // Clear stale dataset.userId
-          students[index].user_id = null;
+          // Name does not match, or no ID was set, or type mismatch. Clear IDs and try to find a new match.
+          delete element.dataset.userId;
+          delete element.dataset.studentId;
+          delete students[index].user_id;
+          delete students[index].student_id;
+          delete students[index].type;
           if (element) {
-             element.classList.remove('border-green-500'); // Remove green border
+             element.classList.remove('border-green-500');
           }
 
-          // Attempt to find a new match if input is not empty
           if (value.trim() !== "") {
-            const matchedUser = userList.find(user => user.name.toLowerCase() === value.toLowerCase());
-            if (matchedUser) {
-              students[index].user_id = matchedUser.id;
-              element.dataset.userId = matchedUser.id; // Also update dataset.userId
+            // Find an exact match from the userList (which now contains parents and students)
+            const newMatch = userList.find(item => item.name.toLowerCase() === value.toLowerCase());
+            if (newMatch) {
+              students[index].name = newMatch.name;
+              students[index].type = newMatch.type;
+              if (newMatch.type === 'Parent') {
+                students[index].user_id = newMatch.id;
+                element.dataset.userId = newMatch.id;
+              } else { // Student
+                students[index].student_id = newMatch.id;
+                element.dataset.studentId = newMatch.id;
+              }
               if (element) {
                 element.classList.add('border-green-500');
               }
             } else {
-              // No exact match, keep user_id as null. Optionally set border to red.
+              // No exact match, keep IDs null. Optionally set border to red or gray.
               if (element) {
-                // element.classList.add('border-red-500'); // If you want red for non-match
-                element.classList.add('border-gray-300'); // Default to gray or specific non-match style
+                element.classList.add('border-gray-300'); 
               }
             }
           } else {
@@ -564,18 +600,12 @@
     const container = document.getElementById("student-list");
     container.innerHTML = ""; 
 
-    let datalist = document.getElementById('admin-user-datalist');
-    if (!datalist) {
-      datalist = document.createElement('datalist');
-      datalist.id = 'admin-user-datalist';
-      document.body.appendChild(datalist); 
-    }
-    datalist.innerHTML = ""; 
-    adminUsers.forEach(user => {
-      const option = document.createElement('option');
-      option.value = user.name;
-      datalist.appendChild(option);
-    });
+    // Remove datalist logic as it's replaced by custom suggestions
+    // let datalist = document.getElementById('admin-user-datalist');
+    // if (datalist) {
+    //   datalist.remove(); // Remove it if it exists
+    // }
+    // No need to recreate it or populate adminUsers into it.
 
     students.forEach((student, idx) => {
       const studentRowWrapper = document.createElement('div');
@@ -593,31 +623,26 @@
       nameInput.placeholder = "Student Name";
       nameInput.value = student.name;
       nameInput.className = "student-name-input w-full p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 transition-colors duration-200";
-      nameInput.setAttribute('list', 'admin-user-datalist');
+      // nameInput.setAttribute('list', 'admin-user-datalist'); // Removed datalist attribute
       nameInput.setAttribute('autocomplete', 'off'); 
       
       nameInput.oninput = (event) => {
-        // No longer need userIdWasSetByClick flag
         showSuggestions(event.target); 
         updateStudent(idx, 'name', event.target.value, event.target); 
       };
       
-      // Add a focus listener to show suggestions when input is focused, if it has content
       nameInput.onfocus = (event) => {
         if(event.target.value) {
             showSuggestions(event.target);
         }
       };
 
-      // Add a blur listener to hide suggestions when input loses focus, with a delay
-      // to allow click on suggestion
       nameInput.onblur = (event) => {
-          // Small delay to allow click event on suggestion to fire
           setTimeout(() => {
               const studentRowDiv = event.target.closest('.student-row-container');
               if (studentRowDiv) {
                   const suggestionsContainer = studentRowDiv.querySelector('.suggestions-container');
-                  if (suggestionsContainer && !suggestionsContainer.matches(':hover')) { // Hide if mouse is not over suggestions
+                  if (suggestionsContainer && !suggestionsContainer.matches(':hover')) { 
                       suggestionsContainer.classList.add('hidden');
                   }
               }
@@ -625,47 +650,57 @@
       };
 
       const suggestionsDiv = document.createElement('div');
-      suggestionsDiv.className = "suggestions-container absolute bg-white shadow-lg border border-gray-300 rounded-md z-50 hidden max-h-48 overflow-y-auto w-full";
-      // Ensure suggestionsDiv is positioned correctly; top might need to be set dynamically if not covered by parent
-      // suggestionsDiv.style.top = '100%'; // Example: positions it right below the input, assuming parent handles width.
-
+      // Added bottom-full and left-0 to ensure it's positioned below the input, within the relative parent.
+      // Tailwind classes for positioning might need adjustment based on exact parent structure.
+      // `top-full` is often used if suggestionsDiv is a direct sibling positioned absolutely.
+      // If nameInputContainer is `relative`, then `absolute top-full left-0 w-full` for suggestionsDiv should work.
+      suggestionsDiv.className = "suggestions-container absolute top-full left-0 bg-white shadow-lg border border-gray-300 rounded-md z-50 hidden max-h-48 overflow-y-auto w-full";
+      
       nameInputContainer.appendChild(nameInput);
       nameInputContainer.appendChild(suggestionsDiv); 
 
-      if (student.user_id) {
-        nameInput.dataset.userId = student.user_id; // Set it from the student object if available (e.g. on load/edit)
-        // Verify if this name still matches the user_id, useful if student.name was manually changed.
-        const userForId = userList.find(u => u.id === parseInt(student.user_id));
-        if (userForId && userForId.name === student.name) {
-            nameInput.classList.remove('border-gray-300', 'border-red-500');
-            nameInput.classList.add('border-green-500');
-        } else if (userForId && userForId.name !== student.name) {
-            // Name in student object doesn't match the user_id's actual name.
-            // This implies data inconsistency. For now, prioritize student.name from data.
-            // Clear user_id if name is manually changed and doesn't match anymore.
-            // This case might be better handled by `updateStudent` during initial load if `student.name` is considered source of truth.
-            // For simplicity, if a user_id is present, we assume it's the source of truth for the ID.
-            // The name might be slightly different if manually typed after selection.
-            // `updateStudent` handles re-syncing or clearing this.
-            // For initial render, if student.user_id exists, we assume it's valid for student.name.
-             nameInput.classList.remove('border-gray-300', 'border-red-500');
-             nameInput.classList.add('border-green-500'); // Assume it's good if user_id exists
+      // Logic to set border color based on whether a user/student is matched
+      let isMatched = false;
+      if (student.user_id && student.type === 'Parent') {
+        const matchedParent = userList.find(u => u.id === parseInt(student.user_id) && u.type === 'Parent');
+        if (matchedParent && matchedParent.name === student.name) {
+          nameInput.dataset.userId = student.user_id;
+          isMatched = true;
         }
-      } else {
-          // If no user_id, check if current name is a valid user.
-          if (student.name.trim() !== "") {
-              const matchedUser = userList.find(user => user.name.toLowerCase() === student.name.toLowerCase());
-              if (matchedUser) {
-                  nameInput.dataset.userId = matchedUser.id; // Set dataset
-                  students[idx].user_id = matchedUser.id; // Also update the array, critical for consistency
-                  nameInput.classList.remove('border-gray-300', 'border-red-500');
-                  nameInput.classList.add('border-green-500');
-              } else {
-                  // nameInput.classList.add('border-red-500'); // Optional: for non-match
-              }
-          }
+      } else if (student.student_id && student.type === 'Student') {
+        const matchedStudentItem = userList.find(s => s.id === parseInt(student.student_id) && s.type === 'Student');
+        if (matchedStudentItem && matchedStudentItem.name === student.name) {
+          nameInput.dataset.studentId = student.student_id;
+          isMatched = true;
+        }
+      } else if (student.name && student.name.trim() !== "") {
+        // Fallback: if no ID but there's a name, try to match it to re-establish link
+        const itemInList = userList.find(item => item.name.toLowerCase() === student.name.toLowerCase());
+        if (itemInList) {
+            isMatched = true;
+            students[idx].type = itemInList.type; // Update type in array
+            if (itemInList.type === 'Parent') {
+                students[idx].user_id = itemInList.id;
+                nameInput.dataset.userId = itemInList.id;
+                delete students[idx].student_id;
+            } else { // Student
+                students[idx].student_id = itemInList.id;
+                nameInput.dataset.studentId = itemInList.id;
+                delete students[idx].user_id;
+            }
+        }
       }
 
+      if (isMatched) {
+        nameInput.classList.remove('border-gray-300', 'border-red-500');
+        nameInput.classList.add('border-green-500');
+      } else if (student.name && student.name.trim() !== "") {
+        // Optionally, if name is present but not matched, style as red or default gray
+        // nameInput.classList.add('border-red-500'); 
+        nameInput.classList.add('border-gray-300');
+      } else {
+        nameInput.classList.add('border-gray-300');
+      }
 
       const amountInput = document.createElement('input');
       amountInput.type = "number";
@@ -992,12 +1027,15 @@
         date: lessonDateValue,
         time: lessonTimeValue,
         students: validStudents.map(s => {
-          const studentPayload = { 
-            name: s.name, 
-            lesson_cost: parseFloat(s.amount) || 0 
+          const studentPayload = {
+            name: s.name,
+            lesson_cost: parseFloat(s.amount) || 0
           };
-          if (s.user_id !== null && s.user_id !== undefined) {
+          if (s.type === 'Parent' && s.user_id !== null && s.user_id !== undefined) {
             studentPayload.user_id = s.user_id;
+          } else if (s.type === 'Student' && s.student_id !== null && s.student_id !== undefined) {
+            studentPayload.student_id = s.student_id;
+            // studentPayload.user_id = s.user_id; // Also send parent_user_id if available and needed by backend for students
           }
           return studentPayload;
         }),
@@ -1018,8 +1056,11 @@
               name: s.name,
               lesson_cost: parseFloat(s.amount) || 0
             };
-            if (s.user_id !== null && s.user_id !== undefined) {
+            if (s.type === 'Parent' && s.user_id !== null && s.user_id !== undefined) {
               studentPayload.user_id = s.user_id;
+            } else if (s.type === 'Student' && s.student_id !== null && s.student_id !== undefined) {
+              studentPayload.student_id = s.student_id;
+              // studentPayload.user_id = s.user_id; // If parent's user_id is also stored with student and needed
             }
             return studentPayload;
           }),
