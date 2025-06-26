@@ -451,6 +451,20 @@ ul.nav-links-mobile li a {
       </div>
       <ul class="nav-links-mobile">
         <li class="dropdown-mobile">
+          <a href="javascript:void(0)" class="dropbtn-mobile">Lesson</a>
+          <div class="dropdown-content-mobile">
+            <a href="create_lesson_plan.html">Create Lesson</a>
+            <a href="Lesson_display.html">Lesson display</a>
+          </div>
+        </li>
+        <li class="dropdown-mobile">
+          <a href="javascript:void(0)" class="dropbtn-mobile">Finances</a>
+          <div class="dropdown-content-mobile">
+            <a href="pay_status.html">payment status</a>
+            <a href="finances.html">view finances</a>
+          </div>
+        </li>
+        <li class="dropdown-mobile">
           <a href="javascript:void(0)" class="dropbtn-mobile">App Pages</a>
           <div class="dropdown-content-mobile">
             <a href="index.html">Home</a>
@@ -460,24 +474,6 @@ ul.nav-links-mobile li a {
             <a href="mission.html">Mission</a>
           </div>
         </li>
-        <li class="dropdown-mobile">
-          <a href="javascript:void(0)" class="dropbtn-mobile">Lesson</a>
-          <div class="dropdown-content-mobile">
-            <a href="create_lesson_plan.html">Create Lesson</a>
-            <a href="Lesson_display.html">Lesson Display</a>
-          </div>
-        </li>
-        <li class="dropdown-mobile">
-          <a href="javascript:void(0)" class="dropbtn-mobile">Finances</a>
-          <div class="dropdown-content-mobile">
-            <a href="pay_status.html">Payment Status</a>
-            <a href="finances.html">View Finances</a>
-          </div>
-        </li>
-        <li><a href="instructor_portal.html">Instructor Portal</a></li>
-        <li><a href="booking.html" class="highlighted-nav">Book a Session</a></li>
-        <li><a href="contact.html">Contact</a></li>
-        <!-- Other mobile links as needed -->
       </ul>
     </div>
   </nav>
@@ -764,6 +760,25 @@ ul.nav-links-mobile li a {
         });
 
       checkSession(); // Call checkSession when DOM is ready
+
+      // --- Mobile Dropdown Toggle Script (copied from admin.html) ---
+      const mobileDropdownButtons = document.querySelectorAll('.dropbtn-mobile');
+      mobileDropdownButtons.forEach(button => {
+        button.addEventListener('click', (event) => {
+          event.preventDefault(); 
+          const content = button.nextElementSibling;
+          if (content && content.classList.contains('dropdown-content-mobile')) {
+            // Close other open dropdowns
+            document.querySelectorAll('.dropdown-content-mobile').forEach(otherContent => {
+              if (otherContent !== content) {
+                otherContent.style.display = 'none';
+              }
+            });
+            // Toggle current dropdown
+            content.style.display = content.style.display === 'block' ? 'none' : 'block';
+          }
+        });
+      });
   });
   </script>
 
