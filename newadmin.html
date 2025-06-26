@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Portal</title>
+  <script src="https://cdn.tailwindcss.com "></script>
+</head>
+<body class="bg-gray-50 py-8 px-4 sm:px-6 lg:px-8 min-h-screen">
+  <div class="max-w-6xl mx-auto">
+    <h1 class="text-3xl font-bold text-center text-gray-900 mb-8">Admin Portal</h1>
+
+    <!-- Navigation -->
+    <div class="flex justify-center gap-4 mb-8">
+      <button onclick="setView('form')" class="px-5 py-2 rounded-md bg-blue-600 text-white">Add New Lesson</button>
+      <button onclick="setView('table')" class="px-5 py-2 rounded-md bg-white border border-gray-300 text-gray-700 hover:bg-gray-100">Upcoming Lessons</button>
+    </div>
+
+    <!-- Form View -->
+    <div id="form-view" class="hidden">
+      <form id="lesson-form" class="bg-white shadow-lg rounded-lg p-6 space-y-6">
+        <!-- Lesson Type Selection -->
+        <div class="space-y-4">
+          <label class="block text-lg font-medium text-gray-700">Lesson Type</label>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="lesson-type-buttons">
+            <!-- Filled dynamically -->
+          </div>
+        </div>
+
+        <!-- Coach Selection -->
+        <div id="coach-selection" class="space-y-4 hidden">
+          <label class="block text-lg font-medium text-gray-700" id="coach-label">Select Coach(es)</label>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="coach-buttons">
+            <!-- Filled dynamically -->
+          </div>
+        </div>
+
+        <!-- Date and Time -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="space-y-4">
+            <label class="block text-lg font-medium text-gray-700">Select Date</label>
+            <input type="date" id="lesson-date" class="w-full p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" required/>
+          </div>
+
+          <div class="space-y-4">
+            <label class="block text-lg font-medium text-gray-700">Select Time</label>
+            <select id="lesson-time" class="w-full p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" required>
+              <option value="">-- Choose a Time --</option>
+              <!-- Filled dynamically -->
+            </select>
+          </div>
+        </div>
+
+        <!-- Student Info -->
+        <div class="space-y-4">
+          <label class="block text-lg font-medium text-gray-700">Add Students</label>
+          <div id="student-list"></div>
+          <button type="button" onclick="addStudentRow()" class="mt-2 px-4 py-2 bg-blue-50 text-blue-600 rounded-md hover:bg-blue-100 transition-colors">+ Add Another Student</button>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="pt-6">
+          <button type="submit" class="w-full py-3 px-4 rounded-md text-white font-medium bg-blue-600 hover:bg-blue-700">Add Lesson</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Table View -->
+    <div id="table-view" class="hidden">
+      <div class="bg-white shadow-lg rounded-lg overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-6 py-3 text-left text-sm font-medium text-gray-700 uppercase tracking-wider">Program</th>
+                <th class="px-6 py-3 text-left text-sm font-medium text-gray-700 uppercase tracking-wider">Coach</th>
+                <th class="px-6 py-3 text-left text-sm font-medium text-gray-700 uppercase tracking-wider">Date</th>
+                <th class="px-6 py-3 text-left text-sm font-medium text-gray-700 uppercase tracking-wider">Time</th>
+                <th class="px-6 py-3 text-left text-sm font-medium text-gray-700 uppercase tracking-wider">Students</th>
+                <th class="px-6 py-3 text-right text-sm font-medium text-gray-700 uppercase tracking-wider">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="lessons-table-body" class="bg-white divide-y divide-gray-200">
+              <!-- Filled dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const defaultPrices = {
+      "Summer Camp - Day Pass": 30,
+      "Summer Camp - Week Pass": 130,
+      "Kids Camp - Day Pass": 30,
+      "Kids Camp - Week Pass": 80,
+      "Private": 80,
+      "Adult Clinic": 60
+    };
+
+    const coaches = ["Diana Carvajalino", "Paula Carvajalino", "Ricardo Carvajalino", "Zachary Capone"];
+    const lessonOptions = [
+      "Summer Camp - Day Pass",
+      "Summer Camp - Week Pass",
+      "Kids Camp - Day Pass",
+      "Kids Camp - Week Pass",
+      "Private",
+      "Adult Clinic"
+    ];
+
+    let lessons = JSON.parse(localStorage.getItem("lessons")) || [];
+
+    let lessonType = "";
+    let selectedCoaches = [];
+    let students = [{ name: "", amount: "" }];
+    let selectedDate = "";
+    let selectedTime = "";
+
+    function setView(view) {
+      document.getElementById("form-view").classList.toggle("hidden", view !== "form");
+      document.getElementById("table-view").classList.toggle("hidden", view !== "table");
+    }
+
+    function generateTimeOptions() {
+      const select = document.getElementById("lesson-time");
+      select.innerHTML = '<option value="">-- Choose a Time --</option>';
+      for (let hour = 6; hour <= 22; hour++) {
+        const hour12 = hour % 12 || 12;
+        const ampm = hour < 12 ? "AM" : "PM";
+        const time = `${hour12}:00 ${ampm}`;
+        select.innerHTML += `<option value="${time}">${time}</option>`;
+      }
+    }
+
+    function populateLessonTypes() {
+      const container = document.getElementById("lesson-type-buttons");
+      container.innerHTML = "";
+      lessonOptions.forEach(type => {
+        container.innerHTML += `
+          <button type="button" onclick="selectLessonType('${type}')" class="p-4 border rounded-md border-gray-300 hover:bg-gray-50">${type}</button>
+        `;
+      });
+    }
+
+    function selectLessonType(type) {
+      lessonType = type;
+      renderCoaches();
+    }
+
+    function renderCoaches() {
+      const container = document.getElementById("coach-buttons");
+      const label = document.getElementById("coach-label");
+      container.innerHTML = "";
+      coaches.forEach(coach => {
+        const isSelected = selectedCoaches.includes(coach);
+        const disabled = lessonType === "Private" && selectedCoaches.length === 1 && !isSelected;
+        container.innerHTML += `
+          <button type="button" onclick="toggleCoach('${coach}')" class="p-3 border rounded-md ${isSelected ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-300 hover:bg-gray-50'} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}">
+            ${coach}
+          </button>
+        `;
+      });
+
+      label.textContent = lessonType === "Private" ? "Select Coach (One Only)" : "Select Coach(es)";
+      document.getElementById("coach-selection").classList.remove("hidden");
+    }
+
+    function toggleCoach(coach) {
+      if (lessonType === "Private") {
+        selectedCoaches = [coach];
+      } else {
+        const index = selectedCoaches.indexOf(coach);
+        index > -1 ? selectedCoaches.splice(index, 1) : selectedCoaches.push(coach);
+      }
+      renderCoaches();
+    }
+
+    function addStudentRow() {
+      const price = defaultPrices[lessonType] || "";
+      students.push({ name: "", amount: price.toString() });
+      renderStudents();
+    }
+
+    function updateStudent(index, field, value) {
+      students[index][field] = value;
+    }
+
+   function renderStudents() {
+  const container = document.getElementById("student-list");
+  container.innerHTML = "";
+  students.forEach((student, idx) => {
+    container.innerHTML += `
+      <div class="flex flex-col sm:flex-row gap-3 items-center mb-4">
+        <div class="w-8 text-right text-gray-600 font-medium">${idx + 1}.</div>
+        <input type="text" placeholder="Student Name" oninput="updateStudent(${idx}, 'name', this.value)" value="${student.name}" class="flex-1 p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"/>
+        <input type="number" placeholder="Amount ($)" oninput="updateStudent(${idx}, 'amount', this.value)" value="${student.amount}" class="w-full sm:w-40 p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"/>
+      </div>
+    `;
+  });
+}
+
+    function groupLessons() {
+      const groups = {};
+      lessons.forEach(lesson => {
+        lesson.students.forEach(student => {
+          const key = `${lesson.program}|${lesson.date}|${lesson.time}|${lesson.coaches.join(',')}`;
+          if (!groups[key]) {
+            groups[key] = { program: lesson.program, date: lesson.date, time: lesson.time, coaches: lesson.coaches, students: [], ids: [] };
+          }
+          groups[key].students.push(student.name);
+          groups[key].ids.push(lesson.id);
+        });
+      });
+      return Object.values(groups);
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("lessons-table-body");
+      const grouped = groupLessons();
+      if (grouped.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-4 text-center text-gray-500">No upcoming lessons yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = "";
+      grouped.forEach(group => {
+        tbody.innerHTML += `
+          <tr>
+            <td class="px-6 py-4 whitespace-nowrap">${group.program}</td>
+            <td class="px-6 py-4 whitespace-nowrap">${group.coaches.join(", ")}</td>
+            <td class="px-6 py-4 whitespace-nowrap">${new Date(group.date).toDateString()}</td>
+            <td class="px-6 py-4 whitespace-nowrap">${group.time}</td>
+            <td class="px-6 py-4 whitespace-nowrap">${group.students.join(", ")} (${group.students.length})</td>
+            <td class="px-6 py-4 whitespace-nowrap text-right text-sm space-x-2">
+              <button onclick="editLesson(${group.ids[0]})" class="text-blue-600 hover:text-blue-900">Edit</button>
+              <button onclick="deleteLessons([${group.ids.join(",")}])" class="text-red-600 hover:text-red-900">Delete</button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function editLesson(id) {
+      const lesson = lessons.find(l => l.id === id);
+      lessonType = lesson.program;
+      selectedCoaches = lesson.coaches;
+      selectedDate = lesson.date;
+      selectedTime = lesson.time;
+      students = lesson.students.map(s => ({ name: s.name, amount: s.amount }));
+      renderForm();
+      renderCoaches();
+      setView("form");
+    }
+
+    function deleteLessons(ids) {
+      lessons = lessons.filter(l => !ids.includes(l.id));
+      saveLessons();
+      renderTable();
+    }
+
+    function saveLessons() {
+      localStorage.setItem("lessons", JSON.stringify(lessons));
+    }
+
+    function resetForm() {
+      lessonType = "";
+      selectedCoaches = [];
+      students = [{ name: "", amount: "" }];
+      document.getElementById("lesson-type-buttons").querySelectorAll("button").forEach(b => b.classList.remove("border-blue-500"));
+      document.getElementById("student-list").innerHTML = "";
+    }
+
+    document.getElementById("lesson-form").addEventListener("submit", function(e) {
+      e.preventDefault();
+      const formData = {
+        id: Date.now(),
+        program: lessonType,
+        coaches: selectedCoaches,
+        students: students.filter(s => s.name && s.amount),
+        date: document.getElementById("lesson-date").value,
+        time: document.getElementById("lesson-time").value,
+        contact: "Parent Contact Info"
+      };
+      lessons.push(formData);
+      saveLessons();
+      alert("Lesson added successfully!");
+      resetForm();
+      renderForm();
+      renderCoaches();
+      setView("table");
+    });
+
+    function renderForm() {
+      populateLessonTypes();
+      generateTimeOptions();
+      renderStudents();
+    }
+
+    // Initialize
+    renderForm();
+    renderTable();
+    setView("form");
+  </script>
+</body>
+</html>
