@@ -54,13 +54,8 @@
   background-color: #2563eb;
   transform: scale(1.05);
 }
-    html, body {
-      height: 100%;
-      margin: 0;
-      display: flex;
-      flex-direction: column;
-      font-family: Arial, sans-serif;
-    }
+    /* General body and html styles needed for layout */
+    html, body { height: 100%; margin: 0; display: flex; flex-direction: column; font-family: Arial, sans-serif; }
     main {
       flex: 1;
     }
@@ -71,6 +66,73 @@
       text-align: center;
       padding: 20px;
       position: relative; /* Kept from original, might not be needed globally */
+    }
+
+    /* Header Styles */
+    header { background-color: #0c3c78; color: white; padding: 30px 20px; position: relative; text-align: center; }
+    .header-content { display: flex; justify-content: center; align-items: center; max-width: 1200px; margin: 0 auto; position: relative; }
+    /* .site-title { text-align: center; } */ /* Using specific from schedule_change */
+    /* .site-title h1 { font-size: 2.2em; margin-top: 0; margin-bottom: 0; color: white; } */
+    /* .site-title p { font-size: 1em; margin-top: 0; margin-bottom: 0; color: #f0f0f0; } */
+
+    /* Mobile Menu Toggle */
+    .mobile-menu-toggle { display: none; background: none; border: none; color: white; font-size: 28px; cursor: pointer; padding: 5px; }
+
+    /* Main Navigation Styles */
+    nav.main-navigation { background-color: #092e5e; }
+    .nav-wrapper-desktop { display: flex; justify-content: center; align-items: center; width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 20px; box-sizing: border-box; }
+    ul.nav-links-desktop { list-style: none; margin: 0; padding: 0; display: flex; }
+    ul.nav-links-desktop li a { color: white; padding: 14px 20px; text-decoration: none; display: block; border-radius: 9999px; /* Pill-shape from later rules */ } 
+    ul.nav-links-desktop li a:hover { background-color: #0f4fa0; }
+    ul.nav-links-desktop li a.highlighted-nav, ul.nav-links-desktop li a.current-page { background-color: #d8f352; color: black; font-weight: bold; border-radius: 9999px; /* Pill-shape */ }
+    ul.nav-links-desktop li a.highlighted-nav:hover, ul.nav-links-desktop li a.current-page:hover { background-color: #c1da3b; }
+
+    /* Dropdown Menu Styles (Desktop) */
+    ul.nav-links-desktop li.dropdown { position: relative; display: inline-block; }
+    ul.nav-links-desktop li.dropdown .dropbtn { /* Inherits styling from ul.nav-links-desktop li a */ }
+    ul.nav-links-desktop li.dropdown .dropdown-content { display: none; position: absolute; background-color: #092e5e; min-width: 200px; box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2); z-index: 1; border-radius: 5px; }
+    ul.nav-links-desktop li.dropdown .dropdown-content a { color: white; padding: 12px 16px; text-decoration: none; display: block; text-align: left; border-radius: 5px; }
+    ul.nav-links-desktop li.dropdown .dropdown-content a:hover { background-color: #0f4fa0; }
+    ul.nav-links-desktop li.dropdown:hover .dropdown-content { display: block; }
+
+    /* Auth Buttons (Desktop) */
+    .auth-buttons-desktop { position: absolute; top: 20px; right: 20px; display: flex; align-items: center; gap: 15px; }
+    .auth-buttons-desktop a button, .auth-buttons-desktop button { background-color: white; color: #0c3c78; border: none; padding: 10px 20px; border-radius: 5px; font-weight: bold; cursor: pointer; transition: all 0.3s ease; white-space: nowrap; }
+    .auth-buttons-desktop a button:hover, .auth-buttons-desktop button:hover { background-color: #0f4fa0; color: white; }
+
+    /* Mobile Menu Container & Links */
+    .mobile-menu-container { display: none; background-color: #092e5e; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1000; padding-top: 20px; box-sizing: border-box; overflow-y: auto; text-align: center; }
+    nav.main-navigation.mobile-menu--open .mobile-menu-container { display: block; }
+    .mobile-menu-close { display: block; position: absolute; top: 10px; right: 10px; left: auto; bottom: auto; background: none; border: none; color: white; font-size: 28px; cursor: pointer; z-index: 10; }
+    ul.nav-links-mobile { list-style: none; padding: 0; margin: 50px 0 20px; }
+    ul.nav-links-mobile li a { color: white; padding: 15px 20px; text-decoration: none; display: block; border-bottom: 1px solid #0c3c78; border-radius: 9999px; /* Pill-shape */ }
+    ul.nav-links-mobile li:last-child a { border-bottom: none; }
+    ul.nav-links-mobile li a:hover { background-color: #0f4fa0; }
+    ul.nav-links-mobile li a.highlighted-nav { border-radius: 9999px; /* Pill-shape from later rules */ }
+
+    /* Mobile Dropdown Styles */
+    ul.nav-links-mobile li.dropdown-mobile .dropbtn-mobile { /* Inherits general mobile link styling */ }
+    ul.nav-links-mobile li.dropdown-mobile .dropdown-content-mobile { display: none; background-color: #0c3c78; padding-left: 20px; }
+    ul.nav-links-mobile li.dropdown-mobile .dropdown-content-mobile a { border-radius: 5px; }
+    /* ul.nav-links-mobile li.dropdown-mobile .dropdown-content-mobile a:hover { background-color: #0f4fa0; } */ /* Already covered by general hover */
+
+    /* Auth Buttons (Mobile) */
+    .auth-buttons-mobile { padding: 20px; }
+    .auth-buttons-mobile a button, .auth-buttons-mobile button { background-color: #d8f352; color: #0c3c78; border: none; padding: 12px 20px; border-radius: 5px; font-weight: bold; cursor: pointer; display: block; width: 80%; max-width: 250px; margin: 10px auto; box-sizing: border-box; }
+    .auth-buttons-mobile a button:hover, .auth-buttons-mobile button:hover { background-color: #0f4fa0; color: white; }
+
+    /* Responsive Adjustments for Header/Nav */
+    @media (max-width: 768px) {
+      /* body { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; } */ /* This is likely not needed if Tailwind reset is active */
+      header { padding: 10px 15px; } 
+      .header-content { justify-content: space-between; width:100%; }
+      /* .site-title { text-align: left; } */ /* Using specific from schedule_change */
+      /* .site-title h1 { font-size: 1.2em; margin-bottom: 0; } */
+      /* .site-title p { display: none; } */
+      .mobile-menu-toggle { display: block; }
+      .nav-wrapper-desktop { display: none; }
+      .auth-buttons-desktop { display: none; } 
+      nav.main-navigation { padding: 0; background-color: transparent; } /* Important for mobile */
     }
     
     /* === Full-screen hero container === */
@@ -142,24 +204,25 @@
     .hero-cta:active {
       transform: scale(0.95);
     }
-    
+
+/* Specific site-title styles from original schedule_change.html, to be preserved */
 /* === Global Header & Navigation Styles (Revised for Desktop) === */
-     header {
+     /* header {
        background-color: #0c3c78; 
        color: white; 
-       padding: 30px 20px; /* MODIFIED */
+       padding: 30px 20px; 
        position: relative; 
        text-align: center; 
-     }
-     .header-content { /* Wraps site-title and mobile-menu-toggle */
-       display: flex; justify-content: center; align-items: center; /* Centered title for desktop */
+     } Already handled by new CSS */
+     /* .header-content { 
+       display: flex; justify-content: center; align-items: center; 
        max-width: 1200px; 
        margin: 0 auto;
-       position: relative; /* For mobile, allows toggle to be on the side */
-     }
-     .site-title { text-align: center; } /* Title centered */
+       position: relative; 
+     } Already handled by new CSS */
+     .site-title { text-align: center; } /* Title centered - from original schedule_change */
      .site-title h1 { 
-       font-size: 2.2em;    /* MODIFIED */
+       font-size: 2.2em;    /* MODIFIED - from original schedule_change */
        margin-top: 0;
        margin-bottom: 0.25em; 
        color: white; 
@@ -171,43 +234,43 @@
        color: #f0f0f0;
      }
 
-     .mobile-menu-toggle { display: none; background: none; border: none; color: white; font-size: 28px; cursor: pointer; padding: 5px; }
+     /* .mobile-menu-toggle { display: none; background: none; border: none; color: white; font-size: 28px; cursor: pointer; padding: 5px; } Already handled */
 
-     nav.main-navigation { background-color: #092e5e; }
-     .nav-wrapper-desktop { /* Contains only the navigation links for desktop */
+     /* nav.main-navigation { background-color: #092e5e; } Already handled */
+     /* .nav-wrapper-desktop { 
          display: flex; justify-content: center; align-items: center;
          width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 20px; box-sizing: border-box;
-     }
-     ul.nav-links-desktop { list-style: none; margin: 0; padding: 0; display: flex; }
-     ul.nav-links-desktop li a { color: white; padding: 14px 20px; text-decoration: none; display: block; } /* MODIFIED */
-     ul.nav-links-desktop li a:hover { background-color: #0f4fa0; }
-     ul.nav-links-desktop li a.highlighted-nav { background-color: #d8f352; color: black; font-weight: bold; border-radius: 5px; }
-     ul.nav-links-desktop li a.highlighted-nav:hover { background-color: #c1da3b; }
+     } Already handled */
+     /* ul.nav-links-desktop { list-style: none; margin: 0; padding: 0; display: flex; } Already handled */
+     /* ul.nav-links-desktop li a { color: white; padding: 14px 20px; text-decoration: none; display: block; } /* MODIFIED - from original schedule_change, new CSS makes it pill */
+     /* ul.nav-links-desktop li a:hover { background-color: #0f4fa0; } Already handled */
+     /* ul.nav-links-desktop li a.highlighted-nav { background-color: #d8f352; color: black; font-weight: bold; border-radius: 5px; } Already handled by new CSS (and made pill) */
+     /* ul.nav-links-desktop li a.highlighted-nav:hover { background-color: #c1da3b; } Already handled */
 
-     .auth-buttons-desktop { /* Now absolutely positioned within header */
+     /* .auth-buttons-desktop { 
        position: absolute;
        top: 20px; 
        right: 20px; 
        display: flex;
        align-items: center;
-     }
-     .auth-buttons-desktop a button, .auth-buttons-desktop button {
-       background-color: white; color: #0c3c78; border: none; padding: 10px 20px; /* MODIFIED */
+     } Already handled by new CSS */
+     /* .auth-buttons-desktop a button, .auth-buttons-desktop button {
+       background-color: white; color: #0c3c78; border: none; padding: 10px 20px; 
        margin-left: 10px; border-radius: 5px; font-weight: bold; cursor: pointer;
        transition: all 0.3s ease; white-space: nowrap;
-     }
-     .auth-buttons-desktop a button:hover, .auth-buttons-desktop button:hover { background-color: #0f4fa0; color: white; }
+     } Already handled by new CSS */
+     /* .auth-buttons-desktop a button:hover, .auth-buttons-desktop button:hover { background-color: #0f4fa0; color: white; } Already handled */
 
      /* Mobile menu container and its contents' base styles remain mostly unchanged */
-     .mobile-menu-container {
+     /* .mobile-menu-container {
        display: none; background-color: #092e5e; position: fixed;
        top: 0; left: 0; width: 100%; height: 100%;
        z-index: 1000; 
        padding-top: 20px; 
        box-sizing: border-box; overflow-y: auto; text-align: center;
-     }
-     nav.main-navigation.mobile-menu--open .mobile-menu-container { display: block; }
-     .mobile-menu-close {
+     } Already handled */
+     /* nav.main-navigation.mobile-menu--open .mobile-menu-container { display: block; } Already handled */
+     /* .mobile-menu-close {
         display: block; 
         position: absolute;
         top: 15px;
@@ -217,43 +280,43 @@
         color: white;
         font-size: 28px;
         cursor: pointer;
-     }
-     ul.nav-links-mobile { list-style: none; padding: 0; margin: 20px 0; }
-     ul.nav-links-mobile li a {
+     } Already handled */
+     /* ul.nav-links-mobile { list-style: none; padding: 0; margin: 20px 0; } Already handled */
+     /* ul.nav-links-mobile li a {
        color: white; padding: 15px 20px; text-decoration: none; display: block;
        border-bottom: 1px solid #0c3c78;
-     }
-     ul.nav-links-mobile li:last-child a { border-bottom: none; }
-     ul.nav-links-mobile li a:hover { background-color: #0f4fa0; }
-     .auth-buttons-mobile { padding: 20px; }
-     .auth-buttons-mobile a button, .auth-buttons-mobile button {
+     } Already handled by new CSS (and made pill) */
+     /* ul.nav-links-mobile li:last-child a { border-bottom: none; } Already handled */
+     /* ul.nav-links-mobile li a:hover { background-color: #0f4fa0; } Already handled */
+     /* .auth-buttons-mobile { padding: 20px; } Already handled */
+     /* .auth-buttons-mobile a button, .auth-buttons-mobile button {
        background-color: #d8f352; color: #0c3c78; border: none; padding: 12px 20px;
        border-radius: 5px; font-weight: bold; cursor: pointer; display: block;
        width: 80%; max-width: 250px; margin: 10px auto; box-sizing: border-box;
-     }
-     .auth-buttons-mobile a button:hover, .auth-buttons-mobile button:hover { background-color: #c1da3b; }
+     } Already handled */
+     /* .auth-buttons-mobile a button:hover, .auth-buttons-mobile button:hover { background-color: #c1da3b; } Already handled */
      
 
      @media (max-width: 768px) {
        /* General body text adjust if not already global for mobile */
-       body { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+       body { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; } /* Kept from original schedule_change */
 
-       header { padding: 10px 15px; /* Adjusted mobile header padding - this is NOT the one to change */ }
-       .header-content {
-         justify-content: space-between; /* Title left, toggle right for mobile */
+       /* header { padding: 10px 15px; } Already handled by new CSS */
+       /* .header-content {
+         justify-content: space-between; 
          width:100%; 
-       }
-       .site-title { text-align: left; } /* Title to the left on mobile */
+       } Already handled by new CSS */
+       .site-title { text-align: left; } /* Title to the left on mobile - from original schedule_change */
        /* Mobile site title font sizes (overriding the new desktop ones) */
-       .site-title h1 { font-size: 1.2em; margin-bottom: 0; /* Reset bottom margin for mobile if needed */ }
-       .site-title p { display: none; } 
+       .site-title h1 { font-size: 1.2em; margin-bottom: 0; /* Reset bottom margin for mobile if needed */ } /* from original schedule_change */
+       .site-title p { display: none; } /* from original schedule_change */
 
-       .mobile-menu-toggle { display: block; } /* Show hamburger */
+       /* .mobile-menu-toggle { display: block; } Already handled by new CSS */
        
-       .nav-wrapper-desktop { display: none; } /* Hide desktop nav links */
-       .auth-buttons-desktop { display: none; } /* Hide desktop (absolute) auth buttons */
+       /* .nav-wrapper-desktop { display: none; } Already handled by new CSS */
+       /* .auth-buttons-desktop { display: none; } Already handled by new CSS */
 
-       nav.main-navigation { padding: 0; background-color: transparent; } /* Nav becomes container for mobile menu only */
+       /* nav.main-navigation { padding: 0; background-color: transparent; } Already handled by new CSS */
      }
 
 /* Page-specific responsive styles for index.html (Hero section) */
@@ -341,30 +404,6 @@
     margin-bottom: 1.25rem;
   }
 }
-/* Make desktop nav links more pill-shaped */
-ul.nav-links-desktop li a {
-  border-radius: 9999px;
-}
-
-/* Ensure highlighted tab stays pill-shaped */
-ul.nav-links-desktop li a.highlighted-nav {
-  border-radius: 9999px;
-}
-
-/* Make mobile nav links match */
-ul.nav-links-mobile li a {
-  border-radius: 9999px;
-}
-/* Override the highlighted “Book” pill to be fully rounded */
-ul.nav-links-desktop li a.highlighted-nav {
-  border-radius: 9999px;
-}
-
-/* If you also want the mobile “Book” link rounded, do: */
-ul.nav-links-mobile li a.highlighted-nav {
-  border-radius: 9999px;
-}
-
 /* Make all footer links white */
 .site-footer a {
   color: white !important;
@@ -548,33 +587,78 @@ footer.site-footer {
       </button>
     </div>
     <div class="auth-buttons-desktop" id="authContainerDesktop">
-      <a href="register.html"><button id="registerBtnDesktop">Register</button></a>
-      <a href="login.html"><button id="loginBtnDesktop">Login</button></a>
+      <!-- Populated by checkSession JS - will show Logout, Admin Home etc. -->
     </div>
   </header>
 
   <nav class="main-navigation" id="mainNavigation">
     <div class="nav-wrapper-desktop"> 
        <ul class="nav-links-desktop">
-         <li><a href= "user_management.html" >Users</a></li>
-           <li><a href="admin.html">Admin Portal</a></li>
-       <li><a href="finances.html">View Finances</a></li>
-       <li><a href="admin_history.html">View Lesson History</a></li>
+          <li class="dropdown">
+            <a href="javascript:void(0)" class="dropbtn">Users & Finance</a>
+            <div class="dropdown-content">
+              <a href="user_management.html">Users</a>
+              <a href="pay_status.html">Payment Status</a>
+              <a href="finances.html">Finances</a>
+            </div>
+          </li>
+          <li class="dropdown">
+            <a href="javascript:void(0)" class="dropbtn">Lessons</a>
+            <div class="dropdown-content">
+              <a href="admin_history.html">View Lesson History</a>
+              <a href="Lesson_display.html">Lessons Plan</a>
+              <a href="create_lesson_plan.html">Create Lesson</a>
+              <a href="Lesson_display.html">Lesson Display</a>
+              <a href="admin.html">Admin</a>
+            </div>
+          </li>
+          <li class="dropdown">
+            <a href="javascript:void(0)" class="dropbtn">App Pages</a>
+            <div class="dropdown-content">
+              <a href="index.html">Home</a>
+              <a href="schedule.html">Schedule</a>
+              <a href="about.html">About</a>
+              <a href="programs.html">Programs</a>
+              <a href="mission.html">Mission</a>
+            </div>
+          </li>
+         <!-- No "Book" link by default, can be added if needed -->
        </ul>
-       <!-- Auth buttons desktop div removed from here -->
     </div>
-
     <div class="mobile-menu-container">
       <button class="mobile-menu-close" aria-label="Close navigation menu">&times;</button>
       <ul class="nav-links-mobile">
-        <li><a href= "user_management.html" >Users</a></li>
-         <li><a href="admin.html">Admin Portal</a></li>
-       <li><a href="finances.html">View Finances</a></li>
-       <li><a href="admin_history.html">View Lesson History</a></li>
+        <li class="dropdown-mobile">
+          <a href="javascript:void(0)" class="dropbtn-mobile">Users & Finance</a>
+          <div class="dropdown-content-mobile">
+            <a href="user_management.html">Users</a>
+            <a href="pay_status.html">Payment Status</a>
+            <a href="finances.html">Finances</a>
+          </div>
+        </li>
+        <li class="dropdown-mobile">
+          <a href="javascript:void(0)" class="dropbtn-mobile">Lessons</a>
+          <div class="dropdown-content-mobile">
+            <a href="admin_history.html">View Lesson History</a>
+            <a href="Lesson_display.html">Lessons Plan</a>
+            <a href="create_lesson_plan.html">Create Lesson</a>
+            <a href="Lesson_display.html">Lesson Display</a>
+            <a href="admin.html">Admin</a>
+          </div>
+        </li>
+        <li class="dropdown-mobile">
+          <a href="javascript:void(0)" class="dropbtn-mobile">App Pages</a>
+          <div class="dropdown-content-mobile">
+            <a href="index.html">Home</a>
+            <a href="schedule.html">Schedule</a>
+            <a href="about.html">About</a>
+            <a href="programs.html">Programs</a>
+            <a href="mission.html">Mission</a>
+          </div>
+        </li>
       </ul>
       <div class="auth-buttons-mobile" id="authContainerMobile">
-        <a href="register.html"><button id="registerBtnMobile">Register</button></a>
-        <a href="login.html"><button id="loginBtnMobile">Login</button></a>
+        <!-- Populated by checkSession JS -->
       </div>
     </div>
   </nav>
@@ -709,8 +793,7 @@ footer.site-footer {
 </footer>
 
   <script>
-  document.addEventListener('DOMContentLoaded', () => {
-    // --- Menu Toggle Script ---
+    // --- Mobile Menu Toggle Script (from admin.html) ---
     const menuToggle = document.querySelector('.mobile-menu-toggle');
     const mobileMenuClose = document.querySelector('.mobile-menu-close');
     const mainNav = document.querySelector('nav.main-navigation');
@@ -719,124 +802,145 @@ footer.site-footer {
         menuToggle.addEventListener('click', () => {
             const isMenuOpen = mainNav.classList.toggle('mobile-menu--open');
             menuToggle.setAttribute('aria-expanded', isMenuOpen);
+            // Removed innerHTML changes for toggle button for robustness
         });
 
         mobileMenuClose.addEventListener('click', () => {
             mainNav.classList.remove('mobile-menu--open');
-            menuToggle.setAttribute('aria-expanded', 'false');
+            if (menuToggle) { 
+               menuToggle.setAttribute('aria-expanded', 'false');
+            }
         });
     }
 
     const mobileNavLinks = document.querySelectorAll('.mobile-menu-container a');
-    if (mainNav && mobileNavLinks.length > 0) {
+    if (mainNav && mobileNavLinks.length > 0) { 
         mobileNavLinks.forEach(link => {
-            link.addEventListener('click', () => {
+            link.addEventListener('click', (event) => {
+                // If the clicked link is a dropdown toggle, do not close the main menu.
+                // The dropdown toggle script itself will handle event.preventDefault().
+                if (link.classList.contains('dropbtn-mobile')) {
+                    return; 
+                }
+
+                // For all other links, close the menu.
                 if (mainNav.classList.contains('mobile-menu--open')) {
                     mainNav.classList.remove('mobile-menu--open');
-                    if(menuToggle) menuToggle.setAttribute('aria-expanded', 'false');
+                    if (menuToggle) { 
+                        menuToggle.setAttribute('aria-expanded', 'false');
+                    }
                 }
             });
         });
     }
-
-    // --- Session Check Script ---
-    async function checkSession() {
-      try {
-        const res = await fetch('/api/check-session', {
-          credentials: 'include'
-        });
-        
-        const data = await res.json(); 
-        
-        const authContainerDesktop = document.getElementById('authContainerDesktop');
-        const authContainerMobile = document.getElementById('authContainerMobile');
-
-        const portal = data.isAdmin ? 'admin.html' 
-                     : data.isCoach ? 'instructor_portal.html' 
-                     : 'parent_portal.html';
-        const portalName = data.isAdmin ? 'Admin Portal' 
-                         : data.isCoach ? 'Instructor Portal' 
-                         : 'Parent Portal';
-
-        const loggedInHTML =
-            '<a href="' + portal + '"><button>' + portalName + '</button></a>' +
-            '<button onclick="logout()">Logout</button>';
-
-        const loggedInMobileHTML =
-            '<a href="' + portal + '"><button>' + portalName + '</button></a>' +
-            '<button onclick="logout()">Logout</button>';
-
-        const loggedOutHTML = `
-            <a href="register.html"><button id="registerBtnDesktop">Register</button></a>
-            <a href="login.html"><button id="loginBtnDesktop">Login</button></a>
-        `;
-        const loggedOutMobileHTML = `
-            <a href="register.html"><button id="registerBtnMobile">Register</button></a>
-            <a href="login.html"><button id="loginBtnMobile">Login</button></a>
-        `;
-
-        if (data.loggedIn) {
-            if (authContainerDesktop) authContainerDesktop.innerHTML = loggedInHTML;
-            if (authContainerMobile) authContainerMobile.innerHTML = loggedInMobileHTML;
-            
-            // Remove any existing greeting before adding a new one
-            const existingGreeting = document.querySelector('.welcome-greeting');
-            if (existingGreeting) existingGreeting.remove();
-
-            const greeting = document.createElement('div');
-            greeting.className = 'welcome-greeting'; // Added a class for potential styling/removal
-            greeting.textContent = 'Welcome, ' + (data.firstName || 'User') + '!';
-            greeting.style.cssText = 'background:#0c3c78;color:white;padding:10px;text-align:center;font-weight:bold;';
-            
-            if(document.body.firstChild) {
-                 document.body.insertBefore(greeting, document.body.firstChild);
-            } else {
-                 document.body.appendChild(greeting);
+    
+    // --- Mobile Dropdown Toggle Script (from admin.html) ---
+    const mobileDropdownButtons = document.querySelectorAll('.dropbtn-mobile');
+    mobileDropdownButtons.forEach(button => {
+      button.addEventListener('click', (event) => {
+        event.preventDefault(); 
+        const content = button.nextElementSibling;
+        if (content && content.classList.contains('dropdown-content-mobile')) {
+          document.querySelectorAll('.dropdown-content-mobile').forEach(otherContent => {
+            if (otherContent !== content) {
+              otherContent.style.display = 'none';
             }
-
-        } else {
-            if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
-            if (authContainerMobile) authContainerMobile.innerHTML = loggedOutMobileHTML;
-            // Ensure any old greeting is removed if user is not logged in
-            const existingGreeting = document.querySelector('.welcome-greeting');
-            if (existingGreeting) existingGreeting.remove();
+          });
+          content.style.display = content.style.display === 'block' ? 'none' : 'block';
         }
-      } catch (err) {
-        console.log('Session check or user not logged in:', err.message);
-        const authContainerDesktop = document.getElementById('authContainerDesktop');
-        const authContainerMobile = document.getElementById('authContainerMobile');
-        const loggedOutHTML = `
-            <a href="register.html"><button id="registerBtnDesktop">Register</button></a>
-            <a href="login.html"><button id="loginBtnDesktop">Login</button></a>
-        `;
-        const loggedOutMobileHTML = `
-            <a href="register.html"><button id="registerBtnMobile">Register</button></a>
-            <a href="login.html"><button id="loginBtnMobile">Login</button></a>
-        `;
-        if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
-        if (authContainerMobile) authContainerMobile.innerHTML = loggedOutMobileHTML;
+      });
+    });
+
+    // --- checkSession and logout functions for Admin Portal (adapted from admin.html) --- 
+    async function checkSession() {
         const existingGreeting = document.querySelector('.welcome-greeting');
         if (existingGreeting) existingGreeting.remove();
-      }
+         
+        try {
+            const res = await fetch('/api/check-session', { credentials: 'include' });
+            const data = await res.json(); 
+
+            const authContainerDesktop = document.getElementById('authContainerDesktop');
+            const authContainerMobile = document.getElementById('authContainerMobile');
+            
+            // Use generic portal/logout buttons if loggedIn, specific to admin.html logic
+            // but schedule_change.html's original checkSession was more generic for portals.
+            // For consistency with the new nav bar and auth containers from admin.html,
+            // we'll use a structure that expects admin.html style population.
+            if (data && data.loggedIn === true) { // Simplified condition, specific portal logic handled by server or another script if needed
+                let portalButtonText = 'User Portal'; // Default
+                let portalLink = 'parent_portal.html'; // Default
+
+                if (data.isAdmin) {
+                    portalButtonText = data.firstName ? 'Admin (' + data.firstName + ')' : 'Admin Portal';
+                    portalLink = 'admin.html';
+                } else if (data.isCoach) {
+                    portalButtonText = data.firstName ? 'Coach (' + data.firstName + ')' : 'Coach Portal';
+                    portalLink = 'instructor_portal.html';
+                } else if (data.firstName) {
+                     portalButtonText = 'Portal (' + data.firstName + ')';
+                }
+
+
+                const loggedInHTML = '<a href="' + portalLink + '"><button>' + portalButtonText + '</button></a><button onclick="logout()">Logout</button>';
+                const loggedInMobileHTML = loggedInHTML; 
+
+                if (authContainerDesktop) authContainerDesktop.innerHTML = loggedInHTML;
+                if (authContainerMobile) authContainerMobile.innerHTML = loggedInMobileHTML;
+
+                const welcomeMessageText = data.firstName ? 'Welcome, ' + data.firstName + '!' : 'Welcome!';
+                const greeting = document.createElement('div');
+                greeting.className = 'welcome-greeting';
+                greeting.textContent = welcomeMessageText;
+                greeting.style.cssText = 'background:#0c3c78;color:white;padding:10px;text-align:center;font-weight:bold;';
+                
+                const firstChildOfBody = document.body.firstChild;
+                if(firstChildOfBody) { 
+                    document.body.insertBefore(greeting, firstChildOfBody);
+                } else { 
+                    document.body.appendChild(greeting);
+                }
+            } else {
+                // Original schedule_change.html loggedOutHTML had specific IDs, but new auth containers are empty
+                const loggedOutHTML = '<a href="register.html"><button>Register</button></a><a href="login.html"><button>Login</button></a>';
+                if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
+                if (authContainerMobile) authContainerMobile.innerHTML = loggedOutHTML;
+            }
+        } catch (err) {
+            console.error('Session check failed:', err);
+            const authContainerDesktop = document.getElementById('authContainerDesktop');
+            const authContainerMobile = document.getElementById('authContainerMobile');
+            const loggedOutHTML = '<a href="register.html"><button>Register</button></a><a href="login.html"><button>Login</button></a>';
+            if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
+            if (authContainerMobile) authContainerMobile.innerHTML = loggedOutHTML;
+        }
     }
 
-    checkSession(); // Call checkSession
-  });
+    window.logout = function() { // Make it global like in admin.html
+        fetch('/api/logout', { method: 'POST', credentials: 'include' })
+            .then(() => {
+                const existingGreeting = document.querySelector('.welcome-greeting');
+                if (existingGreeting) existingGreeting.remove();
+                document.cookie = "userFirstName=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+                // Instead of location.reload(), update auth buttons to show Login/Register
+                const authContainerDesktop = document.getElementById('authContainerDesktop');
+                const authContainerMobile = document.getElementById('authContainerMobile');
+                const loggedOutHTML = '<a href="register.html"><button>Register</button></a><a href="login.html"><button>Login</button></a>';
+                if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
+                if (authContainerMobile) authContainerMobile.innerHTML = loggedOutHTML;
+                // location.reload(); // Original schedule_change.html had this. admin.html does not.
+                                   // For SPA-like feel, updating buttons is better.
+                                   // If full reload is desired, uncomment.
+            });
+    }
 
-  // Global logout function
-  function logout() {
-    fetch('/api/logout', {
-      method: 'POST',
-      credentials: 'include'
-    }).then(() => {
-        document.cookie = "userFirstName=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-        const existingGreeting = document.querySelector('.welcome-greeting');
-        if (existingGreeting) existingGreeting.remove();
-        location.reload();
+    document.addEventListener('DOMContentLoaded', () => {
+      checkSession();
+      // Note: Mobile menu toggle scripts are already set up above and are not dependent on DOMContentLoaded
+      // as they find elements directly.
     });
-  }
-</script>
-<script>
+  </script>
+  <script>
 const API_URL = '/api/general-schedule';
 const form = document.getElementById('schedule-form');
 const dayInput = document.getElementById('day-of-week');
