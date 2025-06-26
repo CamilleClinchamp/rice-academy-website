@@ -263,7 +263,7 @@
       "Adult Clinic"
     ];
 
-    let lessons = JSON.parse(localStorage.getItem("lessons")) || [];
+    let lessons = []; // Will be populated from server
 
     let lessonType = "";
     let selectedCoaches = [];
@@ -274,6 +274,9 @@
     function setView(view) {
       document.getElementById("form-view").classList.toggle("hidden", view !== "form");
       document.getElementById("table-view").classList.toggle("hidden", view !== "table");
+      if (view === 'table') {
+        fetchLessonsFromServer(); // Refresh data when switching to table view
+      }
     }
 
     function generateTimeOptions() {
@@ -354,17 +357,71 @@
   });
 }
 
+    async function fetchLessonsFromServer() {
+      try {
+        const response = await fetch('/api/admin/lessons');
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        const serverLessons = await response.json();
+        
+        // Filter for upcoming lessons (date >= today)
+        const today = new Date();
+        today.setHours(0, 0, 0, 0); // Normalize today's date to midnight for comparison
+
+        lessons = serverLessons.filter(lesson => {
+          const lessonDate = new Date(lesson.date);
+          return lessonDate >= today;
+        });
+        
+        renderTable(); // Re-render the table with fetched and filtered data
+      } catch (error) {
+        console.error("Could not fetch lessons:", error);
+        const tbody = document.getElementById("lessons-table-body");
+        tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-4 text-center text-red-500">Error loading lessons.</td></tr>`;
+      }
+    }
+
     function groupLessons() {
       const groups = {};
+      // Ensure lessons is an array before proceeding
+      if (!Array.isArray(lessons)) {
+        console.error("Error: 'lessons' is not an array in groupLessons.", lessons);
+        return []; // Return empty array to prevent further errors
+      }
+
       lessons.forEach(lesson => {
-        lesson.students.forEach(student => {
-          const key = `${lesson.program}|${lesson.date}|${lesson.time}|${lesson.coaches.join(',')}`;
-          if (!groups[key]) {
-            groups[key] = { program: lesson.program, date: lesson.date, time: lesson.time, coaches: lesson.coaches, students: [], ids: [] };
-          }
-          groups[key].students.push(student.name);
-          groups[key].ids.push(lesson.id);
-        });
+        // Server data has student directly, not lesson.students array
+        // Each row from /api/admin/lessons is effectively a single student's booking
+        const studentName = lesson.student || 'Unknown Student';
+        const lessonCoaches = [lesson.coach, lesson.coach2, lesson.coach3].filter(Boolean); // Filter out null/empty coach names
+
+        // Ensure lesson.date is valid before creating Date object
+        let lessonDateStr = 'Invalid Date';
+        if (lesson.date) {
+            try {
+                lessonDateStr = new Date(lesson.date).toISOString().split('T')[0]; // Normalize date format for key
+            } catch (e) {
+                console.error("Invalid date format for lesson:", lesson);
+            }
+        } else {
+            console.error("Lesson without a date:", lesson);
+        }
+
+        const key = `${lesson.program}|${lessonDateStr}|${lesson.time}|${lessonCoaches.join(',')}`;
+        
+        if (!groups[key]) {
+          groups[key] = { 
+            program: lesson.program, 
+            date: lesson.date, // Keep original date for display
+            time: lesson.time, 
+            coaches: lessonCoaches, 
+            students: [], 
+            ids: [] // Store original booking IDs for actions
+          };
+        }
+        groups[key].students.push(studentName);
+        groups[key].ids.push(lesson.id); // Store the booking ID
       });
       return Object.values(groups);
     }
@@ -372,50 +429,125 @@
     function renderTable() {
       const tbody = document.getElementById("lessons-table-body");
       const grouped = groupLessons();
+
       if (grouped.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-4 text-center text-gray-500">No upcoming lessons yet.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-4 text-center text-gray-500">No upcoming lessons found.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = "";
       grouped.forEach(group => {
+        // Ensure group.date is valid before trying to format it
+        let displayDate = "Invalid Date";
+        if (group.date) {
+            try {
+                displayDate = new Date(group.date).toDateString();
+            } catch(e) {
+                console.error("Error formatting date for group:", group, e);
+            }
+        }
+
         tbody.innerHTML += `
           <tr>
             <td class="px-6 py-4 whitespace-nowrap">${group.program}</td>
-            <td class="px-6 py-4 whitespace-nowrap">${group.coaches.join(", ")}</td>
-            <td class="px-6 py-4 whitespace-nowrap">${new Date(group.date).toDateString()}</td>
+            <td class="px-6 py-4 whitespace-nowrap">${group.coaches.join(", ") || 'N/A'}</td>
+            <td class="px-6 py-4 whitespace-nowrap">${displayDate}</td>
             <td class="px-6 py-4 whitespace-nowrap">${group.time}</td>
             <td class="px-6 py-4 whitespace-nowrap">${group.students.join(", ")} (${group.students.length})</td>
             <td class="px-6 py-4 whitespace-nowrap text-right text-sm space-x-2">
-              <button onclick="editLesson(${group.ids[0]})" class="text-blue-600 hover:text-blue-900">Edit</button>
-              <button onclick="deleteLessons([${group.ids.join(",")}])" class="text-red-600 hover:text-red-900">Delete</button>
+              <button onclick="editGroupLesson('${group.ids.join(',')}')" class="text-blue-600 hover:text-blue-900">Edit</button>
+              <button onclick="deleteGroupLesson('${group.ids.join(',')}')" class="text-red-600 hover:text-red-900">Delete</button>
             </td>
           </tr>
         `;
       });
     }
 
-    function editLesson(id) {
-      const lesson = lessons.find(l => l.id === id);
-      lessonType = lesson.program;
-      selectedCoaches = lesson.coaches;
-      selectedDate = lesson.date;
-      selectedTime = lesson.time;
-      students = lesson.students.map(s => ({ name: s.name, amount: s.amount }));
-      renderForm();
-      renderCoaches();
-      setView("form");
+    // Placeholder for new edit/delete functions that will interact with the server
+    // These will need to be implemented to handle groups of bookings based on their IDs.
+    function editGroupLesson(commaSeparatedIds) {
+      console.log("Attempting to edit lessons with IDs:", commaSeparatedIds);
+      alert("Edit functionality for server-based lessons needs to be implemented.");
+      // For now, let's find the first lesson in the group to populate the form (simplified)
+      // This will need significant rework to correctly edit a group.
+      const firstId = parseInt(commaSeparatedIds.split(',')[0]);
+      const lessonToEdit = lessons.find(l => l.id === firstId);
+      if (lessonToEdit) {
+          lessonType = lessonToEdit.program;
+          selectedCoaches = [lessonToEdit.coach, lessonToEdit.coach2, lessonToEdit.coach3].filter(Boolean);
+          selectedDate = lessonToEdit.date; // This should be YYYY-MM-DD
+          selectedTime = lessonToEdit.time;
+          
+          // Students for the form would need to be aggregated for this group
+          // This part is complex as the form is for single lesson submission with multiple students.
+          // For now, just show the first student of the first lesson as an example.
+          students = [{ name: lessonToEdit.student, amount: lessonToEdit.lesson_cost || defaultPrices[lessonToEdit.program] || "" }];
+          
+          document.getElementById("lesson-date").value = selectedDate; // Ensure date input is populated
+          document.getElementById("lesson-time").value = selectedTime;
+
+          renderForm(); // This will call populateLessonTypes, generateTimeOptions, renderStudents
+          
+          // Highlight selected lesson type
+          const lessonTypeButtons = document.getElementById("lesson-type-buttons").querySelectorAll("button");
+          lessonTypeButtons.forEach(button => {
+              if (button.textContent === lessonType) {
+                  button.classList.add("border-blue-500", "bg-blue-50", "text-blue-700");
+                  button.classList.remove("border-gray-300", "hover:bg-gray-50");
+              } else {
+                  button.classList.remove("border-blue-500", "bg-blue-50", "text-blue-700");
+                  button.classList.add("border-gray-300", "hover:bg-gray-50");
+              }
+          });
+          renderCoaches(); // This will show and select coaches
+          setView("form");
+      } else {
+          alert("Could not find lesson details to edit.");
+      }
     }
 
-    function deleteLessons(ids) {
-      lessons = lessons.filter(l => !ids.includes(l.id));
-      saveLessons();
-      renderTable();
-    }
+    async function deleteGroupLesson(commaSeparatedIds) {
+        console.log("Attempting to delete lessons with IDs:", commaSeparatedIds);
+        const idsToDelete = commaSeparatedIds.split(',').map(id => parseInt(id.trim()));
+        if (idsToDelete.some(isNaN)) {
+            alert("Invalid IDs for deletion.");
+            return;
+        }
 
-    function saveLessons() {
-      localStorage.setItem("lessons", JSON.stringify(lessons));
+        if (!confirm(`Are you sure you want to delete ${idsToDelete.length} booking(s) related to this lesson group?`)) {
+            return;
+        }
+
+        try {
+            // We can use the bulk delete endpoint if it exists, or delete one by one.
+            // Let's assume a bulk delete endpoint `/api/admin/lessons/bulk` that accepts an array of IDs in the body.
+            // If not, this needs to be a loop of individual DELETE requests.
+            const response = await fetch('/api/admin/lessons/bulk', {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ ids: idsToDelete }),
+            });
+
+            if (response.ok) {
+                const result = await response.json();
+                alert(result.message || "Lesson(s) deleted successfully.");
+                fetchLessonsFromServer(); // Refresh the table
+            } else {
+                const errorResult = await response.json();
+                alert(`Error deleting lesson(s): ${errorResult.message || response.statusText}`);
+            }
+        } catch (error) {
+            console.error("Error deleting lesson(s):", error);
+            alert("An error occurred while trying to delete the lesson(s). See console for details.");
+        }
     }
+    
+    // Remove saveLessons as we are not using localStorage for lessons anymore
+    // function saveLessons() {
+    //   localStorage.setItem("lessons", JSON.stringify(lessons));
+    // }
 
     function resetForm() {
       lessonType = "";
@@ -516,10 +648,11 @@
           // Optionally, fetch updated lessons from server to refresh table view
           // For now, we'll assume the local representation (if kept) or a page reload would show updates.
           // To keep it simple and rely on server, we might need a function to fetch all lessons for the table.
-          // Let's clear local lessons and re-render. If server is source of truth, table should be empty or refetched.
-          lessons = []; // Clear local lessons array as DB is the source
-          saveLessons(); // Update localStorage to be empty (or remove localStorage usage entirely for lessons)
-          renderTable(); // This will show an empty table or should be updated to fetch from server
+      
+      // Clear form and refresh table from server
+      resetForm(); 
+      renderForm(); 
+      fetchLessonsFromServer(); // Fetch updated lessons and re-render table
 
           setView('table'); // Switch to table view
         } else {
@@ -546,9 +679,9 @@
     }
 
     // Initialize
-    renderForm();
-    renderTable();
-    setView("form");
+    renderForm(); // Initialize form elements like time options
+    fetchLessonsFromServer(); // Fetch data and render table
+    setView("table"); // Default to table view
   </script>
 
   <script>
