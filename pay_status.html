@@ -988,16 +988,44 @@ footer.site-footer {
     }
 
     const mobileNavLinks = document.querySelectorAll('.mobile-menu-container a');
-    if (mainNav && mobileNavLinks.length > 0) {
+    if (mainNav && mobileNavLinks.length > 0) { 
         mobileNavLinks.forEach(link => {
-            link.addEventListener('click', () => {
+            link.addEventListener('click', (event) => { // Added event argument
+                // If the clicked link is a dropdown toggle, do not close the main menu.
+                if (link.classList.contains('dropbtn-mobile')) {
+                    // The dropdown toggle script itself will handle event.preventDefault() if needed.
+                    return; 
+                }
+
+                // For all other links, close the menu.
                 if (mainNav.classList.contains('mobile-menu--open')) {
                     mainNav.classList.remove('mobile-menu--open');
-                    if(menuToggle) menuToggle.setAttribute('aria-expanded', 'false');
+                    if (menuToggle) { 
+                        menuToggle.setAttribute('aria-expanded', 'false');
+                    }
                 }
             });
         });
     }
+    
+    // --- Mobile Dropdown Toggle Script (adapted from admin.html) ---
+    const mobileDropdownButtons = document.querySelectorAll('.dropbtn-mobile');
+    mobileDropdownButtons.forEach(button => {
+      button.addEventListener('click', (event) => {
+        event.preventDefault(); // Prevent default link behavior
+        const content = button.nextElementSibling;
+        if (content && content.classList.contains('dropdown-content-mobile')) {
+          // Optional: Close other open dropdowns for accordion behavior
+          document.querySelectorAll('.dropdown-content-mobile').forEach(otherContent => {
+            if (otherContent !== content && otherContent.style.display === 'block') {
+              otherContent.style.display = 'none';
+            }
+          });
+          // Toggle display of the current dropdown
+          content.style.display = content.style.display === 'block' ? 'none' : 'block';
+        }
+      });
+    });
 
     // --- Session Check Script ---
     async function checkSession() {
