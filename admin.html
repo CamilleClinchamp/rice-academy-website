@@ -86,6 +86,17 @@
         padding: 20px; /* Default padding, adjust as needed */
         /* The max-width and margin:auto for centering will be handled by the existing Tailwind div */
     }
+    /* Styles for suggestions dropdown */
+    .suggestions-container {
+      /* position: absolute; /* Already applied inline via JS for dynamic ones */
+      /* background: white; /* Already applied inline via JS */
+      /* border: 1px solid #ddd; /* Already applied inline via JS */
+      /* width: 100%; /* Applied via JS or Tailwind */
+      /* z-index: 50; /* Applied via JS */
+      /* max-height: 160px; /* 10rem, applied via JS */
+      /* overflow-y: auto; /* Applied via JS */
+      /* These are good defaults if not overridden by JS adding Tailwind classes */
+    }
   </style>
 </head>
 <body class="bg-gray-50 min-h-screen" style="display: flex; flex-direction: column; font-family: Arial, sans-serif;"> <!-- py-8 px-4 sm:px-6 lg:px-8 removed from body, will be on section or inner div -->
@@ -287,32 +298,91 @@
 
     let lessons = []; // Will be populated from server
 
+    let userList = []; // For autocomplete suggestions
+
     let isEditMode = false;
     let editingLessonIds = null;
     let lessonType = "";
     let selectedCoaches = [];
-    let students = [{ name: "", amount: "" }];
+    let students = [{ name: "", amount: "", user_id: null }]; // Initialize with user_id
     let selectedDate = "";
     let selectedTime = "";
-    let adminUsers = []; // To store fetched admin users
+    let adminUsers = []; // Kept for existing datalist logic, populated by fetchUsers
 
-    async function fetchAdminUsers() {
+    async function fetchUsers() { // Renamed from fetchAdminUsers
       try {
-        const response = await fetch('/api/admin/users');
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
+        const res = await fetch('/api/admin/users'); 
+        if (!res.ok) {
+          throw new Error(`HTTP error! status: ${res.status}`);
         }
-        adminUsers = await response.json();
-        console.log("Fetched admin users:", adminUsers); // For debugging
-        // If student rows are already on the page (e.g. during an edit flow that's populated before users are fetched),
-        // re-render them to ensure datalists are populated.
+        const fetchedUserList = await res.json(); // Expected: [{ id, name }]
+        userList = fetchedUserList; // Populate userList for new showSuggestions
+        adminUsers = fetchedUserList; // Populate adminUsers for existing datalist logic in renderStudents
+        console.log("Fetched users for suggestions:", userList); 
+
         if (document.getElementById("student-list").children.length > 0) {
-          renderStudents();
+          renderStudents(); // Re-render if students are already displayed (e.g., in edit mode)
         }
       } catch (error) {
-        console.error("Could not fetch admin users:", error);
-        // Handle error, e.g., by disabling student search or showing a message
+        console.error('Error fetching users:', error);
       }
+    }
+    
+    function showSuggestions(inputElement) {
+      const inputValue = inputElement.value.toLowerCase();
+      // Traverse up to the studentRow container, then find the suggestions-container within it
+      const studentRowDiv = inputElement.closest('.student-row-container'); // Added a wrapper class for easier targeting
+      if (!studentRowDiv) {
+          console.error("Could not find parent .student-row-container for suggestions.");
+          return;
+      }
+      const container = studentRowDiv.querySelector('.suggestions-container');
+
+      if (!container || !userList.length) {
+        if(container) container.classList.add("hidden");
+        return;
+      }
+
+      if (!inputValue) {
+        container.classList.add("hidden");
+        return;
+      }
+
+      const matches = userList.filter(u => u.name.toLowerCase().includes(inputValue));
+      if (!matches.length) {
+        container.classList.add("hidden");
+        return;
+      }
+
+      container.innerHTML = ""; // Clear previous suggestions
+      matches.forEach(user => {
+        const optionDiv = document.createElement("div");
+        optionDiv.className = "px-3 py-1 cursor-pointer hover:bg-blue-100";
+        optionDiv.textContent = user.name;
+        optionDiv.dataset.id = user.id; // Store user's ID
+
+        optionDiv.onclick = () => {
+          inputElement.value = user.name; // Set input value to selected name
+          inputElement.dataset.userId = user.id; // Store selected user's ID on the input element
+          container.classList.add("hidden"); // Hide suggestions
+
+          // Update the corresponding student in the `students` array
+          const allRows = Array.from(document.getElementById("student-list").children);
+          const rowIndex = allRows.indexOf(studentRowDiv);
+
+          if (rowIndex !== -1 && students[rowIndex]) {
+            students[rowIndex].name = user.name;
+            students[rowIndex].user_id = parseInt(user.id);
+            // Update visual feedback (e.g., border color)
+            inputElement.classList.remove('border-red-500', 'border-gray-300');
+            inputElement.classList.add('border-green-500');
+          } else {
+            console.error("Could not find student in array to update for row index:", rowIndex);
+          }
+        };
+        container.appendChild(optionDiv);
+      });
+      container.classList.remove("hidden"); // Show suggestions
     }
 
     function setView(view) {
@@ -410,96 +480,138 @@
       renderStudents();
     }
 
-    function updateStudent(index, field, value, element) { // Added element parameter
+    function updateStudent(index, field, value, element) {
       students[index][field] = value;
 
       if (field === 'name') {
-        const matchedUser = adminUsers.find(user => user.name.toLowerCase() === value.toLowerCase());
-        if (matchedUser) {
-          students[index].user_id = matchedUser.id;
-          if (element) { // Check if element is provided
-            element.classList.remove('border-red-500', 'border-gray-300'); // Remove other border colors
-            element.classList.add('border-green-500'); // Add Tailwind class for green border
-          }
+        // Prioritize dataset.userId if it was set by showSuggestions
+        if (element && element.dataset.userId) {
+          students[index].user_id = parseInt(element.dataset.userId);
+          element.classList.remove('border-red-500', 'border-gray-300');
+          element.classList.add('border-green-500');
         } else {
-          students[index].user_id = null;
-          if (element) { // Check if element is provided
-            element.classList.remove('border-green-500');
-            // Optionally, add a different color for non-match or revert to default
-            // For now, just remove green. If input is non-empty and not matched, could be red.
-            if (value.trim() !== "") {
-                // element.classList.add('border-red-500'); // Example: Red border for non-match
-                element.classList.add('border-gray-300'); // Revert to default if not empty and no match
-            } else {
-                element.classList.add('border-gray-300'); // Revert to default if empty
+          // Fallback to name matching if no userId was directly selected
+          const matchedUser = userList.find(user => user.name.toLowerCase() === value.toLowerCase());
+          if (matchedUser) {
+            students[index].user_id = matchedUser.id;
+            if (element) {
+              element.classList.remove('border-red-500', 'border-gray-300');
+              element.classList.add('border-green-500');
+            }
+          } else {
+            students[index].user_id = null; // Clear user_id if name doesn't match anything
+            if (element) {
+              element.classList.remove('border-green-500');
+              if (value.trim() !== "") {
+                // element.classList.add('border-red-500'); // Optional: Red border for non-match, non-empty
+                element.classList.add('border-gray-300'); 
+              } else {
+                element.classList.add('border-gray-300'); // Default if empty
+              }
             }
           }
         }
-        // console.log("Updated student object:", students[index]); // For debugging
+        // console.log("Updated student object in updateStudent:", students[index]);
       }
     }
 
-   function renderStudents() {
-  const container = document.getElementById("student-list");
-  container.innerHTML = ""; // Clear previous student rows
+  function renderStudents() {
+    const container = document.getElementById("student-list");
+    container.innerHTML = ""; // Clear previous student rows
 
-  // Create a single datalist element to be shared by all student name inputs
-  // This is more efficient than creating one per input if the list is large.
-  // Ensure it's only created once or cleared and repopulated if adminUsers changes.
-  let datalist = document.getElementById('admin-user-datalist');
-  if (!datalist) {
-    datalist = document.createElement('datalist');
-    datalist.id = 'admin-user-datalist';
-    document.body.appendChild(datalist); // Append somewhere in the DOM, body is fine.
-  }
-  datalist.innerHTML = ""; // Clear previous options
-  adminUsers.forEach(user => {
-    const option = document.createElement('option');
-    option.value = user.name;
-    // Optionally, you could add user.id as a data attribute to the option if needed directly,
-    // but we'll primarily rely on matching the name.
-    // option.dataset.userId = user.id; 
-    datalist.appendChild(option);
-  });
-
-  students.forEach((student, idx) => {
-    const studentRow = document.createElement('div');
-    studentRow.className = "flex flex-col sm:flex-row gap-3 items-center mb-4";
-
-    const studentIndexDiv = document.createElement('div');
-    studentIndexDiv.className = "w-8 text-right text-gray-600 font-medium";
-    studentIndexDiv.textContent = `${idx + 1}.`;
-
-    const nameInput = document.createElement('input');
-    nameInput.type = "text";
-    nameInput.placeholder = "Student Name (search or type)";
-    nameInput.value = student.name;
-    nameInput.className = "flex-1 p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 transition-colors duration-200"; // Added transition
-    nameInput.setAttribute('list', 'admin-user-datalist'); // Link to the shared datalist
-    nameInput.oninput = (event) => updateStudent(idx, 'name', event.target.value, event.target); // Pass event.target
-    // Add an onchange or onblur event if you want to trigger user_id lookup specifically when the user finishes typing/selects.
-    // For now, updateStudent will handle the logic on every input.
-
-    // Initialize border based on existing user_id when re-rendering
-    if (student.user_id) {
-      nameInput.classList.remove('border-gray-300');
-      nameInput.classList.add('border-green-500');
+    // Datalist for fallback or non-JS scenarios (though new dropdown is primary)
+    let datalist = document.getElementById('admin-user-datalist');
+    if (!datalist) {
+      datalist = document.createElement('datalist');
+      datalist.id = 'admin-user-datalist';
+      document.body.appendChild(datalist); 
     }
+    datalist.innerHTML = ""; 
+    adminUsers.forEach(user => { // adminUsers is populated by fetchUsers
+      const option = document.createElement('option');
+      option.value = user.name;
+      datalist.appendChild(option);
+    });
+
+    students.forEach((student, idx) => {
+      const studentRowWrapper = document.createElement('div');
+      // Added student-row-container for easier targeting by showSuggestions
+      studentRowWrapper.className = "student-row-container flex flex-col sm:flex-row gap-3 items-center mb-4 relative"; 
+
+      const studentIndexDiv = document.createElement('div');
+      studentIndexDiv.className = "w-8 text-right text-gray-600 font-medium";
+      studentIndexDiv.textContent = `${idx + 1}.`;
+
+      // Create a div to hold the name input and its suggestions dropdown
+      const nameInputContainer = document.createElement('div');
+      nameInputContainer.className = "flex-1 relative"; // flex-1 to take available space, relative for absolute positioning of suggestions
+
+      const nameInput = document.createElement('input');
+      nameInput.type = "text";
+      nameInput.placeholder = "Student Name"; // Changed placeholder
+      nameInput.value = student.name;
+      // Added student-name-input class as per instructions for submit logic
+      nameInput.className = "student-name-input w-full p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 transition-colors duration-200";
+      nameInput.setAttribute('list', 'admin-user-datalist'); // Fallback datalist
+      nameInput.setAttribute('autocomplete', 'off'); // Disable browser autocomplete
+      
+      nameInput.oninput = (event) => {
+        showSuggestions(event.target); // Show suggestions based on current input
+        updateStudent(idx, 'name', event.target.value, event.target); // Update student array
+      };
+       // Clear dataset.userId on input change if not selecting from suggestions, to allow re-evaluation
+      nameInput.addEventListener('input', function() {
+        if (!this.dataset.userIdWasSetByClick) { // A flag to check if userId was set by a click
+            delete this.dataset.userId;
+        }
+        this.dataset.userIdWasSetByClick = false; // Reset flag
+      });
 
 
-    const amountInput = document.createElement('input');
-    amountInput.type = "number";
-    amountInput.placeholder = "Amount ($)";
-    amountInput.value = student.amount;
-    amountInput.className = "w-full sm:w-40 p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500";
-    amountInput.oninput = (event) => updateStudent(idx, 'amount', event.target.value, event.target); // Pass event.target for consistency, though not used for amount
-    
-    studentRow.appendChild(studentIndexDiv);
-    studentRow.appendChild(nameInput);
-    studentRow.appendChild(amountInput);
-    container.appendChild(studentRow);
-  });
-}
+      // Suggestions dropdown container
+      const suggestionsDiv = document.createElement('div');
+      // Classes from instructions: absolute bg-white shadow border rounded z-50 hidden max-h-40 overflow-y-auto
+      // Making width relative to the input field's container.
+      suggestionsDiv.className = "suggestions-container absolute bg-white shadow-lg border border-gray-300 rounded-md z-50 hidden max-h-48 overflow-y-auto w-full";
+      // Position it under the input, width should match input or be handled by parent's flex-1 and w-full on input.
+      // Tailwind's `w-full` on suggestionsDiv will make it full width of `nameInputContainer`.
+      
+      nameInputContainer.appendChild(nameInput);
+      nameInputContainer.appendChild(suggestionsDiv); // Add suggestions dropdown to its container
+
+      // Initialize border based on existing user_id
+      if (student.user_id) {
+        nameInput.classList.remove('border-gray-300');
+        nameInput.classList.add('border-green-500');
+        nameInput.dataset.userId = student.user_id; // Ensure dataset.userId is set if student.user_id exists
+      }
+
+      const amountInput = document.createElement('input');
+      amountInput.type = "number";
+      amountInput.placeholder = "Amount ($)";
+      amountInput.value = student.amount;
+      // Added student-amount-input class as per instructions for submit logic
+      amountInput.className = "student-amount-input w-full sm:w-40 p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500";
+      amountInput.oninput = (event) => updateStudent(idx, 'amount', event.target.value, event.target);
+      
+      // Remove button (simplified from instructions, adapt if current page has different logic)
+      const removeButton = document.createElement('button');
+      removeButton.type = 'button';
+      removeButton.textContent = '✕';
+      removeButton.className = "px-3 py-1 bg-red-500 text-white rounded-md hover:bg-red-600";
+      removeButton.onclick = ()_ => {
+          students.splice(idx, 1); // Remove student from array
+          renderStudents(); // Re-render the student list
+      };
+
+      studentRowWrapper.appendChild(studentIndexDiv);
+      studentRowWrapper.appendChild(nameInputContainer); // Add the container for name input and suggestions
+      studentRowWrapper.appendChild(amountInput);
+      studentRowWrapper.appendChild(removeButton); // Add remove button to the wrapper
+      
+      container.appendChild(studentRowWrapper);
+    });
+  }
 
     async function fetchLessonsFromServer() {
       try {
@@ -893,7 +1005,7 @@
     // Initialize
     renderForm(); // Initialize form elements like time options
     fetchLessonsFromServer(); // Fetch data and render table
-     fetchAdminUsers(); // Fetch admin users for student selection
+    fetchUsers(); // Fetch users for suggestions and datalist
     setView("table"); // Default to table view
   </script>
 
