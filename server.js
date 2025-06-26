@@ -2681,6 +2681,136 @@ app.post('/api/admin/attendance/:bookingId', async (req, res) => {
   }
 });
 
+// ---- New API Endpoint for Updating a Group of Lessons ----
+app.put('/api/admin/lessons/group/update', async (req, res) => {
+  if (!req.session?.user?.isAdmin) {
+    return res.status(403).json({ message: 'Forbidden: Admin access required.' });
+  }
+
+  const { originalBookingIds, program, coaches, date, time, students } = req.body;
+
+  // --- Basic Validation ---
+  if (!Array.isArray(originalBookingIds) || originalBookingIds.length === 0 || !originalBookingIds.every(id => Number.isInteger(id) && id > 0)) {
+    return res.status(400).json({ message: 'Invalid originalBookingIds. Must be a non-empty array of positive integers.' });
+  }
+  if (!program || typeof program !== 'string' || program.trim() === '') {
+    return res.status(400).json({ message: 'Program is required.' });
+  }
+  if (!Array.isArray(coaches)) { // Coaches can be an empty array if all are removed
+    return res.status(400).json({ message: 'Coaches must be an array.' });
+  }
+  if (coaches.some(coach => typeof coach !== 'string' || coach.trim() === '')) {
+    // Allow empty coaches array, but if not empty, coaches must be valid strings.
+    if (coaches.length > 0) { 
+        return res.status(400).json({ message: 'Invalid coaches. Must be an array of non-empty strings.' });
+    }
+  }
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return res.status(400).json({ message: 'Invalid date format. Use YYYY-MM-DD.' });
+  }
+  const parsedDate = new Date(date);
+  if (isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0,10) !== date) {
+      return res.status(400).json({ message: 'Invalid date value.' });
+  }
+  if (typeof time !== 'string' || !/^\d{2}:\d{2}(:\d{2})?$/.test(time)) { // Allows HH:MM or HH:MM:SS
+    return res.status(400).json({ message: 'Invalid time format. Use HH:MM or HH:MM:SS.' });
+  }
+  if (!Array.isArray(students) || students.length === 0) {
+    return res.status(400).json({ message: 'Students array is required and cannot be empty.' });
+  }
+  if (students.some(s => !s.name || typeof s.name !== 'string' || s.name.trim() === '' || s.lesson_cost === undefined || typeof s.lesson_cost !== 'number')) {
+    return res.status(400).json({ message: 'Each student must have a non-empty name and a numeric lesson_cost.' });
+  }
+  // --- End Basic Validation ---
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // 1. Delete the original bookings
+    const deleteResult = await client.query('DELETE FROM bookings WHERE id = ANY($1::int[])', [originalBookingIds]);
+    console.log(`Update Group: Deleted ${deleteResult.rowCount} original bookings.`);
+
+    // 2. Create new bookings based on the updated details
+    let newBookingsCount = 0;
+    const primaryCoach = coaches.length > 0 ? coaches[0].trim() : null;
+    const secondaryCoach = coaches.length > 1 ? coaches[1].trim() : null;
+    const tertiaryCoach = coaches.length > 2 ? coaches[2].trim() : null;
+
+    // If there are no coaches, no new bookings will be created. This effectively deletes the group if coaches array is empty.
+    if (coaches.length > 0) {
+        for (const studentObj of students) {
+            const studentName = studentObj.name.trim();
+            const studentLessonCost = studentObj.lesson_cost;
+            
+            // For group updates, we assume each student booking is now tied to the set of coaches for the session
+            // rather than creating a booking per student per coach.
+            // So, one booking per student, with multiple coaches listed on that booking.
+            
+            // We need to determine linked_student_id and parent_user_id if student known
+            let linkedStudentIdForDb = null;
+            let parentUserIdForDb = null;
+            // Attempt to find student in 'students' table by name to get their ID and parent's user_id
+            // This is a simplified lookup; a more robust system might use unique student identifiers if names are not unique.
+            const studentLookupResult = await client.query(
+                'SELECT id, user_id FROM students WHERE LOWER(name) = LOWER($1) LIMIT 1', 
+                [studentName.toLowerCase()]
+            );
+
+            if (studentLookupResult.rows.length > 0) {
+                linkedStudentIdForDb = studentLookupResult.rows[0].id; // students.id
+                parentUserIdForDb = studentLookupResult.rows[0].user_id; // students.user_id (which is users.id of parent)
+            } else {
+                console.warn(`Update Group: Student '${studentName}' not found in students table. linked_student_id and parent_user_id will be null.`);
+            }
+
+            const insertQuery = `
+              INSERT INTO bookings (
+                program, coach, coach2, coach3, date, time, 
+                student, lesson_cost, 
+                paid, session_id, referral_source, 
+                linked_student_id, parent_user_id
+              )
+              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+            `;
+            // Note: `email`, `phone` are not part of the update payload from admin.html's current edit form.
+            // `referral_source` is also not currently modifiable in the group edit form. Setting to null.
+            // `paid` status defaults to false for new bookings from an edit.
+            const values = [
+              program, primaryCoach, secondaryCoach, tertiaryCoach, date, time,
+              studentName, studentLessonCost,
+              false, null, null, // paid, session_id, referral_source
+              linkedStudentIdForDb, parentUserIdForDb
+            ];
+            await client.query(insertQuery, values);
+            newBookingsCount++;
+        }
+    }
+
+    await client.query('COMMIT');
+    
+    let message = `Lesson group updated. ${deleteResult.rowCount} original booking(s) removed.`;
+    if (newBookingsCount > 0) {
+      message += ` ${newBookingsCount} new booking(s) created.`;
+    } else if (coaches.length === 0 && deleteResult.rowCount > 0) {
+      message += ` No new bookings created as no coaches were provided (group effectively deleted or coaches removed).`;
+    } else if (coaches.length === 0 && deleteResult.rowCount === 0) {
+      message = `No changes made. Original bookings not found and no coaches provided to create new ones.`;
+    }
+
+
+    res.status(200).json({ message });
+
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('Error updating lesson group:', err);
+    res.status(500).json({ message: 'Failed to update lesson group due to a server error: ' + err.message });
+  } finally {
+    client.release();
+  }
+});
+
+
 // ---- API Endpoints for Lessons ----
 
 // GET /api/lessons - Fetches upcoming lessons

@@ -287,6 +287,8 @@
 
     let lessons = []; // Will be populated from server
 
+    let isEditMode = false;
+    let editingLessonIds = null;
     let lessonType = "";
     let selectedCoaches = [];
     let students = [{ name: "", amount: "" }];
@@ -516,42 +518,71 @@
     // These will need to be implemented to handle groups of bookings based on their IDs.
     function editGroupLesson(commaSeparatedIds) {
       console.log("Attempting to edit lessons with IDs:", commaSeparatedIds);
-      alert("Edit functionality for server-based lessons needs to be implemented.");
-      // For now, let's find the first lesson in the group to populate the form (simplified)
-      // This will need significant rework to correctly edit a group.
-      const firstId = parseInt(commaSeparatedIds.split(',')[0]);
-      const lessonToEdit = lessons.find(l => l.id === firstId);
-      if (lessonToEdit) {
-          lessonType = lessonToEdit.program;
-          selectedCoaches = [lessonToEdit.coach, lessonToEdit.coach2, lessonToEdit.coach3].filter(Boolean);
-          selectedDate = lessonToEdit.date; // This should be YYYY-MM-DD
-          selectedTime = lessonToEdit.time;
-          
-          // Students for the form would need to be aggregated for this group
-          // This part is complex as the form is for single lesson submission with multiple students.
-          // For now, just show the first student of the first lesson as an example.
-          students = [{ name: lessonToEdit.student, amount: lessonToEdit.lesson_cost || defaultPrices[lessonToEdit.program] || "" }];
-          
-          document.getElementById("lesson-date").value = selectedDate; // Ensure date input is populated
-          document.getElementById("lesson-time").value = selectedTime;
+      isEditMode = true;
+      editingLessonIds = commaSeparatedIds.split(',').map(id => parseInt(id.trim()));
+      document.querySelector("#lesson-form button[type='submit']").textContent = "Update Lesson";
 
-          renderForm(); // This will call populateLessonTypes, generateTimeOptions, renderStudents
-          
-          // Highlight selected lesson type
-          const lessonTypeButtons = document.getElementById("lesson-type-buttons").querySelectorAll("button");
-          lessonTypeButtons.forEach(button => {
-              if (button.textContent === lessonType) {
-                  button.classList.add("border-blue-500", "bg-blue-50", "text-blue-700");
-                  button.classList.remove("border-gray-300", "hover:bg-gray-50");
-              } else {
-                  button.classList.remove("border-blue-500", "bg-blue-50", "text-blue-700");
-                  button.classList.add("border-gray-300", "hover:bg-gray-50");
-              }
-          });
-          renderCoaches(); // This will show and select coaches
-          setView("form");
+      // Find all lessons that are part of this group
+      const groupLessons = lessons.filter(l => editingLessonIds.includes(l.id));
+
+      if (groupLessons.length > 0) {
+        const firstLesson = groupLessons[0]; // Use the first lesson for common details
+        lessonType = firstLesson.program;
+        // Aggregate coaches from all lessons in the group
+        const allCoachesInGroup = new Set();
+        groupLessons.forEach(l => {
+          if (l.coach) allCoachesInGroup.add(l.coach);
+          if (l.coach2) allCoachesInGroup.add(l.coach2);
+          if (l.coach3) allCoachesInGroup.add(l.coach3);
+        });
+        selectedCoaches = Array.from(allCoachesInGroup);
+
+        // Dates and times should be consistent for a group, take from the first lesson
+        // Ensure date is in YYYY-MM-DD format for the input field
+        const dateObj = new Date(firstLesson.date);
+        const year = dateObj.getUTCFullYear();
+        const month = String(dateObj.getUTCMonth() + 1).padStart(2, '0'); // Months are 0-indexed
+        const day = String(dateObj.getUTCDate()).padStart(2, '0');
+        selectedDate = `${year}-${month}-${day}`;
+        
+        selectedTime = firstLesson.time;
+
+        // Aggregate students from all lessons in the group
+        // Assuming each booking ID in editingLessonIds might represent a different student or the same student in a multi-coach scenario
+        // For simplicity, let's aggregate unique students and their costs.
+        // This might need refinement based on how costs are handled for grouped lessons edits.
+        const studentMap = new Map();
+        groupLessons.forEach(l => {
+          const studentKey = l.student ? l.student.trim().toLowerCase() : 'unknown_student';
+          if (!studentMap.has(studentKey)) {
+            studentMap.set(studentKey, {
+              name: l.student || "",
+              // If multiple bookings for the same student (e.g. different coaches),
+              // the cost might be split or duplicated. For now, take the cost from the first encountered booking for that student.
+              amount: (l.lesson_cost !== null && l.lesson_cost !== undefined) ? String(l.lesson_cost) : (defaultPrices[lessonType] || "").toString()
+            });
+          }
+        });
+        students = Array.from(studentMap.values());
+        if (students.length === 0) { // Fallback if no students found (should not happen)
+            students = [{ name: "", amount: "" }];
+        }
+
+        document.getElementById("lesson-date").value = selectedDate;
+        document.getElementById("lesson-time").value = selectedTime;
+
+        renderForm(); // Populates lesson types, time options, coaches, and students
+        
+        // Ensure selected lesson type button is styled correctly
+        populateLessonTypes(); // This will apply selected styles based on global `lessonType`
+        renderCoaches(); // This will apply selected styles based on global `selectedCoaches`
+
+        setView("form");
       } else {
-          alert("Could not find lesson details to edit.");
+        alert("Could not find lesson details to edit. The group may be empty or data is missing.");
+        isEditMode = false; // Reset edit mode
+        editingLessonIds = null;
+        document.querySelector("#lesson-form button[type='submit']").textContent = "Add Lesson";
       }
     }
 
@@ -618,9 +649,14 @@
       // Reset global date/time variables if they exist (though not strictly necessary if form fields are primary source)
       selectedDate = "";
       selectedTime = "";
+
+      // Reset edit mode state
+      isEditMode = false;
+      editingLessonIds = null;
+      document.querySelector("#lesson-form button[type='submit']").textContent = "Add Lesson";
     }
 
-    document.getElementById("lesson-form").addEventListener("submit", function(e) {
+    document.getElementById("lesson-form").addEventListener("submit", async function(e) {
       e.preventDefault();
 
       // Validate required fields before proceeding
@@ -679,46 +715,70 @@
         // For now, lesson_cost is per student.
       };
 
-      fetch('/api/admin/lessons', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(serverData),
-      })
-      .then(response => response.json().then(data => ({ ok: response.ok, status: response.status, body: data })))
-      .then(res => {
-        if (res.ok) {
-          alert('Lesson added successfully to the database!');
-          // Clear form and refresh table from server or update local representation
-          resetForm(); 
-          renderForm(); 
-          
-          // Optionally, fetch updated lessons from server to refresh table view
-          // For now, we'll assume the local representation (if kept) or a page reload would show updates.
-          // To keep it simple and rely on server, we might need a function to fetch all lessons for the table.
-      
-      // Clear form and refresh table from server
-      resetForm(); 
-      renderForm(); 
-      fetchLessonsFromServer(); // Fetch updated lessons and re-render table
+      if (isEditMode) {
+        // Logic for updating an existing lesson group
+        const updateData = {
+          originalBookingIds: editingLessonIds,
+          program: lessonType,
+          coaches: selectedCoaches,
+          date: lessonDateValue,
+          time: lessonTimeValue,
+          students: validStudents.map(s => ({ 
+            name: s.name, 
+            lesson_cost: parseFloat(s.amount) || 0 
+          })),
+        };
 
-          setView('table'); // Switch to table view
-        } else {
-          console.error('Failed to add lesson:', res.body);
-          alert(`Error adding lesson: ${res.body.message || 'Unknown server error'}`);
+        try {
+          const response = await fetch('/api/admin/lessons/group/update', {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(updateData),
+          });
+          const result = await response.json();
+          if (response.ok) {
+            alert(result.message || 'Lesson group updated successfully!');
+            resetForm(); // This will also set isEditMode = false
+            renderForm();
+            fetchLessonsFromServer();
+            setView('table');
+          } else {
+            alert(`Error updating lesson group: ${result.message || response.statusText}`);
+          }
+        } catch (error) {
+          console.error('Error updating lesson group:', error);
+          alert('An error occurred while updating the lesson group. See console for details.');
         }
-      })
-      .catch(error => {
-        console.error('Error submitting lesson:', error);
-        alert('Error submitting lesson. See console for details.');
-      });
 
-      // Original UI update logic - some parts might be redundant if page reloads or fetches new data
-      // resetForm(); 
-      // renderForm(); 
-      // setView("table"); 
-      // renderTable(); 
+      } else {
+        // Logic for adding a new lesson (existing logic)
+        fetch('/api/admin/lessons', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(serverData),
+        })
+        .then(response => response.json().then(data => ({ ok: response.ok, status: response.status, body: data })))
+        .then(res => {
+          if (res.ok) {
+            alert('Lesson added successfully to the database!');
+            resetForm(); 
+            renderForm(); 
+            fetchLessonsFromServer();
+            setView('table');
+          } else {
+            console.error('Failed to add lesson:', res.body);
+            alert(`Error adding lesson: ${res.body.message || 'Unknown server error'}`);
+          }
+        })
+        .catch(error => {
+          console.error('Error submitting lesson:', error);
+          alert('Error submitting lesson. See console for details.');
+        });
+      }
     });
 
     function renderForm() {
