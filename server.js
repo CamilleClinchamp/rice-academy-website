@@ -1815,6 +1815,30 @@ app.get('/api/users', async (req, res) => {
   }
 });
 
+// ---- API Endpoint for Admin User Search ----
+app.get('/api/admin/users', async (req, res) => {
+  // Optional: Add admin authentication/authorization if needed
+  // if (!req.session?.user?.isAdmin) {
+  //   return res.status(403).json({ message: 'Forbidden: Admin access required.' });
+  // }
+
+  try {
+    const client = await pool.connect();
+    try {
+      // Select id and concatenate first_name and last_name for the 'name' field
+      const result = await client.query(
+        "SELECT id, first_name || ' ' || last_name AS name FROM users ORDER BY name ASC"
+      );
+      res.json(result.rows);
+    } finally {
+      client.release();
+    }
+  } catch (err) {
+    console.error('Error fetching users for admin:', err);
+    res.status(500).json({ message: 'Error fetching users for admin' });
+  }
+});
+
 // ---- User and Auth Routes ----
 app.post('/api/register', async (req, res) => {
   const { first_name, last_name, email, phone, username, password, students } = req.body;
