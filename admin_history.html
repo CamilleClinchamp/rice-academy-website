@@ -1090,7 +1090,8 @@ async function loadHistory() {
       historyTableContainer.innerHTML = '<p style="color:red;">Could not load lesson history data.</p>';
       return;
     }
-    const lessons = await res.json();
+    const json = await res.json();
+    const lessons = json.data;
     const now = new Date();
     const pastLessons = lessons.filter(les => {
       if (!les.date) return false;
