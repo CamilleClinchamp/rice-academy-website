@@ -510,9 +510,88 @@
       state.phone = e.target.value;
     });
 
-    document.getElementById("step-4").addEventListener("submit", (e) => {
+    document.getElementById("step-4").addEventListener("submit", async (e) => {
       e.preventDefault();
-      alert(`Thank you for booking! Total amount due: $${calculateTotal()}`);
+
+      // Prepare data for the API
+      let apiProgramName = "";
+      let apiDate = new Date().toISOString().split('T')[0]; // Use current date as placeholder
+      let apiTime = "12:00 PM"; // Use placeholder time
+
+      if (state.classType === "Private") {
+        apiProgramName = "Private Lesson";
+      } else if (state.classType === "Kids Camp") {
+        if (state.selectedOption === "Single day") {
+          apiProgramName = "Kids Camp - Day Pass";
+        } else if (state.selectedOption === "3 classes/week (12/month)") {
+          apiProgramName = "Kids Camp - Monthly (3/wk)";
+        } else {
+          alert("Selected Kids Camp option is not recognized for API submission.");
+          return;
+        }
+      } else if (state.classType === "Adult Clinic") {
+        apiProgramName = "Adult Clinic - Day Pass";
+      } else if (state.classType === "High Performance") {
+        if (state.selectedOption === "Single day") {
+          apiProgramName = "High Performance - Day Pass";
+        } else if (state.selectedOption === "2 classes/week (8/month)") {
+          apiProgramName = "High Performance - 2/wk (Monthly)";
+        } else if (state.selectedOption === "4 classes/week (16/month)") {
+          apiProgramName = "High Performance - 4/wk (Monthly)";
+        } else if (state.selectedOption === "5 classes/week (20/month)") {
+          apiProgramName = "High Performance - 5/wk (Monthly)";
+        } else {
+          alert("Selected High Performance option is not currently supported for API submission.");
+          return;
+        }
+      } else {
+        alert("Selected class type is not recognized for API submission.");
+        return;
+      }
+
+      if (!apiProgramName) {
+        alert("Could not determine the program name for the API. Booking aborted.");
+        return;
+      }
+
+      const bookingData = {
+        student: state.name,
+        program: apiProgramName,
+        coach: state.classType === "Private" ? state.privateCoach : "", // Only send coach for private lessons
+        date: apiDate,
+        time: apiTime,
+        email: state.email,
+        phone: state.phone,
+      };
+
+      console.log("Submitting to /api/book-pay-later:", bookingData);
+
+      try {
+        const res = await fetch('/api/book-pay-later', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(bookingData)
+        });
+
+        if (!res.ok) {
+          let errorMsg = 'Booking failed. Please try again.';
+          try {
+            const errorData = await res.json();
+            if (errorData && errorData.message) {
+              errorMsg = errorData.message;
+            } else if (res.statusText) {
+              errorMsg = res.statusText;
+            }
+          } catch (parseErr) { /* ignore parsing error */ }
+          throw new Error(errorMsg);
+        }
+        // Assuming success, redirect to a success page
+        window.location.href = 'pay-later-success.html';
+      } catch (err) {
+        console.error('Booking error:', err.message);
+        alert('Booking Error: ' + err.message);
+      }
     });
 
     updateStep();

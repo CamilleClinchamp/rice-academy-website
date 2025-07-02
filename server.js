@@ -3075,12 +3075,25 @@ app.get('/api/public-availability', async (req, res) => {
 });
 
 // ---- Payment and Booking Creation ----
-const PRODUCTS = { 
-  'Private Lesson':        { product: 'prod_SLdhVg9OLZ9ZXg', unit_amount: 8000 },
-  'Summer Camp - Day Pass':  { product: 'prod_SLdiXatBCgPcdq', unit_amount: 3000 },
-  'Summer Camp - Week Pass': { product: 'prod_SLdiTQnw5R0ZRz', unit_amount: 13000 },
-  'Kids Camp - Day Pass':    { product: 'prod_SLdiVIknjyel8g', unit_amount: 4000 },
-  'Kids Camp - Week Pass':   { product: 'prod_SLdjv2pREH95vy', unit_amount: 11000 },
+const PRODUCTS = {
+  // Existing Products (from booking.html and original setup)
+  'Private Lesson':        { product: 'prod_SLdhVg9OLZ9ZXg', unit_amount: 8000 }, // $80
+  'Summer Camp - Day Pass':  { product: 'prod_SLdiXatBCgPcdq', unit_amount: 3000 }, // $30
+  'Summer Camp - Week Pass': { product: 'prod_SLdiTQnw5R0ZRz', unit_amount: 13000 },// $130
+  // 'Kids Camp - Day Pass' is being adjusted for newbooking.html price. booking.html might need review if it uses this.
+  // 'Kids Camp - Week Pass' from original setup ($110) is kept for booking.html or other uses.
+  'Kids Camp - Week Pass':   { product: 'prod_SLdjv2pREH95vy', unit_amount: 11000 },// $110
+
+  // Updated/New Products for newbooking.html
+  'Kids Camp - Day Pass':    { product: 'prod_SLdiVIknjyel8g', unit_amount: 3500 }, // $35 (Updated from $40)
+  'Kids Camp - Monthly (3/wk)': { product: 'prod_NEW_KC_MONTHLY', unit_amount: 36000 }, // $360 - New
+
+  'Adult Clinic - Day Pass': { product: 'prod_NEW_ADULT_CLINIC_DAY', unit_amount: 2500 }, // $25 - New
+
+  'High Performance - Day Pass':         { product: 'prod_NEW_HP_DAY', unit_amount: 4000 },  // $40 - New
+  'High Performance - 2/wk (Monthly)': { product: 'prod_NEW_HP_2WK', unit_amount: 28000 }, // $280 - New
+  'High Performance - 4/wk (Monthly)': { product: 'prod_NEW_HP_4WK', unit_amount: 54400 }, // $544 - New
+  'High Performance - 5/wk (Monthly)': { product: 'prod_NEW_HP_5WK', unit_amount: 60000 }, // $600 - New
 };
 
 app.post('/api/create-payment', async (req, res) => {
