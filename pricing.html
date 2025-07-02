@@ -16,6 +16,10 @@
         /* duration-1000 is already on the class (1s), ease-in-out is a common choice */
         transition-timing-function: ease-in-out; 
       }
+      #logoText:hover {
+        color: #3b82f6 !important; /* Important to override Tailwind utility classes */
+        cursor: pointer;
+      }
     </style>
   </head>
   <body class="font-sans text-gray-800">
@@ -23,7 +27,7 @@
   <!-- Navigation -->
   <nav id="navbar" class="fixed top-0 left-0 right-0 z-30 transition-all duration-300 bg-transparent">
     <div class="container mx-auto px-4 py-3 flex justify-between items-center">
-      <div id="logoText" class="text-xl font-bold text-white transition-colors duration-300">C2 Tennis Academy</div>
+      <div id="logoText" class="text-xl font-bold text-white transition-colors duration-300" onclick="window.location.href='newindex.html'">C2 Tennis Academy</div>
       <button onclick="toggleMenu()" class="md:hidden focus:outline-none" aria-label="Open menu" id="menuToggle" aria-controls="menuList" aria-expanded="false">
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
