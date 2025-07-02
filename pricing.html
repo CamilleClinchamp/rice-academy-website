@@ -296,8 +296,8 @@
 
   setInterval(() => {
     currentHero = (currentHero + 1) % heroImages.length;
-    document.getElementById("hero").style.backgroundImage = `url('${heroImages[currentHero]}')`;
-  }, 3000); // Change every 5 seconds
+    document.getElementById("hero").style.backgroundImage = "url('" + heroImages[currentHero] + "')";
+  }, 3000); // Change every 3 seconds
 </script>
   <!-- JS Interactivity -->
   <script>
