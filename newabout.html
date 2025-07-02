@@ -73,6 +73,9 @@
       opacity: 1;
       transform: translateY(0);
     }
+    #logoText a:hover {
+      color: blue !important;
+    }
   </style>
 </head>
 <body class="bg-white text-gray-800 font-sans">
@@ -80,7 +83,9 @@
   <!-- Navigation -->
   <nav id="navbar" class="fixed top-0 left-0 right-0 z-30 transition-all duration-300 bg-transparent">
     <div class="container mx-auto px-4 py-3 flex justify-between items-center">
-      <div id="logoText" class="text-xl font-bold text-white transition-colors duration-300">C2 Tennis Academy</div>
+      <div id="logoText" class="text-xl font-bold text-white transition-colors duration-300">
+        <a href="newindex.html">C2 Tennis Academy</a>
+      </div>
       <button onclick="toggleMenu()" class="md:hidden focus:outline-none" aria-label="Open menu" id="menuToggle" aria-controls="menuList" aria-expanded="false">
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
