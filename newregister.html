@@ -219,20 +219,41 @@
       studentCount++;
     });
 
-    document.getElementById("registration-form").addEventListener("submit", function(e) {
+    document.getElementById("registration-form").addEventListener("submit", async function(e) {
       e.preventDefault();
-      const formData = new FormData(this);
-      const students = formData.getAll("students[]");
+      
+      const studentInputs = document.querySelectorAll('#students-container input[name="students[]"]');
+      const studentNames = Array.from(studentInputs)
+        .map(input => input.value.trim())
+        .filter(name => name.length > 0);
 
-      let output = `Form Submitted!\n\n`;
-      output += `First Name: ${formData.get("first_name")}\n`;
-      output += `Last Name: ${formData.get("last_name")}\n`;
-      output += `Email: ${formData.get("email")}\n`;
-      output += `Phone: ${formData.get("phone")}\n`;
-      output += `Username: ${formData.get("username")}\n`;
-      output += `Students:\n${students.map((s, i) => `  ${i + 1}. ${s}`).join("\n")}`;
+      const data = {
+        first_name: document.getElementById('first_name').value.trim(),
+        last_name: document.getElementById('last_name').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        phone: document.getElementById('phone').value.trim(),
+        username: document.getElementById('username').value.trim(),
+        password: document.getElementById('password').value, // Password should not be trimmed
+        students: studentNames
+      };
 
-      alert(output);
+      try {
+        const res = await fetch('/api/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+
+        const text = await res.text();
+        alert(text); // Display server message (success or error)
+
+        if (res.ok) {
+          window.location.href = 'login.html'; // Redirect to login on success
+        }
+      } catch (error) {
+        console.error('Registration error:', error);
+        alert('An error occurred during registration. Please try again.');
+      }
     });
   </script>
   <!-- Footer -->
