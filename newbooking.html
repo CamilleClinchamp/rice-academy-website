@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>C2 Tennis Academy</title>
+  <script src="https://cdn.tailwindcss.com "></script>
+  <style>
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fadeIn {
+      animation: fadeIn 0.3s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-green-50 via-blue-50 to-purple-50 p-6 md:p-12">
+  <div id="app" class="max-w-3xl mx-auto backdrop-blur-md bg-white/90 shadow-xl rounded-2xl overflow-hidden border border-gray-200">
+    <div class="p-8 md:p-12">
+      <h1 class="text-4xl font-bold text-center text-gray-800 mb-8">C2 Tennis Academy</h1>
+      <p class="text-lg text-center text-gray-600 mb-10">Book your tennis lesson or clinic today</p>
+
+      <!-- Step 1: Name -->
+      <div id="step-1" class="animate-fadeIn">
+        <label class="block text-gray-700 font-medium mb-3">Your Full Name</label>
+        <input type="text" id="name" placeholder="John Doe"
+               class="w-full px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-lg"
+               required/>
+        <button id="next-step-1"
+                disabled
+                class="mt-8 w-full py-3 px-6 rounded-lg text-white text-lg font-semibold transition-all bg-gray-400 cursor-not-allowed">
+          Continue
+        </button>
+      </div>
+
+      <!-- Step 2: Class Type -->
+      <div id="step-2" class="hidden animate-fadeIn">
+        <h2 class="text-2xl font-semibold text-gray-700 mb-6">Select Class Type</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <button data-class="Private"
+                  class="px-5 py-4 rounded-lg border-2 border-gray-200 hover:border-blue-300 hover:bg-gray-50 text-left">
+            <span class="font-medium">Private</span>
+          </button>
+          <button data-class="High Performance"
+                  class="px-5 py-4 rounded-lg border-2 border-gray-200 hover:border-blue-300 hover:bg-gray-50 text-left">
+            <span class="font-medium">High Performance</span>
+          </button>
+          <button data-class="Kids Camp"
+                  class="px-5 py-4 rounded-lg border-2 border-gray-200 hover:border-blue-300 hover:bg-gray-50 text-left">
+            <span class="font-medium">Kids Camp</span>
+          </button>
+          <button data-class="Adult Clinic"
+                  class="px-5 py-4 rounded-lg border-2 border-gray-200 hover:border-blue-300 hover:bg-gray-50 text-left">
+            <span class="font-medium">Adult Clinic</span>
+          </button>
+        </div>
+        <div class="flex justify-between mt-8">
+          <button id="back-step-2" class="text-gray-600 hover:text-gray-800 font-medium">Back</button>
+          <button id="next-step-2" disabled
+                  class="py-3 px-6 rounded-lg text-white text-lg font-semibold transition-all bg-gray-400 cursor-not-allowed">
+            Next
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 3: Plan Selection & Coach -->
+      <div id="step-3" class="hidden animate-fadeIn">
+        <h2 class="text-2xl font-semibold text-gray-700 mb-6">Choose Your Plan</h2>
+        <div id="private-coach-section" class="space-y-5 mb-6 hidden">
+          <p class="text-gray-600">Select your preferred coach:</p>
+          <div id="coach-options" class="space-y-3"></div>
+        </div>
+        <div id="plan-options" class=""></div>
+        <div class="flex justify-between mt-8">
+          <button id="back-step-3" class="text-gray-600 hover:text-gray-800 font-medium">Back</button>
+          <button id="next-step-3" disabled
+                  class="py-3 px-6 rounded-lg text-white font-semibold text-lg transition-all bg-gray-400 cursor-not-allowed">
+            Next
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 4: Contact Info -->
+      <form id="step-4" class="hidden animate-fadeIn">
+        <h2 class="text-2xl font-semibold text-gray-700 mb-6">Contact Information</h2>
+        <div class="space-y-5">
+          <div>
+            <label class="block text-gray-700 font-medium mb-2">Email Address</label>
+            <input type="email" id="email" placeholder="you@example.com"
+                   class="w-full px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                   required/>
+          </div>
+          <div>
+            <label class="block text-gray-700 font-medium mb-2">Phone Number</label>
+            <input type="tel" id="phone" placeholder="(123) 456-7890"
+                   class="w-full px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                   required/>
+          </div>
+        </div>
+        <div class="mt-8 p-5 bg-blue-50 rounded-xl border border-blue-100">
+          <p class="text-gray-700">
+            Total Amount: <strong id="total-amount">$0.00</strong> (includes 1.03% card fee)
+          </p>
+        </div>
+        <div class="flex justify-between mt-8">
+          <button type="button" id="back-step-4" class="text-gray-600 hover:text-gray-800 font-medium">Back</button>
+          <button type="submit" class="bg-green-600 text-white px-6 py-3 rounded-lg text-lg font-semibold hover:bg-green-700 transition-all">
+            Confirm Booking
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      step: 1,
+      name: "",
+      email: "",
+      phone: "",
+      classType: "",
+      privateCoach: "",
+      selectedOption: "",
+      privatePrice: 80,
+      adultDailyPrice: 25,
+      highPerformanceOptions: [
+        { label: "2 classes/week (8/month)", price: 280, daily: 35 },
+        { label: "4 classes/week (16/month)", price: 544, daily: 34 },
+        { label: "5 classes/week (20/month)", price: 600, daily: 30 },
+        { label: "Single day", price: 40, daily: 40 }
+      ],
+      kidsCampOptions: [
+        { label: "3 classes/week (12/month)", price: 360, daily: 30 },
+        { label: "Single day", price: 35, daily: 35 }
+      ],
+      coaches: ["Zachary Capone", "Jacop Capone", "Ricardo Carvajalino"]
+    };
+
+    function updateStep() {
+      document.querySelectorAll("[id^='step-']").forEach(el => el.classList.add("hidden"));
+      document.getElementById(`step-${state.step}`).classList.remove("hidden");
+
+      if (state.step === 1) {
+        document.getElementById("name").value = state.name;
+      }
+
+      if (state.step === 2) {
+        document.querySelectorAll("[data-class]").forEach(btn => {
+          btn.classList.remove("border-blue-500", "bg-blue-50", "text-blue-800");
+          btn.classList.add("border-gray-200", "hover:border-blue-300", "hover:bg-gray-50");
+        });
+
+        if (state.classType) {
+          const activeBtn = document.querySelector(`[data-class="${state.classType}"]`);
+          if (activeBtn) {
+            activeBtn.classList.remove("border-gray-200", "hover:border-blue-300", "hover:bg-gray-50");
+            activeBtn.classList.add("border-blue-500", "bg-blue-50", "text-blue-800");
+          }
+        }
+      }
+
+      if (state.step === 3) {
+        const coachSection = document.getElementById("private-coach-section");
+        coachSection.classList.toggle("hidden", state.classType !== "Private");
+
+        const planOptions = document.getElementById("plan-options");
+        planOptions.innerHTML = "";
+
+        if (state.classType === "Private") {
+          const coachOptions = document.getElementById("coach-options");
+          coachOptions.innerHTML = "";
+          state.coaches.forEach(coach => {
+            const radio = document.createElement("input");
+            radio.type = "radio";
+            radio.name = "coach";
+            radio.value = coach;
+            radio.className = "form-radio h-5 w-5 text-blue-600";
+            radio.checked = state.privateCoach === coach;
+
+            radio.addEventListener("change", () => {
+              state.privateCoach = coach;
+              updateStep();
+            });
+
+            const label = document.createElement("label");
+            label.className = "flex items-center space-x-3 cursor-pointer";
+            label.appendChild(radio);
+            label.appendChild(document.createTextNode(coach));
+            coachOptions.appendChild(label);
+          });
+        } else {
+          let options = [];
+          if (state.classType === "High Performance") options = state.highPerformanceOptions;
+          if (state.classType === "Kids Camp") options = state.kidsCampOptions;
+
+          options.forEach(option => {
+            const div = document.createElement("div");
+            div.className = `cursor-pointer p-5 my-3 rounded-xl border-2 transition-all ${
+              state.selectedOption === option.label
+                ? "border-blue-500 bg-blue-50 shadow-lg"
+                : "border-gray-200 hover:border-blue-300 hover:bg-gray-50"
+            }`;
+            div.innerHTML = `
+              <div class="flex justify-between items-center">
+                <span class="font-medium text-lg">${option.label}</span>
+                <span class="bg-blue-100 text-blue-800 px-4 py-2 rounded-full font-semibold">${'$'}${option.price}</span>
+              </div>
+              <small class="text-gray-500">${'$'}${option.daily.toFixed(2)} per session</small>
+            `;
+            div.addEventListener("click", () => {
+              state.selectedOption = option.label;
+              updateStep();
+            });
+            planOptions.appendChild(div);
+          });
+
+          if (state.classType === "Adult Clinic") {
+            planOptions.innerHTML = `
+              <div class="p-5 rounded-xl bg-gray-100 border border-gray-200 shadow-sm">
+                <div class="flex justify-between items-center">
+                  <span class="font-medium text-lg">Adult Clinic</span>
+                  <span class="bg-purple-100 text-purple-800 px-4 py-2 rounded-full font-semibold">${'$'}${state.adultDailyPrice}</span>
+                </div>
+                <small class="text-gray-500">${'$'}${state.adultDailyPrice.toFixed(2)} per session</small>
+              </div>
+            `;
+          }
+        }
+      }
+
+      if (state.step === 4) {
+        document.getElementById("email").value = state.email;
+        document.getElementById("phone").value = state.phone;
+        document.getElementById("total-amount").textContent = `$${calculateTotal().toFixed(2)}`;
+      }
+
+      enableNextButtons();
+    }
+
+    function calculateTotal() {
+      let basePrice = 0;
+      switch (state.classType) {
+        case "Private":
+          basePrice = state.privatePrice;
+          break;
+        case "High Performance":
+          const hpOpt = state.highPerformanceOptions.find(opt => opt.label === state.selectedOption);
+          basePrice = hpOpt ? hpOpt.price : 0;
+          break;
+        case "Kids Camp":
+          const kcOpt = state.kidsCampOptions.find(opt => opt.label === state.selectedOption);
+          basePrice = kcOpt ? kcOpt.price : 0;
+          break;
+        case "Adult Clinic":
+          basePrice = state.adultDailyPrice;
+          break;
+      }
+      return (basePrice + basePrice * 0.0103).toFixed(2);
+    }
+
+    function enableNextButtons() {
+      document.getElementById("next-step-1").disabled = !state.name.trim();
+      document.getElementById("next-step-1").className = state.name.trim()
+        ? "mt-8 w-full py-3 px-6 rounded-lg text-white text-lg font-semibold transition-all bg-blue-600 hover:bg-blue-700"
+        : "mt-8 w-full py-3 px-6 rounded-lg text-white text-lg font-semibold transition-all bg-gray-400 cursor-not-allowed";
+
+      const step2Btn = document.getElementById("next-step-2");
+      step2Btn.disabled = !state.classType;
+      step2Btn.className = state.classType
+        ? "py-3 px-6 rounded-lg text-white text-lg font-semibold transition-all bg-blue-600 hover:bg-blue-700"
+        : "py-3 px-6 rounded-lg text-white text-lg font-semibold transition-all bg-gray-400 cursor-not-allowed";
+
+      const step3Btn = document.getElementById("next-step-3");
+      const hasSelection = state.classType === "Adult Clinic" || state.privateCoach || state.selectedOption;
+      step3Btn.disabled = !hasSelection;
+      step3Btn.className = hasSelection
+        ? "py-3 px-6 rounded-lg text-white font-semibold text-lg transition-all bg-blue-600 hover:bg-blue-700"
+        : "py-3 px-6 rounded-lg text-white font-semibold text-lg transition-all bg-gray-400 cursor-not-allowed";
+    }
+
+    document.getElementById("name").addEventListener("input", (e) => {
+      state.name = e.target.value;
+      enableNextButtons();
+    });
+
+    document.querySelectorAll("[data-class]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.classType = btn.getAttribute("data-class");
+        updateStep();
+      });
+    });
+
+    document.getElementById("next-step-1").addEventListener("click", () => {
+      if (state.name) {
+        state.step = 2;
+        updateStep();
+      }
+    });
+
+    document.getElementById("next-step-2").addEventListener("click", () => {
+      if (state.classType) {
+        state.step = 3;
+        updateStep();
+      }
+    });
+
+    document.getElementById("next-step-3").addEventListener("click", () => {
+      const hasSelection = state.classType === "Adult Clinic" || state.privateCoach || state.selectedOption;
+      if (hasSelection) {
+        state.step = 4;
+        updateStep();
+      }
+    });
+
+    document.getElementById("back-step-2").addEventListener("click", () => {
+      state.step = 1;
+      updateStep();
+    });
+
+    document.getElementById("back-step-3").addEventListener("click", () => {
+      state.step = 2;
+      updateStep();
+    });
+
+    document.getElementById("back-step-4").addEventListener("click", () => {
+      state.step = 3;
+      updateStep();
+    });
+
+    document.getElementById("email").addEventListener("input", (e) => {
+      state.email = e.target.value;
+    });
+
+    document.getElementById("phone").addEventListener("input", (e) => {
+      state.phone = e.target.value;
+    });
+
+    document.getElementById("step-4").addEventListener("submit", (e) => {
+      e.preventDefault();
+      alert(`Thank you for booking! Total amount due: $${calculateTotal()}`);
+    });
+
+    updateStep();
+  </script>
+</body>
+</html>

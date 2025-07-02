@@ -19,6 +19,19 @@
     .animate-fadeInUp {
       animation: fadeInUp 1s ease-out forwards;
     }
+
+    @keyframes bounce {
+      0%, 100% {
+        transform: translateY(0);
+      }
+      50% {
+        transform: translateY(-8px);
+      }
+    }
+
+    .animate-bounce {
+      animation: bounce 2s infinite;
+    }
     .animate-on-scroll {
       opacity: 0;
       transform: translateY(40px);
@@ -85,6 +98,14 @@
     <h1 class="text-5xl md:text-6xl lg:text-7xl text-white z-10 font-bold text-center px-6">
       Programs
     </h1>
+    <a href="#program-0" class="absolute bottom-8 left-1/2 transform -translate-x-1/2 animate-bounce">
+      <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="none"
+           stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line y1="5" x2="12" y2="19" x1="12"/>
+        <line y1="19" x2="18" y2="13" x1="12"/>
+        <line y1="19" x2="6" y2="13" x1="12"/>
+      </svg>
+    </a>
   </section>
 
   <!-- Program Sections -->
