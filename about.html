@@ -120,8 +120,8 @@
           </ul>
         </li>
         <li><a href="contact.html" class="nav-link block py-2 px-3 text-white hover:text-[#3b82f6] transition-colors">Contact</a></li>
-        <li><a href="register.html" class="nav-link block py-2 px-3 text-white hover:text-[#3b82f6] transition-colors">Register</a></li>
-        <li><a href="login.html" class="nav-link block py-2 px-3 text-white hover:text-[#3b82f6] transition-colors">Login</a></li>
+        <li><a href="register.html" id="registerLink" class="nav-link block py-2 px-3 text-white hover:text-[#3b82f6] transition-colors">Register</a></li>
+        <li><a href="login.html" id="loginLink" class="nav-link block py-2 px-3 text-white hover:text-[#3b82f6] transition-colors">Login</a></li>
         
         <li class="ml-2">
           <a href="newbooking.html" class="block text-center px-4 py-2 rounded-full bg-[#3b82f6] text-white hover:bg-[#2563eb] transition-colors text-sm sm:text-base">
@@ -179,8 +179,8 @@
 
         <!-- Standalone Links -->
         <li><a href="contact.html" class="block py-2 text-lg font-semibold text-gray-700 hover:text-blue-600">Contact</a></li>
-        <li><a href="register.html" class="block py-2 text-lg font-semibold text-gray-700 hover:text-blue-600">Register</a></li>
-        <li><a href="login.html" class="block py-2 text-lg font-semibold text-gray-700 hover:text-blue-600">Login</a></li>
+        <li><a href="register.html" id="mobileRegisterLink" class="block py-2 text-lg font-semibold text-gray-700 hover:text-blue-600">Register</a></li>
+        <li><a href="login.html" id="mobileLoginLink" class="block py-2 text-lg font-semibold text-gray-700 hover:text-blue-600">Login</a></li>
       </ul>
 
       <!-- Book Now Button -->
@@ -500,6 +500,75 @@
     // It was in a separate script tag in newabout.html, so it should be fine.
     // If it was part of the same script block, ensure it's still correctly defined.
   </script>
+
+  <!-- Session-aware Nav Links Script -->
+  <script>
+    // Custom script to update nav links based on session status
+    async function updateNavLinks() {
+      const registerLink = document.getElementById('registerLink');
+      const loginLink = document.getElementById('loginLink');
+      const mobileRegisterLink = document.getElementById('mobileRegisterLink');
+      const mobileLoginLink = document.getElementById('mobileLoginLink');
+
+      try {
+        const response = await fetch('/api/check-session'); // Assuming this path is correct from about.html
+        const session = await response.json();
+
+        if (session.loggedIn) {
+          // Update desktop links
+          if (loginLink) {
+            loginLink.textContent = 'Logout';
+            loginLink.href = '#'; // Prevent navigation
+            loginLink.onclick = logout; // Call logout function
+          }
+          if (registerLink) {
+            registerLink.textContent = session.firstName || 'Profile';
+            // Determine profile link based on user type
+            if (session.isAdmin) {
+              registerLink.href = 'admin_history.html';
+            } else if (session.isCoach) {
+              registerLink.href = 'instructor_portal.html';
+            } else {
+              registerLink.href = 'parent_portal.html';
+            }
+          }
+
+          // Update mobile links
+          if (mobileLoginLink) {
+            mobileLoginLink.textContent = 'Logout';
+            mobileLoginLink.href = '#';
+            mobileLoginLink.onclick = logout;
+          }
+          if (mobileRegisterLink) {
+            mobileRegisterLink.textContent = session.firstName || 'Profile';
+            if (session.isAdmin) {
+              mobileRegisterLink.href = 'admin_history.html';
+            } else if (session.isCoach) {
+              mobileRegisterLink.href = 'instructor_portal.html';
+            } else {
+              mobileRegisterLink.href = 'parent_portal.html';
+            }
+          }
+        }
+      } catch (error) {
+        console.error('Error checking session status:', error);
+        // Optionally, handle UI for error state, e.g., show default links
+      }
+    }
+
+    async function logout() {
+      try {
+        await fetch('/api/logout', { method: 'POST' }); // Assuming this path is correct
+        window.location.href = 'index.html'; // Redirect to home page or login page
+      } catch (error) {
+        console.error('Error logging out:', error);
+      }
+    }
+
+    // Call the function to update nav links when the page loads
+    document.addEventListener('DOMContentLoaded', updateNavLinks);
+  </script>
+
   <!-- Scroll Animation Script -->
   <script>
     const observer = new IntersectionObserver(entries => {
