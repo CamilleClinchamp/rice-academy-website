@@ -3096,6 +3096,76 @@ const PRODUCTS = {
   'High Performance - 5/wk (Monthly)': { product: 'prod_NEW_HP_5WK', unit_amount: 60000 }, // $600 - New
 };
 
+// Stripe Product IDs for newbooking.html flow
+const STRIPE_PRODUCT_IDS = {
+  "Private Lesson": "prod_SbW198ekOyaQyR",
+  "Kids Camp - Day Pass": "prod_SbVHZEGgnTYJ6E",
+  "Kids Camp - Monthly (3/wk)": "prod_SbVG8mVzhWBwoW",
+  "Adult Clinic - Day Pass": "prod_SbVH1ovJQ1Nl30",
+  "High Performance - Day Pass": "prod_SbVGu0vkOdb0CZ",
+  "High Performance - 2/wk (Monthly)": "prod_SbVDcBmGysPj2H",
+  "High Performance - 4/wk (Monthly)": "prod_SbVESvxdaHiyLQ",
+  "High Performance - 5/wk (Monthly)": "prod_SbVGOkyiFHZGx6",
+};
+
+app.post('/api/create-checkout-session', async (req, res) => {
+  const { studentName, email, phone, program, amount } = req.body;
+
+  if (!studentName || !email || !program || amount === undefined) {
+    return res.status(400).json({ error: 'Missing required fields: studentName, email, program, amount.' });
+  }
+
+  if (typeof amount !== 'number' || amount <= 0) {
+    return res.status(400).json({ error: 'Invalid amount.' });
+  }
+
+  const stripeProductId = STRIPE_PRODUCT_IDS[program];
+  if (!stripeProductId) {
+    return res.status(400).json({ error: `Invalid program name: ${program}. No matching Stripe Product ID found.` });
+  }
+
+  try {
+    // Create a Price object on the fly
+    const price = await stripe.prices.create({
+      unit_amount: Math.round(amount * 100), // Amount is in dollars, convert to cents
+      currency: 'usd',
+      product: stripeProductId,
+    });
+
+    const session = await stripe.checkout.sessions.create({
+      payment_method_types: ['card'],
+      customer_email: email,
+      line_items: [
+        {
+          price: price.id,
+          quantity: 1,
+        },
+      ],
+      mode: 'payment',
+      success_url: `${process.env.DOMAIN || 'http://localhost:' + PORT}/success.html?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${process.env.DOMAIN || 'http://localhost:' + PORT}/newbooking.html`,
+      metadata: {
+        studentName: studentName,
+        program: program,
+        phone: phone || '', // Optional
+        // You can add more metadata here if needed for booking record creation in webhook
+      },
+      // Consider adding client_reference_id if you have a unique booking ID before payment
+    });
+
+    // Optionally, you might want to create a preliminary booking record here with status 'pending'
+    // and update it in the webhook upon successful payment.
+    // For now, we'll just redirect to Stripe.
+
+    res.json({ url: session.url });
+
+  } catch (error) {
+    console.error('Stripe Checkout session creation failed:', error);
+    res.status(500).json({ error: 'Failed to create Stripe Checkout session.', details: error.message });
+  }
+});
+
+
 app.post('/api/create-payment', async (req, res) => {
   const { student, program, coach: singleCoachInput, coach1, coach2, coach3, date, time } = req.body;
   let email = req.body.email || (req.session.user && req.session.user.email);
