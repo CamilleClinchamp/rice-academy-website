@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="icon" href="/icon.png" type="image/png">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>About Us - C2 Tennis Academy</title>
+  <link rel="stylesheet" href="footer.css">
+
+  <meta name="description" content="C2 Tennis Academy in Texas offers elite tennis training, junior programs, and high-performance coaching using AI and video analysis.">
+  <meta name="keywords" content="C2 Tennis Academy, tennis lessons Texas, UTR tennis, junior tennis, adult clinics, tennis training academy">
+  <meta name="author" content="C2 Tennis Academy">
+  <meta property="og:title" content="C2 Tennis Academy | Elite Tennis Training in Texas">
+  <meta property="og:description" content="Boost your UTR with expert coaching, AI video feedback, and elite tennis programs at C2 Tennis Academy.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://c2tennisacademy.com/">
+
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+    /* Footer style from original, assuming it's global or at least used here */
+    footer {
+      background-color: #0c3c78;
+      color: white;
+      text-align: center;
+      padding: 20px;
+      position: relative; /* Kept from original, might not be needed globally */
+    }
+    
+    /* Original page-specific styles for about.html */
+    section {
+      padding: 40px 20px;
+      max-width: 1000px;
+      margin: auto;
+    }
+    h2, h3 { /* Original h2, h3 styling */
+      color: #0c3c78;
+    }
+    .coach {
+      display: flex;
+      gap: 20px;
+      margin-top: 30px;
+      align-items: flex-start;
+    }
+    .coach img {
+      width: 150px;
+      height: auto;
+      border-radius: 10px;
+    }
+    .coach-info {
+      flex: 1;
+    }
+
+/* === Global Header & Navigation Styles (Revised for Desktop) === */
+     header {
+       background-color: #0c3c78; 
+       color: white; 
+       padding: 30px 20px; /* MODIFIED */
+       position: relative; /* Essential for absolute positioning */
+       text-align: center; 
+     }
+     .header-content { /* Wraps site-title and mobile-menu-toggle */
+       display: flex; justify-content: center; align-items: center; /* Centered title for desktop */
+       max-width: 1200px; margin: 0 auto;
+       position: relative; /* For mobile, allows toggle to be on the side */
+     }
+     .site-title { text-align: center; } /* Title centered */
+     .site-title h1 { 
+       font-size: 2.2em;    /* MODIFIED */
+       margin-top: 0;
+       margin-bottom: 0.25em; 
+       color: white; 
+     } 
+     .site-title p { 
+       font-size: 1em;    
+       margin-top: 0;
+       margin-bottom: 0;
+       color: #f0f0f0;
+     }
+
+     .mobile-menu-toggle { display: none; background: none; border: none; color: white; font-size: 28px; cursor: pointer; padding: 5px; }
+
+     nav.main-navigation { background-color: #092e5e; }
+     .nav-wrapper-desktop { /* Contains only the navigation links for desktop */
+         display: flex; justify-content: center; align-items: center;
+         width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 20px; box-sizing: border-box;
+     }
+     ul.nav-links-desktop { list-style: none; margin: 0; padding: 0; display: flex; }
+     ul.nav-links-desktop li a { color: white; padding: 14px 20px; text-decoration: none; display: block; } /* MODIFIED */
+     ul.nav-links-desktop li a:hover { background-color: #0f4fa0; }
+     ul.nav-links-desktop li a.highlighted-nav { background-color: #d8f352; color: black; font-weight: bold; border-radius: 5px; }
+     ul.nav-links-desktop li a.highlighted-nav:hover { background-color: #c1da3b; }
+
+     .auth-buttons-desktop { /* Now absolutely positioned within header */
+       position: absolute;
+       top: 20px; 
+       right: 20px; 
+       display: flex;
+       align-items: center;
+     }
+     .auth-buttons-desktop a button, .auth-buttons-desktop button {
+       background-color: white; color: #0c3c78; border: none; padding: 10px 20px; /* MODIFIED */
+       margin-left: 10px; border-radius: 5px; font-weight: bold; cursor: pointer;
+       transition: all 0.3s ease; white-space: nowrap;
+     }
+     .auth-buttons-desktop a button:hover, .auth-buttons-desktop button:hover { background-color: #0f4fa0; color: white; }
+
+     /* Mobile menu container and its contents' base styles (mostly unchanged from previous version) */
+     .mobile-menu-container {
+       display: none; background-color: #092e5e; position: fixed;
+       top: 0; left: 0; width: 100%; height: 100%;
+       z-index: 1000; padding-top: 20px;
+       box-sizing: border-box; overflow-y: auto; text-align: center;
+     }
+     nav.main-navigation.mobile-menu--open .mobile-menu-container { display: block; }
+     .mobile-menu-close {
+        display: block; position: absolute; top: 15px; right: 20px;
+        background: none; border: none; color: white; font-size: 28px; cursor: pointer;
+     }
+     ul.nav-links-mobile { list-style: none; padding: 0; margin: 20px 0; }
+     ul.nav-links-mobile li a {
+       color: white; padding: 15px 20px; text-decoration: none; display: block;
+       border-bottom: 1px solid #0c3c78;
+     }
+     ul.nav-links-mobile li:last-child a { border-bottom: none; }
+     ul.nav-links-mobile li a:hover { background-color: #0f4fa0; }
+     .auth-buttons-mobile { padding: 20px; }
+     .auth-buttons-mobile a button, .auth-buttons-mobile button {
+       background-color: #d8f352; color: #0c3c78; border: none; padding: 12px 20px;
+       border-radius: 5px; font-weight: bold; cursor: pointer; display: block;
+       width: 80%; max-width: 250px; margin: 10px auto; box-sizing: border-box;
+     }
+     .auth-buttons-mobile a button:hover, .auth-buttons-mobile button:hover { background-color: #c1da3b; }
+     
+
+     @media (max-width: 768px) {
+       body { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; } /* If not already global */
+       header { padding: 10px 15px; } /* This is the mobile header padding, NOT the one to change for desktop */
+       .header-content {
+         justify-content: space-between; 
+         width:100%; 
+       }
+       .site-title { text-align: left; }
+       /* Mobile site title font sizes (overriding the new desktop ones) */
+       .site-title h1 { font-size: 1.2em; margin-bottom: 0; /* Reset bottom margin for mobile if needed */ }
+       .site-title p { display: none; } 
+       .mobile-menu-toggle { display: block; }
+       .nav-wrapper-desktop { display: none; }
+       .auth-buttons-desktop { display: none; }
+       nav.main-navigation { padding: 0; background-color: transparent; }
+     }
+
+/* Page-specific responsive styles for about.html (if any) */
+/* For example, adjustments to .coach or section padding for mobile */
+@media (max-width: 768px) {
+    /* body text adjust already in global 768px rule */
+    section {
+      padding: 20px 15px; /* Original was 40px 20px */
+    }
+    .coach {
+      flex-direction: column; /* Stack coach image and info */
+      align-items: center; /* Center items when stacked */
+      text-align: center; /* Center text for coach info */
+    }
+    .coach img {
+      margin-bottom: 10px; /* Space between image and text */
+    }
+}
+
+@media (max-width: 480px) {
+    .coach {
+      /* Further adjustments for very small screens if needed */
+    }
+    section {
+      padding: 15px 10px;
+    }
+    h2 { font-size: 1.5em; } /* Example: make section titles smaller */
+    h3 { font-size: 1.2em; } /* Example: make coach names smaller */
+}
+  /* Override the highlighted “Book” pill to be fully rounded */
+ul.nav-links-desktop li a.highlighted-nav {
+  border-radius: 9999px;
+}
+
+/* If you also want the mobile “Book” link rounded, do: */
+ul.nav-links-mobile li a.highlighted-nav {
+  border-radius: 9999px;
+}
+/* Make desktop nav links more pill-shaped */
+ul.nav-links-desktop li a {
+  border-radius: 9999px;
+}
+
+/* Ensure highlighted tab stays pill-shaped */
+ul.nav-links-desktop li a.highlighted-nav {
+  border-radius: 9999px;
+}
+
+/* Make mobile nav links match */
+ul.nav-links-mobile li a {
+  border-radius: 9999px;
+}
+.coach img {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.coach img:hover {
+  transform: scale(1.1);
+  box-shadow:
+    0 15px 20px -5px rgba(0, 0, 0, 0.2),
+    0  6px 10px  -2px rgba(0, 0, 0, 0.1);
+}
+
+/* Make all footer links white */
+.site-footer a {
+  color: white !important;
+}
+
+/* Color the social-icon <img> white via CSS filter */
+.social-icon {
+  filter: brightness(0) invert(1);
+}
+
+/* Footer contact icons */
+.contact-item {
+  display: flex;
+  align-items: center;
+  margin: 6px 0;
+}
+.contact-item .contact-icon {
+  width: 20px;
+  height: 20px;
+  fill: white;
+  margin-right: 8px;
+}
+
+/* Newsletter form */
+.newsletter-signup input[type="email"] {
+  width: calc(100% - 90px);
+  padding: 10px;
+  margin-right: 5px;
+  border: 1px solid #ccc;
+  border-radius: 3px;
+  box-sizing: border-box;
+  display: inline-block;
+  vertical-align: middle;
+}
+.newsletter-signup button[type="submit"] {
+  width: 80px;
+  padding: 10px;
+  background-color: #d8f352;
+  color: #0c3c78;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  font-weight: bold;
+  display: inline-block;
+  vertical-align: middle;
+}
+.newsletter-signup button[type="submit"]:hover {
+  background-color: #c1da3b;
+}
+.newsletter-message {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 3px;
+  font-size: 0.9em;
+}
+.newsletter-message.success {
+  background-color: #e6ffed;
+  color: #006421;
+  border: 1px solid #c3e6cb;
+}
+.newsletter-message.error {
+  background-color: #ffe6e6;
+  color: #800000;
+  border: 1px solid #f5c6cb;
+}
+
+@media (max-width: 480px) {
+  .newsletter-signup input[type="email"],
+  .newsletter-signup button[type="submit"] {
+    width: 100%;
+    display: block;
+    margin-right: 0;
+    margin-bottom: 5px;
+  }
+  .newsletter-signup input[type="email"] {
+    margin-bottom: 10px;
+  }
+}
+
+.footer-logo {
+  display: block;
+  max-width: 120px;
+  margin: 0 auto 12px;
+}
+
+/* Final wrapper override */
+.footer-wrapper {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.footer-col {
+  flex: 0 0 auto;
+  margin: 0 16px;
+}
+
+/* ---- Reduce footer height ---- */
+footer.site-footer {
+  /* shrink top & bottom padding from 20px to 8px */
+  padding: 8px 10px;
+}
+
+/* tighten up column gutters */
+.footer-col {
+  /* shrink margin from 10px to 5px */
+  flex: 1 1 200px;
+  margin: 5px;
+}
+
+/* reduce spacing under each heading */
+.footer-col h4 {
+  margin-bottom: 4px; /* was 8px */
+}
+
+/* tighten up contact items vertically */
+.contact-item {
+  margin: 4px 0; /* was 6px 0 */
+}
+
+/* if you want the newsletter and social blocks a bit tighter: */
+.newsletter-signup,
+.social {
+  margin-bottom: 8px; /* add if you need extra control */
+}
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-content">
+      <div class="site-title">
+        <h1>C2 Tennis Academy</h1>
+        <p>Developing Champions On and Off the Court</p>
+      </div>
+      <button class="mobile-menu-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mainNavigation">
+        &#9776; <!-- Hamburger icon -->
+      </button>
+    </div>
+    <div class="auth-buttons-desktop" id="authContainerDesktop">
+      <a href="register.html"><button id="registerBtnDesktop">Register</button></a>
+      <a href="login.html"><button id="loginBtnDesktop">Login</button></a>
+    </div>
+  </header>
+
+  <nav class="main-navigation" id="mainNavigation">
+    <div class="nav-wrapper-desktop"> 
+       <ul class="nav-links-desktop">
+         <li><a href="index.html">Home</a></li>
+         <li><a href="about.html">About</a></li>
+         <li><a href="programs.html">Programs</a></li>
+         <li><a href="schedule.html">Schedule</a></li>
+         <li><a href="contact.html">Contact</a></li>
+         <li><a href="booking.html" class="highlighted-nav">Book</a></li>
+       </ul>
+       <!-- Auth buttons desktop div removed from here -->
+    </div>
+
+    <div class="mobile-menu-container">
+      <button class="mobile-menu-close" aria-label="Close navigation menu">&times;</button>
+      <ul class="nav-links-mobile">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="programs.html">Programs</a></li>
+        <li><a href="schedule.html">Schedule</a></li>
+        <li><a href="contact.html">Contact</a></li>
+        <li><a href="booking.html">Book</a></li>
+      </ul>
+      <div class="auth-buttons-mobile" id="authContainerMobile">
+        <a href="register.html"><button id="registerBtnMobile">Register</button></a>
+        <a href="login.html"><button id="loginBtnMobile">Login</button></a>
+      </div>
+    </div>
+  </nav>
+
+<section id="about">
+  <h2>About Us</h2>
+  <p style="margin-bottom: 20px;">
+    At C2 Tennis Academy, we are committed to helping each player unlock their full potential. 
+    We utilize the latest technologies—like AI analytics and high-definition video replay—to break down player performance 
+    and make improvements faster and more effectively. Whether you're working toward a scholarship, college roster spot, or a higher UTR, 
+    our personalized training ensures every student sees measurable progress.
+  </p>
+  </section>
+
+<section id="meet-our-coaches">
+  <h3 style="margin-top: 0;">Meet Our Coaches</h3>
+
+  <div class="coach">
+    <img src="ricky.jpg" alt="Ricardo Carvajalino" loading="lazy" width="150" height="auto">
+    <div class="coach-info">
+      <h4>Ricardo Carvajalino</h4>
+      <p>Ricardo brings a wealth of collegiate tennis experience and a strong engineering mindset to the court. 
+      As a standout player at the Division II level, he led his team in singles matches played and was recognized 
+      multiple times as an ITA Scholar Athlete. Ricardo is passionate about helping players master their technique and 
+      elevate their UTR through disciplined training and data-driven feedback.</p>
+    </div>
+  </div>
+
+  <div class="coach">
+    <img src="zach.jpg?v=1" alt="Zachary Capone" loading="lazy" width="150">
+    <div class="coach-info">
+      <h4>Zachary Capone</h4>
+      <p>Zachary is a Computer Science major and multi-time ITA Scholar Athlete with an outstanding academic and athletic record. 
+      His ability to connect with players and help them build consistent match strategies has made him a valuable mentor to athletes 
+      looking to grow their mental game. Zach is deeply committed to tracking progress and developing confidence through match play.</p>
+    </div>
+  </div>
+
+
+  <div class="coach">
+    <img src="Jacob.jpg" alt="Jacob Capone">
+    <div class="coach-info">
+      <h4>Jacob Capone</h4>
+      <p>Jacob competed at the NCAA Division II level for three years and has coached at several tennis academies. 
+      With over two years of hands-on experience training students of all ages, Jacob brings a sharp coaching eye and strong passion 
+      for helping players improve rapidly and intelligently.</p>
+    </div>
+  </div>
+
+  <p style="margin-top: 40px;">
+    Every member of our coaching staff has over three years of experience working with players at all levels. 
+    Our unified approach focuses on accountability, detailed progress tracking, and consistent match readiness—so every athlete can 
+    confidently grow and compete at the next level.
+  </p>
+</section>
+
+<footer class="site-footer">
+  <div class="footer-wrapper">
+   <!-- Contact Details -->
+<div class="footer-col">
+  <img src="C2white.png" alt="C2 Tennis Academy logo" class="footer-logo" />
+  <h4>Contact Us</h4>
+
+  <p class="contact-item">
+    <!-- Phone icon (Heroicon phone) -->
+    <svg xmlns="http://www.w3.org/2000/svg" class="contact-icon" viewBox="0 0 24 24">
+      <path d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l.82 2.464a1 1 0 01-.161.995l-2.16 2.16a16.025 16.025 0 006.586 6.586l2.16-2.16a1 1 0 01.995-.161l2.464.82a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.715 21 3 14.285 3 6V5z"/>
+    </svg>
+    <a href="tel:6827022027">682-702-2027</a>
+  </p>
+
+  <p class="contact-item">
+  <!-- Mail icon (Material Design envelope) -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="contact-icon" viewBox="0 0 24 24">
+    <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16
+             c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+  </svg>
+  <a href="mailto:c2tennisacademy@gmail.com">c2tennisacademy@gmail.com</a>
+</p>
+</div>
+
+    <!-- Newsletter Signup Form -->
+    <div class="footer-col newsletter-signup">
+      <h4>Subscribe to our Newsletter</h4>
+      <form id="newsletterForm">
+        <input type="email" id="newsletterEmail" name="email" placeholder="Enter your email" required>
+        <button type="submit">Subscribe</button>
+      </form>
+      <div id="newsletterMessage" class="newsletter-message" style="display: none;"></div>
+    </div>
+
+    <!-- Social Icons -->
+    <div class="footer-col social">
+      <h4>Follow Us</h4>
+      <a href="https://www.instagram.com/c2tennisacademy/" target="_blank" rel="noopener">
+  <img src="https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/instagram.svg" alt="Instagram" class="social-icon">
+</a>
+      <a href="https://www.facebook.com" target="_blank" rel="noopener">
+        <img src="https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/facebook.svg" alt="Facebook" class="social-icon">
+      </a>
+    </div>
+
+    <!-- Branding -->
+    <div class="footer-col">
+      <p>© 2025 C2 Tennis Academy. All Rights Reserved.<br>
+      Developing Champions On &amp; Off the Court</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // --- Menu Toggle Script ---
+    const menuToggle = document.querySelector('.mobile-menu-toggle');
+    const mobileMenuClose = document.querySelector('.mobile-menu-close');
+    const mainNav = document.querySelector('nav.main-navigation');
+
+    if (menuToggle && mainNav && mobileMenuClose) {
+        menuToggle.addEventListener('click', () => {
+            const isMenuOpen = mainNav.classList.toggle('mobile-menu--open');
+            menuToggle.setAttribute('aria-expanded', String(isMenuOpen)); // Use String() for boolean
+        });
+
+        mobileMenuClose.addEventListener('click', () => {
+            mainNav.classList.remove('mobile-menu--open');
+            if (menuToggle) { 
+                menuToggle.setAttribute('aria-expanded', 'false');
+            }
+        });
+    }
+    
+    const mobileNavLinks = document.querySelectorAll('.mobile-menu-container a');
+    if (mainNav && mobileNavLinks.length > 0) {
+        mobileNavLinks.forEach(link => {
+            link.addEventListener('click', () => {
+                if (mainNav.classList.contains('mobile-menu--open')) {
+                    mainNav.classList.remove('mobile-menu--open');
+                    if(menuToggle) menuToggle.setAttribute('aria-expanded', 'false');
+                }
+            });
+        });
+    }
+
+    // --- Session Check Script ---
+    async function checkSession() {
+      try {
+        const res = await fetch('/api/check-session', {
+          credentials: 'include'
+        });
+        
+        const data = await res.json(); 
+        
+        const authContainerDesktop = document.getElementById('authContainerDesktop');
+        const authContainerMobile = document.getElementById('authContainerMobile');
+
+        const portal = data.isAdmin ? 'admin.html' 
+                     : data.isCoach ? 'instructor_portal.html' 
+                     : 'parent_portal.html';
+        const portalName = data.isAdmin ? 'Admin Portal' 
+                         : data.isCoach ? 'Instructor Portal' 
+                         : 'Parent Portal';
+
+        // Corrected HTML construction using string concatenation
+        const loggedInHTML =
+            '<a href="' + portal + '"><button>' + portalName + '</button></a>' +
+            '<button onclick="logout()">Logout</button>';
+
+        const loggedInMobileHTML =
+            '<a href="' + portal + '"><button>' + portalName + '</button></a>' +
+            '<button onclick="logout()">Logout</button>';
+
+        const loggedOutHTML = 
+            '<a href="register.html"><button id="registerBtnDesktop">Register</button></a>' +
+            '<a href="login.html"><button id="loginBtnDesktop">Login</button></a>';
+        const loggedOutMobileHTML = 
+            '<a href="register.html"><button id="registerBtnMobile">Register</button></a>' +
+            '<a href="login.html"><button id="loginBtnMobile">Login</button></a>';
+
+        if (data.loggedIn) {
+            if (authContainerDesktop) authContainerDesktop.innerHTML = loggedInHTML;
+            if (authContainerMobile) authContainerMobile.innerHTML = loggedInMobileHTML;
+            
+            const existingGreeting = document.querySelector('.welcome-greeting');
+            if (existingGreeting) existingGreeting.remove();
+
+            if (data.firstName && data.firstName.trim() !== '') { 
+                const greeting = document.createElement('div');
+                greeting.className = 'welcome-greeting';
+                greeting.textContent = 'Welcome, ' + data.firstName + '!';
+                greeting.style.cssText = 'background:#0c3c78;color:white;padding:10px;text-align:center;font-weight:bold;';
+                
+                if(document.body.firstChild) {
+                     document.body.insertBefore(greeting, document.body.firstChild);
+                } else {
+                     document.body.appendChild(greeting);
+                }
+            }
+
+        } else {
+            if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
+            if (authContainerMobile) authContainerMobile.innerHTML = loggedOutMobileHTML;
+            
+            const existingGreeting = document.querySelector('.welcome-greeting');
+            if (existingGreeting) existingGreeting.remove();
+        }
+      } catch (err) {
+        console.log('Session check or user not logged in:', err.message);
+        const authContainerDesktop = document.getElementById('authContainerDesktop');
+        const authContainerMobile = document.getElementById('authContainerMobile');
+        const loggedOutHTMLCatch = 
+            '<a href="register.html"><button id="registerBtnDesktop">Register</button></a>' +
+            '<a href="login.html"><button id="loginBtnDesktop">Login</button></a>';
+        const loggedOutMobileHTMLCatch = 
+            '<a href="register.html"><button id="registerBtnMobile">Register</button></a>' +
+            '<a href="login.html"><button id="loginBtnMobile">Login</button></a>';
+        if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTMLCatch;
+        if (authContainerMobile) authContainerMobile.innerHTML = loggedOutMobileHTMLCatch;
+        const existingGreeting = document.querySelector('.welcome-greeting');
+        if (existingGreeting) existingGreeting.remove();
+      }
+    }
+
+    checkSession();
+  });
+
+  function logout() {
+    fetch('/api/logout', {
+      method: 'POST',
+      credentials: 'include'
+    }).then(() => {
+        document.cookie = "userFirstName=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+        const existingGreeting = document.querySelector('.welcome-greeting');
+        if (existingGreeting) existingGreeting.remove();
+        location.reload();
+    });
+  }
+</script>
+
+</body>
+</html>

@@ -1,529 +1,429 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <link rel="icon" href="/icon.png" type="image/png">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Register - C2 Tennis Academy</title> <!-- Title updated for consistency -->
-
-  <link rel="stylesheet" href="footer.css">
-
-  <meta name="description" content="C2 Tennis Academy in Texas offers elite tennis training, junior programs, and high-performance coaching using AI and video analysis.">
-  <meta name="keywords" content="C2 Tennis Academy, tennis lessons Texas, UTR tennis, junior tennis, adult clinics, tennis training academy">
-  <meta name="author" content="C2 Tennis Academy">
-  <meta property="og:title" content="C2 Tennis Academy | Elite Tennis Training in Texas">
-  <meta property="og:description" content="Boost your UTR with expert coaching, AI video feedback, and elite tennis programs at C2 Tennis Academy.">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://c2tennisacademy.com/">
-
+  <title>Student Registration</title>
+  <script src="https://cdn.tailwindcss.com "></script>
   <style>
-    body {
-      font-family: Arial, sans-serif;
-      margin: 0;
-      padding: 0;
-      display: flex;
-      flex-direction: column;
-      min-height: 100vh;
+    #logoText a:hover {
+      color: #3b82f6 !important;
     }
-    
-    /* Page-specific styles for register.html */
-    main { /* Added to allow flex-grow for content */
-      flex: 1;
-      display: flex; /* Optional: if you want to center form vertically */
-      flex-direction: column; /* Optional: if you want to center form vertically */
-      justify-content: center; /* Optional: if you want to center form vertically */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-    form#registerForm { /* More specific selector */
-      max-width: 400px;
-      margin: 40px auto; /* Auto margins for horizontal centering */
-      padding: 20px;
-      background-color: #fff; /* Added background for form visibility */
-      border: 1px solid #ccc; /* Added border */
-      border-radius: 10px; /* Added border-radius */
-      box-shadow: 0 2px 8px rgba(0,0,0,0.1); /* Added box-shadow */
+    .animate-fadeIn {
+      animation: fadeIn 0.3s ease-out forwards;
     }
-    form#registerForm h2 { /* Style for form title */
-        text-align: center;
-        color: #0c3c78;
-        margin-top: 0;
-        margin-bottom: 20px;
-    }
-    form#registerForm input { /* Specific to form inputs */
-      width: 100%;
-      padding: 10px;
-      margin: 10px 0;
-      box-sizing: border-box; /* Added for consistency */
-      border: 1px solid #ccc;
-      border-radius: 5px;
-    }
-    form#registerForm label { /* Style for student names label */
-        display: block;
-        margin-top: 15px;
-        margin-bottom: 5px;
-        font-weight: bold;
-        color: #333; /* Or #0c3c78 if preferred */
-    }
-    button.add-student { /* Specific to add student button */
-      margin-bottom: 20px;
-      background-color: #5cb85c; /* Example: green color for add */
-      color: white;
-      padding: 10px 15px;
-      border: none;
-      width: auto; /* Fit content */
-      border-radius: 5px;
-      cursor: pointer;
-      display: block; /* Or inline-block if preferred with other elements */
-    }
-    button.add-student:hover {
-      background-color: #4cae4c;
-    }
-    form#registerForm button[type="submit"] { /* Specific to form submit button */
-      background-color: #0c3c78;
-      color: white;
-      padding: 14px 20px;
-      border: none;
-      width: 100%;
-      border-radius: 5px;
-      cursor: pointer;
-      margin-top: 10px; /* Adjusted margin */
-    }
-    form#registerForm button[type="submit"]:hover {
-      background-color: #0f4fa0;
-    }
-    /* End of Page-specific styles */
-
-/* === Global Header & Navigation Styles (Finalized Version) === */
-     header {
-       background-color: #0c3c78; 
-       color: white; 
-       padding: 30px 20px; 
-       position: relative; 
-       text-align: center; 
-     }
-     .header-content { 
-       display: flex; justify-content: center; align-items: center; 
-       max-width: 1200px; margin: 0 auto;
-       position: relative; 
-     }
-     .site-title { text-align: center; } 
-     .site-title h1 { 
-       font-size: 2.2em;    
-       margin-top: 0;
-       margin-bottom: 0.25em; 
-       color: white; 
-     } 
-     .site-title p { 
-       font-size: 1em;    
-       margin-top: 0;
-       margin-bottom: 0;
-       color: #f0f0f0;
-     }
-     .mobile-menu-toggle { display: none; background: none; border: none; color: white; font-size: 28px; cursor: pointer; padding: 5px; }
-     nav.main-navigation { background-color: #092e5e; }
-     .nav-wrapper-desktop { 
-         display: flex; justify-content: center; align-items: center;
-         width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 20px; box-sizing: border-box;
-     }
-     ul.nav-links-desktop { list-style: none; margin: 0; padding: 0; display: flex; }
-     ul.nav-links-desktop li a { color: white; padding: 14px 20px; text-decoration: none; display: block; } 
-     ul.nav-links-desktop li a:hover { background-color: #0f4fa0; }
-     ul.nav-links-desktop li a.highlighted-nav, ul.nav-links-desktop li a.current-page { 
-        background-color: #d8f352; color: black; font-weight: bold; border-radius: 5px; 
-     }
-     ul.nav-links-desktop li a.highlighted-nav:hover, ul.nav-links-desktop li a.current-page:hover { background-color: #c1da3b; }
-     
-     .auth-buttons-desktop { 
-       position: absolute;
-       top: 20px; 
-       right: 20px; 
-       display: flex;
-       align-items: center;
-     }
-     .auth-buttons-desktop a button, .auth-buttons-desktop button {
-       background-color: white; color: #0c3c78; border: none; padding: 10px 20px; 
-       margin-left: 10px; border-radius: 5px; font-weight: bold; cursor: pointer;
-       transition: all 0.3s ease; white-space: nowrap;
-     }
-     .auth-buttons-desktop a button:hover, .auth-buttons-desktop button:hover { background-color: #0f4fa0; color: white; }
-     .mobile-menu-container {
-       display: none; background-color: #092e5e; position: fixed;
-       top: 0; left: 0; width: 100%; height: 100%;
-       z-index: 1000; padding-top: 20px;
-       box-sizing: border-box; overflow-y: auto; text-align: center;
-     }
-     nav.main-navigation.mobile-menu--open .mobile-menu-container { display: block; }
-     .mobile-menu-close {
-        display: block; position: absolute; top: 15px; right: 20px;
-        background: none; border: none; color: white; font-size: 28px; cursor: pointer;
-     }
-     ul.nav-links-mobile { list-style: none; padding: 0; margin: 20px 0; }
-     ul.nav-links-mobile li a {
-       color: white; padding: 15px 20px; text-decoration: none; display: block;
-       border-bottom: 1px solid #0c3c78;
-     }
-     ul.nav-links-mobile li:last-child a { border-bottom: none; }
-     ul.nav-links-mobile li a:hover { background-color: #0f4fa0; }
-     .auth-buttons-mobile { padding: 20px; }
-     .auth-buttons-mobile a button, .auth-buttons-mobile button {
-       background-color: #d8f352; color: #0c3c78; border: none; padding: 12px 20px;
-       border-radius: 5px; font-weight: bold; cursor: pointer; display: block;
-       width: 80%; max-width: 250px; margin: 10px auto; box-sizing: border-box;
-     }
-     .auth-buttons-mobile a button:hover, .auth-buttons-mobile button:hover { background-color: #c1da3b; }
-     
-     footer { /* Global footer style */
-        background-color: #0c3c78; color: white; text-align: center; padding: 20px; margin-top: auto; /* Ensure footer is at bottom */
-     }
-
-     @media (max-width: 768px) {
-       body { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; } 
-       header { padding: 10px 15px; } 
-       .header-content {
-         justify-content: space-between; 
-         width:100%; 
-       }
-       .site-title { text-align: left; }
-       .site-title h1 { font-size: 1.2em; margin-bottom: 0; }
-       .site-title p { display: none; } 
-       .mobile-menu-toggle { display: block; }
-       .nav-wrapper-desktop { display: none; }
-       .auth-buttons-desktop { display: none; } 
-       nav.main-navigation { padding: 0; background-color: transparent; }
-       
-       /* Page-specific responsive for register.html */
-       form#registerForm { /* More specific selector */
-         margin: 20px; /* Adjust margin for smaller screens */
-         padding: 20px;
-       }
-     }
-       /* Override the highlighted “Book” pill to be fully rounded */
-ul.nav-links-desktop li a.highlighted-nav {
-  border-radius: 9999px;
-}
-
-/* If you also want the mobile “Book” link rounded, do: */
-ul.nav-links-mobile li a.highlighted-nav {
-  border-radius: 9999px;
-}
-/* Make desktop nav links more pill-shaped */
-ul.nav-links-desktop li a {
-  border-radius: 9999px;
-}
-
-/* Ensure highlighted tab stays pill-shaped */
-ul.nav-links-desktop li a.highlighted-nav {
-  border-radius: 9999px;
-}
-
-/* Make mobile nav links match */
-ul.nav-links-mobile li a {
-  border-radius: 9999px;
-}
-/* End of Global Header & Navigation Styles */
-/* Make all footer links white */
-.site-footer a {
-  color: white !important;
-}
-
-/* Color the social-icon <img> white via CSS filter */
-.social-icon {
-  filter: brightness(0) invert(1);
-}
-
-/* Footer contact icons */
-.contact-item {
-  display: flex;
-  align-items: center;
-  margin: 6px 0;
-}
-.contact-item .contact-icon {
-  width: 20px;
-  height: 20px;
-  fill: white;
-  margin-right: 8px;
-}
-
-/* Newsletter form */
-.newsletter-signup input[type="email"] {
-  width: calc(100% - 90px);
-  padding: 10px;
-  margin-right: 5px;
-  border: 1px solid #ccc;
-  border-radius: 3px;
-  box-sizing: border-box;
-  display: inline-block;
-  vertical-align: middle;
-}
-.newsletter-signup button[type="submit"] {
-  width: 80px;
-  padding: 10px;
-  background-color: #d8f352;
-  color: #0c3c78;
-  border: none;
-  border-radius: 3px;
-  cursor: pointer;
-  font-weight: bold;
-  display: inline-block;
-  vertical-align: middle;
-}
-.newsletter-signup button[type="submit"]:hover {
-  background-color: #c1da3b;
-}
-.newsletter-message {
-  margin-top: 10px;
-  padding: 10px;
-  border-radius: 3px;
-  font-size: 0.9em;
-}
-.newsletter-message.success {
-  background-color: #e6ffed;
-  color: #006421;
-  border: 1px solid #c3e6cb;
-}
-.newsletter-message.error {
-  background-color: #ffe6e6;
-  color: #800000;
-  border: 1px solid #f5c6cb;
-}
-
-@media (max-width: 480px) {
-  .newsletter-signup input[type="email"],
-  .newsletter-signup button[type="submit"] {
-    width: 100%;
-    display: block;
-    margin-right: 0;
-    margin-bottom: 5px;
-  }
-  .newsletter-signup input[type="email"] {
-    margin-bottom: 10px;
-  }
-}
-
-.footer-logo {
-  display: block;
-  max-width: 120px;
-  margin: 0 auto 12px;
-}
-
-/* Final wrapper override */
-.footer-wrapper {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: nowrap;
-  align-items: center;
-}
-
-.footer-col {
-  flex: 0 0 auto;
-  margin: 0 16px;
-}
-
-/* ---- Reduce footer height ---- */
-footer.site-footer {
-  /* shrink top & bottom padding from 20px to 8px */
-  padding: 8px 10px;
-}
-
-/* tighten up column gutters */
-.footer-col {
-  /* shrink margin from 10px to 5px */
-  flex: 1 1 200px;
-  margin: 5px;
-}
-
-/* reduce spacing under each heading */
-.footer-col h4 {
-  margin-bottom: 4px; /* was 8px */
-}
-
-/* tighten up contact items vertically */
-.contact-item {
-  margin: 4px 0; /* was 6px 0 */
-}
-
-/* if you want the newsletter and social blocks a bit tighter: */
-.newsletter-signup,
-.social {
-  margin-bottom: 8px; /* add if you need extra control */
-}
   </style>
 </head>
-<body>
-  <header>
-    <div class="header-content">
-      <div class="site-title">
-        <h1>C2 Tennis Academy</h1> <!-- Standardized Site Title -->
-        <p>Developing Champions On and Off the Court</p>
-      </div>
-      <button class="mobile-menu-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mainNavigation">
-        &#9776; <!-- Hamburger icon -->
-      </button>
-    </div>
-    <div class="auth-buttons-desktop" id="authContainerDesktop">
-      <a href="login.html"><button id="loginBtnDesktop">Login</button></a>
-    </div>
-  </header>
+<body class="min-h-screen bg-gradient-to-br from-green-50 via-blue-50 to-purple-50 px-0 pt-6 md:pt-12">
 
-   <nav class="main-navigation" id="mainNavigation">
-    <div class="nav-wrapper-desktop"> 
-       <ul class="nav-links-desktop">
-         <li><a href="index.html">Home</a></li>
-         <li><a href="about.html">About</a></li>
-         <li><a href="programs.html">Programs</a></li>
-         <li><a href="schedule.html">Schedule</a></li>
-         <li><a href="contact.html">Contact</a></li>
-         <li><a href="booking.html" class="highlighted-nav">Book</a></li> 
-       </ul>
-    </div>
-    <div class="mobile-menu-container">
-      <button class="mobile-menu-close" aria-label="Close navigation menu">&times;</button>
-      <ul class="nav-links-mobile">
-        <li><a href="index.html">Home</a></li>
-        <li><a href="about.html">About</a></li>
-        <li><a href="programs.html">Programs</a></li>
-        <li><a href="schedule.html">Schedule</a></li>
-        <li><a href="contact.html">Contact</a></li>
-        <li><a href="booking.html">Book</a></li>
+  <!-- Navigation -->
+  <nav id="navbar" class="fixed top-0 left-0 right-0 z-50 bg-gray-900 shadow-md"> <!-- Increased z-index for navbar -->
+    <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+      <a href="index.html" id="logoLink" class="text-xl font-bold text-white transition-colors duration-300 hover:text-[#3b82f6]" style="text-decoration: none;">C2 Tennis Academy</a>
+      
+      <!-- Hamburger Icon for Mobile -->
+      <button id="mobileMenuOpenButton" class="md:hidden focus:outline-none" aria-label="Open menu" aria-controls="mobileMenu" aria-expanded="false">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+             stroke-linejoin="round" id="menuIcon" class="text-white"> <!-- Ensured icon is white -->
+          <path d="M3 12h18M3 6h18M3 18h18"/>
+        </svg>
+      </button>
+      
+      <!-- Desktop Menu -->
+      <ul class="hidden md:flex md:space-x-4 md:items-center">
+        <li class="group relative">
+          <a href="#" class="nav-link block py-2 px-3 text-white hover:text-blue-500 transition-colors" aria-haspopup="true" aria-expanded="false">Learn More
+            <svg class="inline-block w-4 h-4 ml-1 transform group-hover:rotate-180 transition-transform duration-200" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
+          </a>
+          <ul class="absolute hidden group-hover:block bg-white text-gray-800 shadow-lg rounded-md py-1 w-48 z-50">
+            <li><a href="about.html" class="block px-4 py-2 text-sm hover:bg-gray-100">About</a></li>
+            <li><a href="mission.html" class="block px-4 py-2 text-sm hover:bg-gray-100">Mission</a></li>
+            <li><a href="#newsection" class="block px-4 py-2 text-sm hover:bg-gray-100">Vision</a></li>
+          </ul>
+        </li>
+        <li class="group relative">
+          <a href="#" class="nav-link block py-2 px-3 text-white hover:text-blue-500 transition-colors" aria-haspopup="true" aria-expanded="false">Programs
+            <svg class="inline-block w-4 h-4 ml-1 transform group-hover:rotate-180 transition-transform duration-200" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
+          </a>
+          <ul class="absolute hidden group-hover:block bg-white text-gray-800 shadow-lg rounded-md py-1 w-48 z-50">
+            <li><a href="programs.html" class="block px-4 py-2 text-sm hover:bg-gray-100">Programs</a></li>
+            <li><a href="schedule.html" class="block px-4 py-2 text-sm hover:bg-gray-100">Schedule</a></li>
+            <li><a href="pricing.html" class="block px-4 py-2 text-sm hover:bg-gray-100">Prices</a></li>
+          </ul>
+        </li>
+        <li><a href="contact.html" class="nav-link block py-2 px-3 text-white hover:text-blue-500 transition-colors">Contact</a></li>
+        <li><a href="register.html" class="nav-link block py-2 px-3 text-white hover:text-blue-500 transition-colors">Register</a></li>
+        <li><a href="login.html" class="nav-link block py-2 px-3 text-white hover:text-blue-500 transition-colors">Login</a></li>
+        <li class="ml-2">
+          <a href="booking.html" class="block text-center px-4 py-2 rounded-full bg-blue-600 text-white hover:bg-blue-700 transition-colors text-sm sm:text-base">
+            Book Now
+          </a>
+        </li>
       </ul>
-      <div class="auth-buttons-mobile" id="authContainerMobile">
-        <a href="login.html"><button id="loginBtnMobile">Login</button></a>
-      </div>
     </div>
   </nav>
-<main> <!-- Added main tag to wrap form -->
- <form id="registerForm">
-  <h2>Register</h2>
-  <input type="text" id="first_name" placeholder="First Name" required />
-  <input type="text" id="last_name" placeholder="Last Name" required />
-  <input type="email" id="email" placeholder="Email Address" required />
-  <input type="text" id="phone" placeholder="Phone Number" required />
-  <input type="text" id="username" placeholder="Username" required />
-  <input type="password" id="password" placeholder="Password" required />
 
-  <div id="studentsContainer">
-    <label>Student Name(s):</label>
-    <input type="text" class="student-name" name="students[]" placeholder="Student Name (If applied)" />
+  <!-- Background Dimming Overlay -->
+  <div id="mobileMenuOverlay" class="fixed inset-0 bg-black opacity-0 hidden z-40 transition-opacity duration-300 ease-in-out"></div>
+
+  <!-- 80% Width Mobile Menu -->
+  <div id="mobileMenu" class="fixed top-0 left-0 w-[80vw] max-w-md h-screen bg-black z-50 transform -translate-x-full transition-transform duration-300 ease-in-out overflow-y-auto p-6 md:hidden shadow-xl">
+    <div class="flex justify-between items-center mb-8">
+      <h2 class="text-2xl font-bold text-white">Menu</h2> <!-- Changed text to white -->
+      <button id="mobileMenuCloseButton" class="focus:outline-none" aria-label="Close menu">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+             stroke-linejoin="round" class="text-white hover:text-blue-300"> <!-- Changed text to white and hover to light blue -->
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <nav>
+      <ul class="space-y-4">
+        <!-- Learn More Group -->
+        <li>
+          <button class="w-full flex justify-between items-center text-lg font-semibold text-white hover:text-blue-300 focus:outline-none" onclick="toggleMobileSubmenu(this)" aria-expanded="false" aria-controls="submenu-learnmore"> <!-- Text white, hover light blue -->
+            Learn More
+            <svg class="w-5 h-5 transform transition-transform duration-200 text-white" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg> <!-- Icon white -->
+          </button>
+          <ul id="submenu-learnmore" class="pl-4 mt-2 space-y-2 hidden">
+            <li><a href="newabout.html" class="block py-2 text-gray-300 hover:text-blue-300">About</a></li> <!-- Submenu text gray-300, hover light blue -->
+            <li><a href="mission.html" class="block py-2 text-gray-300 hover:text-blue-300">Mission</a></li>
+            <li><a href="#newsection" class="block py-2 text-gray-300 hover:text-blue-300">Vision</a></li>
+          </ul>
+        </li>
+
+        <!-- Programs Group -->
+        <li>
+          <button class="w-full flex justify-between items-center text-lg font-semibold text-white hover:text-blue-300 focus:outline-none" onclick="toggleMobileSubmenu(this)" aria-expanded="false" aria-controls="submenu-programs"> <!-- Text white, hover light blue -->
+            Programs
+            <svg class="w-5 h-5 transform transition-transform duration-200 text-white" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg> <!-- Icon white -->
+          </button>
+          <ul id="submenu-programs" class="pl-4 mt-2 space-y-2 hidden">
+            <li><a href="programs.html" class="block py-2 text-gray-300 hover:text-blue-300">Programs</a></li> <!-- Submenu text gray-300, hover light blue -->
+            <li><a href="schedule.html" class="block py-2 text-gray-300 hover:text-blue-300">Schedule</a></li>
+            <li><a href="pricing.html" class="block py-2 text-gray-300 hover:text-blue-300">Prices</a></li>
+          </ul>
+        </li>
+
+        <!-- Standalone Links -->
+        <li><a href="contact.html" class="block py-2 text-lg font-semibold text-white hover:text-blue-300">Contact</a></li> <!-- Text white, hover light blue -->
+        <li><a href="register.html" class="block py-2 text-lg font-semibold text-white hover:text-blue-300">Register</a></li> <!-- Text white, hover light blue -->
+        <li><a href="login.html" class="block py-2 text-lg font-semibold text-white hover:text-blue-300">Login</a></li> <!-- Text white, hover light blue -->
+      </ul>
+
+      <!-- Book Now Button -->
+      <div class="mt-10 pt-6 border-t border-gray-700"> <!-- Border color adjusted for dark theme -->
+        <a href="booking.html" class="block w-full text-center px-6 py-3 rounded-full bg-blue-600 text-white font-semibold hover:bg-blue-700 transition-colors text-lg">
+          Book Now
+        </a>
+      </div>
+    </nav>
   </div>
-  <button type="button" class="add-student" onclick="addStudentField()">+ Add Another Student</button>
 
-<button type="submit">Register</button>
-</form>
-</main>
+  <div class="max-w-3xl mx-auto backdrop-blur-md bg-white/90 shadow-xl rounded-2xl overflow-hidden border border-gray-200 mt-20 mb-16">
+    <div class="p-8 md:p-12">
+      <h1 class="text-4xl font-bold text-center text-gray-800 mb-4">Student Registration</h1>
+      <p class="text-lg text-center text-gray-600 mb-10">Please fill out the form below to register.</p>
 
-  <footer class="site-footer">
-  <div class="footer-wrapper">
-   <!-- Contact Details -->
-<div class="footer-col">
-  <img src="C2white.png" alt="C2 Tennis Academy logo" class="footer-logo" />
-  <h4>Contact Us</h4>
+      <form id="registration-form" class="space-y-6 animate-fadeIn">
+        <!-- Row: First & Last Name -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div>
+            <label for="first_name" class="block text-gray-700 font-medium mb-2">First Name</label>
+            <input
+              type="text"
+              id="first_name"
+              class="w-full px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="John"
+              required
+            />
+          </div>
+          <div>
+            <label for="last_name" class="block text-gray-700 font-medium mb-2">Last Name</label>
+            <input
+              type="text"
+              id="last_name"
+              class="w-full px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="Doe"
+              required
+            />
+          </div>
+        </div>
 
-  <p class="contact-item">
-    <!-- Phone icon (Heroicon phone) -->
-    <svg xmlns="http://www.w3.org/2000/svg" class="contact-icon" viewBox="0 0 24 24">
-      <path d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l.82 2.464a1 1 0 01-.161.995l-2.16 2.16a16.025 16.025 0 006.586 6.586l2.16-2.16a1 1 0 01.995-.161l2.464.82a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.715 21 3 14.285 3 6V5z"/>
-    </svg>
-    <a href="tel:6827022027">682-702-2027</a>
-  </p>
+        <!-- Email & Phone -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div>
+            <label for="email" class="block text-gray-700 font-medium mb-2">Email Address</label>
+            <input
+              type="email"
+              id="email"
+              class="w-full px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="you@example.com"
+              required
+            />
+          </div>
+          <div>
+            <label for="phone" class="block text-gray-700 font-medium mb-2">Phone Number</label>
+            <input
+              type="tel"
+              id="phone"
+              class="w-full px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="(123) 456-7890"
+              required
+            />
+          </div>
+        </div>
 
-  <p class="contact-item">
-  <!-- Mail icon (Material Design envelope) -->
-  <svg xmlns="http://www.w3.org/2000/svg" class="contact-icon" viewBox="0 0 24 24">
-    <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16
-             c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
-  </svg>
-  <a href="mailto:c2tennisacademy@gmail.com">c2tennisacademy@gmail.com</a>
-</p>
-</div>
+        <!-- Username & Password -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div>
+            <label for="username" class="block text-gray-700 font-medium mb-2">Username</label>
+            <input
+              type="text"
+              id="username"
+              class="w-full px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="john_doe"
+              required
+            />
+          </div>
+          <div>
+            <label for="password" class="block text-gray-700 font-medium mb-2">Password</label>
+            <input
+              type="password"
+              id="password"
+              class="w-full px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="••••••••"
+              required
+            />
+          </div>
+        </div>
 
-    <!-- Newsletter Signup Form -->
-    <div class="footer-col newsletter-signup">
-      <h4>Subscribe to our Newsletter</h4>
-      <form id="newsletterForm">
-        <input type="email" id="newsletterEmail" name="email" placeholder="Enter your email" required>
-        <button type="submit">Subscribe</button>
+        <!-- Students Section -->
+        <div>
+          <label class="block text-gray-700 font-medium mb-3">Student Name(s)</label>
+          <div id="students-container">
+            <div class="mb-3 flex items-center">
+              <input
+                type="text"
+                name="students[]"
+                class="flex-1 px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Student Full Name"
+                required
+              />
+              <button
+                type="button"
+                id="add-student"
+                class="ml-3 px-4 py-2 text-sm font-semibold text-blue-600 hover:text-blue-800 transition-colors"
+              >
+                + Add Another Student
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="mt-8 pt-4 border-t border-gray-200">
+          <button
+            type="submit"
+            class="w-full py-3 px-6 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-lg font-semibold hover:from-blue-700 hover:to-indigo-700 transition-all shadow-md"
+          >
+            Register
+          </button>
+        </div>
       </form>
-      <div id="newsletterMessage" class="newsletter-message" style="display: none;"></div>
-    </div>
-
-    <!-- Social Icons -->
-    <div class="footer-col social">
-      <h4>Follow Us</h4>
-      <a href="https://www.instagram.com" target="_blank" rel="noopener">
-        <img src="https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/instagram.svg" alt="Instagram" class="social-icon">
-      </a>
-      <a href="https://www.facebook.com" target="_blank" rel="noopener">
-        <img src="https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/facebook.svg" alt="Facebook" class="social-icon">
-      </a>
-    </div>
-
-    <!-- Branding -->
-    <div class="footer-col">
-      <p>© 2025 C2 Tennis Academy. All Rights Reserved.<br>
-      Developing Champions On &amp; Off the Court</p>
     </div>
   </div>
-</footer>
 
   <script>
-  // Mobile Menu Toggle Script
-  document.addEventListener('DOMContentLoaded', () => {
-    const menuToggle = document.querySelector('.mobile-menu-toggle');
-    const mobileMenuClose = document.querySelector('.mobile-menu-close');
-    const mainNav = document.querySelector('nav.main-navigation');
-    if (menuToggle && mainNav && mobileMenuClose) {
-        menuToggle.addEventListener('click', () => { mainNav.classList.toggle('mobile-menu--open'); menuToggle.setAttribute('aria-expanded', mainNav.classList.contains('mobile-menu--open')); });
-        mobileMenuClose.addEventListener('click', () => { mainNav.classList.remove('mobile-menu--open'); if(menuToggle) menuToggle.setAttribute('aria-expanded', 'false'); });
-    }
-    const mobileNavLinks = document.querySelectorAll('.mobile-menu-container a');
-    if (mainNav && mobileNavLinks.length > 0) { mobileNavLinks.forEach(link => { link.addEventListener('click', () => { if (mainNav.classList.contains('mobile-menu--open')) { mainNav.classList.remove('mobile-menu--open'); if(menuToggle) menuToggle.setAttribute('aria-expanded', 'false'); } }); }); }
-  });
+    const studentsContainer = document.getElementById("students-container");
+    const addStudentBtn = document.getElementById("add-student");
 
-  // Original registration form scripts
-  function addStudentField() {
-    const container = document.getElementById('studentsContainer');
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.name = 'students[]';
-    input.classList.add('student-name');
-    input.placeholder = 'Student Name';
-    container.appendChild(input);
-  }
+    let studentCount = 1;
 
-  document.getElementById('registerForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
+    addStudentBtn.addEventListener("click", () => {
+      if (studentCount >= 5) return;
 
-    const studentNodes = document.querySelectorAll('.student-name');
-    const studentNames = Array.from(studentNodes)
-      .map(input => input.value.trim())
-      .filter(name => name.length > 0);
+      const wrapper = document.createElement("div");
+      wrapper.className = "mb-3 flex items-center";
 
-    const data = {
-      first_name: document.getElementById('first_name').value,
-      last_name: document.getElementById('last_name').value,
-      email: document.getElementById('email').value,
-      phone: document.getElementById('phone').value,
-      username: document.getElementById('username').value,
-      password: document.getElementById('password').value,
-      students: studentNames
-    };
+      const input = document.createElement("input");
+      input.type = "text";
+      input.name = "students[]";
+      input.required = true;
+      input.placeholder = "Student Full Name";
+      input.className = "flex-1 px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500";
 
-    const res = await fetch('/api/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
+      wrapper.appendChild(input);
+      studentsContainer.appendChild(wrapper);
+
+      studentCount++;
     });
 
-    const text = await res.text();
-    alert(text);
+    document.getElementById("registration-form").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      
+      const studentInputs = document.querySelectorAll('#students-container input[name="students[]"]');
+      const studentNames = Array.from(studentInputs)
+        .map(input => input.value.trim())
+        .filter(name => name.length > 0);
 
-    if (res.ok) {
-      // No userFirstName cookie to set here as per new auth system
-      window.location.href = 'login.html'; // Redirect to login after successful registration
+      const data = {
+        first_name: document.getElementById('first_name').value.trim(),
+        last_name: document.getElementById('last_name').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        phone: document.getElementById('phone').value.trim(),
+        username: document.getElementById('username').value.trim(),
+        password: document.getElementById('password').value, // Password should not be trimmed
+        students: studentNames
+      };
+
+      try {
+        const res = await fetch('/api/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+
+        const text = await res.text();
+        alert(text); // Display server message (success or error)
+
+        if (res.ok) {
+          window.location.href = 'login.html'; // Redirect to login on success
+        }
+      } catch (error) {
+        console.error('Registration error:', error);
+        alert('An error occurred during registration. Please try again.');
+      }
+    });
+  </script>
+  <!-- Footer -->
+  <footer class="bg-gray-900 text-white py-10 w-full">
+    <div class="container mx-auto px-6 grid md:grid-cols-3 gap-10">
+      <div>
+        <h3 class="text-xl font-bold mb-4">Quick Links</h3>
+        <ul class="space-y-2">
+          <li><a href="#about" class="hover:text-red-400 transition-colors">About</a></li>
+          <li><a href="#newsection" class="hover:text-red-400 transition-colors">Vision</a></li>
+          <li><a href="#amenities" class="hover:text-red-400 transition-colors">Amenities</a></li>
+          <li><a href="#contact" class="hover:text-red-400 transition-colors">Contact</a></li>
+          <li><a href="#" class="hover:text-red-400 transition-colors">Privacy Policy</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="text-xl font-bold mb-4">Newsletter</h3>
+        <form class="flex flex-col space-y-2">
+          <input type="email" placeholder="Your Email" class="px-4 py-2 rounded border border-gray-700 bg-gray-800 text-white focus:outline-none"/>
+          <button class="px-4 py-2 rounded-full bg-[#3b82f6] hover:bg-[#2563eb] transition-colors">Subscribe</button>
+        </form>
+      </div>
+      <div>
+        <h3 class="text-xl font-bold mb-4">Connect With Us</h3>
+        <div class="flex space-x-4 mb-4">
+          <a href="#" class="hover:text-red-400 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M24 4.557c-.883.392-1.832.656-2.828.775 1.017-.609 1.798-1.574 2.165-2.724-.951.564-2.005.974-3.127 1.195-.897-.957-2.178-1.555-3.594-1.555-3.179 0-5.515 2.966-4.797 6.045-4.091-.205-7.719-2.165-10.148-5.144-1.29 2.213-.669 5.108 1.523 6.574-.806-.026-1.566-.247-2.229-.616-.054 2.281 1.581 4.415 3.949 4.89-.693.188-1.452.232-2.224.084.626 1.956 2.444 3.379 4.6 3.419-2.07 1.623-4.678 2.348-7.29 2.04 2.179 1.397 4.768 2.212 7.548 2.212 9.142 0 14.307-7.721 13.995-14.646.962-.695 1.797-1.562 2.457-2.549z"/>
+            </svg>
+          </a>
+          <a href="#" class="hover:text-red-400 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 0c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm3 8h-1.35c-.538 0-.65.221-.65.778v1.222h2l-.209 2h-1.791v7h-3v-7h-2v-2h2v-2.305c0-1.782 1.054-2.695 2.893-2.695h1.948v3z"/>
+            </svg>
+          </a>
+          <a href="#" class="hover:text-red-400 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.645.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.434-.645 1.434-1.44s-.639-1.44-1.434-1.44z"/>
+            </svg>
+          </a>
+        </div>
+        <p class="text-sm">&copy; 2025 The Banner House. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Removed old Navbar Menu Toggle Script -->
+
+  <!-- JS Interactivity (Copied and adapted from newprograms.html) -->
+  <script>
+    // NEW Mobile Menu Functionality
+    const mobileMenu = document.getElementById('mobileMenu');
+    const mobileMenuOpenButton = document.getElementById('mobileMenuOpenButton');
+    const mobileMenuCloseButton = document.getElementById('mobileMenuCloseButton');
+    const mobileMenuOverlay = document.getElementById('mobileMenuOverlay');
+    const body = document.body;
+
+    function openMobileMenu() {
+      if (mobileMenu && mobileMenuOverlay && mobileMenuOpenButton) {
+        mobileMenu.classList.remove('-translate-x-full');
+        mobileMenu.classList.add('translate-x-0');
+        mobileMenuOverlay.classList.remove('hidden');
+        mobileMenuOverlay.classList.add('opacity-50');
+        if (body) body.style.overflow = 'hidden';
+        mobileMenuOpenButton.setAttribute('aria-expanded', 'true');
+      }
     }
-  });
-  // Removed old logout function and userFirstName cookie check
-</script>
+
+    function closeMobileMenu() {
+      if (mobileMenu && mobileMenuOverlay && mobileMenuOpenButton) {
+        mobileMenu.classList.remove('translate-x-0');
+        mobileMenu.classList.add('-translate-x-full');
+        mobileMenuOverlay.classList.remove('opacity-50');
+        mobileMenuOverlay.classList.add('hidden');
+        if (body) body.style.overflow = '';
+        mobileMenuOpenButton.setAttribute('aria-expanded', 'false');
+      }
+    }
+
+    if (mobileMenuOpenButton) {
+      mobileMenuOpenButton.addEventListener('click', openMobileMenu);
+    }
+    if (mobileMenuCloseButton) {
+      mobileMenuCloseButton.addEventListener('click', closeMobileMenu);
+    }
+    if (mobileMenuOverlay) {
+      mobileMenuOverlay.addEventListener('click', closeMobileMenu);
+    }
+
+    function toggleMobileSubmenu(button) {
+      const submenu = button.nextElementSibling;
+      const icon = button.querySelector('svg.transform'); // Make sure to target SVG with transform
+      if (submenu) {
+        submenu.classList.toggle('hidden');
+        const isExpanded = !submenu.classList.contains('hidden');
+        button.setAttribute('aria-expanded', isExpanded.toString());
+        if (icon) {
+          icon.classList.toggle('rotate-180', isExpanded);
+        }
+      }
+    }
+
+    // Scroll Animation Observer (General purpose, kept)
+    const animateOnScrollElements = document.querySelectorAll('.animate-on-scroll');
+    if (animateOnScrollElements.length > 0) {
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+          }
+        });
+      }, { threshold: 0.1 });
+
+      animateOnScrollElements.forEach(el => {
+        observer.observe(el);
+      });
+    }
+
+    // Scroll-based navbar styling for newprograms.html is NOT needed for newregister.html's fixed dark navbar.
+    // The window.addEventListener('scroll', ...) that handled navbar style changes has been removed.
+    // If other scroll-dependent JavaScript is needed in the future for this page, it can be added here.
+
+  </script>
 </body>
 </html>
-
-
