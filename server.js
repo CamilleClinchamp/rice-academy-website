@@ -429,17 +429,27 @@ app.get('/favicon.ico', (req, res) => {
 // Stripe Initialization
 // const StripeNode = require('stripe'); // Already required at the top
 
-// if (!process.env.STRIPE_SECRET_KEY) {
-//   console.error('⚠️ STRIPE_SECRET_KEY is not set – exiting.');
-//   process.exit(1);
-// }
-// const stripe = StripeNode(process.env.STRIPE_SECRET_KEY);
-// Bypass Stripe initialization for testing if STRIPE_SECRET_KEY is not set
 let stripe;
-if (process.env.STRIPE_SECRET_KEY) {
-  stripe = StripeNode(process.env.STRIPE_SECRET_KEY);
+const stripeEnv = process.env.STRIPE_ENV;
+let secretKey;
+
+if (stripeEnv === 'test') {
+  secretKey = process.env.STRIPE_TEST_SECRET_KEY;
+  if (!secretKey) {
+    console.warn('⚠️ STRIPE_ENV is "test" but STRIPE_TEST_SECRET_KEY is not set. Stripe functionality will be disabled/mocked.');
+  }
 } else {
-  console.warn('⚠️ STRIPE_SECRET_KEY is not set. Stripe functionality will be disabled.');
+  secretKey = process.env.STRIPE_SECRET_KEY;
+  if (!secretKey) {
+    console.warn('⚠️ STRIPE_ENV is not "test" (or not set) but STRIPE_SECRET_KEY is not set. Stripe functionality will be disabled/mocked.');
+  }
+}
+
+if (secretKey) {
+  stripe = StripeNode(secretKey);
+  console.log(`Stripe initialized in ${stripeEnv === 'test' ? 'TEST' : 'LIVE'} mode.`);
+} else {
+  console.warn(`Stripe functionality is disabled/mocked because the required secret key is not available for STRIPE_ENV="${stripeEnv || 'default (live)'}".`);
   // Mock or disable Stripe dependent parts if necessary for tests to run
   stripe = {
     checkout: {
