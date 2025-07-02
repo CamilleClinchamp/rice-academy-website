@@ -71,7 +71,7 @@
   <nav id="navbar" class="fixed top-0 left-0 right-0 z-30 transition-all duration-300 bg-transparent">
     <div class="container mx-auto px-4 py-3 flex justify-between items-center">
       <div id="logoText" class="text-xl font-bold text-white transition-colors duration-300">C2 Tennis Academy</div>
-      <button onclick="toggleMenu()" class="md:hidden focus:outline-none" aria-label="Open menu" id="menuToggle" aria-controls="menuList" aria-expanded="false">
+      <button onclick="toggleMenu()" class="md:hidden focus:outline-none" aria-label="Open menu" id="menuToggle" aria-controls="mobileMenu" aria-expanded="false">
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
              stroke-linejoin="round" id="menuIcon">
@@ -79,7 +79,7 @@
         </svg>
       </button>
       <ul id="menuList"
-         class="md:flex md:space-x-4 md:items-center absolute md:static top-16 left-0 right-0 bg-white md:bg-transparent shadow-md md:shadow-none transition-transform duration-300 ease-in-out transform -translate-y-full md:translate-y-0 overflow-y-auto md:overflow-visible max-h-screen md:max-h-full">
+         class="hidden md:flex md:space-x-4 md:items-center absolute md:static top-16 left-0 right-0 bg-white md:bg-transparent shadow-md md:shadow-none transition-transform duration-300 ease-in-out transform md:translate-y-0 overflow-y-auto md:overflow-visible max-h-screen md:max-h-full">
 
         <!-- Desktop Menu -->
         <li class="hidden md:block relative">
@@ -129,6 +129,60 @@
       </ul>
     </div>
   </nav>
+
+  <!-- New Mobile Menu -->
+  <div id="mobileMenuDimmer" class="fixed inset-0 bg-black bg-opacity-50 z-35 hidden transition-opacity duration-300 ease-in-out md:hidden"></div>
+  <div id="mobileMenu" class="fixed top-0 left-0 h-full w-3/4 max-w-sm bg-white shadow-xl z-40 transform -translate-x-full transition-transform duration-300 ease-in-out md:hidden">
+    <div class="p-5">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-xl font-bold text-gray-800">Menu</h2>
+        <button id="closeMobileMenu" class="text-gray-600 hover:text-gray-800" aria-label="Close menu">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <nav>
+        <ul>
+          <!-- Learn More Group -->
+          <li class="mb-4">
+            <button class="w-full text-left py-2 px-3 text-gray-700 font-semibold hover:bg-gray-100 rounded-md flex justify-between items-center" data-collapse-toggle="learnMoreSubmenu">
+              Learn More
+              <svg class="w-4 h-4 transform transition-transform duration-200" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
+            </button>
+            <ul id="learnMoreSubmenu" class="hidden mt-1 pl-4 space-y-1">
+              <li><a href="newabout.html" class="block py-2 px-3 text-gray-600 hover:bg-gray-100 rounded-md">About</a></li>
+              <li><a href="mission.html" class="block py-2 px-3 text-gray-600 hover:bg-gray-100 rounded-md">Mission</a></li>
+              <li><a href="#newsection" class="block py-2 px-3 text-gray-600 hover:bg-gray-100 rounded-md">Vision</a></li>
+            </ul>
+          </li>
+          <!-- Programs Group -->
+          <li class="mb-4">
+            <button class="w-full text-left py-2 px-3 text-gray-700 font-semibold hover:bg-gray-100 rounded-md flex justify-between items-center" data-collapse-toggle="programsSubmenu">
+              Programs
+              <svg class="w-4 h-4 transform transition-transform duration-200" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
+            </button>
+            <ul id="programsSubmenu" class="hidden mt-1 pl-4 space-y-1">
+              <li><a href="programs.html" class="block py-2 px-3 text-gray-600 hover:bg-gray-100 rounded-md">Programs</a></li>
+              <li><a href="schedule.html" class="block py-2 px-3 text-gray-600 hover:bg-gray-100 rounded-md">Schedule</a></li>
+              <li><a href="pricing.html" class="block py-2 px-3 text-gray-600 hover:bg-gray-100 rounded-md">Prices</a></li>
+            </ul>
+          </li>
+          <!-- Standalone Links -->
+          <li class="mb-2"><a href="contact.html" class="block py-2 px-3 text-gray-700 hover:bg-gray-100 rounded-md">Contact</a></li>
+          <li class="mb-2"><a href="register.html" class="block py-2 px-3 text-gray-700 hover:bg-gray-100 rounded-md">Register</a></li>
+          <li class="mb-4"><a href="login.html" class="block py-2 px-3 text-gray-700 hover:bg-gray-100 rounded-md">Login</a></li>
+        </ul>
+        <!-- Book Now Button -->
+        <div class="mt-8">
+          <a href="newbooking.html" class="block w-full text-center px-6 py-3 rounded-full bg-[#3b82f6] text-white hover:bg-[#2563eb] transition-colors text-lg font-semibold">
+            Book Now
+          </a>
+        </div>
+      </nav>
+    </div>
+  </div>
 
   <!-- Hero Section -->
   <section id="hero" class="relative h-screen flex items-center justify-center overflow-hidden">
@@ -364,108 +418,125 @@
 
   <!-- JS Interactivity -->
   <script>
-    const menu = document.getElementById('menuList');
-    const toggle = document.getElementById('menuToggle');
-    const navbar = document.getElementById('navbar');
-    const menuIcon = document.getElementById('menuIcon'); // Target the SVG icon directly for color change
+    const mobileMenu = document.getElementById('mobileMenu');
+    const mobileMenuDimmer = document.getElementById('mobileMenuDimmer');
     const menuToggleBtn = document.getElementById('menuToggle');
+    const closeMobileMenuBtn = document.getElementById('closeMobileMenu');
+    const navbar = document.getElementById('navbar');
+    const logoText = document.getElementById('logoText');
+    const menuIcon = document.getElementById('menuIcon'); // Hamburger icon in the navbar
+    const body = document.body;
+
+    function setNavbarScrolledStyle() {
+      navbar.classList.add('bg-white', 'shadow-md');
+      navbar.classList.remove('bg-transparent');
+      logoText.classList.remove('text-white');
+      logoText.classList.add('text-black');
+      menuIcon.setAttribute('stroke', 'black');
+      document.querySelectorAll('#menuList > li.hidden.md\\:block > a.nav-link').forEach(link => {
+        link.classList.remove('text-white');
+        link.classList.add('text-black');
+        const arrow = link.querySelector('svg');
+        if (arrow) arrow.setAttribute('fill', 'black');
+      });
+    }
+
+    function setNavbarTransparentStyle() {
+      navbar.classList.remove('bg-white', 'shadow-md');
+      navbar.classList.add('bg-transparent');
+      logoText.classList.remove('text-black');
+      logoText.classList.add('text-white');
+      menuIcon.setAttribute('stroke', 'white');
+      document.querySelectorAll('#menuList > li.hidden.md\\:block > a.nav-link').forEach(link => {
+        link.classList.remove('text-black');
+        link.classList.add('text-white');
+        const arrow = link.querySelector('svg');
+        if (arrow) arrow.setAttribute('fill', 'white');
+      });
+    }
+
+    function openMobileMenu() {
+      mobileMenu.classList.remove('-translate-x-full');
+      mobileMenu.classList.add('translate-x-0');
+      mobileMenuDimmer.classList.remove('hidden');
+      mobileMenuDimmer.classList.add('opacity-100'); // Ensure dimmer becomes visible
+      body.classList.add('overflow-hidden'); // Disable body scroll
+      menuToggleBtn.setAttribute('aria-expanded', 'true');
+      menuIcon.innerHTML = `<path d="M18 6L6 18M6 6l12 12"/>`; // Change hamburger to X
+      setNavbarScrolledStyle(); // Force navbar to "scrolled" state appearance
+      menuIcon.setAttribute('stroke', 'black'); // Ensure X icon is black
+    }
+
+    function closeMobileMenu() {
+      mobileMenu.classList.add('-translate-x-full');
+      mobileMenu.classList.remove('translate-x-0');
+      mobileMenuDimmer.classList.add('hidden');
+      mobileMenuDimmer.classList.remove('opacity-100'); // Ensure dimmer becomes hidden
+      body.classList.remove('overflow-hidden'); // Enable body scroll
+      menuToggleBtn.setAttribute('aria-expanded', 'false');
+      menuIcon.innerHTML = `<path d="M3 12h18M3 6h18M3 18h18"/>`; // Change X back to hamburger
+      // After closing, trigger scroll handler to re-evaluate navbar style based on scroll position
+      handleScroll(); // Directly call instead of dispatching event for simplicity
+    }
 
     function toggleMenu() {
-      const isExpanded = menu.classList.toggle('translate-y-0');
-      menu.classList.toggle('-translate-y-full');
-      menuToggleBtn.setAttribute('aria-expanded', isExpanded);
-
-      // Mobile menu is open
+      const isExpanded = menuToggleBtn.getAttribute('aria-expanded') === 'true';
       if (isExpanded) {
-        navbar.classList.add('bg-white', 'shadow-md'); // Ensure navbar has background when mobile menu is open
-        logoText.classList.remove('text-white');
-        logoText.classList.add('text-black');
-        menuIcon.setAttribute('stroke', 'black'); // Change burger icon to black
-        menuToggleBtn.setAttribute('aria-label', 'Close menu');
-        // Change nav-links on desktop to black if not already due to scroll
-        if (window.scrollY <= 50) {
-          document.querySelectorAll('#menuList > li.hidden.md\\:block > a.nav-link').forEach(link => {
-            link.classList.remove('text-white');
-            link.classList.add('text-black');
-             // Ensure dropdown arrow color also changes
-            const arrow = link.querySelector('svg');
-            if (arrow) {
-              arrow.setAttribute('fill', 'black');
-            }
-          });
-        }
-      } else { // Mobile menu is closed
-        menuToggleBtn.setAttribute('aria-label', 'Open menu');
-        // Revert to scroll-based styling only if not scrolled past threshold
-        if (window.scrollY <= 50) {
-          navbar.classList.remove('bg-white', 'shadow-md');
-          navbar.classList.add('bg-transparent');
-          logoText.classList.remove('text-black');
-          logoText.classList.add('text-white');
-          menuIcon.setAttribute('stroke', 'white'); // Change burger icon back to white
-          document.querySelectorAll('#menuList > li.hidden.md\\:block > a.nav-link').forEach(link => {
-            link.classList.remove('text-black');
-            link.classList.add('text-white');
-             // Ensure dropdown arrow color also changes
-            const arrow = link.querySelector('svg');
-            if (arrow) {
-              arrow.setAttribute('fill', 'white');
-            }
-          });
-        }
-      }
-
-      const path = toggle.querySelector('path');
-      if (path.getAttribute('d').includes('M18 6L6 18M6 6l12 12')) { // If X icon
-        path.setAttribute('d', 'M3 12h18M3 6h18M3 18h18'); // Change to Burger
-      } else { // If Burger icon
-        path.setAttribute('d', 'M18 6L6 18M6 6l12 12'); // Change to X
+        closeMobileMenu();
+      } else {
+        openMobileMenu();
       }
     }
 
-    window.addEventListener('scroll', () => {
-      const logoText = document.getElementById('logoText');
-      // Select only the direct children `a` tags of `li` elements that are part of the desktop menu
-      const desktopNavLinks = document.querySelectorAll('#menuList > li.hidden.md\\:block > a.nav-link');
-      const isMobileMenuOpen = menu.classList.contains('translate-y-0');
+    // Event listener for the main hamburger toggle
+    menuToggleBtn.addEventListener('click', toggleMenu);
 
-      if (window.scrollY > 50) {
-        navbar.classList.add('bg-white', 'shadow-md');
-        navbar.classList.remove('bg-transparent');
-        logoText.classList.remove('text-white');
-        logoText.classList.add('text-black');
-        menuIcon.setAttribute('stroke', 'black'); // Burger icon black
+    // Event listener for the close button inside the mobile menu
+    closeMobileMenuBtn.addEventListener('click', closeMobileMenu);
 
-        desktopNavLinks.forEach(link => {
-          link.classList.remove('text-white');
-          link.classList.add('text-black');
-          // Ensure dropdown arrow color also changes
-          const arrow = link.querySelector('svg');
-          if (arrow) {
-            arrow.setAttribute('fill', 'black');
+    // Event listener for the dimmer to close the menu
+    mobileMenuDimmer.addEventListener('click', closeMobileMenu);
+
+    // Event listeners for collapsible sections
+    document.querySelectorAll('[data-collapse-toggle]').forEach(button => {
+      button.addEventListener('click', () => {
+        const targetId = button.getAttribute('data-collapse-toggle');
+        const targetElement = document.getElementById(targetId);
+        const arrowIcon = button.querySelector('svg');
+
+        if (targetElement) {
+          targetElement.classList.toggle('hidden');
+          if (targetElement.classList.contains('hidden')) {
+            arrowIcon.classList.remove('rotate-180');
+          } else {
+            arrowIcon.classList.add('rotate-180');
           }
-        });
-      } else {
-        // Only revert if mobile menu is not open
-        if (!isMobileMenuOpen) {
-          navbar.classList.remove('bg-white', 'shadow-md');
-          navbar.classList.add('bg-transparent');
-          logoText.classList.remove('text-black');
-          logoText.classList.add('text-white');
-          menuIcon.setAttribute('stroke', 'white'); // Burger icon white
-
-          desktopNavLinks.forEach(link => {
-            link.classList.remove('text-black');
-            link.classList.add('text-white');
-            // Ensure dropdown arrow color also changes
-            const arrow = link.querySelector('svg');
-            if (arrow) {
-              arrow.setAttribute('fill', 'white');
-            }
-          });
         }
-      }
+      });
     });
+
+    function handleScroll() {
+      const isMobileMenuOpen = menuToggleBtn.getAttribute('aria-expanded') === 'true';
+
+      if (isMobileMenuOpen) {
+        // If mobile menu is open, navbar style is controlled by open/close functions.
+        // Ensure X icon remains black.
+        menuIcon.setAttribute('stroke', 'black');
+        return;
+      }
+
+      // If mobile menu is closed, then apply scroll-based styles:
+      if (window.scrollY > 50) {
+        setNavbarScrolledStyle();
+      } else {
+        setNavbarTransparentStyle();
+      }
+    }
+
+    window.addEventListener('scroll', handleScroll);
+    // Initial call to set navbar style on page load
+    handleScroll(); 
+
   </script>
 </body>
 </html>

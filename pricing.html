@@ -10,6 +10,12 @@
       body {
         font-family: 'Inter', sans-serif;
       }
+      #hero {
+        /* Ensure background-image transitions are smooth */
+        transition-property: background-image, opacity; /* Added opacity for future-proofing if needed */
+        /* duration-1000 is already on the class (1s), ease-in-out is a common choice */
+        transition-timing-function: ease-in-out; 
+      }
     </style>
   </head>
   <body class="font-sans text-gray-800">
@@ -284,18 +290,37 @@
     <script>
   const heroImages = [
     "images/IMG_1225.JPG",
-    "images/pricing1.png", // Removed as file not found
-    "images/pricing2.png", // Removed as file not found
-    "images/pricing3.png", // Removed as file not found
-    "images/pricing4.png", // Removed as file not found
+    // "images/pricing1.png", // Assuming these were placeholders or removed
+    // "images/pricing2.png",
+    // "images/pricing3.png",
+    // "images/pricing4.png",
     "images/pricing5.png",
+    "images/Adultclinic.png", // Added more images for variety
+    "images/High_performance.png"
   ];
 
   let currentHero = 0;
+  const heroElement = document.getElementById("hero");
+
+  // Preload images
+  const preloadedImages = [];
+  heroImages.forEach((src, index) => {
+    const img = new Image();
+    img.src = src;
+    preloadedImages[index] = img;
+  });
+
+  // Set initial background image (optional, if not already set in HTML)
+  if (heroImages.length > 0) {
+    heroElement.style.backgroundImage = `url('${heroImages[0]}')`;
+  }
 
   setInterval(() => {
     currentHero = (currentHero + 1) % heroImages.length;
-    document.getElementById("hero").style.backgroundImage = "url('" + heroImages[currentHero] + "')";
+    // The actual transition will be handled by CSS.
+    // For now, we just change the background image.
+    // Preloading ensures it's available in cache.
+    heroElement.style.backgroundImage = `url('${heroImages[currentHero]}')`;
   }, 3000); // Change every 3 seconds
 </script>
   <!-- JS Interactivity -->
