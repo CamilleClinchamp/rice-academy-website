@@ -1339,9 +1339,16 @@ WHERE date >= $1 AND date <= $2
       }
 
       // Add all coaches from the booking to the session's coach set
-      if (booking.coach && booking.coach.trim() !== '') campSessions[sessionKey].coaches.add(booking.coach.trim());
-      if (booking.coach2 && booking.coach2.trim() !== '') campSessions[sessionKey].coaches.add(booking.coach2.trim());
-      if (booking.coach3 && booking.coach3.trim() !== '') campSessions[sessionKey].coaches.add(booking.coach3.trim());
+      const addCoachesFromString = (coachString) => {
+        if (coachString && typeof coachString === 'string' && coachString.trim() !== '') {
+          const coachNames = coachString.split(',').map(name => name.trim()).filter(name => name !== '');
+          coachNames.forEach(name => campSessions[sessionKey].coaches.add(name));
+        }
+      };
+
+      addCoachesFromString(booking.coach);
+      addCoachesFromString(booking.coach2);
+      addCoachesFromString(booking.coach3);
       
       // Add revenue once per student for this session
       // Use booking.id as part of the studentIdentifier for better uniqueness if multiple bookings for the same student name exist for a session
