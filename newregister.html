@@ -6,6 +6,9 @@
   <title>Student Registration</title>
   <script src="https://cdn.tailwindcss.com "></script>
   <style>
+    #logoText a:hover {
+      color: #3b82f6 !important;
+    }
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
@@ -20,7 +23,7 @@
   <!-- Navigation -->
   <nav id="navbar" class="fixed top-0 left-0 right-0 z-30 bg-gray-900 shadow-md">
     <div class="container mx-auto px-4 py-3 flex justify-between items-center">
-      <div id="logoText" class="text-xl font-bold text-white">C2 Tennis Academy</div>
+      <div id="logoText" class="text-xl font-bold text-white"><a href="newindex.html">C2 Tennis Academy</a></div>
       <button onclick="toggleMenu()" class="md:hidden focus:outline-none" aria-label="Open menu" id="menuToggle" aria-controls="menuList" aria-expanded="false">
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
              fill="none" stroke="white" stroke-width="2" stroke-linecap="round"

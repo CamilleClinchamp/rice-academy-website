@@ -13,6 +13,9 @@
     .animate-fadeIn {
       animation: fadeIn 0.4s ease-out forwards;
     }
+    .logo-hover:hover {
+      color: #3b82f6;
+    }
   </style>
 </head>
 <body class="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-indigo-100 flex flex-col">
@@ -20,7 +23,7 @@
   <!-- Navigation -->
   <nav id="navbar" class="top-0 left-0 right-0 z-30 bg-gray-900 shadow-md">
     <div class="container mx-auto px-4 py-3 flex justify-between items-center">
-      <div id="logoText" class="text-xl font-bold text-white">C2 Tennis Academy</div>
+      <a href="newindex.html" id="logoText" class="text-xl font-bold text-white logo-hover">C2 Tennis Academy</a>
       <button onclick="toggleMenu()" class="md:hidden focus:outline-none" aria-label="Open menu" id="menuToggle" aria-controls="menuList" aria-expanded="false">
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
              fill="none" stroke="white" stroke-width="2" stroke-linecap="round"
