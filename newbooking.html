@@ -280,7 +280,7 @@
         <div class="flex justify-between mt-8">
           <button type="button" id="back-step-4" class="text-gray-600 hover:text-gray-800 font-medium">Back</button>
           <button type="submit" class="bg-green-600 text-white px-6 py-3 rounded-lg text-lg font-semibold hover:bg-green-700 transition-all">
-            Confirm Booking
+            Proceed to Payment
           </button>
         </div>
       </form>
@@ -406,7 +406,7 @@
       if (state.step === 4) {
         document.getElementById("email").value = state.email;
         document.getElementById("phone").value = state.phone;
-        document.getElementById("total-amount").textContent = `$${calculateTotal().toFixed(2)}`;
+        document.getElementById("total-amount").textContent = `$${parseFloat(calculateTotal()).toFixed(2)}`;
       }
 
       enableNextButtons();
@@ -430,7 +430,7 @@
           basePrice = state.adultDailyPrice;
           break;
       }
-      return (basePrice + basePrice * 0.0103).toFixed(2);
+      return basePrice + basePrice * 0.0103;
     }
 
     function enableNextButtons() {
