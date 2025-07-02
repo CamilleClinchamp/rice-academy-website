@@ -735,7 +735,15 @@
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
         }
-        const serverLessons = await response.json();
+        const json = await response.json();
+        let serverLessons = []; // Default to empty array
+
+        if (json && Array.isArray(json.data)) {
+          serverLessons = json.data;
+        } else {
+          console.error("Error: Expected response.data to be an array, but received:", json.data);
+          // serverLessons remains an empty array, preventing further errors
+        }
         
         // Filter for upcoming lessons (date >= today)
         const today = new Date();
