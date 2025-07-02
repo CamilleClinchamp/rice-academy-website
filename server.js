@@ -2670,9 +2670,66 @@ app.get('/api/admin/lessons', async (req, res) => {
       FROM bookings
       ORDER BY date DESC, time DESC
     `);
-    res.json(rows);
+
+    const adjustedLessons = [];
+    rows.forEach(lesson => {
+      // Use lesson_cost for amount, default to 0 if null/undefined
+      const amount = typeof lesson.lesson_cost === 'number' ? lesson.lesson_cost : 0;
+
+      const allCoachNames = new Set();
+      const processCoachField = (fieldValue) => {
+        if (fieldValue && typeof fieldValue === 'string') {
+          fieldValue.split(',').forEach(name => {
+            const trimmedName = name.trim();
+            if (trimmedName) {
+              allCoachNames.add(trimmedName);
+            }
+          });
+        }
+      };
+
+      processCoachField(lesson.coach);
+      processCoachField(lesson.coach2);
+      processCoachField(lesson.coach3);
+      
+      const coaches = Array.from(allCoachNames);
+
+      if (coaches.length > 0 && amount > 0) {
+        const sharedPayout = (0.9 * amount) / coaches.length;
+        coaches.forEach(coachName => {
+          adjustedLessons.push({
+            ...lesson, // Spread existing lesson properties
+            coach: coachName, // Assign the individual coach for this record
+            payout: sharedPayout, // Assign the calculated shared payout
+            // Add other relevant fields if needed, or ensure they are covered by ...lesson
+          });
+        });
+      } else if (coaches.length > 0 && amount === 0) {
+        // If there are coaches but amount is 0, create entries with 0 payout
+        coaches.forEach(coachName => {
+          adjustedLessons.push({
+            ...lesson,
+            coach: coachName,
+            payout: 0,
+          });
+        });
+      } else {
+        // No coaches, or amount is zero (and no coaches)
+        // Push the lesson as is, without payout, or with payout 0 if structure requires it
+        // If the frontend expects a 'payout' field, add it as 0.
+        adjustedLessons.push({
+          ...lesson,
+          payout: 0, // Or handle as per frontend expectation for lessons with no coach/payout
+        });
+        if (amount > 0) {
+            console.warn(`Lesson ID ${lesson.id || 'N/A'} has amount ${amount} but no valid coaches. Original coach fields: coach='${lesson.coach}', coach2='${lesson.coach2}', coach3='${lesson.coach3}'.`);
+        }
+      }
+    });
+
+    res.json({ data: adjustedLessons }); // Send the processed list, wrapped in a 'data' object
   } catch (err) {
-    console.error('Error fetching all lessons for admin:', err);
+    console.error('Error fetching or processing lessons for admin:', err);
     res.status(500).json({ message: 'Error fetching lessons' });
   }
 });
