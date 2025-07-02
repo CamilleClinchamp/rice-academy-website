@@ -74,8 +74,13 @@
       <button onclick="toggleMenu()" class="md:hidden focus:outline-none" aria-label="Open menu" id="menuToggle" aria-controls="mobileMenu" aria-expanded="false">
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-             stroke-linejoin="round" id="menuIcon">
+             stroke-linejoin="round" id="hamburgerIcon" class="block">
           <path d="M3 12h18M3 6h18M3 18h18"/>
+        </svg>
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+             stroke-linejoin="round" id="closeIcon" class="hidden">
+          <path d="M18 6L6 18M6 6l12 12"/>
         </svg>
       </button>
       <ul id="menuList"
@@ -424,7 +429,8 @@
     const closeMobileMenuBtn = document.getElementById('closeMobileMenu');
     const navbar = document.getElementById('navbar');
     const logoText = document.getElementById('logoText');
-    const menuIcon = document.getElementById('menuIcon'); // Hamburger icon in the navbar
+    const hamburgerIcon = document.getElementById('hamburgerIcon');
+    const closeIcon = document.getElementById('closeIcon');
     const body = document.body;
 
     function setNavbarScrolledStyle() {
@@ -432,7 +438,7 @@
       navbar.classList.remove('bg-transparent');
       logoText.classList.remove('text-white');
       logoText.classList.add('text-black');
-      menuIcon.setAttribute('stroke', 'black');
+      hamburgerIcon.setAttribute('stroke', 'black'); // Updated to hamburgerIcon
       document.querySelectorAll('#menuList > li.hidden.md\\:block > a.nav-link').forEach(link => {
         link.classList.remove('text-white');
         link.classList.add('text-black');
@@ -446,7 +452,7 @@
       navbar.classList.add('bg-transparent');
       logoText.classList.remove('text-black');
       logoText.classList.add('text-white');
-      menuIcon.setAttribute('stroke', 'white');
+      hamburgerIcon.setAttribute('stroke', 'white'); // Updated to hamburgerIcon
       document.querySelectorAll('#menuList > li.hidden.md\\:block > a.nav-link').forEach(link => {
         link.classList.remove('text-black');
         link.classList.add('text-white');
@@ -462,9 +468,12 @@
       mobileMenuDimmer.classList.add('opacity-100'); // Ensure dimmer becomes visible
       body.classList.add('overflow-hidden'); // Disable body scroll
       menuToggleBtn.setAttribute('aria-expanded', 'true');
-      menuIcon.innerHTML = `<path d="M18 6L6 18M6 6l12 12"/>`; // Change hamburger to X
+      hamburgerIcon.classList.add('hidden');
+      hamburgerIcon.classList.remove('block');
+      closeIcon.classList.add('block');
+      closeIcon.classList.remove('hidden');
       setNavbarScrolledStyle(); // Force navbar to "scrolled" state appearance
-      menuIcon.setAttribute('stroke', 'black'); // Ensure X icon is black
+      closeIcon.setAttribute('stroke', 'black'); // Ensure X icon is black
     }
 
     function closeMobileMenu() {
@@ -474,7 +483,10 @@
       mobileMenuDimmer.classList.remove('opacity-100'); // Ensure dimmer becomes hidden
       body.classList.remove('overflow-hidden'); // Enable body scroll
       menuToggleBtn.setAttribute('aria-expanded', 'false');
-      menuIcon.innerHTML = `<path d="M3 12h18M3 6h18M3 18h18"/>`; // Change X back to hamburger
+      closeIcon.classList.add('hidden');
+      closeIcon.classList.remove('block');
+      hamburgerIcon.classList.add('block');
+      hamburgerIcon.classList.remove('hidden');
       // After closing, trigger scroll handler to re-evaluate navbar style based on scroll position
       handleScroll(); // Directly call instead of dispatching event for simplicity
     }
@@ -520,16 +532,28 @@
 
       if (isMobileMenuOpen) {
         // If mobile menu is open, navbar style is controlled by open/close functions.
-        // Ensure X icon remains black.
-        menuIcon.setAttribute('stroke', 'black');
-        return;
+        // The navbar itself should appear as "scrolled" (white background).
+        // The close icon should be visible and black.
+        setNavbarScrolledStyle(); // Ensures navbar background is white, etc.
+        hamburgerIcon.classList.add('hidden');
+        hamburgerIcon.classList.remove('block');
+        closeIcon.classList.add('block');
+        closeIcon.classList.remove('hidden');
+        closeIcon.setAttribute('stroke', 'black');
+        return; // Return early as mobile menu being open dictates the style.
       }
 
       // If mobile menu is closed, then apply scroll-based styles:
+      // Ensure correct icons are shown/hidden first
+      hamburgerIcon.classList.add('block');
+      hamburgerIcon.classList.remove('hidden');
+      closeIcon.classList.add('hidden');
+      closeIcon.classList.remove('block');
+
       if (window.scrollY > 50) {
-        setNavbarScrolledStyle();
+        setNavbarScrolledStyle(); // This will set hamburgerIcon stroke to black
       } else {
-        setNavbarTransparentStyle();
+        setNavbarTransparentStyle(); // This will set hamburgerIcon stroke to white
       }
     }
 
