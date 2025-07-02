@@ -429,20 +429,26 @@ app.get('/favicon.ico', (req, res) => {
 // Stripe Initialization
 // const StripeNode = require('stripe'); // Already required at the top
 
+// Stripe environment switching based on STRIPE_ENV
 let stripe;
-const stripeEnv = process.env.STRIPE_ENV;
-let secretKey;
 
-if (stripeEnv === 'test') {
-  secretKey = process.env.STRIPE_TEST_SECRET_KEY;
-  if (!secretKey) {
-    console.warn('⚠️ STRIPE_ENV is "test" but STRIPE_TEST_SECRET_KEY is not set. Stripe functionality will be disabled/mocked.');
-  }
+if (process.env.STRIPE_ENV === 'test' && process.env.STRIPE_TEST_SECRET_KEY) {
+  stripe = require('stripe')(process.env.STRIPE_TEST_SECRET_KEY);
+  console.log('🧪 Using Stripe in TEST mode');
+} else if (process.env.STRIPE_SECRET_KEY) {
+  stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
+  console.log('🚀 Using Stripe in LIVE mode');
 } else {
-  secretKey = process.env.STRIPE_SECRET_KEY;
-  if (!secretKey) {
-    console.warn('⚠️ STRIPE_ENV is not "test" (or not set) but STRIPE_SECRET_KEY is not set. Stripe functionality will be disabled/mocked.');
-  }
+  console.warn('⚠️ Stripe secret key not found. Stripe functionality is disabled.');
+  stripe = {
+    checkout: {
+      sessions: {
+        create: async () => {
+          throw new Error('Stripe is not properly configured.');
+        }
+      }
+    }
+  };
 }
 
 if (secretKey) {
