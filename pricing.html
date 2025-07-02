@@ -95,8 +95,8 @@
           </ul>
         </li>
         <li><a href="contact.html" class="nav-link block py-2 px-3 text-white hover:text-blue-500 transition-colors">Contact</a></li>
-        <li><a href="register.html" class="nav-link block py-2 px-3 text-white hover:text-blue-500 transition-colors">Register</a></li>
-        <li><a href="login.html" class="nav-link block py-2 px-3 text-white hover:text-blue-500 transition-colors">Login</a></li>
+        <li><a href="register.html" id="registerLink" class="nav-link block py-2 px-3 text-white hover:text-blue-500 transition-colors">Register</a></li>
+        <li><a href="login.html" id="loginLink" class="nav-link block py-2 px-3 text-white hover:text-blue-500 transition-colors">Login</a></li>
         <li class="ml-2">
           <a href="booking.html" class="block text-center px-4 py-2 rounded-full bg-blue-600 text-white hover:bg-blue-700 transition-colors text-sm sm:text-base">
             Book Now
@@ -153,8 +153,8 @@
 
         <!-- Standalone Links -->
         <li><a href="contact.html" class="block py-2 text-lg font-semibold text-gray-700 hover:text-blue-600">Contact</a></li>
-        <li><a href="register.html" class="block py-2 text-lg font-semibold text-gray-700 hover:text-blue-600">Register</a></li>
-        <li><a href="login.html" class="block py-2 text-lg font-semibold text-gray-700 hover:text-blue-600">Login</a></li>
+        <li><a href="register.html" id="mobileRegisterLink" class="block py-2 text-lg font-semibold text-gray-700 hover:text-blue-600">Register</a></li>
+        <li><a href="login.html" id="mobileLoginLink" class="block py-2 text-lg font-semibold text-gray-700 hover:text-blue-600">Login</a></li>
       </ul>
 
       <!-- Book Now Button -->
@@ -413,6 +413,70 @@
 
   <!-- JS Interactivity for Nav Menu (from newprograms.html) -->
   <script>
+    // Custom script to update nav links based on session status
+    async function updateNavLinks() {
+      const registerLink = document.getElementById('registerLink');
+      const loginLink = document.getElementById('loginLink');
+      const mobileRegisterLink = document.getElementById('mobileRegisterLink');
+      const mobileLoginLink = document.getElementById('mobileLoginLink');
+
+      try {
+        const response = await fetch('/api/check-session');
+        const session = await response.json();
+
+        if (session.loggedIn) {
+          // Update desktop links
+          if (loginLink) {
+            loginLink.textContent = 'Logout';
+            loginLink.href = '#'; // Prevent navigation
+            loginLink.onclick = logout; // Call logout function
+          }
+          if (registerLink) {
+            registerLink.textContent = session.firstName || 'Profile';
+            // Determine profile link based on user type
+            if (session.isAdmin) {
+              registerLink.href = 'admin_history.html';
+            } else if (session.isCoach) {
+              registerLink.href = 'instructor_portal.html';
+            } else {
+              registerLink.href = 'parent_portal.html';
+            }
+          }
+
+          // Update mobile links
+          if (mobileLoginLink) {
+            mobileLoginLink.textContent = 'Logout';
+            mobileLoginLink.href = '#';
+            mobileLoginLink.onclick = logout;
+          }
+          if (mobileRegisterLink) {
+            mobileRegisterLink.textContent = session.firstName || 'Profile';
+            if (session.isAdmin) {
+              mobileRegisterLink.href = 'admin_history.html';
+            } else if (session.isCoach) {
+              mobileRegisterLink.href = 'instructor_portal.html';
+            } else {
+              mobileRegisterLink.href = 'parent_portal.html';
+            }
+          }
+        }
+      } catch (error) {
+        console.error('Error checking session status:', error);
+      }
+    }
+
+    async function logout() {
+      try {
+        await fetch('/api/logout', { method: 'POST' });
+        window.location.href = 'index.html'; // Redirect to home page
+      } catch (error) {
+        console.error('Error logging out:', error);
+      }
+    }
+
+    // Call the function to update nav links when the page loads
+    document.addEventListener('DOMContentLoaded', updateNavLinks);
+
     // NEW Mobile Menu Functionality (Copied from newprograms.html)
     const mobileMenu = document.getElementById('mobileMenu');
     const mobileMenuOpenButton = document.getElementById('mobileMenuOpenButton');

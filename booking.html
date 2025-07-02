@@ -119,8 +119,8 @@
           </ul>
         </li>
         <li><a href="contact.html" class="nav-link block py-2 px-3 text-white hover:text-blue-500 transition-colors">Contact</a></li>
-        <li><a href="register.html" class="nav-link block py-2 px-3 text-white hover:text-blue-500 transition-colors">Register</a></li>
-        <li><a href="login.html" class="nav-link block py-2 px-3 text-white hover:text-blue-500 transition-colors">Login</a></li>
+        <li><a href="register.html" id="bookingRegisterLink" class="nav-link block py-2 px-3 text-white hover:text-blue-500 transition-colors">Register</a></li>
+        <li><a href="login.html" id="bookingLoginLink" class="nav-link block py-2 px-3 text-white hover:text-blue-500 transition-colors">Login</a></li>
         <li class="ml-2">
           <a href="booking.html" class="block text-center px-4 py-2 rounded-full bg-blue-600 text-white hover:bg-blue-700 transition-colors text-sm sm:text-base">
             Book Now
@@ -177,8 +177,8 @@
 
         <!-- Standalone Links -->
         <li><a href="contact.html" class="block py-2 text-lg font-semibold text-gray-200 hover:text-white">Contact</a></li>
-        <li><a href="register.html" class="block py-2 text-lg font-semibold text-gray-200 hover:text-white">Register</a></li>
-        <li><a href="login.html" class="block py-2 text-lg font-semibold text-gray-200 hover:text-white">Login</a></li>
+        <li><a href="register.html" id="bookingMobileRegisterLink" class="block py-2 text-lg font-semibold text-gray-200 hover:text-white">Register</a></li>
+        <li><a href="login.html" id="bookingMobileLoginLink" class="block py-2 text-lg font-semibold text-gray-200 hover:text-white">Login</a></li>
       </ul>
 
       <!-- Book Now Button -->
@@ -715,6 +715,70 @@
     // Removed scroll-based navbar styling from newprograms.html as newbooking.html has a fixed dark navbar.
     // Removed IntersectionObserver for scroll animations if not present or needed in newbooking.html.
     // If there were other specific scripts for newbooking.html that should be preserved, they would go here.
+
+    // Custom script to update nav links based on session status (adapted from index.html)
+    async function updateNavLinks() {
+      const registerLink = document.getElementById('bookingRegisterLink');
+      const loginLink = document.getElementById('bookingLoginLink');
+      const mobileRegisterLink = document.getElementById('bookingMobileRegisterLink');
+      const mobileLoginLink = document.getElementById('bookingMobileLoginLink');
+
+      try {
+        const response = await fetch('/api/check-session');
+        const session = await response.json();
+
+        if (session.loggedIn) {
+          // Update desktop links
+          if (loginLink) {
+            loginLink.textContent = 'Logout';
+            loginLink.href = '#'; // Prevent navigation
+            loginLink.onclick = logout; // Call logout function
+          }
+          if (registerLink) {
+            registerLink.textContent = session.firstName || 'Profile';
+            // Determine profile link based on user type
+            if (session.isAdmin) {
+              registerLink.href = 'admin_history.html';
+            } else if (session.isCoach) {
+              registerLink.href = 'instructor_portal.html';
+            } else {
+              registerLink.href = 'parent_portal.html';
+            }
+          }
+
+          // Update mobile links
+          if (mobileLoginLink) {
+            mobileLoginLink.textContent = 'Logout';
+            mobileLoginLink.href = '#';
+            mobileLoginLink.onclick = logout;
+          }
+          if (mobileRegisterLink) {
+            mobileRegisterLink.textContent = session.firstName || 'Profile';
+            if (session.isAdmin) {
+              mobileRegisterLink.href = 'admin_history.html';
+            } else if (session.isCoach) {
+              mobileRegisterLink.href = 'instructor_portal.html';
+            } else {
+              mobileRegisterLink.href = 'parent_portal.html';
+            }
+          }
+        }
+      } catch (error) {
+        console.error('Error checking session status:', error);
+      }
+    }
+
+    async function logout() {
+      try {
+        await fetch('/api/logout', { method: 'POST' });
+        window.location.href = 'index.html'; // Redirect to home page after logout
+      } catch (error) {
+        console.error('Error logging out:', error);
+      }
+    }
+
+    // Call the function to update nav links when the page loads
+    document.addEventListener('DOMContentLoaded', updateNavLinks);
   </script>
 </body>
 </html>
