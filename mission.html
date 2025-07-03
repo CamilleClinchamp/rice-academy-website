@@ -226,8 +226,8 @@
           </ul>
         </li>
         <li><a href="contact.html" class="nav-link block py-2 px-3 text-white hover:text-blue-500 transition-colors">Contact</a></li>
-        <li><a href="register.html" class="nav-link block py-2 px-3 text-white hover:text-blue-500 transition-colors">Register</a></li>
-        <li><a href="login.html" class="nav-link block py-2 px-3 text-white hover:text-blue-500 transition-colors">Login</a></li>
+        <li><a href="register.html" id="desktopRegisterLink" class="nav-link block py-2 px-3 text-white hover:text-blue-500 transition-colors">Register</a></li>
+        <li><a href="login.html" id="desktopLoginLink" class="nav-link block py-2 px-3 text-white hover:text-blue-500 transition-colors">Login</a></li>
         <li class="ml-2">
           <a href="booking.html" class="block text-center px-4 py-2 rounded-full bg-[#3b82f6] text-white hover:bg-[#2563eb] transition-colors text-sm sm:text-base">
             Book Now
@@ -284,8 +284,8 @@
 
         <!-- Standalone Links -->
         <li><a href="contact.html" class="block py-2 text-lg font-semibold text-gray-700 hover:text-blue-600">Contact</a></li>
-        <li><a href="register.html" class="block py-2 text-lg font-semibold text-gray-700 hover:text-blue-600">Register</a></li>
-        <li><a href="login.html" class="block py-2 text-lg font-semibold text-gray-700 hover:text-blue-600">Login</a></li>
+        <li><a href="register.html" id="mobileRegisterLink" class="block py-2 text-lg font-semibold text-gray-700 hover:text-blue-600">Register</a></li>
+        <li><a href="login.html" id="mobileLoginLink" class="block py-2 text-lg font-semibold text-gray-700 hover:text-blue-600">Login</a></li>
       </ul>
 
       <!-- Book Now Button -->
@@ -525,10 +525,93 @@
     // Thus, the old querySelectorAll loop for '[data-collapse-toggle]' is no longer needed
     // and was implicitly removed when the old JS was replaced.
 
-    // Session Check (remove if not needed or handled differently)
-    // async function checkSession() { ... }
-    // checkSession();
-    // function logout() { ... }
+    async function checkSession() {
+      try {
+        const response = await fetch('/api/check-session');
+        const data = await response.json();
+
+        const desktopRegisterLink = document.getElementById('desktopRegisterLink');
+        const desktopLoginLink = document.getElementById('desktopLoginLink');
+        const mobileRegisterLink = document.getElementById('mobileRegisterLink');
+        const mobileLoginLink = document.getElementById('mobileLoginLink');
+
+        if (data.loggedIn) {
+          // Update Login/Logout buttons
+          if (desktopLoginLink) {
+            desktopLoginLink.textContent = 'Logout';
+            desktopLoginLink.href = '#'; // Prevent navigation
+            desktopLoginLink.onclick = logout; // Assign logout function
+          }
+          if (mobileLoginLink) {
+            mobileLoginLink.textContent = 'Logout';
+            mobileLoginLink.href = '#'; // Prevent navigation
+            mobileLoginLink.onclick = logout; // Assign logout function
+          }
+
+          // Update Register/User Name buttons
+          const userName = data.firstName || 'User';
+          let portalLink = 'index.html'; // Default fallback
+          if (data.isAdmin) {
+            portalLink = 'admin.html';
+          } else if (data.isCoach) {
+            portalLink = 'instructor_portal.html';
+          } else {
+            portalLink = 'parent_portal.html';
+          }
+
+          if (desktopRegisterLink) {
+            desktopRegisterLink.textContent = userName;
+            desktopRegisterLink.href = portalLink;
+          }
+          if (mobileRegisterLink) {
+            mobileRegisterLink.textContent = userName;
+            mobileRegisterLink.href = portalLink;
+          }
+
+        } else {
+          // Ensure links are in default state if not logged in
+          if (desktopLoginLink) {
+            desktopLoginLink.textContent = 'Login';
+            desktopLoginLink.href = 'login.html';
+            desktopLoginLink.onclick = null; // Remove click handler
+          }
+          if (mobileLoginLink) {
+            mobileLoginLink.textContent = 'Login';
+            mobileLoginLink.href = 'login.html';
+            mobileLoginLink.onclick = null; // Remove click handler
+          }
+          if (desktopRegisterLink) {
+            desktopRegisterLink.textContent = 'Register';
+            desktopRegisterLink.href = 'register.html';
+          }
+          if (mobileRegisterLink) {
+            mobileRegisterLink.textContent = 'Register';
+            mobileRegisterLink.href = 'register.html';
+          }
+        }
+      } catch (error) {
+        console.error('Error checking session:', error);
+        // Keep default link states in case of error
+      }
+    }
+
+    async function logout() {
+      try {
+        const response = await fetch('/api/logout', { method: 'POST' });
+        if (response.ok) {
+          window.location.href = 'login.html'; // Redirect to login page
+        } else {
+          console.error('Logout failed:', await response.text());
+          alert('Logout failed. Please try again.');
+        }
+      } catch (error) {
+        console.error('Error during logout:', error);
+        alert('An error occurred during logout.');
+      }
+    }
+
+    // Call checkSession when the page loads
+    document.addEventListener('DOMContentLoaded', checkSession);
   </script>
 </body>
 </html>
