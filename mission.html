@@ -63,6 +63,10 @@
     .animate-bounce {
       animation: bounce 2s infinite;
     }
+
+    .animate-fadeInUp {
+      animation: fadeInUp 1s ease-out forwards;
+    }
     /* Additional styles from mission.html that might be needed for content */
     .sticky-section {
       position: -webkit-sticky;
@@ -98,40 +102,40 @@
       padding: 0 20px; 
     }
     .hero-content h2 {
-      font-size: 2.8em; /* Consider adjusting if Tailwind is used for typography */
-      margin-bottom: 0.5em;
-      color: white;
+      /* font-size: 2.8em; */ /* Overridden by Tailwind */
+      /* margin-bottom: 0.5em; */ /* Overridden by Tailwind */
+      /* color: white; */ /* Overridden by Tailwind */
     }
     .hero-content p {
-      font-size: 1.25em; /* Consider adjusting */
-      line-height: 1.5;
-      margin-bottom: 1.5em;
-      color: white;
+      /* font-size: 1.25em; */ /* Overridden by Tailwind */
+      /* line-height: 1.5; */ /* Overridden by Tailwind */
+      /* margin-bottom: 1.5em; */ /* Overridden by Tailwind */
+      /* color: white; */ /* Overridden by Tailwind */
     }
     .hero-content .cta-button {
       font-family: Arial, sans-serif; 
       font-size: 1rem;               
       font-weight: 400;              
-      background-color: #d8f352; /* This will be overridden by Tailwind if button classes are applied */
-      color: #0c3c78; /* This will be overridden by Tailwind */
-      padding: 0.75rem 2rem; /* Consider using Tailwind padding classes */
+      background-color: #d8f352; 
+      color: #0c3c78; 
+      padding: 0.75rem 2rem; 
       border: none;
-      border-radius: 9999px; /* Tailwind: rounded-full */
+      border-radius: 9999px; 
       box-shadow:
         0 10px 15px -3px rgba(0, 0, 0, 0.1),
-        0   4px  6px -2px rgba(0, 0, 0, 0.05); /* Tailwind: shadow-lg */
+        0   4px  6px -2px rgba(0, 0, 0, 0.05); 
       cursor: pointer;
       transform-origin: center center;
       transition: background-color 0.2s ease,
-                  transform 0.2s ease; /* Tailwind: transition duration-200 ease-in-out */
+                  transform 0.2s ease; 
     }
     .hero-content .cta-button:hover {
-      background-color: #c1da3b; /* Tailwind: hover:bg-custom-hover-color */
-      transform: scale(1.05); /* Tailwind: hover:scale-105 */
+      background-color: #c1da3b; 
+      transform: scale(1.05); 
     }
      .mission-section {
       z-index: 2;           
-      background-color: white; /* Tailwind: bg-white */
+      background-color: white; 
       padding: 60px 20px; /* Consider Tailwind padding classes e.g., py-16 px-5 */
       text-align: center; /* Tailwind: text-center */
       display: flex; /* Added for vertical centering */
@@ -299,19 +303,27 @@
   <!-- Original mission.html content starts here, ensure it's placed correctly relative to the new header -->
   <!-- The hero section will likely need adjustment if the new nav is fixed and has height -->
   <section class="hero sticky-section">
-    <div class="hero-content">
-      <h2>Our Mission</h2>
-      <p>
+    <div class="hero-content animate-fadeInUp">
+      <h2 class="text-5xl md:text-6xl font-serif font-bold text-white text-center px-6 leading-tight">Our Mission</h2>
+      <p class="text-lg md:text-xl max-w-2xl mx-auto mb-8">
         We are a tennis academy dedicated to helping people—no matter their age or background—improve at tennis so they can live longer, healthier, and happier lives.
       </p>
       <button class="cta-button" onclick="location.href='programs.html'">
         See Our Programs
       </button>
     </div>
+    <a href="#mission-statement-section" class="absolute bottom-8 left-1/2 transform -translate-x-1/2 animate-bounce">
+      <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="none"
+           stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line y1="5" x2="12" y2="19" x1="12"/>
+        <line y1="19" x2="18" y2="13" x1="12"/>
+        <line y1="19" x2="6" y2="13" x1="12"/>
+      </svg>
+    </a>
   </section>
 
   <!-- ─── MISSION STATEMENT ─── -->
- <section class="mission-section sticky-section">
+ <section id="mission-statement-section" class="mission-section sticky-section">
     <div class="mission-text">
       <p>
         At C2 Tennis Academy, we believe that tennis is more than just a sport—it’s a path to physical wellness, mental resilience, and community connection. Our certified coaches tailor lessons to each student’s skill level, whether you’re picking up a racquet for the first time or competing at a collegiate level. By blending cutting-edge video analysis, AI-driven performance feedback, and compassionate mentorship, we ensure every player sees real, measurable progress.
