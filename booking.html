@@ -270,6 +270,11 @@
             <input type="tel" id="phone" placeholder="(123) 456-7890"
                    class="w-full px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                    required/>
+            </div>
+            <div>
+              <label class="block text-gray-700 font-medium mb-2">Promo Code (Optional)</label>
+              <input type="text" id="promo-code" placeholder="Enter promo code"
+                     class="w-full px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"/>
           </div>
         </div>
         <div class="mt-8 p-5 bg-blue-50 rounded-xl border border-blue-100">
@@ -510,6 +515,10 @@
       state.phone = e.target.value;
     });
 
+    document.getElementById("promo-code").addEventListener("input", (e) => {
+      state.promoCode = e.target.value.trim(); // Add promo code to state
+    });
+
     document.getElementById("step-4").addEventListener("submit", async (e) => {
       e.preventDefault();
 
@@ -562,7 +571,8 @@
         time: apiTime, // This is a placeholder, Stripe session doesn't strictly need it unless for metadata
         email: state.email,
         phone: state.phone,
-        amount: parseFloat(calculateTotal()) // Added amount
+        amount: parseFloat(calculateTotal()), // Added amount
+        promoCode: state.promoCode || "" // Add promo code to request
       };
 
       console.log("Submitting to /api/create-checkout-session:", bookingData);

@@ -3182,15 +3182,41 @@ const STRIPE_PRODUCT_IDS = {
   "High Performance - 5/wk (Monthly)": "prod_SbVGOkyiFHZGx6",
 };
 
+// Define promo code overrides
+const PROMO_CODE_PRICES = {
+  "will": 75,
+  "luke": 65,
+  "laali": 110
+};
+
 app.post('/api/create-checkout-session', async (req, res) => {
-  const { studentName, email, phone, program, amount } = req.body;
+  const { studentName, email, phone, program, promoCode } = req.body; // Added promoCode
+  let { amount } = req.body; // Make amount mutable
 
   if (!studentName || !email || !program || amount === undefined) {
     return res.status(400).json({ error: 'Missing required fields: studentName, email, program, amount.' });
   }
 
   if (typeof amount !== 'number' || amount <= 0) {
-    return res.status(400).json({ error: 'Invalid amount.' });
+    // If a promo code is applied, amount might be adjusted, so this check might need adjustment
+    // For now, let's assume the initial amount from client should be positive
+    // or the promo code logic handles the final amount.
+  }
+
+  // Apply promo code override if applicable
+  // This logic assumes the `amount` is for a "Private Lesson" if a promo code is applied.
+  // If promo codes can apply to other programs, this logic will need to be more sophisticated.
+  if (promoCode && PROMO_CODE_PRICES[promoCode.toLowerCase()] && program === "Private Lesson") {
+    amount = PROMO_CODE_PRICES[promoCode.toLowerCase()];
+    console.log(`Promo code '${promoCode}' applied. New amount: ${amount}`);
+  } else if (promoCode) {
+    console.log(`Promo code '${promoCode}' received but not applied (either invalid or not applicable to program '${program}').`);
+  }
+
+
+  // Validate amount after potential promo code adjustment
+  if (typeof amount !== 'number' || amount <= 0) {
+    return res.status(400).json({ error: 'Invalid final amount after promo code consideration.' });
   }
 
   const stripeProductId = STRIPE_PRODUCT_IDS[program];
@@ -3224,6 +3250,7 @@ app.post('/api/create-checkout-session', async (req, res) => {
         phone: phone || '', // Optional
         // You can add more metadata here if needed for booking record creation in webhook
       },
+        allow_promotion_codes: true,
       // Consider adding client_reference_id if you have a unique booking ID before payment
     });
 
@@ -3241,7 +3268,7 @@ app.post('/api/create-checkout-session', async (req, res) => {
 
 
 app.post('/api/create-payment', async (req, res) => {
-  const { student, program, coach: singleCoachInput, coach1, coach2, coach3, date, time } = req.body;
+  const { student, program, coach: singleCoachInput, coach1, coach2, coach3, date, time, promoCode } = req.body; // Added promoCode
   let email = req.body.email || (req.session.user && req.session.user.email);
   if (!email) {
     return res.status(400).send('Missing email address.');
@@ -3256,8 +3283,17 @@ app.post('/api/create-payment', async (req, res) => {
     }
   }
 
-  const entry = PRODUCTS[program];
+  const entry = JSON.parse(JSON.stringify(PRODUCTS[program])); // Deep clone to avoid modifying the original PRODUCTS object
   if (!entry) return res.status(400).send('Invalid program.');
+
+  // Apply promo code override if applicable for "Private Lesson"
+  if (promoCode && PROMO_CODE_PRICES[promoCode.toLowerCase()] && (program === "Private Lesson" || program === "Tennis Private")) {
+    const overridePrice = PROMO_CODE_PRICES[promoCode.toLowerCase()];
+    entry.unit_amount = overridePrice * 100; // Convert dollars to cents
+    console.log(`Promo code '${promoCode}' applied to /api/create-payment. New unit_amount: ${entry.unit_amount} for program '${program}'`);
+  } else if (promoCode) {
+    console.log(`Promo code '${promoCode}' received for /api/create-payment but not applied (either invalid or not applicable to program '${program}').`);
+  }
 
   const coachesToProcess = [];
   const isPrivateLesson = program === 'Private Lesson' || program === 'Tennis Private';
@@ -3312,7 +3348,8 @@ app.post('/api/create-payment', async (req, res) => {
       mode: 'payment',
       metadata: { student, program, coach: coachesToProcess[0] || '', date, time },
       success_url: `${req.protocol}://${req.get('host')}/success.html`,
-      cancel_url: `${req.protocol}://${req.get('host')}/cancel.html`
+      cancel_url: `${req.protocol}://${req.get('host')}/cancel.html`,
+      allow_promotion_codes: true
     });
 
     const lessonCost = entry.unit_amount / 100;
