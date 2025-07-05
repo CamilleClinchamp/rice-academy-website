@@ -573,20 +573,37 @@
       submitButton.disabled = true;
       submitButton.textContent = 'Processing...';
 
+      // Determine if it's a monthly plan
+      const isMonthlyPlan = apiProgramName.toLowerCase().includes("monthly") || 
+                            apiProgramName.toLowerCase().includes("classes/week");
+
+      const targetUrl = isMonthlyPlan ? '/api/create-setup-intent-checkout-session' : '/api/create-checkout-session';
+      
+      // For setup intents, 'amount' is not directly used by Stripe for the session creation in the same way,
+      // but we pass it along for consistency in bookingData if needed by the backend for metadata.
+      // The backend /api/create-setup-intent-checkout-session doesn't strictly require it.
+      const payload = { ...bookingData };
+      if (isMonthlyPlan) {
+        // Amount is not needed for setup intent endpoint in server.js
+        // delete payload.amount; // Or keep it for metadata if desired
+      }
+
+
+      console.log(`Target URL: ${targetUrl}, Is Monthly: ${isMonthlyPlan}`);
+      console.log("Payload for submission:", payload);
 
       try {
-        const res = await fetch('/api/create-checkout-session', { // Changed endpoint
+        const res = await fetch(targetUrl, { 
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          // credentials: 'include', // Usually not needed for Stripe session creation if backend handles CORS
-          body: JSON.stringify(bookingData)
+          body: JSON.stringify(payload)
         });
 
         if (!res.ok) {
           let errorMsg = 'Payment setup failed. Please try again.';
           try {
             const errorData = await res.json();
-            if (errorData && errorData.error) { // Backend returns error in 'error' field
+            if (errorData && errorData.error) { 
               errorMsg = errorData.error;
               if (errorData.details) errorMsg += ` Details: ${errorData.details}`;
             } else if (res.statusText) {

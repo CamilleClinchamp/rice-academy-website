@@ -344,6 +344,59 @@ ensureBookingsLinkedStudentParentIdSchema().catch(err => {
 });
 // END: ensureBookingsLinkedStudentParentIdSchema function
 
+// START: ensureUserStripeInfoSchema function
+async function ensureUserStripeInfoSchema() {
+  const client = await pool.connect();
+  try {
+    // Check and add 'stripe_customer_id' column
+    const checkCustomerIdColQuery = `
+      SELECT column_name 
+      FROM information_schema.columns 
+      WHERE table_schema = 'public' AND table_name='users' AND column_name='stripe_customer_id';
+    `;
+    let { rows: customerIdColRows } = await client.query(checkCustomerIdColQuery);
+
+    if (customerIdColRows.length === 0) {
+      console.log('Schema Update: "stripe_customer_id" column not found in "users". Adding column...');
+      await client.query('ALTER TABLE users ADD COLUMN stripe_customer_id TEXT;');
+      console.log('Schema Update: "stripe_customer_id" column added successfully to "users".');
+    } else {
+      console.log('Schema Update: "stripe_customer_id" column already exists in "users".');
+    }
+
+    // Check and add 'stripe_payment_method_id' column
+    const checkPaymentMethodIdColQuery = `
+      SELECT column_name 
+      FROM information_schema.columns 
+      WHERE table_schema = 'public' AND table_name='users' AND column_name='stripe_payment_method_id';
+    `;
+    let { rows: paymentMethodIdColRows } = await client.query(checkPaymentMethodIdColQuery);
+
+    if (paymentMethodIdColRows.length === 0) {
+      console.log('Schema Update: "stripe_payment_method_id" column not found in "users". Adding column...');
+      await client.query('ALTER TABLE users ADD COLUMN stripe_payment_method_id TEXT;');
+      console.log('Schema Update: "stripe_payment_method_id" column added successfully to "users".');
+    } else {
+      console.log('Schema Update: "stripe_payment_method_id" column already exists in "users".');
+    }
+
+    console.log('Schema Update: Verification for Stripe columns in "users" table completed.');
+
+  } catch (err) {
+    console.error('Schema Update Error: Error during schema check/modification for "users" Stripe columns:', err.stack);
+  } finally {
+    client.release();
+  }
+}
+
+// Call this function at startup
+ensureUserStripeInfoSchema().catch(err => {
+  console.error('Failed to ensure user Stripe info schema:', err.stack);
+  // process.exit(1); // Optionally exit if schema setup is critical
+});
+// END: ensureUserStripeInfoSchema function
+
+
 // Ensure 'expenses' table exists
 (async () => {
   const createExpensesTableQuery = `
@@ -1803,12 +1856,150 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
   }
 
   if (event.type === 'checkout.session.completed') {
-    const sess = event.data.object;
-    await pool.query('UPDATE bookings SET paid = 1 WHERE session_id = $1', [sess.id]);
-    await sendInvoiceEmail(sess.customer_email, sess); // Ensure sendInvoiceEmail is defined
+    const session = event.data.object; // Renamed to 'session' for clarity
+    console.log(`Webhook: checkout.session.completed for session ID: ${session.id}, mode: ${session.mode}`);
+
+    if (session.mode === 'setup') {
+      console.log('Webhook: Processing setup intent completion.');
+      if (session.setup_intent) {
+        try {
+          const setupIntent = await stripe.setupIntents.retrieve(session.setup_intent);
+          const customerId = setupIntent.customer;
+          const paymentMethodId = setupIntent.payment_method;
+          const userEmail = session.customer_details?.email || session.metadata?.email; // Get email from customer_details or metadata
+
+          if (customerId && paymentMethodId && userEmail) {
+            console.log(`Webhook: Storing Stripe customer ID: ${customerId} and Payment Method ID: ${paymentMethodId} for user email: ${userEmail}`);
+            const client = await pool.connect();
+            try {
+              // Ensure the users table has stripe_customer_id and stripe_payment_method_id columns
+              // This should be handled by ensureUserStripeInfoSchema at startup
+              const updateUserQuery = `
+                UPDATE users 
+                SET stripe_customer_id = $1, stripe_payment_method_id = $2 
+                WHERE email = $3
+                RETURNING id;
+              `;
+              const result = await client.query(updateUserQuery, [customerId, paymentMethodId, userEmail]);
+              if (result.rowCount > 0) {
+                console.log(`Webhook: Successfully updated user ${userEmail} (ID: ${result.rows[0].id}) with Stripe info.`);
+              } else {
+                console.warn(`Webhook: No user found with email ${userEmail} to update Stripe info.`);
+                // Optionally, create a new user record or handle as an error
+              }
+            } catch (dbError) {
+              console.error('Webhook: Database error updating user with Stripe info:', dbError);
+            } finally {
+              client.release();
+            }
+          } else {
+            console.warn('Webhook: Missing customerId, paymentMethodId, or userEmail in setup intent session.');
+            if (!userEmail) console.warn('Webhook: User email could not be determined from session customer_details or metadata.');
+          }
+        } catch (stripeError) {
+          console.error('Webhook: Error retrieving SetupIntent from Stripe:', stripeError);
+        }
+      } else {
+        console.warn('Webhook: checkout.session.completed in setup mode but no setup_intent ID found.');
+      }
+    } else if (session.mode === 'payment') {
+      console.log('Webhook: Processing payment intent completion.');
+      // Existing logic for one-time payments
+      await pool.query('UPDATE bookings SET paid = 1 WHERE session_id = $1', [session.id]);
+      // Ensure sendInvoiceEmail is defined and handles session.customer_email or session.customer_details.email
+      const emailForInvoice = session.customer_email || session.customer_details?.email;
+      if (emailForInvoice) {
+        await sendInvoiceEmail(emailForInvoice, session); 
+      } else {
+        console.warn(`Webhook: Cannot send invoice for session ${session.id}, customer email not found.`);
+      }
+    } else {
+      console.log(`Webhook: Received checkout.session.completed for unhandled mode: ${session.mode}`);
+    }
+  } else {
+    console.log(`Webhook: Received unhandled event type ${event.type}`);
   }
   res.sendStatus(200);
 });
+
+// ---- Sample Backend Function for Manual Charging ----
+app.post('/api/charge-saved-card', async (req, res) => {
+  const { userId, amount, currency } = req.body; // Expect userId, amount (in cents), and currency (e.g., 'usd')
+
+  if (!userId || amount === undefined || !currency) {
+    return res.status(400).json({ error: 'Missing required fields: userId, amount (in cents), currency.' });
+  }
+
+  if (!stripe) {
+    console.error('/api/charge-saved-card: Stripe is not initialized.');
+    return res.status(500).json({ error: 'Payment processing is not available.' });
+  }
+
+  let client;
+  try {
+    client = await pool.connect();
+    const userResult = await client.query(
+      'SELECT stripe_customer_id, stripe_payment_method_id FROM users WHERE id = $1',
+      [userId]
+    );
+
+    if (userResult.rows.length === 0) {
+      return res.status(404).json({ error: 'User not found.' });
+    }
+
+    const user = userResult.rows[0];
+    if (!user.stripe_customer_id || !user.stripe_payment_method_id) {
+      return res.status(400).json({ error: 'User does not have saved Stripe payment information.' });
+    }
+
+    console.log(`Attempting to charge user ID: ${userId}, Stripe Customer ID: ${user.stripe_customer_id}, Payment Method ID: ${user.stripe_payment_method_id} for amount ${amount} ${currency.toUpperCase()}`);
+
+    // Create a PaymentIntent to charge the customer off-session
+    const paymentIntent = await stripe.paymentIntents.create({
+      amount: amount, // Amount in cents
+      currency: currency,
+      customer: user.stripe_customer_id,
+      payment_method: user.stripe_payment_method_id,
+      off_session: true, // Indicate this is an off-session payment
+      confirm: true,     // Confirm the PaymentIntent immediately
+      // error_on_requires_action: true, // Optional: Fail if SCA is required. Handle based on your risk tolerance and flow.
+                                      // If not set, you might need to handle status 'requires_action'.
+    });
+
+    console.log(`PaymentIntent created: ${paymentIntent.id}, Status: ${paymentIntent.status}`);
+
+    // Handle different PaymentIntent statuses
+    if (paymentIntent.status === 'succeeded') {
+      // Optionally, record the successful payment in your database
+      // e.g., update a subscription status, log the transaction, etc.
+      // For this example, we'll just return success.
+      res.status(200).json({ success: true, message: 'Payment successful.', paymentIntentId: paymentIntent.id });
+    } else if (paymentIntent.status === 'requires_payment_method' || paymentIntent.status === 'requires_action') {
+      // Card declined or requires authentication
+      // You might need to notify the customer to update their payment method
+      console.warn(`Payment for user ${userId} requires action or new payment method. Status: ${paymentIntent.status}`);
+      res.status(400).json({ success: false, message: 'Payment failed or requires further action.', status: paymentIntent.status, paymentIntentId: paymentIntent.id });
+    } else {
+      // Other statuses (e.g., processing, canceled)
+      console.warn(`Payment for user ${userId} resulted in status: ${paymentIntent.status}`);
+      res.status(500).json({ success: false, message: 'Payment processing resulted in an unexpected status.', status: paymentIntent.status, paymentIntentId: paymentIntent.id });
+    }
+
+  } catch (error) {
+    console.error('Error charging saved card:', error);
+    // Differentiate Stripe errors from other errors if possible
+    if (error.type && error.type.startsWith('Stripe')) {
+      res.status(400).json({ error: `Stripe error: ${error.message}`, type: error.type });
+    } else {
+      res.status(500).json({ error: 'Failed to charge saved card due to a server error.' });
+    }
+  } finally {
+    if (client) {
+      client.release();
+    }
+  }
+});
+
 
 // ---- API Endpoint for User Search ----
 app.get('/api/users', async (req, res) => {
@@ -3263,6 +3454,57 @@ app.post('/api/create-checkout-session', async (req, res) => {
   } catch (error) {
     console.error('Stripe Checkout session creation failed:', error);
     res.status(500).json({ error: 'Failed to create Stripe Checkout session.', details: error.message });
+  }
+});
+
+// ---- New Route for Stripe Setup Intent Checkout Session ----
+app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
+  const { studentName, email, phone, program } = req.body;
+
+  if (!email) {
+    return res.status(400).json({ error: 'Email is required.' });
+  }
+
+  if (!stripe) {
+    console.error('/api/create-setup-intent-checkout-session: Stripe is not initialized.');
+    return res.status(500).json({ error: 'Payment processing is not available.' });
+  }
+
+  try {
+    // Create or retrieve a Stripe Customer
+    let customer;
+    const existingCustomers = await stripe.customers.list({ email: email, limit: 1 });
+    if (existingCustomers.data.length > 0) {
+      customer = existingCustomers.data[0];
+    } else {
+      customer = await stripe.customers.create({
+        email: email,
+        name: studentName, // Optional: add name to customer
+        phone: phone,       // Optional: add phone to customer
+      });
+    }
+
+    // Create a Stripe Checkout Session in setup mode
+    const session = await stripe.checkout.sessions.create({
+      payment_method_types: ['card'],
+      mode: 'setup',
+      customer: customer.id,
+      success_url: `${process.env.DOMAIN || 'http://localhost:' + PORT}/success.html?session_id={CHECKOUT_SESSION_ID}&setup_intent=true`, // Indicate setup intent success
+      cancel_url: `${process.env.DOMAIN || 'http://localhost:' + PORT}/booking.html`, // Or a specific cancellation page
+      metadata: {
+        // Include any data you want to access in the webhook or after success
+        studentName: studentName || '',
+        email: email,
+        phone: phone || '',
+        program: program || 'Monthly Plan', // Or dynamically set based on selection
+      },
+    });
+
+    res.json({ url: session.url });
+
+  } catch (error) {
+    console.error('Stripe Setup Intent Checkout session creation failed:', error);
+    res.status(500).json({ error: 'Failed to create Stripe Setup Intent session.', details: error.message });
   }
 });
 
