@@ -3620,13 +3620,21 @@ app.post('/api/create-payment', async (req, res) => {
       return res.json({ url: '/success.html' });
     }
 
+    let priceId;
+    if (program.includes("Private")) {
+      priceId = "price_1TestPrivateXYZ456";
+    } else if (program.includes("High Performance")) {
+      priceId = "price_1TestHighPerfABC123";
+    } else {
+      console.error(`Invalid program: ${program} - No matching Price ID found.`);
+      return res.status(400).json({ error: `Invalid program: ${program} - No matching Price ID found.` });
+    }
+
     const sessionObj = await stripe.checkout.sessions.create({
       payment_method_types: ['card'],
       customer_email: email,
       line_items: [{
-        // If entry.price (Price ID) is available, use it directly. Otherwise, fall back to creating price_data.
-        price: entry.price ? entry.price : undefined,
-        price_data: entry.price ? undefined : { currency: 'usd', product: entry.product, unit_amount: entry.unit_amount },
+        price: priceId,
         quantity: 1
       }],
       mode: 'payment',
@@ -3636,6 +3644,12 @@ app.post('/api/create-payment', async (req, res) => {
       allow_promotion_codes: true
     });
 
+    // Determine lessonCost based on the program for database logging, if necessary.
+    // This might not be strictly needed if the Price ID implies a fixed cost known by the system.
+    // However, if different programs map to the same Price ID but have different costs recorded internally,
+    // this logic would need to be more sophisticated. For now, let's assume the cost is derivable
+    // or not strictly needed for the DB record if using fixed Price IDs.
+    // We'll keep the original logic for lessonCost for now, but it might need review.
     const lessonCost = entry.unit_amount / 100;
     let bookingsMadeCount = 0;
     for (const currentCoach of coachesToProcess) {
@@ -3647,10 +3661,10 @@ app.post('/api/create-payment', async (req, res) => {
       bookingsMadeCount++;
     }
     console.log(`Stripe session ${sessionObj.id} created, ${bookingsMadeCount} booking(s) recorded.`);
-    res.json({ url: sessionObj.url });
+    res.json({ id: sessionObj.id, url: sessionObj.url }); // Return session.id as well
   } catch (err) {
-    console.error('Payment creation failed.', err);
-    res.status(500).send('Payment creation failed.');
+    console.error('Payment creation failed.', err.message ? err.message : err); // Log error message
+    res.status(500).json({ error: 'Payment creation failed.', details: err.message ? err.message : err }); // Return error details
   }
 });
 
