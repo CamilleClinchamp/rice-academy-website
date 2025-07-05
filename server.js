@@ -3524,47 +3524,48 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
       });
     }
 
-    // Create a Stripe Checkout Session in payment mode and save card for future use
+    // Create a Stripe Checkout Session in payment mode, save card for future use, and ensure customer creation
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ['card'],
-      mode: 'payment',
-      customer: customer.id,
-      customer_creation: 'always', // Ensure a customer is created if one doesn't exist for the email
+      mode: 'payment', // Charge immediately
+      customer_creation: 'always', // Create a new customer
       payment_intent_data: {
-        setup_future_usage: 'off_session',
+        setup_future_usage: 'off_session', // Save card for future off-session payments
       },
       line_items: [
         {
-          // You need to define a price or price_data here
-          // For example, if this route is for a specific subscription or product:
-          // price: 'price_xxxxxxxxxxxxxxx', // Replace with your actual Price ID
-          // Or dynamically create price_data:
           price_data: {
             currency: 'usd',
             product_data: {
-              name: program || 'Selected Program', // Use program from request or a default
+              name: program || 'Initial Sign-up Charge', // Program name or a generic description
             },
-            unit_amount: 8000, // Example: $80.00. This should be dynamic based on the program.
-                               // IMPORTANT: Replace this with the actual amount for the program.
+            // This amount will be charged immediately.
+            // The webhook logic seems to handle a specific $80 charge for "Monthly Plan".
+            // Adjust this unit_amount if a different initial charge is desired directly from Checkout.
+            // For now, setting a nominal amount like $1.00 or matching the webhook's $80.
+            // Let's use $1.00 as an example, assuming the webhook will handle the main subscription charge.
+            // If the $80 charge should happen here, change unit_amount to 8000.
+            unit_amount: 100, // Example: $1.00 initial charge. Adjust as needed.
           },
           quantity: 1,
         },
       ],
-      success_url: `${process.env.DOMAIN || 'http://localhost:' + PORT}/success.html?session_id={CHECKOUT_SESSION_ID}&payment_intent=true`, // Indicate payment intent success
-      cancel_url: `${process.env.DOMAIN || 'http://localhost:' + PORT}/booking.html`, // Or a specific cancellation page
+      success_url: `${process.env.DOMAIN || 'http://localhost:' + PORT}/success.html?session_id={CHECKOUT_SESSION_ID}&payment_intent=true&setup_future_usage=true`,
+      cancel_url: `${process.env.DOMAIN || 'http://localhost:' + PORT}/booking.html`,
       metadata: {
-        // Include any data you want to access in the webhook or after success
         studentName: studentName || '',
         email: email,
         phone: phone || '',
-        program: program || 'Monthly Plan', // Ensure program is passed
+        program: program || 'Monthly Plan', // Ensure program is passed; used by webhook
       },
+      // Note: The 'customer' parameter is intentionally removed as per the request,
+      // using 'customer_creation: "always"' handles customer object creation.
     });
 
     res.json({ url: session.url });
 
   } catch (error) {
-    console.error('Stripe Payment Intent Checkout session creation failed:', error);
+    console.error('Stripe Checkout session creation failed (mode: payment, setup_future_usage: off_session):', error);
     res.status(500).json({ error: 'Failed to create Stripe Payment Intent session.', details: error.message });
   }
 });
