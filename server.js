@@ -3650,7 +3650,9 @@ app.post('/api/create-checkout-session', async (req, res) => {
         },
       ],
       mode: 'payment', // Charge the user immediately
-      setup_future_usage: 'off_session', // Save card for future manual charges
+      payment_intent_data: {
+        setup_future_usage: 'off_session', // Save card for future manual charges
+      },
       customer: customer.id, // Link to the Stripe customer ID
       success_url: `${process.env.YOUR_DOMAIN || process.env.DOMAIN || 'http://localhost:' + (process.env.PORT || 3000)}/success.html?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${process.env.YOUR_DOMAIN || process.env.DOMAIN || 'http://localhost:' + (process.env.PORT || 3000)}/cancel.html`,
@@ -3732,7 +3734,9 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
           quantity: 1,
         },
       ],
-      setup_future_usage: 'off_session', // Save card for future use
+      payment_intent_data: {
+        setup_future_usage: 'off_session', // Save card for future use
+      },
       // customer_email is not set here because 'customer' (customer.id) is already provided.
       success_url: `${process.env.YOUR_DOMAIN || process.env.DOMAIN || 'http://localhost:' + PORT}/success.html?session_id={CHECKOUT_SESSION_ID}`, // Added session_id
       cancel_url: `${process.env.YOUR_DOMAIN || process.env.DOMAIN || 'http://localhost:' + PORT}/cancel.html`,
@@ -3865,10 +3869,12 @@ app.post('/api/create-payment', async (req, res) => {
       }],
       mode: 'payment',
       customer: customer.id, // Use the determined Stripe customer ID
-      setup_future_usage: 'off_session', // Correctly use setup_future_usage
+      payment_intent_data: {
+        setup_future_usage: 'off_session', // Correctly use setup_future_usage
+      },
       success_url: `${req.protocol}://${req.get('host')}/success.html?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${req.protocol}://${req.get('host')}/cancel.html`,
-      metadata: { 
+      metadata: {
         studentName: student,
         program: program, 
         coach: coachesToProcess[0] || '', 
