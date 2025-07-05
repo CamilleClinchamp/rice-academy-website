@@ -1883,6 +1883,42 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
               const result = await client.query(updateUserQuery, [customerId, paymentMethodId, userEmail]);
               if (result.rowCount > 0) {
                 console.log(`Webhook: Successfully updated user ${userEmail} (ID: ${result.rows[0].id}) with Stripe info.`);
+
+                // New Logic: Immediately charge $80 for "Monthly Plan"
+                // TODO: Make the amount and condition (e.g. "Monthly Plan") more dynamic, possibly based on session metadata.
+                const programNameFromMetadata = session.metadata?.program;
+                if (programNameFromMetadata && programNameFromMetadata.toLowerCase().includes('monthly')) { // Basic check
+                  console.log(`Webhook: Program "${programNameFromMetadata}" detected. Attempting immediate charge for customer ${customerId}.`);
+                  try {
+                    const immediateChargeAmount = 8000; // $80.00 in cents
+                    const paymentIntent = await stripe.paymentIntents.create({
+                      amount: immediateChargeAmount,
+                      currency: 'usd',
+                      customer: customerId,
+                      payment_method: paymentMethodId,
+                      off_session: true, // Important for charging saved card
+                      confirm: true,     // Attempt to confirm the payment immediately
+                      description: `Immediate charge for ${programNameFromMetadata}`,
+                      metadata: {
+                        original_checkout_session_id: session.id,
+                        user_email: userEmail
+                      }
+                    });
+                    console.log(`Webhook: Immediate PaymentIntent ${paymentIntent.id} created, status: ${paymentIntent.status}.`);
+                    if (paymentIntent.status === 'succeeded') {
+                      console.log(`Webhook: Successfully charged customer ${customerId} $${immediateChargeAmount / 100}.`);
+                      // Optionally, log this transaction in your own database
+                    } else {
+                      console.error(`Webhook: Immediate charge for customer ${customerId} failed or requires action. Status: ${paymentIntent.status}`);
+                      // Handle other statuses (requires_action, requires_payment_method) if necessary
+                    }
+                  } catch (chargeError) {
+                    console.error(`Webhook: Error creating immediate charge for customer ${customerId}:`, chargeError);
+                  }
+                } else {
+                  console.log(`Webhook: Program "${programNameFromMetadata}" is not a monthly plan, skipping immediate charge.`);
+                }
+
               } else {
                 console.warn(`Webhook: No user found with email ${userEmail} to update Stripe info.`);
                 // Optionally, create a new user record or handle as an error
@@ -1905,6 +1941,8 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
     } else if (session.mode === 'payment') {
       console.log('Webhook: Processing payment intent completion.');
       // Existing logic for one-time payments
+      // Ensure this part does not conflict with the new immediate charge logic.
+      // This part is for standard one-time payments, not the follow-up charge from a setup intent.
       await pool.query('UPDATE bookings SET paid = 1 WHERE session_id = $1', [session.id]);
       // Ensure sendInvoiceEmail is defined and handles session.customer_email or session.customer_details.email
       const emailForInvoice = session.customer_email || session.customer_details?.email;
@@ -3496,7 +3534,7 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
         studentName: studentName || '',
         email: email,
         phone: phone || '',
-        program: program || 'Monthly Plan', // Or dynamically set based on selection
+        program: program || 'Monthly Plan', // Ensure program is passed
       },
     });
 
