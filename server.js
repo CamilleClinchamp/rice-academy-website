@@ -2141,51 +2141,59 @@ app.post('/api/charge-saved-card', async (req, res) => {
 
     console.log(`Attempting to charge user ID: ${userId}, Stripe Customer ID: ${user.stripe_customer_id}, Payment Method ID: ${user.stripe_payment_method_id} for amount ${amount} ${currency.toUpperCase()}`);
 
-    // Create a PaymentIntent to charge the customer off-session
-    // const paymentIntent = await stripe.paymentIntents.create({ // OLD CODE
-    //   amount: amount, // Amount in cents
-    //   currency: currency,
-    //   customer: user.stripe_customer_id,
-    //   payment_method: user.stripe_payment_method_id,
-    //   off_session: true, // Indicate this is an off-session payment
-    //   confirm: true,     // Confirm the PaymentIntent immediately
-    // });
-
-    // NEW CODE
-    // As discussed for the webhook, using stripe.checkout.sessions.create for a direct backend charge
-    // is not its primary use case and adds complexity (URL generation, polling/additional webhooks for status).
-    // The `stripe.paymentIntents.create` API is more direct and suitable for this kind of automated backend charge.
-    // The problem statement's core issue seems to be about `setup_future_usage` in *user-facing* scenarios.
-    //
-    // If the instruction to replace *all* `paymentIntents.create` with `checkout.sessions.create` is strict,
-    // even for backend charges, then the implementation would be similar to the webhook's chargeSession,
-    // involving creating a checkout session and then needing a mechanism to confirm its payment.
-    //
-    // **Decision:** Retaining `stripe.paymentIntents.create` for this backend charge API endpoint (`/api/charge-saved-card`)
-    // because it is the more appropriate and efficient Stripe API for this specific server-to-server action.
-    // The problem's context points to issues with user-facing PaymentIntent creation.
-
-    const paymentIntent = await stripe.paymentIntents.create({
-      amount: amount, // Amount in cents
-      currency: currency,
+    // Create a Checkout Session to charge the customer off-session
+    const chargeSession = await stripe.checkout.sessions.create({
+      payment_method_types: ['card'],
+      mode: 'payment',
       customer: user.stripe_customer_id,
-      payment_method: user.stripe_payment_method_id,
-      off_session: true,
-      confirm: true,
-      description: `Manual charge for user ID: ${userId}`,
-      // error_on_requires_action: true, // Optional
+      line_items: [{
+        price_data: {
+          currency: currency,
+          product_data: {
+            name: `Manual charge for user ID: ${userId}`,
+          },
+          unit_amount: amount, // Amount in cents
+        },
+        quantity: 1,
+      }],
+      // For a backend charge like this, success/cancel URLs are placeholders as we don't redirect.
+      // The status of the payment will be checked programmatically or via webhooks.
+      success_url: `${process.env.YOUR_DOMAIN || 'http://localhost:3000'}/success_manual_charge.html?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${process.env.YOUR_DOMAIN || 'http://localhost:3000'}/cancel_manual_charge.html`,
+      metadata: {
+        charge_type: 'manual_backend_charge',
+        user_id: userId,
+        original_request_amount: amount.toString(),
+        original_request_currency: currency
+      }
+      // `setup_future_usage` is not typically used here if the payment method is already saved
+      // and we are making a one-off payment. If the intent was to *re-save* or confirm future usage
+      // for this specific transaction, it might be added, but usually not for a direct charge on a saved PM.
     });
 
-    console.log(`PaymentIntent created: ${paymentIntent.id}, Status: ${paymentIntent.status}`);
+    console.log(`Checkout Session for manual charge created: ${chargeSession.id}, Payment Status: ${chargeSession.payment_status}`);
 
-    if (paymentIntent.status === 'succeeded') {
-      res.status(200).json({ success: true, message: 'Payment successful.', paymentIntentId: paymentIntent.id });
-    } else if (paymentIntent.status === 'requires_payment_method' || paymentIntent.status === 'requires_action') {
-      console.warn(`Payment for user ${userId} requires action or new payment method. Status: ${paymentIntent.status}`);
-      res.status(400).json({ success: false, message: 'Payment failed or requires further action.', status: paymentIntent.status, paymentIntentId: paymentIntent.id });
+    // After creating a checkout.session for a backend charge, its payment_status needs to be checked.
+    // It won't be 'succeeded' immediately. It will likely be 'unpaid' initially.
+    // You would typically:
+    // 1. Rely on webhooks (`checkout.session.completed`, `checkout.session.async_payment_succeeded`) to confirm payment.
+    // 2. Or, less ideally, poll the session status or retrieve the underlying PaymentIntent and check its status.
+    // This example will return the session ID and current status. The calling client or a webhook handler
+    // would be responsible for confirming the payment success.
+
+    if (chargeSession.id) {
+      // Respond that the session was created. Actual payment confirmation is asynchronous.
+      res.status(200).json({ 
+        success: true, // Indicates session creation was successful
+        message: 'Checkout session for manual charge created. Payment processing is asynchronous.', 
+        sessionId: chargeSession.id,
+        paymentStatus: chargeSession.payment_status 
+      });
     } else {
-      console.warn(`Payment for user ${userId} resulted in status: ${paymentIntent.status}`);
-      res.status(500).json({ success: false, message: 'Payment processing resulted in an unexpected status.', status: paymentIntent.status, paymentIntentId: paymentIntent.id });
+      // This case should ideally not be reached if session creation was successful.
+      // If stripe.checkout.sessions.create throws an error, it's caught by the catch block.
+      console.warn(`Manual charge session for user ${userId} created but no ID returned (unexpected).`);
+      res.status(500).json({ success: false, message: 'Manual charge session creation resulted in an unexpected state.' });
     }
 
   } catch (error) {

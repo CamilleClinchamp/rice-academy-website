@@ -618,10 +618,24 @@
         }
         
         const sessionData = await res.json();
-        if (sessionData.url) {
-          window.location.href = sessionData.url; // Redirect to Stripe Checkout
+        if (sessionData.sessionId) { // Check for sessionId
+          // Initialize Stripe.js with your publishable key
+          const stripe = Stripe('pk_test_51PZAdLRwmEclK3zK74fl3yGDnLhc0XvuMXLgf7Jk7jR4QzGz7gH8S2d6fMPrV0SMN3u8L6fS0xQ7WfR2m2F4u27o00p80X14rV'); // Replace with your actual publishable key
+          const { error } = await stripe.redirectToCheckout({
+            sessionId: sessionData.sessionId
+          });
+          if (error) {
+            // If `redirectToCheckout` fails due to a browser issue or block,
+            // display the error message.
+            console.error('Stripe redirectToCheckout error:', error.message);
+            alert('Error: ' + error.message);
+            submitButton.disabled = false; // Re-enable button
+            submitButton.textContent = 'Proceed to Payment';
+          }
+        } else if (sessionData.url) { // Fallback for older backend versions or other flows if needed
+          window.location.href = sessionData.url; 
         } else {
-          throw new Error('Failed to get Stripe session URL.');
+          throw new Error('Failed to get Stripe session ID or URL.');
         }
 
       } catch (err) {
@@ -634,6 +648,7 @@
 
     updateStep();
   </script>
+  <script src="https://js.stripe.com/v3/"></script> <!-- Added Stripe.js library -->
 
   <!-- Footer -->
   <footer class="bg-gray-900 text-white py-10 w-full">
