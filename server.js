@@ -482,6 +482,20 @@ app.get('/favicon.ico', (req, res) => {
 // Stripe Initialization
 // const StripeNode = require('stripe'); // Already required at the top
 
+const PRICE_IDS = {
+  "Private Lesson": "price_1RhcHFRwmEclK3zKxIzrZlwb", // Was "Private"
+  "Kids Camp - Day Pass": "price_1RgIGhRwmEclK3zKHUoEg54B", // Was "Kids Daily Rate", using its ID
+  "Adult Clinic - Day Pass": "price_1RgIGVRwmEclK3zKtNJavcXJ", // Was "Adult Clinic"
+  "Kids Camp - Monthly (3/wk)": "price_1RgIGARwmEclK3zKPMpjeylL", // Was "Kids Monthly Plan"
+  "High Performance - Day Pass": "price_1RgIFyRwmEclK3zKUiCAwiDI", // Using "Single Day Drop-in" ID
+  "High Performance - 5/wk (Monthly)": "price_1RgIFgRwmEclK3zKXqJBIOok", // Was "High Performance 5 Classes / Week"
+  "High Performance - 4/wk (Monthly)": "price_1RgIETRwmEclK3zKfO80GBUd", // Was "High Performance 4 Classes / Week"
+  "High Performance - 2/wk (Monthly)": "price_1RhcHjRwmEclK3zK1uQP0yEy"  // Was "High Performance 2 Classes / Week"
+  // Removed: "Kids Daily Rate", "Adult Clinic", "Kids Monthly Plan", "Single Day Drop-in",
+  // "High Performance 5 Classes / Week", "High Performance 4 Classes / Week", "High Performance 2 Classes / Week"
+  // as their specific names are replaced by keys matching booking.html
+};
+
 let stripe;
 const stripeEnv = process.env.STRIPE_ENV;
 let secretKey;
@@ -3477,54 +3491,39 @@ app.post('/api/create-checkout-session', async (req, res) => {
     // or the promo code logic handles the final amount.
   }
 
-  // Apply promo code override if applicable
-  // This logic assumes the `amount` is for a "Private Lesson" if a promo code is applied.
-  // If promo codes can apply to other programs, this logic will need to be more sophisticated.
-  if (promoCode && PROMO_CODE_PRICES[promoCode.toLowerCase()] && program === "Private Lesson") {
-    amount = PROMO_CODE_PRICES[promoCode.toLowerCase()];
-    console.log(`Promo code '${promoCode}' applied. New amount: ${amount}`);
-  } else if (promoCode) {
-    console.log(`Promo code '${promoCode}' received but not applied (either invalid or not applicable to program '${program}').`);
-  }
+  // The 'amount' and 'promoCode' from req.body are no longer used here to determine price,
+  // as pricing is now fixed by the PRICE_IDS map.
+  // Stripe's own promotion codes can still be used if configured in the Stripe Dashboard
+  // because `allow_promotion_codes: true` is retained.
 
+  const priceId = PRICE_IDS[program];
 
-  // Validate amount after potential promo code adjustment
-  if (typeof amount !== 'number' || amount <= 0) {
-    return res.status(400).json({ error: 'Invalid final amount after promo code consideration.' });
-  }
-
-  const stripeProductId = STRIPE_PRODUCT_IDS[program];
-  if (!stripeProductId) {
-    return res.status(400).json({ error: `Invalid program name: ${program}. No matching Stripe Product ID found.` });
+  if (!priceId) {
+    console.error(`API Error in /api/create-checkout-session: Program "${program}" not found in PRICE_IDS.`);
+    return res.status(400).json({ error: `Invalid program selected or configuration error for program: ${program}.` });
   }
 
   try {
-    // Create a Price object on the fly
-    const price = await stripe.prices.create({
-      unit_amount: Math.round(amount * 100), // Amount is in dollars, convert to cents
-      currency: 'usd',
-      product: stripeProductId,
-    });
-
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ['card'],
       customer_email: email,
       line_items: [
         {
-          price: price.id,
+          price: priceId, // Use the priceId from PRICE_IDS
           quantity: 1,
         },
       ],
       mode: 'payment',
       success_url: `${process.env.DOMAIN || 'http://localhost:' + PORT}/success.html?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${process.env.DOMAIN || 'http://localhost:' + PORT}/newbooking.html`,
+      cancel_url: `${process.env.DOMAIN || 'http://localhost:' + PORT}/newbooking.html`, // This was booking.html, assuming newbooking.html is correct for this flow
       metadata: {
         studentName: studentName,
         program: program,
         phone: phone || '', // Optional
-        // You can add more metadata here if needed for booking record creation in webhook
+        originalRequestAmount: amount, // Keep original amount in metadata for reference if needed
+        promoCodeAttempted: promoCode || "None" // Keep promo code in metadata
       },
-        allow_promotion_codes: true,
+      allow_promotion_codes: true,
       // Consider adding client_reference_id if you have a unique booking ID before payment
     });
 
@@ -3567,25 +3566,13 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
       });
     }
 
-    // Determine the Price ID to use
-    const productDetails = PRODUCTS[program]; // program comes from req.body
-    let priceIdToUse;
+    // Determine the Price ID to use from the PRICE_IDS map
+    const priceId = PRICE_IDS[program]; // program comes from req.body
 
-    if (productDetails && productDetails.price) {
-      priceIdToUse = productDetails.price;
-    } else if (productDetails && productDetails.unit_amount && productDetails.product) {
-      // Fallback: Create a temporary price if only unit_amount and product ID are available
-      console.warn(`Program '${program}' in /api/create-setup-intent-checkout-session is using unit_amount. Creating temporary price.`);
-      const tempPrice = await stripe.prices.create({
-        unit_amount: productDetails.unit_amount,
-        currency: 'usd',
-        product: productDetails.product,
-      });
-      priceIdToUse = tempPrice.id;
-    } else {
-      // If program is not in PRODUCTS or lacks necessary details for price creation
-      console.error(`Invalid program: '${program}' in /api/create-setup-intent-checkout-session. No matching Price ID or product details found.`);
-      return res.status(400).json({ error: `Configuration error for program: ${program}. Cannot determine price.` });
+    if (!priceId) {
+      // If program is not in PRICE_IDS
+      console.error(`API Error in /api/create-setup-intent-checkout-session: Program "${program}" not found in PRICE_IDS.`);
+      return res.status(400).json({ error: `Configuration error for program: ${program}. Cannot determine price ID.` });
     }
 
     // Create a Stripe Checkout Session
@@ -3598,7 +3585,7 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
       },
       line_items: [
         {
-          price: priceIdToUse, // Use the determined Price ID
+          price: priceId, // Use the priceId from PRICE_IDS
           quantity: 1,
         },
       ],
@@ -3608,8 +3595,9 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
         studentName: studentName || '',
         email: email,
         phone: phone || '',
-        program: program || 'Monthly Plan', // Ensure program is passed; used by webhook
+        program: program, // Ensure program is passed; used by webhook
       },
+      // allow_promotion_codes: true, // Can be added if Stripe-level promo codes are desired for these sessions too
     });
 
     res.json({ url: session.url });
@@ -3692,43 +3680,45 @@ app.post('/api/create-payment', async (req, res) => {
       return res.json({ url: '/success.html' });
     }
 
-    let priceId;
-    if (program.includes("Private")) {
-      priceId = "price_1TestPrivateXYZ456";
-    } else if (program.includes("High Performance")) {
-      priceId = "price_1TestHighPerfABC123";
-    } else {
-      console.error(`Invalid program: ${program} - No matching Price ID found.`);
-      return res.status(400).json({ error: `Invalid program: ${program} - No matching Price ID found.` });
+    const priceId = PRICE_IDS[program];
+
+    if (!priceId) {
+      // Handle programs not found in PRICE_IDS.
+      // This could be an error, or you might have a fallback mechanism.
+      // For now, let's assume it's an error if a program is expected to be in PRICE_IDS.
+      // The old logic for free bookings (unit_amount === 0) is also removed by this change.
+      // If free bookings are still needed, they would require a different handling path
+      // or a specific way to denote them (e.g., a special price ID or metadata).
+      console.error(`Stripe Payment Error: Program "${program}" not found in PRICE_IDS. Cannot create Stripe session.`);
+      return res.status(400).json({ error: `Invalid program selected or configuration error for program: ${program}.` });
     }
 
     const sessionObj = await stripe.checkout.sessions.create({
       payment_method_types: ['card'],
       customer_email: email,
       line_items: [{
-        price: priceId,
+        price: priceId, // Use the priceId from PRICE_IDS
         quantity: 1
       }],
       mode: 'payment',
-      metadata: { student, program, coach: coachesToProcess[0] || '', date, time },
+      metadata: { student, program, coach: coachesToProcess[0] || '', date, time, promoCodeApplied: promoCode || "None" }, // Added promoCode to metadata
       success_url: `${req.protocol}://${req.get('host')}/success.html`,
       cancel_url: `${req.protocol}://${req.get('host')}/cancel.html`,
-      allow_promotion_codes: true
+      allow_promotion_codes: true // Keep this if Stripe-level promo codes are still desired alongside custom logic
     });
 
-    // Determine lessonCost based on the program for database logging, if necessary.
-    // This might not be strictly needed if the Price ID implies a fixed cost known by the system.
-    // However, if different programs map to the same Price ID but have different costs recorded internally,
-    // this logic would need to be more sophisticated. For now, let's assume the cost is derivable
-    // or not strictly needed for the DB record if using fixed Price IDs.
-    // We'll keep the original logic for lessonCost for now, but it might need review.
-    const lessonCost = entry.unit_amount / 100;
+    // For database logging, lesson_cost might need to be fetched or be null/predetermined
+    // since PRICE_IDS don't store the amount directly in this structure.
+    // For now, we will set lesson_cost to null when creating the booking record,
+    // as the source of truth for the price is Stripe via the priceId.
+    // The webhook can later update this if needed by retrieving session details.
     let bookingsMadeCount = 0;
     for (const currentCoach of coachesToProcess) {
       await pool.query(
         `INSERT INTO bookings (email, phone, program, coach, date, time, session_id, paid, student, lesson_cost)
          VALUES ($1, $2, $3, $4, $5, $6, $7, FALSE, $8, $9)`,
-      [email, phone || '', program, currentCoach, date, time, sessionObj.id, student, entry.price ? null : lessonCost] // Store null for lesson_cost if Price ID was used
+      // Set lesson_cost to NULL. The actual amount is determined by the Stripe Price ID.
+      [email, phone || '', program, currentCoach, date, time, sessionObj.id, student, null]
       );
       bookingsMadeCount++;
     }
