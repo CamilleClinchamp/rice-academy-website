@@ -483,17 +483,17 @@ app.get('/favicon.ico', (req, res) => {
 // const StripeNode = require('stripe'); // Already required at the top
 
 const PRICE_IDS = {
-  "Private Lesson": "price_1RhcHFRwmEclK3zKxIzrZlwb", // Was "Private"
-  "Kids Camp - Day Pass": "price_1RgIGhRwmEclK3zKHUoEg54B", // Was "Kids Daily Rate", using its ID
-  "Adult Clinic - Day Pass": "price_1RgIGVRwmEclK3zKtNJavcXJ", // Was "Adult Clinic"
-  "Kids Camp - Monthly (3/wk)": "price_1RgIGARwmEclK3zKPMpjeylL", // Was "Kids Monthly Plan"
-  "High Performance - Day Pass": "price_1RgIFyRwmEclK3zKUiCAwiDI", // Using "Single Day Drop-in" ID
-  "High Performance - 5/wk (Monthly)": "price_1RgIFgRwmEclK3zKXqJBIOok", // Was "High Performance 5 Classes / Week"
-  "High Performance - 4/wk (Monthly)": "price_1RgIETRwmEclK3zKfO80GBUd", // Was "High Performance 4 Classes / Week"
-  "High Performance - 2/wk (Monthly)": "price_1RhcHjRwmEclK3zK1uQP0yEy"  // Was "High Performance 2 Classes / Week"
-  // Removed: "Kids Daily Rate", "Adult Clinic", "Kids Monthly Plan", "Single Day Drop-in",
-  // "High Performance 5 Classes / Week", "High Performance 4 Classes / Week", "High Performance 2 Classes / Week"
-  // as their specific names are replaced by keys matching booking.html
+  // One-time Price IDs (examples from problem description, replace with actual IDs)
+  "Private Lesson": "price_1RhcHFRwmEclK3zKxIzrZlwb", // Example, ensure this is a one-time price
+  "Kids Camp - Day Pass": "price_1RgIGhRwmEclK3zKHUoEg54B", // Example, ensure this is a one-time price
+  "Adult Clinic - Day Pass": "price_1RgIGVRwmEclK3zKtNJavcXJ", // Example, ensure this is a one-time price
+  "High Performance - Day Pass": "price_1RgIFyRwmEclK3zKUiCAwiDI", // Example, ensure this is a one-time price
+
+  // Recurring Price IDs (examples from problem description, replace with actual IDs)
+  "Kids Camp - Monthly (3/wk)": "price_1RgIGARwmEclK3zKPMpjeylL", // Example, ensure this is a recurring price
+  "High Performance - 5/wk (Monthly)": "price_1RgIFgRwmEclK3zKXqJBIOok", // Example, ensure this is a recurring price
+  "High Performance - 4/wk (Monthly)": "price_1RgIETRwmEclK3zKfO80GBUd", // Example, ensure this is a recurring price
+  "High Performance - 2/wk (Monthly)": "price_1RhcHjRwmEclK3zK1uQP0yEy"  // Example, ensure this is a recurring price
 };
 
 let stripe;
@@ -3559,22 +3559,28 @@ const PRODUCTS = {
   'Summer Camp - Week Pass': { product: 'prod_SLdiTQnw5R0ZRz', unit_amount: 13000 },// $130
   // 'Kids Camp - Day Pass' is being adjusted for newbooking.html price. booking.html might need review if it uses this.
   // 'Kids Camp - Week Pass' from original setup ($110) is kept for booking.html or other uses.
-  'Kids Camp - Week Pass':   { product: 'prod_SLdjv2pREH95vy', unit_amount: 11000 },// $110
+  // 'Kids Camp - Week Pass':   { product: 'prod_SLdjv2pREH95vy', unit_amount: 11000 },// $110 - Assuming this is one-time, if used, should be in PRICE_IDS
 
   // Updated/New Products for newbooking.html
-  'Kids Camp - Day Pass':    { product: 'prod_SLdiVIknjyel8g', unit_amount: 3500 }, // $35 (Updated from $40)
-  'Kids Camp - Monthly (3/wk)': { product: 'prod_NEW_KC_MONTHLY', unit_amount: 36000 }, // $360 - New
+  // One-time items should be primarily managed by PRICE_IDS. These are commented out if they are one-time.
+  // 'Kids Camp - Day Pass':    { product: 'prod_SLdiVIknjyel8g', unit_amount: 3500 }, // $35 (Updated from $40) - Should be in PRICE_IDS if one-time
+  // 'Adult Clinic - Day Pass': { product: 'prod_NEW_ADULT_CLINIC_DAY', unit_amount: 2500 }, // $25 - New - Should be in PRICE_IDS if one-time
+  // 'High Performance - Day Pass':         { product: 'prod_NEW_HP_DAY', unit_amount: 4000 },  // $40 - New - Should be in PRICE_IDS if one-time
 
-  'Adult Clinic - Day Pass': { product: 'prod_NEW_ADULT_CLINIC_DAY', unit_amount: 2500 }, // $25 - New
-
-  'High Performance - Day Pass':         { product: 'prod_NEW_HP_DAY', unit_amount: 4000 },  // $40 - New
-  'High Performance - 2/wk (Monthly)': { product: 'prod_NEW_HP_2WK', unit_amount: 28000 }, // $280 - New
-  // 'High Performance - 4/wk (Monthly)': { product: 'prod_NEW_HP_4WK', unit_amount: 54400 }, // $544 - New -> Replaced with Price ID
-  'High Performance - 4/wk (Monthly)': { price: 'price_1RhaKERwmEclK3zKuC8wTjxF' }, // Real Price ID
-  'High Performance - 5/wk (Monthly)': { product: 'prod_NEW_HP_5WK', unit_amount: 60000 }, // $600 - New
+  // Recurring items might still be defined here if they are not intended for direct use with PRICE_IDS in 'payment' mode,
+  // or if this structure is used for other logic (e.g., displaying prices, internal calculations).
+  // However, for creating Stripe Checkout Sessions, PRICE_IDS will be the source of truth.
+  // If these are recurring and have Price IDs, ensure they are in PRICE_IDS.
+  // 'Kids Camp - Monthly (3/wk)': { product: 'prod_NEW_KC_MONTHLY', unit_amount: 36000 }, // $360 - New - If recurring, ensure in PRICE_IDS
+  // 'High Performance - 2/wk (Monthly)': { product: 'prod_NEW_HP_2WK', unit_amount: 28000 }, // $280 - New - If recurring, ensure in PRICE_IDS
+  // 'High Performance - 4/wk (Monthly)': { price: 'price_1RhaKERwmEclK3zKuC8wTjxF' }, // This is already a Price ID. Ensure it's in PRICE_IDS.
+  // 'High Performance - 5/wk (Monthly)': { product: 'prod_NEW_HP_5WK', unit_amount: 60000 }, // $600 - New - If recurring, ensure in PRICE_IDS
 };
 
-// Stripe Product IDs for newbooking.html flow
+// Stripe Product IDs for newbooking.html flow - This seems redundant if PRICE_IDS is the source of truth for checkout.
+// This object (STRIPE_PRODUCT_IDS) is likely superseded by the PRICE_IDS map for creating checkout sessions.
+// If it's not used elsewhere, it can be removed. For now, it's commented out.
+/*
 const STRIPE_PRODUCT_IDS = {
   "Private Lesson": "prod_SbW198ekOyaQyR",
   "Kids Camp - Day Pass": "prod_SbVHZEGgnTYJ6E",
@@ -3585,6 +3591,7 @@ const STRIPE_PRODUCT_IDS = {
   "High Performance - 4/wk (Monthly)": "prod_SbVESvxdaHiyLQ",
   "High Performance - 5/wk (Monthly)": "prod_SbVGOkyiFHZGx6",
 };
+*/
 
 // Define promo code overrides
 const PROMO_CODE_PRICES = {
@@ -3618,18 +3625,24 @@ app.post('/api/create-checkout-session', async (req, res) => {
   }
 
   try {
+    // Retrieve the Price object to inspect its type (one-time or recurring)
+    const priceObj = await stripe.prices.retrieve(priceId);
+    console.log(`[create-checkout-session] Price ID: ${priceObj.id}, Recurring config: ${JSON.stringify(priceObj.recurring)}`);
+
+    const isRecurring = !!priceObj.recurring;
+
     // Create or retrieve a Stripe Customer to associate the payment with
     let customer;
     // Check if a user is logged in and has a Stripe customer ID
     if (req.session?.user?.stripe_customer_id) {
         customer = { id: req.session.user.stripe_customer_id };
-        console.log(`Using existing Stripe customer ID from session: ${customer.id} for user ${email}`);
+        console.log(`[create-checkout-session] Using existing Stripe customer ID from session: ${customer.id} for user ${email}`);
     } else {
         // If not logged in or no Stripe ID, check if customer exists in Stripe by email
         const existingCustomers = await stripe.customers.list({ email: email, limit: 1 });
         if (existingCustomers.data.length > 0) {
             customer = existingCustomers.data[0];
-            console.log(`Found existing Stripe customer by email: ${customer.id} for ${email}`);
+            console.log(`[create-checkout-session] Found existing Stripe customer by email: ${customer.id} for ${email}`);
         } else {
             // If no customer found, create a new one
             customer = await stripe.customers.create({
@@ -3637,23 +3650,19 @@ app.post('/api/create-checkout-session', async (req, res) => {
                 name: studentName, // Optional: add name to customer
                 phone: phone,       // Optional: add phone to customer
             });
-            console.log(`Created new Stripe customer: ${customer.id} for ${email}`);
+            console.log(`[create-checkout-session] Created new Stripe customer: ${customer.id} for ${email}`);
         }
     }
 
     const sessionCreateParams = {
       payment_method_types: ['card'],
+      customer: customer.id, // Link to the Stripe customer ID
       line_items: [
         {
           price: priceId, // Use the priceId from PRICE_IDS map
           quantity: 1,
         },
       ],
-      mode: 'payment', // Charge the user immediately
-      payment_intent_data: {
-        setup_future_usage: 'off_session', // Save card for future manual charges
-      },
-      customer: customer.id, // Link to the Stripe customer ID
       success_url: `${process.env.YOUR_DOMAIN || process.env.DOMAIN || 'http://localhost:' + (process.env.PORT || 3000)}/success.html?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${process.env.YOUR_DOMAIN || process.env.DOMAIN || 'http://localhost:' + (process.env.PORT || 3000)}/cancel.html`,
       metadata: {
@@ -3667,6 +3676,23 @@ app.post('/api/create-checkout-session', async (req, res) => {
       allow_promotion_codes: true, // Allow Stripe Dashboard promo codes
     };
 
+    if (isRecurring) {
+      // Subscription mode for recurring prices
+      sessionCreateParams.mode = 'subscription';
+      sessionCreateParams.subscription_data = {
+        // trial_period_days: 30, // Example: Add a trial period if needed
+        // Add other subscription_data parameters as required
+      };
+      console.log(`[create-checkout-session] Mode set to 'subscription' for Price ID: ${priceId}`);
+    } else {
+      // One-time payment + card saving
+      sessionCreateParams.mode = 'payment';
+      sessionCreateParams.payment_intent_data = {
+        setup_future_usage: 'off_session',
+      };
+      console.log(`[create-checkout-session] Mode set to 'payment' for Price ID: ${priceId}`);
+    }
+
     // customer_email is not set if 'customer' (customer.id) is provided.
     // Stripe recommends using 'customer' over 'customer_email' when customer ID is known.
 
@@ -3678,7 +3704,7 @@ app.post('/api/create-checkout-session', async (req, res) => {
     res.json({ url: session.url, sessionId: session.id });
 
   } catch (error) {
-    console.error('Stripe Checkout session creation failed:', error);
+    console.error('[create-checkout-session] Stripe Checkout session creation failed:', error);
     let userMessage = 'Failed to create Stripe Checkout session.';
     if (error.code === 'resource_missing' && error.param === 'customer') {
         userMessage = 'Failed to create or find customer record for checkout.';
@@ -3701,61 +3727,82 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
   }
 
   try {
+    // Determine the Price ID to use from the PRICE_IDS map
+    const priceId = PRICE_IDS[program]; // program comes from req.body
+
+    if (!priceId) {
+      console.error(`[create-setup-intent-checkout-session] API Error: Program "${program}" not found in PRICE_IDS.`);
+      return res.status(400).json({ error: `Configuration error for program: ${program}. Cannot determine price ID.` });
+    }
+
+    // Retrieve the Price object to inspect its type
+    const priceObj = await stripe.prices.retrieve(priceId);
+    console.log(`[create-setup-intent-checkout-session] Price ID: ${priceObj.id}, Recurring config: ${JSON.stringify(priceObj.recurring)}`);
+    const isRecurring = !!priceObj.recurring;
+
     // Create or retrieve a Stripe Customer
     let customer;
     const existingCustomers = await stripe.customers.list({ email: email, limit: 1 });
     if (existingCustomers.data.length > 0) {
       customer = existingCustomers.data[0];
+      console.log(`[create-setup-intent-checkout-session] Found existing customer: ${customer.id}`);
     } else {
       customer = await stripe.customers.create({
         email: email,
-        name: studentName, // Optional: add name to customer
-        phone: phone,       // Optional: add phone to customer
+        name: studentName,
+        phone: phone,
       });
-    }
-
-    // Determine the Price ID to use from the PRICE_IDS map
-    const priceId = PRICE_IDS[program]; // program comes from req.body
-
-    if (!priceId) {
-      // If program is not in PRICE_IDS
-      console.error(`API Error in /api/create-setup-intent-checkout-session: Program "${program}" not found in PRICE_IDS.`);
-      return res.status(400).json({ error: `Configuration error for program: ${program}. Cannot determine price ID.` });
+      console.log(`[create-setup-intent-checkout-session] Created new customer: ${customer.id}`);
     }
 
     // Create a Stripe Checkout Session
     const sessionCreateParams = {
-      mode: 'payment',
       payment_method_types: ['card'],
-      customer: customer.id, // Use the created/retrieved customer ID
+      customer: customer.id,
       line_items: [
         {
-          price: priceId, // Use the priceId from PRICE_IDS
+          price: priceId,
           quantity: 1,
         },
       ],
-      payment_intent_data: {
-        setup_future_usage: 'off_session', // Save card for future use
-      },
-      // customer_email is not set here because 'customer' (customer.id) is already provided.
-      success_url: `${process.env.YOUR_DOMAIN || process.env.DOMAIN || 'http://localhost:' + PORT}/success.html?session_id={CHECKOUT_SESSION_ID}`, // Added session_id
-      cancel_url: `${process.env.YOUR_DOMAIN || process.env.DOMAIN || 'http://localhost:' + PORT}/cancel.html`,
+      success_url: `${process.env.YOUR_DOMAIN || process.env.DOMAIN || 'http://localhost:' + (process.env.PORT || 3000)}/success.html?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${process.env.YOUR_DOMAIN || process.env.DOMAIN || 'http://localhost:' + (process.env.PORT || 3000)}/cancel.html`,
       metadata: {
-        studentName: studentName || '', 
-        email: email, 
-        phone: phone || '', 
-        program: program, 
+        studentName: studentName || '',
+        email: email,
+        phone: phone || '',
+        program: program,
       },
-      // allow_promotion_codes: true, // Retained as optional, commented out if not used.
+      // allow_promotion_codes: true, // Optional
     };
+
+    if (isRecurring) {
+      // If the price is recurring, this endpoint should aim to set up a subscription.
+      // The original intent might have been just to save a card (setup intent),
+      // but if a recurring price is passed, starting a subscription is the correct Stripe flow.
+      sessionCreateParams.mode = 'subscription';
+      sessionCreateParams.subscription_data = {
+        // setup_future_usage: 'off_session', // Not typically used directly in subscription_data for starting a sub.
+                                            // The payment method from this session will be saved and used for the subscription.
+        // trial_period_days: 10, // Example
+      };
+      console.log(`[create-setup-intent-checkout-session] Mode set to 'subscription' for Price ID: ${priceId}.`);
+    } else {
+      // If the price is one-time, proceed with 'payment' mode and save the card.
+      sessionCreateParams.mode = 'payment';
+      sessionCreateParams.payment_intent_data = {
+        setup_future_usage: 'off_session',
+      };
+      console.log(`[create-setup-intent-checkout-session] Mode set to 'payment' with setup_future_usage for Price ID: ${priceId}.`);
+    }
     
     const session = await stripe.checkout.sessions.create(sessionCreateParams);
 
     res.json({ sessionId: session.id, url: session.url });
 
   } catch (error) {
-    console.error('Stripe Checkout session creation failed (mode: payment, setup_future_usage: off_session):', error);
-    res.status(500).json({ error: 'Failed to create Stripe Payment Intent session.', details: error.message });
+    console.error('[create-setup-intent-checkout-session] Stripe Checkout session creation failed:', error);
+    res.status(500).json({ error: 'Failed to create Stripe Checkout session.', details: error.message });
   }
 });
 
@@ -3841,37 +3888,38 @@ app.post('/api/create-payment', async (req, res) => {
     // If a "free" product needs to be handled, it should have a corresponding Price ID
     // or be handled by a different logic path before Stripe session creation.
 
+    // Retrieve the Price object to inspect its type
+    const priceObj = await stripe.prices.retrieve(priceId);
+    console.log(`[create-payment] Price ID: ${priceObj.id}, Recurring config: ${JSON.stringify(priceObj.recurring)}`);
+    const isRecurring = !!priceObj.recurring;
+
     // Logic to create/retrieve Stripe customer
     let customer;
     if (req.session?.user?.stripe_customer_id) {
         customer = { id: req.session.user.stripe_customer_id };
-        console.log(`Using existing Stripe customer ID from session: ${customer.id} for user ${email}`);
+        console.log(`[create-payment] Using existing Stripe customer ID from session: ${customer.id} for user ${email}`);
     } else {
         const existingCustomers = await stripe.customers.list({ email: email, limit: 1 });
         if (existingCustomers.data.length > 0) {
             customer = existingCustomers.data[0];
-            console.log(`Found existing Stripe customer by email: ${customer.id} for ${email}`);
+            console.log(`[create-payment] Found existing Stripe customer by email: ${customer.id} for ${email}`);
         } else {
             customer = await stripe.customers.create({
                 email: email,
                 name: student, // Assuming 'student' variable holds the student's name
                 phone: phone,
             });
-            console.log(`Created new Stripe customer: ${customer.id} for ${email}`);
+            console.log(`[create-payment] Created new Stripe customer: ${customer.id} for ${email}`);
         }
     }
 
     const sessionCreateParams = {
       payment_method_types: ['card'],
+      customer: customer.id, // Use the determined Stripe customer ID
       line_items: [{
         price: priceId, // Use the priceId from PRICE_IDS
         quantity: 1
       }],
-      mode: 'payment',
-      customer: customer.id, // Use the determined Stripe customer ID
-      payment_intent_data: {
-        setup_future_usage: 'off_session', // Correctly use setup_future_usage
-      },
       success_url: `${req.protocol}://${req.get('host')}/success.html?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${req.protocol}://${req.get('host')}/cancel.html`,
       metadata: {
@@ -3885,6 +3933,20 @@ app.post('/api/create-payment', async (req, res) => {
       },
       allow_promotion_codes: true 
     };
+
+    if (isRecurring) {
+      sessionCreateParams.mode = 'subscription';
+      sessionCreateParams.subscription_data = {
+        // trial_period_days: 10, // Example
+      };
+      console.log(`[create-payment] Mode set to 'subscription' for Price ID: ${priceId}`);
+    } else {
+      sessionCreateParams.mode = 'payment';
+      sessionCreateParams.payment_intent_data = {
+        setup_future_usage: 'off_session',
+      };
+      console.log(`[create-payment] Mode set to 'payment' for Price ID: ${priceId}`);
+    }
 
     // customer_email is not needed if customer ID is provided.
     // if (req.session?.user?.stripe_customer_id) {
