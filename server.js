@@ -3504,48 +3504,36 @@ app.post('/api/create-checkout-session', async (req, res) => {
   }
 
   try {
-    const session = await stripe.checkout.sessions.create({
+    const sessionCreateParams = {
       payment_method_types: ['card'],
-      customer_email: email,
       line_items: [
         {
-          price: priceId, // Use the priceId from PRICE_IDS
-          quantity: 1,
-        },
-      ],
-      mode: 'payment',
-      success_url: `${process.env.DOMAIN || 'http://localhost:' + PORT}/success.html?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${process.env.DOMAIN || 'http://localhost:' + PORT}/newbooking.html`, // This was booking.html, assuming newbooking.html is correct for this flow
-      metadata: {
-        studentName: studentName,
-        program: program,
-        phone: phone || '', // Optional
-        originalRequestAmount: amount, // Keep original amount in metadata for reference if needed
-        promoCodeAttempted: promoCode || "None" // Keep promo code in metadata
-      },
-      allow_promotion_codes: true,
-      payment_method_types: ['card'], // Ensure this is present
-      customer_email: email,
-      line_items: [
-        {
-          price: priceId, // Use the priceId from PRICE_IDS
+          price: priceId,
           quantity: 1,
         },
       ],
       mode: 'payment',
       setup_future_usage: 'off_session', // Save card for future use
       success_url: `${process.env.DOMAIN || 'http://localhost:' + PORT}/success.html?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${process.env.DOMAIN || 'http://localhost:' + PORT}/newbooking.html`, // This was booking.html, assuming newbooking.html is correct for this flow
+      cancel_url: `${process.env.DOMAIN || 'http://localhost:' + PORT}/newbooking.html`,
       metadata: {
         studentName: studentName,
         program: program,
-        phone: phone || '', // Optional
-        originalRequestAmount: amount, // Keep original amount in metadata for reference if needed
-        promoCodeAttempted: promoCode || "None" // Keep promo code in metadata
+        phone: phone || '',
+        originalRequestAmount: amount,
+        promoCodeAttempted: promoCode || "None"
       },
       allow_promotion_codes: true,
-      // Consider adding client_reference_id if you have a unique booking ID before payment
-    });
+    };
+
+    // Add customer or customer_email, but not both
+    if (req.session?.user?.stripe_customer_id) {
+      sessionCreateParams.customer = req.session.user.stripe_customer_id;
+    } else {
+      sessionCreateParams.customer_email = email;
+    }
+
+    const session = await stripe.checkout.sessions.create(sessionCreateParams);
 
     // Optionally, you might want to create a preliminary booking record here with status 'pending'
     // and update it in the webhook upon successful payment.
@@ -3607,7 +3595,7 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
         },
       ],
       setup_future_usage: 'off_session', // Save card for future use
-      customer_email: email, // Pre-fill customer email
+      // customer_email: email, // Pre-fill customer email -- REMOVED as 'customer' parameter is already provided
       success_url: `${process.env.YOUR_DOMAIN || process.env.DOMAIN || 'http://localhost:' + PORT}/success.html`,
       cancel_url: `${process.env.YOUR_DOMAIN || process.env.DOMAIN || 'http://localhost:' + PORT}/cancel.html`,
       metadata: {
