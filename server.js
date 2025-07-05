@@ -530,6 +530,16 @@ if (secretKey) {
   };
 }
 
+// server.js, after `stripe = StripeNode(secretKey);`
+app.get('/config', (req, res) => {
+  const publishableKey = process.env.STRIPE_PUBLISHABLE_KEY;
+  if (!publishableKey) {
+    console.warn('⚠️ STRIPE_PUBLISHABLE_KEY is not set!');
+    return res.status(500).json({ error: 'Publishable key not configured.' });
+  }
+  res.json({ publishableKey });
+});
+
 // Nodemailer Transporter
 const transporter = nodemailer.createTransport({
   service: 'gmail',

@@ -660,8 +660,133 @@
     });
 
     updateStep();
+
+    async function loadStripeClient() {
+      const res = await fetch('/config');
+      if (!res.ok) throw new Error('Failed to load Stripe config');
+      const { publishableKey } = await res.json();
+      return Stripe(publishableKey);
+    }
+
+    document
+      .getElementById('step-4') // Assuming 'step-4' is the ID of your form
+      .addEventListener('submit', async e => {
+        e.preventDefault();
+        
+        // Prepare data for the API (copied from existing logic)
+        let apiProgramName = "";
+        let apiDate = new Date().toISOString().split('T')[0]; 
+        let apiTime = "12:00 PM"; 
+
+        if (state.classType === "Private") {
+          apiProgramName = "Private Lesson";
+        } else if (state.classType === "Kids Camp") {
+          if (state.selectedOption === "Single day") {
+            apiProgramName = "Kids Camp - Day Pass";
+          } else if (state.selectedOption === "3 classes/week (12/month)") {
+            apiProgramName = "Kids Camp - Monthly (3/wk)";
+          } else {
+            alert("Selected Kids Camp option is not recognized for API submission.");
+            return;
+          }
+        } else if (state.classType === "Adult Clinic") {
+          apiProgramName = "Adult Clinic - Day Pass";
+        } else if (state.classType === "High Performance") {
+          if (state.selectedOption === "Single day") {
+            apiProgramName = "High Performance - Day Pass";
+          } else if (state.selectedOption === "2 classes/week (8/month)") {
+            apiProgramName = "High Performance - 2/wk (Monthly)";
+          } else if (state.selectedOption === "4 classes/week (16/month)") {
+            apiProgramName = "High Performance - 4/wk (Monthly)";
+          } else if (state.selectedOption === "5 classes/week (20/month)") {
+            apiProgramName = "High Performance - 5/wk (Monthly)";
+          } else {
+            alert("Selected High Performance option is not currently supported for API submission.");
+            return;
+          }
+        } else {
+          alert("Selected class type is not recognized for API submission.");
+          return;
+        }
+
+        if (!apiProgramName) {
+          alert("Could not determine the program name for the API. Booking aborted.");
+          return;
+        }
+
+        const bookingData = {
+          studentName: state.name,
+          program: apiProgramName,
+          coach: state.classType === "Private" ? state.privateCoach : "",
+          date: apiDate,
+          time: apiTime,
+          email: state.email,
+          phone: state.phone,
+          amount: parseFloat(calculateTotal()),
+        };
+
+        console.log("Submitting to /api/create-checkout-session:", bookingData);
+
+        const submitButton = e.target.querySelector('button[type="submit"]');
+        submitButton.disabled = true;
+        submitButton.textContent = 'Processing...';
+
+        const isMonthlyPlan = apiProgramName.toLowerCase().includes("monthly") || 
+                              apiProgramName.toLowerCase().includes("classes/week");
+        const targetUrl = isMonthlyPlan ? '/api/create-setup-intent-checkout-session' : '/api/create-checkout-session';
+        const payload = { ...bookingData };
+
+        console.log(`Target URL: ${targetUrl}, Is Monthly: ${isMonthlyPlan}`);
+        console.log("Payload for submission:", payload);
+
+        try {
+          const stripe = await loadStripeClient(); // Load Stripe client
+
+          const backendRes = await fetch(targetUrl, { 
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!backendRes.ok) {
+            let errorMsg = 'Payment setup failed. Please try again.';
+            try {
+              const errorData = await backendRes.json();
+              if (errorData && errorData.error) { 
+                errorMsg = errorData.error;
+                if (errorData.details) errorMsg += ` Details: ${errorData.details}`;
+              } else if (backendRes.statusText) {
+                errorMsg = backendRes.statusText;
+              }
+            } catch (parseErr) { /* ignore parsing error */ }
+            throw new Error(errorMsg);
+          }
+          
+          const sessionData = await backendRes.json();
+          if (sessionData.sessionId) {
+            const { error } = await stripe.redirectToCheckout({ // Use loaded stripe instance
+              sessionId: sessionData.sessionId
+            });
+            if (error) {
+              console.error('Stripe redirectToCheckout error:', error.message);
+              alert('Error: ' + error.message);
+              submitButton.disabled = false;
+              submitButton.textContent = 'Proceed to Payment';
+            }
+          } else if (sessionData.url) {
+            window.location.href = sessionData.url; 
+          } else {
+            throw new Error('Failed to get Stripe session ID or URL.');
+          }
+        } catch (err) {
+          console.error('Stripe Checkout error:', err.message);
+          alert('Error: ' + err.message);
+          submitButton.disabled = false;
+          submitButton.textContent = 'Proceed to Payment';
+        }
+    });
   </script>
-  <script src="https://js.stripe.com/v3/"></script> <!-- Added Stripe.js library -->
+  <script src="https://js.stripe.com/v3/"></script>
 
   <!-- Footer -->
   <footer class="bg-gray-900 text-white py-10 w-full">
