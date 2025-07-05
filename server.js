@@ -3513,33 +3513,33 @@ app.post('/api/create-checkout-session', async (req, res) => {
         },
       ],
       mode: 'payment',
-      setup_future_usage: 'off_session', // Save card for future use
+      setup_future_usage: 'off_session', // Ensure this is present
       success_url: `${process.env.DOMAIN || 'http://localhost:' + PORT}/success.html?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${process.env.DOMAIN || 'http://localhost:' + PORT}/newbooking.html`,
       metadata: {
         studentName: studentName,
         program: program,
         phone: phone || '',
-        originalRequestAmount: amount,
+        originalRequestAmount: amount, // This 'amount' is from req.body, distinct from priceId logic
         promoCodeAttempted: promoCode || "None"
       },
-      allow_promotion_codes: true,
+      allow_promotion_codes: true, // Retained as per original
     };
 
-    // Add customer or customer_email, but not both
+    // Conditionally set customer or customer_email
     if (req.session?.user?.stripe_customer_id) {
       sessionCreateParams.customer = req.session.user.stripe_customer_id;
+      // Do not set customer_email if customer is set
     } else {
       sessionCreateParams.customer_email = email;
     }
 
     const session = await stripe.checkout.sessions.create(sessionCreateParams);
 
-    // Optionally, you might want to create a preliminary booking record here with status 'pending'
-    // and update it in the webhook upon successful payment.
-    // For now, we'll just redirect to Stripe.
+    // Optionally, create a preliminary booking record here with status 'pending'
+    // For now, redirecting to Stripe.
 
-    res.json({ url: session.url });
+    res.json({ url: session.url, sessionId: session.id }); // Also return sessionId
 
   } catch (error) {
     console.error('Stripe Checkout session creation failed:', error);
@@ -3584,10 +3584,10 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
     }
 
     // Create a Stripe Checkout Session
-    const session = await stripe.checkout.sessions.create({
+    const sessionCreateParams = {
       mode: 'payment',
       payment_method_types: ['card'],
-      customer: customer.id, // Use the created/retrieved customer
+      customer: customer.id, // Use the created/retrieved customer ID
       line_items: [
         {
           price: priceId, // Use the priceId from PRICE_IDS
@@ -3595,19 +3595,21 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
         },
       ],
       setup_future_usage: 'off_session', // Save card for future use
-      // customer_email: email, // Pre-fill customer email -- REMOVED as 'customer' parameter is already provided
-      success_url: `${process.env.YOUR_DOMAIN || process.env.DOMAIN || 'http://localhost:' + PORT}/success.html`,
+      // customer_email is not set here because 'customer' (customer.id) is already provided.
+      success_url: `${process.env.YOUR_DOMAIN || process.env.DOMAIN || 'http://localhost:' + PORT}/success.html?session_id={CHECKOUT_SESSION_ID}`, // Added session_id
       cancel_url: `${process.env.YOUR_DOMAIN || process.env.DOMAIN || 'http://localhost:' + PORT}/cancel.html`,
       metadata: {
-        studentName: studentName || '', // Keep existing metadata
-        email: email, // Keep existing metadata
-        phone: phone || '', // Keep existing metadata
-        program: program, // Keep existing metadata
+        studentName: studentName || '', 
+        email: email, 
+        phone: phone || '', 
+        program: program, 
       },
-      // allow_promotion_codes: true, // Optional: if you use Stripe-managed promotion codes
-    });
+      // allow_promotion_codes: true, // Retained as optional, commented out if not used.
+    };
+    
+    const session = await stripe.checkout.sessions.create(sessionCreateParams);
 
-    res.json({ sessionId: session.id, url: session.url }); // Return session.id as sessionId and the url
+    res.json({ sessionId: session.id, url: session.url });
 
   } catch (error) {
     console.error('Stripe Checkout session creation failed (mode: payment, setup_future_usage: off_session):', error);
@@ -3636,13 +3638,33 @@ app.post('/api/create-payment', async (req, res) => {
   if (!entry) return res.status(400).send('Invalid program.');
 
   // Apply promo code override if applicable for "Private Lesson"
-  if (promoCode && PROMO_CODE_PRICES[promoCode.toLowerCase()] && (program === "Private Lesson" || program === "Tennis Private")) {
-    const overridePrice = PROMO_CODE_PRICES[promoCode.toLowerCase()];
-    entry.unit_amount = overridePrice * 100; // Convert dollars to cents
-    console.log(`Promo code '${promoCode}' applied to /api/create-payment. New unit_amount: ${entry.unit_amount} for program '${program}'`);
-  } else if (promoCode) {
-    console.log(`Promo code '${promoCode}' received for /api/create-payment but not applied (either invalid or not applicable to program '${program}').`);
+  // This custom promo code logic is maintained for "Private Lesson" if needed,
+  // but the primary pricing now comes from PRICE_IDS.
+  // If PRICE_IDS[program] exists, that will be used. This logic might be redundant
+  // or act as a fallback if a program isn't in PRICE_IDS but is in PRODUCTS.
+  let finalAmountForStripe; // This will be in cents if used directly, but we use priceId
+  const priceId = PRICE_IDS[program];
+
+  if (!priceId) {
+      console.error(`Stripe Payment Error in /api/create-payment: Program "${program}" not found in PRICE_IDS. Cannot create Stripe session.`);
+      // Optional: Fallback to PRODUCTS logic if entry exists and unit_amount is there?
+      // For now, strictly require program to be in PRICE_IDS for this endpoint.
+      return res.status(400).json({ error: `Invalid program selected or configuration error for program: ${program}.` });
   }
+
+  // Promo code logic for "Private Lesson" - if a priceId is also found, this might need careful review
+  // as Stripe typically handles discounts via its own promotion codes or by adjusting line items.
+  // This example assumes if a promoCode matches, it might create a custom price or adjust something.
+  // However, the current implementation uses a fixed priceId.
+  // For simplicity, if a promoCode is provided and matches, it might log it, but the priceId takes precedence.
+  if (promoCode && PROMO_CODE_PRICES[promoCode.toLowerCase()] && (program === "Private Lesson" || program === "Tennis Private")) {
+    const overridePriceDollars = PROMO_CODE_PRICES[promoCode.toLowerCase()];
+    // finalAmountForStripe = overridePriceDollars * 100; // This would be for custom amount, not used with priceId
+    console.log(`Promo code '${promoCode}' noted for /api/create-payment. Program '${program}' will use priceId: ${priceId}. Custom price override logic for promo codes with priceId needs specific Stripe setup (e.g., coupons).`);
+  } else if (promoCode) {
+    console.log(`Promo code '${promoCode}' received for /api/create-payment for program '${program}' (using priceId: ${priceId}).`);
+  }
+
 
   const coachesToProcess = [];
   const isPrivateLesson = program === 'Private Lesson' || program === 'Tennis Private';
@@ -3673,67 +3695,57 @@ app.post('/api/create-payment', async (req, res) => {
   }
 
   try {
-    if (entry.unit_amount === 0) { 
-      let freeBookingsMadeCount = 0;
-      for (const currentCoach of coachesToProcess) {
-        await pool.query(
-          `INSERT INTO bookings (email, phone, program, coach, date, time, session_id, paid, student, lesson_cost)
-           VALUES ($1, $2, $3, $4, $5, $6, NULL, TRUE, $7, $8)`,
-          [email, phone || '', program, currentCoach, date, time, student, 0]
-        );
-        freeBookingsMadeCount++;
-      }
-      console.log(`${freeBookingsMadeCount} free booking(s) recorded.`);
-      return res.json({ url: '/success.html' });
-    }
+    // Removed direct check for entry.unit_amount === 0, as pricing is now via priceId.
+    // If a "free" product needs to be handled, it should have a corresponding Price ID
+    // or be handled by a different logic path before Stripe session creation.
 
-    const priceId = PRICE_IDS[program];
-
-    if (!priceId) {
-      // Handle programs not found in PRICE_IDS.
-      // This could be an error, or you might have a fallback mechanism.
-      // For now, let's assume it's an error if a program is expected to be in PRICE_IDS.
-      // The old logic for free bookings (unit_amount === 0) is also removed by this change.
-      // If free bookings are still needed, they would require a different handling path
-      // or a specific way to denote them (e.g., a special price ID or metadata).
-      console.error(`Stripe Payment Error: Program "${program}" not found in PRICE_IDS. Cannot create Stripe session.`);
-      return res.status(400).json({ error: `Invalid program selected or configuration error for program: ${program}.` });
-    }
-
-    const sessionObj = await stripe.checkout.sessions.create({
+    const sessionCreateParams = {
       payment_method_types: ['card'],
-      customer_email: email,
       line_items: [{
         price: priceId, // Use the priceId from PRICE_IDS
         quantity: 1
       }],
       mode: 'payment',
-      metadata: { student, program, coach: coachesToProcess[0] || '', date, time, promoCodeApplied: promoCode || "None" }, // Added promoCode to metadata
-      success_url: `${req.protocol}://${req.get('host')}/success.html`,
+      setup_future_usage: 'off_session', // Save card for future charges
+      success_url: `${req.protocol}://${req.get('host')}/success.html?session_id={CHECKOUT_SESSION_ID}`, // Pass session_id
       cancel_url: `${req.protocol}://${req.get('host')}/cancel.html`,
-      allow_promotion_codes: true // Keep this if Stripe-level promo codes are still desired alongside custom logic
-    });
+      metadata: { 
+        studentName: student, // Ensure studentName is mapped correctly if 'student' var holds it
+        program: program, 
+        coach: coachesToProcess[0] || '', // First coach or empty
+        date: date, 
+        time: time, 
+        phone: phone || '',
+        promoCodeApplied: promoCode || "None" 
+      },
+      allow_promotion_codes: true 
+    };
 
-    // For database logging, lesson_cost might need to be fetched or be null/predetermined
-    // since PRICE_IDS don't store the amount directly in this structure.
-    // For now, we will set lesson_cost to null when creating the booking record,
-    // as the source of truth for the price is Stripe via the priceId.
-    // The webhook can later update this if needed by retrieving session details.
+    // Use customer if stripe_customer_id exists in session, otherwise use customer_email
+    if (req.session?.user?.stripe_customer_id) {
+      sessionCreateParams.customer = req.session.user.stripe_customer_id;
+    } else {
+      sessionCreateParams.customer_email = email; // email is already defined and validated
+    }
+
+    const sessionObj = await stripe.checkout.sessions.create(sessionCreateParams);
+
+    // Database insertion: lesson_cost is set to null as price is managed by Stripe Price ID.
+    // The webhook can update this if needed by retrieving session details including amount_total.
     let bookingsMadeCount = 0;
     for (const currentCoach of coachesToProcess) {
       await pool.query(
         `INSERT INTO bookings (email, phone, program, coach, date, time, session_id, paid, student, lesson_cost)
          VALUES ($1, $2, $3, $4, $5, $6, $7, FALSE, $8, $9)`,
-      // Set lesson_cost to NULL. The actual amount is determined by the Stripe Price ID.
       [email, phone || '', program, currentCoach, date, time, sessionObj.id, student, null]
       );
       bookingsMadeCount++;
     }
     console.log(`Stripe session ${sessionObj.id} created, ${bookingsMadeCount} booking(s) recorded.`);
-    res.json({ id: sessionObj.id, url: sessionObj.url }); // Return session.id as well
+    res.json({ id: sessionObj.id, url: sessionObj.url }); 
   } catch (err) {
-    console.error('Payment creation failed.', err.message ? err.message : err); // Log error message
-    res.status(500).json({ error: 'Payment creation failed.', details: err.message ? err.message : err }); // Return error details
+    console.error('Payment creation failed.', err.message ? err.message : err); 
+    res.status(500).json({ error: 'Payment creation failed.', details: err.message ? err.message : err }); 
   }
 });
 
