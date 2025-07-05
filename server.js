@@ -5007,6 +5007,27 @@ if (require.main === module) {
   });
 }
 
+// API endpoint to provide the Stripe publishable key
+app.get('/api/stripe-config', (req, res) => {
+  const stripeEnv = process.env.STRIPE_ENV;
+  let publishableKey;
+
+  if (stripeEnv === 'test') {
+    publishableKey = process.env.STRIPE_TEST_PUBLISHABLE_KEY;
+    if (!publishableKey) {
+      console.error('⚠️ STRIPE_ENV is "test" but STRIPE_TEST_PUBLISHABLE_KEY is not set.');
+      return res.status(500).json({ error: 'Test publishable key not configured on server.' });
+    }
+  } else {
+    publishableKey = process.env.STRIPE_PUBLISHABLE_KEY;
+    if (!publishableKey) {
+      console.error('⚠️ STRIPE_ENV is not "test" (or not set) but STRIPE_PUBLISHABLE_KEY is not set.');
+      return res.status(500).json({ error: 'Live publishable key not configured on server.' });
+    }
+  }
+  res.json({ publishableKey });
+});
+
 // module.exports should remain accessible.
 // If app.listen is conditional (as it is here with require.main === module),
 // then exporting 'app' for testing or other programmatic uses is fine.
