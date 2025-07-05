@@ -3598,6 +3598,7 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
         program: program, // Ensure program is passed; used by webhook
       },
       // allow_promotion_codes: true, // Can be added if Stripe-level promo codes are desired for these sessions too
+      setup_future_usage: 'off_session', // Ensure card is saved for future charges
     });
 
     res.json({ url: session.url });
