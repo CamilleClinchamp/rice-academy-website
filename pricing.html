@@ -191,7 +191,7 @@
         id="tab-adult"
         class="px-6 py-2 rounded-full font-semibold transition-colors bg-purple-600 text-white"
       >
-        Adult Camp
+        High performance
       </button>
       <button
         onclick="setActiveTab('kids')"
@@ -413,12 +413,39 @@
 
       // ---- START: Stripe Integration Code (inspired by booking.html) ----
       let stripe; // Will be initialized after fetching the publishable key
+      let currentUser = {}; // Object to store current user session data
+
+      // Function to fetch current user session
+      // Inspired by updateNavLinks in booking.html and newprograms.html for session checking
+      async function fetchCurrentUserSession() {
+        try {
+          const response = await fetch('/api/check-session');
+          if (!response.ok) {
+            // If response is not ok (e.g. 401, 500), treat as logged out
+            console.warn('Failed to fetch session, assuming logged out:', response.status);
+            currentUser = { loggedIn: false };
+            return;
+          }
+          const sessionData = await response.json();
+          currentUser = {
+            loggedIn: sessionData.loggedIn,
+            firstName: sessionData.firstName,
+            email: sessionData.email, // Assuming server.js returns email
+            phone: sessionData.phone,   // Assuming server.js returns phone
+          };
+          // console.log('Current user session:', currentUser); // For debugging
+        } catch (error) {
+          console.error("Error fetching current user session:", error);
+          currentUser = { loggedIn: false }; // Default to logged out on error
+          // Optionally alert the user or disable purchase functionality if session check is critical
+        }
+      }
 
       // Function to fetch publishable key and initialize Stripe
       // Similar to loadStripeClient in booking.html
       async function initializeStripe() {
         try {
-          const response = await fetch('/config'); // Endpoint for publishable key, as in booking.html
+          const response = await fetch('/config'); // Endpoint for publishable key
           if (!response.ok) {
             const errorData = await response.json().catch(() => ({ error: 'Failed to parse error response from /config' }));
             throw new Error(errorData.error || `Network response was not ok: ${response.statusText}`);
@@ -430,25 +457,70 @@
           stripe = Stripe(publishableKey); // Initialize Stripe with the key
         } catch (error) {
           console.error("Error initializing Stripe:", error);
-          alert(`Error initializing payment system: ${error.message}. Please try refreshing the page.`);
+          alert(`Error initializing payment system: ${error.message}. Please try refreshing the page or contact support.`);
           // Disable all purchase buttons if Stripe fails to initialize
           document.querySelectorAll('#pricing-grid button').forEach(button => {
             button.disabled = true;
             button.textContent = 'Payment Error';
+            button.classList.add('cursor-not-allowed', 'opacity-50');
           });
         }
       }
 
-      // Call initializeStripe when the script loads
-      initializeStripe();
+      // Call initialization functions when the script loads or DOM is ready
+      // Moved fetchCurrentUserSession to be called within DOMContentLoaded along with setActiveTab
+      // initializeStripe is also called to ensure Stripe is ready.
 
-      // Event listener for purchase buttons
+      document.addEventListener('DOMContentLoaded', async () => {
+        await fetchCurrentUserSession(); // Fetch session data first
+        initializeStripe(); // Then initialize Stripe
+        
+        // Set default tab on load (already part of existing pricing.html)
+        setActiveTab('adult');
+        
+        // Hero slider initialization (already part of existing pricing.html)
+        const heroElement = document.getElementById("hero");
+        if (heroElement) {
+            const heroImages = [
+                "images/IMG_1225.JPG",
+                "images/pricing5.png",
+                "images/Adultclinic.png",
+                "images/High_performance.png"
+            ];
+            let currentHero = 0;
+            const preloadedImages = [];
+            heroImages.forEach((src, index) => {
+                const img = new Image();
+                img.src = src;
+                preloadedImages[index] = img;
+            });
+            if (heroImages.length > 0) {
+                heroElement.style.backgroundImage = `url('${heroImages[0]}')`;
+            }
+            setInterval(() => {
+                currentHero = (currentHero + 1) % heroImages.length;
+                heroElement.style.backgroundImage = `url('${heroImages[currentHero]}')`;
+            }, 3000);
+        }
+      });
+
+
+      // Event listener for purchase buttons (modified to use currentUser)
       document.getElementById('pricing-grid').addEventListener('click', async function(event) {
-        const purchaseButton = event.target.closest('button'); // Get the button if a click happened on its child
+        const purchaseButton = event.target.closest('button');
 
         if (purchaseButton && purchaseButton.textContent.trim().toLowerCase() === 'purchase') {
           if (!stripe) {
             alert('Payment system is not initialized. Please wait or refresh the page.');
+            purchaseButton.disabled = false; // Re-enable button
+            return;
+          }
+
+          // Check login status from `currentUser`
+          // currentUser should be populated by fetchCurrentUserSession on page load
+          if (!currentUser.loggedIn) {
+            alert("Please log in or register to complete your purchase.");
+            // No need to re-enable button here as it wasn't disabled yet for this specific check
             return;
           }
 
@@ -457,64 +529,37 @@
           purchaseButton.textContent = 'Processing...'; // Feedback like in booking.html
 
           try {
-            // Find the card element to extract plan details
             const cardElement = purchaseButton.closest('.bg-white.rounded-2xl.shadow-2xl');
-            if (!cardElement) {
-              throw new Error("Could not find plan card details.");
-            }
+            if (!cardElement) throw new Error("Could not find plan card details.");
 
-            // Extract program name from the card's title
             const planTitleElement = cardElement.querySelector('h3.text-white.text-2xl.font-bold');
-            if (!planTitleElement) {
-              throw new Error("Could not extract plan title from the card.");
-            }
+            if (!planTitleElement) throw new Error("Could not extract plan title from the card.");
             const program = planTitleElement.textContent.trim();
 
-            // Determine if the plan is recurring (e.g., contains "Per Month" or "Classes / Week")
-            // This logic is similar to booking.html's isMonthlyPlan check
             const periodElement = cardElement.querySelector('p.text-sm.text-gray-500.mb-6');
             const titleText = planTitleElement.textContent.toLowerCase();
             const periodText = periodElement ? periodElement.textContent.toLowerCase() : "";
-            
             const isRecurring = titleText.includes("classes / week") || periodText.includes("per month");
+            // This isRecurring logic is inspired by booking.html's isMonthlyPlan check
 
-            // ASSUMPTION: User details are available in global window scope or will be fetched/prompted.
-            // For this task, we'll use placeholder values if not found, but ideally,
-            // the application should handle user authentication and provide these details.
-            // booking.html gets these from form fields. pricing.html does not have these fields.
-            // The original pricing.html script hinted at window.CURRENT_USER_NAME etc.
-            const studentName = window.CURRENT_USER_NAME || "Guest User"; // Placeholder
-            const email = window.CURRENT_USER_EMAIL || "guest@example.com";       // Placeholder
-            const phone = window.CURRENT_USER_PHONE || "0000000000";        // Placeholder
-
-            if (studentName === "Guest User") {
-                // This is a good place to either prompt the user or direct them to login/register
-                // For now, we'll alert and stop, as per user story of mirroring booking.html's need for user data.
-                alert("Please log in or register to complete your purchase.");
-                purchaseButton.disabled = false;
-                purchaseButton.textContent = originalButtonText;
-                return;
-            }
-
+            // Use details from `currentUser`
             const payload = {
-              studentName,
-              email,
-              phone,
-              program // Program name extracted from the card
-              // Amount is usually calculated on the backend for security, matching booking.html behavior
+              studentName: currentUser.firstName, // From session
+              email: currentUser.email,           // From session
+              phone: currentUser.phone,           // From session
+              program                             // From card
             };
+            // This payload structure matches booking.html's bookingData for Stripe
 
             const targetUrl = isRecurring ? '/api/create-setup-intent-checkout-session' : '/api/create-checkout-session';
-            // This matches the endpoint logic in booking.html
+            // Endpoint selection matches booking.html
 
             console.log(`Attempting to create session for: ${program}, Recurring: ${isRecurring}`);
             console.log(`Payload for ${targetUrl}:`, payload);
 
             const response = await fetch(targetUrl, {
               method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-              },
+              headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(payload),
             });
 
@@ -528,25 +573,26 @@
                 } else if (response.statusText) {
                   errorMsg = response.statusText;
                 }
-              } catch (parseErr) { /* ignore parsing error, use default message */ }
+              } catch (parseErr) { /* ignore parsing error */ }
               throw new Error(errorMsg); // Error handling similar to booking.html
             }
 
             const sessionData = await response.json();
 
             if (sessionData.sessionId) {
-              purchaseButton.textContent = 'Redirecting...'; // Feedback
+              purchaseButton.textContent = 'Redirecting...';
               const { error } = await stripe.redirectToCheckout({ sessionId: sessionData.sessionId });
-              // If redirectToCheckout fails (e.g., browser popup blocker), display error
+              // Stripe redirection logic inspired by booking.html
               if (error) {
                 throw new Error(`Stripe redirect error: ${error.message}`);
               }
-              // If redirect doesn't happen, re-enable button (though usually it will navigate away)
-              // This is a fallback, as successful redirect means this code isn't reached.
+              // Fallback to re-enable button if redirect fails and user is still on page
               setTimeout(() => { 
-                purchaseButton.disabled = false;
-                purchaseButton.textContent = originalButtonText;
-              }, 3000); // Re-enable after a delay if still on page
+                if (document.contains(purchaseButton)) { // Check if button still in DOM
+                    purchaseButton.disabled = false;
+                    purchaseButton.textContent = originalButtonText;
+                }
+              }, 3000);
 
             } else {
               throw new Error('Failed to get Stripe session ID from the server.');
@@ -554,13 +600,16 @@
 
           } catch (error) {
             console.error("Purchase error:", error);
-            alert(`Error: ${error.message}`); // User-facing error message
-            purchaseButton.disabled = false; // Re-enable button on error
-            purchaseButton.textContent = originalButtonText; // Restore original button text
+            alert(`Error: ${error.message}`);
+            if (document.contains(purchaseButton)) { // Check if button still in DOM before re-enabling
+                purchaseButton.disabled = false;
+                purchaseButton.textContent = originalButtonText;
+            }
           }
         }
       });
       // ---- END: Stripe Integration Code ----
+      // Note: Removed explicit definitions of window.CURRENT_USER_NAME etc. as they are no longer used.
     </script>
 
   <!-- JS Interactivity for Nav Menu (from newprograms.html) -->
