@@ -273,8 +273,19 @@
             </div>
         </div>
         <div class="mt-8 p-5 bg-blue-50 rounded-xl border border-blue-100">
+          <h3 class="text-lg font-semibold text-gray-700 mb-4">Payment Option</h3>
+          <div class="space-y-3 mb-4">
+            <div>
+              <input type="radio" id="pay-now" name="payment-option" value="now" class="form-radio h-5 w-5 text-blue-600" checked>
+              <label for="pay-now" class="ml-2 text-gray-700">Pay Now (Online)</label>
+            </div>
+            <div>
+              <input type="radio" id="pay-later" name="payment-option" value="later" class="form-radio h-5 w-5 text-blue-600">
+              <label for="pay-later" class="ml-2 text-gray-700">Pay Later (In Person)</label>
+            </div>
+          </div>
           <p class="text-gray-700">
-            Total Amount: <strong id="total-amount">$0.00</strong> (includes 1.03% card fee)
+            Total Amount: <strong id="total-amount">$0.00</strong> <span id="fee-text">(includes 1.03% card fee)</span>
           </p>
         </div>
         <div class="flex justify-between mt-8">
@@ -297,6 +308,7 @@
       classType: "",
       privateCoach: "",
       selectedOption: "",
+      paymentOption: "now", // Default to "Pay Now"
       privatePrice: 80,
       adultDailyPrice: 25,
       highPerformanceOptions: [
@@ -408,6 +420,14 @@
         document.getElementById("email").value = state.email;
         document.getElementById("phone").value = state.phone;
         document.getElementById("total-amount").textContent = `$${parseFloat(calculateTotal()).toFixed(2)}`;
+        
+        const feeTextElement = document.getElementById("fee-text");
+        if (state.paymentOption === "now") {
+          feeTextElement.textContent = "(includes 2.9% + $0.30 card fee when paying online)";
+          feeTextElement.classList.remove("hidden");
+        } else {
+          feeTextElement.classList.add("hidden");
+        }
       }
 
       enableNextButtons();
@@ -431,7 +451,11 @@
           basePrice = state.adultDailyPrice;
           break;
       }
-      return basePrice + basePrice * 0.0103;
+
+      if (state.paymentOption === "now") {
+        return basePrice * 1.029 + 0.30; // Apply 2.9% + $0.30 fee
+      }
+      return basePrice; // No fee for "Pay Later"
     }
 
     function enableNextButtons() {
@@ -509,6 +533,13 @@
 
     document.getElementById("phone").addEventListener("input", (e) => {
       state.phone = e.target.value;
+    });
+
+    document.querySelectorAll('input[name="payment-option"]').forEach(radio => {
+      radio.addEventListener('change', (e) => {
+        state.paymentOption = e.target.value;
+        updateStep(); // Recalculate and update display
+      });
     });
 
     document.getElementById("step-4").addEventListener("submit", async (e) => {
