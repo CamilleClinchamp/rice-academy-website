@@ -3524,12 +3524,33 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
       });
     }
 
-    // Create a Stripe Checkout Session in setup mode
+    // Create a Stripe Checkout Session in payment mode and save card for future use
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ['card'],
-      mode: 'setup',
+      mode: 'payment',
       customer: customer.id,
-      success_url: `${process.env.DOMAIN || 'http://localhost:' + PORT}/success.html?session_id={CHECKOUT_SESSION_ID}&setup_intent=true`, // Indicate setup intent success
+      customer_creation: 'always', // Ensure a customer is created if one doesn't exist for the email
+      payment_intent_data: {
+        setup_future_usage: 'off_session',
+      },
+      line_items: [
+        {
+          // You need to define a price or price_data here
+          // For example, if this route is for a specific subscription or product:
+          // price: 'price_xxxxxxxxxxxxxxx', // Replace with your actual Price ID
+          // Or dynamically create price_data:
+          price_data: {
+            currency: 'usd',
+            product_data: {
+              name: program || 'Selected Program', // Use program from request or a default
+            },
+            unit_amount: 8000, // Example: $80.00. This should be dynamic based on the program.
+                               // IMPORTANT: Replace this with the actual amount for the program.
+          },
+          quantity: 1,
+        },
+      ],
+      success_url: `${process.env.DOMAIN || 'http://localhost:' + PORT}/success.html?session_id={CHECKOUT_SESSION_ID}&payment_intent=true`, // Indicate payment intent success
       cancel_url: `${process.env.DOMAIN || 'http://localhost:' + PORT}/booking.html`, // Or a specific cancellation page
       metadata: {
         // Include any data you want to access in the webhook or after success
@@ -3543,8 +3564,8 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
     res.json({ url: session.url });
 
   } catch (error) {
-    console.error('Stripe Setup Intent Checkout session creation failed:', error);
-    res.status(500).json({ error: 'Failed to create Stripe Setup Intent session.', details: error.message });
+    console.error('Stripe Payment Intent Checkout session creation failed:', error);
+    res.status(500).json({ error: 'Failed to create Stripe Payment Intent session.', details: error.message });
   }
 });
 
