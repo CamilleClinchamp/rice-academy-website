@@ -3597,31 +3597,29 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
 
     // Create a Stripe Checkout Session
     const session = await stripe.checkout.sessions.create({
+      mode: 'payment',
       payment_method_types: ['card'],
-      mode: 'payment', // Charge immediately
       customer: customer.id, // Use the created/retrieved customer
-      payment_intent_data: {
-        setup_future_usage: 'off_session', // Save card for future off-session payments
-      },
       line_items: [
         {
           price: priceId, // Use the priceId from PRICE_IDS
           quantity: 1,
         },
       ],
-      success_url: `${process.env.DOMAIN || 'http://localhost:' + PORT}/success.html?session_id={CHECKOUT_SESSION_ID}&payment_intent=true&setup_future_usage=true`,
-      cancel_url: `${process.env.DOMAIN || 'http://localhost:' + PORT}/booking.html`,
+      setup_future_usage: 'off_session', // Save card for future use
+      customer_email: email, // Pre-fill customer email
+      success_url: `${process.env.YOUR_DOMAIN || process.env.DOMAIN || 'http://localhost:' + PORT}/success.html`,
+      cancel_url: `${process.env.YOUR_DOMAIN || process.env.DOMAIN || 'http://localhost:' + PORT}/cancel.html`,
       metadata: {
-        studentName: studentName || '',
-        email: email,
-        phone: phone || '',
-        program: program, // Ensure program is passed; used by webhook
+        studentName: studentName || '', // Keep existing metadata
+        email: email, // Keep existing metadata
+        phone: phone || '', // Keep existing metadata
+        program: program, // Keep existing metadata
       },
-      // allow_promotion_codes: true, // Can be added if Stripe-level promo codes are desired for these sessions too
-      setup_future_usage: 'off_session', // Ensure card is saved for future charges
+      // allow_promotion_codes: true, // Optional: if you use Stripe-managed promotion codes
     });
 
-    res.json({ url: session.url });
+    res.json({ sessionId: session.id, url: session.url }); // Return session.id as sessionId and the url
 
   } catch (error) {
     console.error('Stripe Checkout session creation failed (mode: payment, setup_future_usage: off_session):', error);
