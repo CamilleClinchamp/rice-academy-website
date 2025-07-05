@@ -3380,7 +3380,8 @@ app.get('/api/public-availability', async (req, res) => {
 // ---- Payment and Booking Creation ----
 const PRODUCTS = {
   // Existing Products (from booking.html and original setup)
-  'Private Lesson':        { product: 'prod_SLdhVg9OLZ9ZXg', unit_amount: 8000 }, // $80
+  // 'Private Lesson':        { product: 'prod_SLdhVg9OLZ9ZXg', unit_amount: 8000 }, // $80 -> Replaced with Price ID
+  'Private Lesson':        { price: 'price_1TestPrivateXYZ456' }, // Test Price ID
   'Summer Camp - Day Pass':  { product: 'prod_SLdiXatBCgPcdq', unit_amount: 3000 }, // $30
   'Summer Camp - Week Pass': { product: 'prod_SLdiTQnw5R0ZRz', unit_amount: 13000 },// $130
   // 'Kids Camp - Day Pass' is being adjusted for newbooking.html price. booking.html might need review if it uses this.
@@ -3395,7 +3396,8 @@ const PRODUCTS = {
 
   'High Performance - Day Pass':         { product: 'prod_NEW_HP_DAY', unit_amount: 4000 },  // $40 - New
   'High Performance - 2/wk (Monthly)': { product: 'prod_NEW_HP_2WK', unit_amount: 28000 }, // $280 - New
-  'High Performance - 4/wk (Monthly)': { product: 'prod_NEW_HP_4WK', unit_amount: 54400 }, // $544 - New
+  // 'High Performance - 4/wk (Monthly)': { product: 'prod_NEW_HP_4WK', unit_amount: 54400 }, // $544 - New -> Replaced with Price ID
+  'High Performance - 4/wk (Monthly)': { price: 'price_1TestHighPerfABC123' }, // Test Price ID
   'High Performance - 5/wk (Monthly)': { product: 'prod_NEW_HP_5WK', unit_amount: 60000 }, // $600 - New
 };
 
@@ -3622,7 +3624,9 @@ app.post('/api/create-payment', async (req, res) => {
       payment_method_types: ['card'],
       customer_email: email,
       line_items: [{
-        price_data: { currency: 'usd', product: entry.product, unit_amount: entry.unit_amount },
+        // If entry.price (Price ID) is available, use it directly. Otherwise, fall back to creating price_data.
+        price: entry.price ? entry.price : undefined,
+        price_data: entry.price ? undefined : { currency: 'usd', product: entry.product, unit_amount: entry.unit_amount },
         quantity: 1
       }],
       mode: 'payment',
@@ -3638,7 +3642,7 @@ app.post('/api/create-payment', async (req, res) => {
       await pool.query(
         `INSERT INTO bookings (email, phone, program, coach, date, time, session_id, paid, student, lesson_cost)
          VALUES ($1, $2, $3, $4, $5, $6, $7, FALSE, $8, $9)`,
-        [email, phone || '', program, currentCoach, date, time, sessionObj.id, student, lessonCost]
+      [email, phone || '', program, currentCoach, date, time, sessionObj.id, student, entry.price ? null : lessonCost] // Store null for lesson_cost if Price ID was used
       );
       bookingsMadeCount++;
     }
