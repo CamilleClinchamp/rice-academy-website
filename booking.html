@@ -274,7 +274,7 @@
         </div>
         <div class="mt-8 p-5 bg-blue-50 rounded-xl border border-blue-100">
           <p class="text-gray-700">
-            Total Amount: <strong id="total-amount">$0.00</strong> (includes 1.03% card fee)
+            Total Amount: <strong id="total-amount">$0.00</strong> (includes 2.9% + $0.30 card fee)
           </p>
         </div>
         <div class="flex justify-between mt-8">
@@ -431,7 +431,11 @@
           basePrice = state.adultDailyPrice;
           break;
       }
-      return basePrice + basePrice * 0.0103;
+      // Apply Stripe fee: 2.9% + $0.30
+      if (basePrice > 0) { // Only apply fee if there's a price
+        return (basePrice * 1.029) + 0.30;
+      }
+      return basePrice; // Return 0 if basePrice is 0
     }
 
     function enableNextButtons() {
