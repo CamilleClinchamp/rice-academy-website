@@ -1947,10 +1947,53 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
       // Ensure sendInvoiceEmail is defined and handles session.customer_email or session.customer_details.email
       const emailForInvoice = session.customer_email || session.customer_details?.email;
       if (emailForInvoice) {
-        await sendInvoiceEmail(emailForInvoice, session); 
+        await sendInvoiceEmail(emailForInvoice, session);
       } else {
         console.warn(`Webhook: Cannot send invoice for session ${session.id}, customer email not found.`);
       }
+
+      // Additionally, if payment_intent is available, try to save card details
+      if (session.payment_intent) {
+        try {
+          const paymentIntent = await stripe.paymentIntents.retrieve(session.payment_intent);
+          const customerId = paymentIntent.customer;
+          const paymentMethodId = paymentIntent.payment_method;
+          // Use the same email source as for the invoice
+          const userEmail = emailForInvoice || session.metadata?.email;
+
+          if (customerId && paymentMethodId && userEmail) {
+            console.log(`Webhook (Payment Mode): Storing Stripe customer ID: ${customerId} and PM ID: ${paymentMethodId} for user email: ${userEmail} from payment intent ${paymentIntent.id}`);
+            const client = await pool.connect();
+            try {
+              const updateUserQuery = `
+                UPDATE users 
+                SET stripe_customer_id = $1, stripe_payment_method_id = $2 
+                WHERE email = $3
+                RETURNING id;
+              `;
+              const result = await client.query(updateUserQuery, [customerId, paymentMethodId, userEmail]);
+              if (result.rowCount > 0) {
+                console.log(`Webhook (Payment Mode): Successfully updated user ${userEmail} (ID: ${result.rows[0].id}) with Stripe info from payment intent.`);
+              } else {
+                console.warn(`Webhook (Payment Mode): No user found with email ${userEmail} to update Stripe info from payment intent.`);
+              }
+            } catch (dbError) {
+              console.error('Webhook (Payment Mode): Database error updating user with Stripe info from payment intent:', dbError);
+            } finally {
+              client.release();
+            }
+          } else {
+            let warnings = [];
+            if (!customerId) warnings.push("customerId");
+            if (!paymentMethodId) warnings.push("paymentMethodId");
+            if (!userEmail) warnings.push("userEmail");
+            console.warn(`Webhook (Payment Mode): Missing ${warnings.join(', ')} in payment intent session, cannot save card details.`);
+          }
+        } catch (stripeError) {
+          console.error('Webhook (Payment Mode): Error retrieving PaymentIntent or processing card save:', stripeError);
+        }
+      }
+
     } else {
       console.log(`Webhook: Received checkout.session.completed for unhandled mode: ${session.mode}`);
     }
@@ -3397,7 +3440,7 @@ const PRODUCTS = {
   'High Performance - Day Pass':         { product: 'prod_NEW_HP_DAY', unit_amount: 4000 },  // $40 - New
   'High Performance - 2/wk (Monthly)': { product: 'prod_NEW_HP_2WK', unit_amount: 28000 }, // $280 - New
   // 'High Performance - 4/wk (Monthly)': { product: 'prod_NEW_HP_4WK', unit_amount: 54400 }, // $544 - New -> Replaced with Price ID
-  'High Performance - 4/wk (Monthly)': { price: 'price_1TestHighPerfABC123' }, // Test Price ID
+  'High Performance - 4/wk (Monthly)': { price: 'price_1RhaKERwmEclK3zKuC8wTjxF' }, // Real Price ID
   'High Performance - 5/wk (Monthly)': { product: 'prod_NEW_HP_5WK', unit_amount: 60000 }, // $600 - New
 };
 
@@ -3524,29 +3567,38 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
       });
     }
 
-    // Create a Stripe Checkout Session in payment mode, save card for future use, and ensure customer creation
+    // Determine the Price ID to use
+    const productDetails = PRODUCTS[program]; // program comes from req.body
+    let priceIdToUse;
+
+    if (productDetails && productDetails.price) {
+      priceIdToUse = productDetails.price;
+    } else if (productDetails && productDetails.unit_amount && productDetails.product) {
+      // Fallback: Create a temporary price if only unit_amount and product ID are available
+      console.warn(`Program '${program}' in /api/create-setup-intent-checkout-session is using unit_amount. Creating temporary price.`);
+      const tempPrice = await stripe.prices.create({
+        unit_amount: productDetails.unit_amount,
+        currency: 'usd',
+        product: productDetails.product,
+      });
+      priceIdToUse = tempPrice.id;
+    } else {
+      // If program is not in PRODUCTS or lacks necessary details for price creation
+      console.error(`Invalid program: '${program}' in /api/create-setup-intent-checkout-session. No matching Price ID or product details found.`);
+      return res.status(400).json({ error: `Configuration error for program: ${program}. Cannot determine price.` });
+    }
+
+    // Create a Stripe Checkout Session
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ['card'],
       mode: 'payment', // Charge immediately
-      customer_creation: 'always', // Create a new customer
+      customer: customer.id, // Use the created/retrieved customer
       payment_intent_data: {
         setup_future_usage: 'off_session', // Save card for future off-session payments
       },
       line_items: [
         {
-          price_data: {
-            currency: 'usd',
-            product_data: {
-              name: program || 'Initial Sign-up Charge', // Program name or a generic description
-            },
-            // This amount will be charged immediately.
-            // The webhook logic seems to handle a specific $80 charge for "Monthly Plan".
-            // Adjust this unit_amount if a different initial charge is desired directly from Checkout.
-            // For now, setting a nominal amount like $1.00 or matching the webhook's $80.
-            // Let's use $1.00 as an example, assuming the webhook will handle the main subscription charge.
-            // If the $80 charge should happen here, change unit_amount to 8000.
-            unit_amount: 100, // Example: $1.00 initial charge. Adjust as needed.
-          },
+          price: priceIdToUse, // Use the determined Price ID
           quantity: 1,
         },
       ],
@@ -3558,8 +3610,6 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
         phone: phone || '',
         program: program || 'Monthly Plan', // Ensure program is passed; used by webhook
       },
-      // Note: The 'customer' parameter is intentionally removed as per the request,
-      // using 'customer_creation: "always"' handles customer object creation.
     });
 
     res.json({ url: session.url });
