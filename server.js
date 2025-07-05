@@ -3607,7 +3607,8 @@ const STRIPE_PRODUCT_IDS = {
 const PROMO_CODE_PRICES = {
   "will": 75,
   "luke": 65,
-  "laali": 110
+  "laali": 110,
+  "tennis10": 70
 };
 
 app.post('/api/create-checkout-session', async (req, res) => {
