@@ -3524,6 +3524,26 @@ app.post('/api/create-checkout-session', async (req, res) => {
         promoCodeAttempted: promoCode || "None" // Keep promo code in metadata
       },
       allow_promotion_codes: true,
+      payment_method_types: ['card'], // Ensure this is present
+      customer_email: email,
+      line_items: [
+        {
+          price: priceId, // Use the priceId from PRICE_IDS
+          quantity: 1,
+        },
+      ],
+      mode: 'payment',
+      setup_future_usage: 'off_session', // Save card for future use
+      success_url: `${process.env.DOMAIN || 'http://localhost:' + PORT}/success.html?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${process.env.DOMAIN || 'http://localhost:' + PORT}/newbooking.html`, // This was booking.html, assuming newbooking.html is correct for this flow
+      metadata: {
+        studentName: studentName,
+        program: program,
+        phone: phone || '', // Optional
+        originalRequestAmount: amount, // Keep original amount in metadata for reference if needed
+        promoCodeAttempted: promoCode || "None" // Keep promo code in metadata
+      },
+      allow_promotion_codes: true,
       // Consider adding client_reference_id if you have a unique booking ID before payment
     });
 
