@@ -409,6 +409,122 @@
             }, 3000);
         }
       });
+
+      // ---- START: Jules' Stripe Integration Code ----
+
+      // Предполагаемые глобальные переменные для данных пользователя
+      // Эти переменные должны быть установлены где-то еще в вашем приложении, например, после входа пользователя в систему.
+      // window.CURRENT_USER_NAME = "John Doe";
+      // window.CURRENT_USER_EMAIL = "john.doe@example.com";
+      // window.CURRENT_USER_PHONE = "1234567890";
+
+      async function loadStripe() {
+        try {
+          const response = await fetch('/config');
+          if (!response.ok) {
+            const errorData = await response.json().catch(() => ({})); // try to parse error, default to empty obj
+            throw new Error(errorData.error || `Network response was not ok: ${response.statusText}`);
+          }
+          const { publishableKey } = await response.json();
+          if (!publishableKey) {
+            throw new Error('Publishable key not found in config.');
+          }
+          return Stripe(publishableKey);
+        } catch (error) {
+          console.error("Error loading Stripe.js:", error);
+          displayGlobalMessage(`Error loading payment system: ${error.message}`, "error");
+          throw error; // Re-throw to prevent further execution if Stripe fails to load
+        }
+      }
+
+      function displayGlobalMessage(message, type = "error") {
+        // Simple alert for now. In a real app, you'd use a more sophisticated notification system.
+        alert(`${type.toUpperCase()}: ${message}`);
+        console.error(`GlobalMessage (${type}): ${message}`);
+      }
+
+      document.getElementById('pricing-grid').addEventListener('click', async function(event) {
+        if (event.target.tagName === 'BUTTON' && event.target.textContent.trim().toLowerCase() === 'purchase') {
+          const purchaseButton = event.target;
+          purchaseButton.disabled = true;
+          purchaseButton.textContent = 'Processing...';
+
+          try {
+            const stripe = await loadStripe();
+
+            // Find the card element
+            const cardElement = purchaseButton.closest('.bg-white.rounded-2xl.shadow-2xl');
+            if (!cardElement) {
+              throw new Error("Could not find plan card details.");
+            }
+
+            // Extract plan details
+            const planTitleElement = cardElement.querySelector('h3.text-white.text-2xl.font-bold');
+            const planPeriodElement = cardElement.querySelector('p.text-sm.text-gray-500.mb-6');
+
+            if (!planTitleElement || !planPeriodElement) {
+              throw new Error("Could not extract plan title or period from the card.");
+            }
+
+            const program = planTitleElement.textContent.trim();
+            const periodText = planPeriodElement.textContent.trim().toLowerCase();
+            
+            // Determine if the plan is recurring (subscription)
+            // Modify this logic if your period text for subscriptions is different
+            const isRecurring = periodText.includes("month");
+
+            // Get user details from global scope (ensure these are set)
+            const studentName = window.CURRENT_USER_NAME;
+            const email = window.CURRENT_USER_EMAIL;
+            const phone = window.CURRENT_USER_PHONE;
+
+            if (!studentName || !email || !phone) {
+              throw new Error("User details (name, email, phone) are not available. Please ensure you are logged in.");
+            }
+            
+            const payload = {
+              studentName,
+              email,
+              phone,
+              program
+            };
+
+            const endpoint = isRecurring ? '/api/create-setup-intent-checkout-session' : '/api/create-checkout-session';
+            
+            console.log(`Sending to ${endpoint}:`, payload);
+
+            const response = await fetch(endpoint, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify(payload),
+            });
+
+            if (!response.ok) {
+              const errorData = await response.json().catch(() => ({}));
+              throw new Error(errorData.error || `Failed to create checkout session: ${response.statusText}`);
+            }
+
+            const session = await response.json();
+            if (session.sessionId) {
+              const { error } = await stripe.redirectToCheckout({ sessionId: session.sessionId });
+              if (error) {
+                throw new Error(`Stripe redirect error: ${error.message}`);
+              }
+            } else {
+              throw new Error('Session ID not found in server response.');
+            }
+
+          } catch (error) {
+            console.error("Purchase error:", error);
+            displayGlobalMessage(`Purchase failed: ${error.message}`, "error");
+            purchaseButton.disabled = false;
+            purchaseButton.textContent = 'Purchase';
+          }
+        }
+      });
+      // ---- END: Jules' Stripe Integration Code ----
     </script>
 
   <!-- JS Interactivity for Nav Menu (from newprograms.html) -->
