@@ -3478,23 +3478,15 @@ const PROMO_CODE_PRICES = {
 };
 
 app.post('/api/create-checkout-session', async (req, res) => {
-  const { studentName, email, phone, program, promoCode } = req.body; // Added promoCode
-  let { amount } = req.body; // Make amount mutable
+  const { studentName, email, phone, program, promoCode } = req.body;
+  // Original 'amount' from req.body is kept for metadata, but not for direct charge.
+  const originalAmountFromRequest = req.body.amount;
 
-  if (!studentName || !email || !program || amount === undefined) {
-    return res.status(400).json({ error: 'Missing required fields: studentName, email, program, amount.' });
+  if (!studentName || !email || !program) {
+    // Amount check is removed as primary determinant of price.
+    // Price is now determined by priceId.
+    return res.status(400).json({ error: 'Missing required fields: studentName, email, program.' });
   }
-
-  if (typeof amount !== 'number' || amount <= 0) {
-    // If a promo code is applied, amount might be adjusted, so this check might need adjustment
-    // For now, let's assume the initial amount from client should be positive
-    // or the promo code logic handles the final amount.
-  }
-
-  // The 'amount' and 'promoCode' from req.body are no longer used here to determine price,
-  // as pricing is now fixed by the PRICE_IDS map.
-  // Stripe's own promotion codes can still be used if configured in the Stripe Dashboard
-  // because `allow_promotion_codes: true` is retained.
 
   const priceId = PRICE_IDS[program];
 
@@ -3503,47 +3495,77 @@ app.post('/api/create-checkout-session', async (req, res) => {
     return res.status(400).json({ error: `Invalid program selected or configuration error for program: ${program}.` });
   }
 
+  // Ensure stripe is initialized
+  if (!stripe) {
+    console.error('/api/create-checkout-session: Stripe is not initialized.');
+    return res.status(500).json({ error: 'Payment processing is not available.' });
+  }
+
   try {
+    // Create or retrieve a Stripe Customer to associate the payment with
+    let customer;
+    // Check if a user is logged in and has a Stripe customer ID
+    if (req.session?.user?.stripe_customer_id) {
+        customer = { id: req.session.user.stripe_customer_id };
+        console.log(`Using existing Stripe customer ID from session: ${customer.id} for user ${email}`);
+    } else {
+        // If not logged in or no Stripe ID, check if customer exists in Stripe by email
+        const existingCustomers = await stripe.customers.list({ email: email, limit: 1 });
+        if (existingCustomers.data.length > 0) {
+            customer = existingCustomers.data[0];
+            console.log(`Found existing Stripe customer by email: ${customer.id} for ${email}`);
+        } else {
+            // If no customer found, create a new one
+            customer = await stripe.customers.create({
+                email: email,
+                name: studentName, // Optional: add name to customer
+                phone: phone,       // Optional: add phone to customer
+            });
+            console.log(`Created new Stripe customer: ${customer.id} for ${email}`);
+        }
+    }
+
     const sessionCreateParams = {
       payment_method_types: ['card'],
       line_items: [
         {
-          price: priceId,
+          price: priceId, // Use the priceId from PRICE_IDS map
           quantity: 1,
         },
       ],
-      mode: 'payment',
-      setup_future_usage: 'off_session', // Ensure this is present
-      success_url: `${process.env.DOMAIN || 'http://localhost:' + PORT}/success.html?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${process.env.DOMAIN || 'http://localhost:' + PORT}/newbooking.html`,
+      mode: 'payment', // Charge the user immediately
+      setup_future_usage: 'off_session', // Save card for future manual charges
+      customer: customer.id, // Link to the Stripe customer ID
+      success_url: `${process.env.YOUR_DOMAIN || process.env.DOMAIN || 'http://localhost:' + (process.env.PORT || 3000)}/success.html?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${process.env.YOUR_DOMAIN || process.env.DOMAIN || 'http://localhost:' + (process.env.PORT || 3000)}/cancel.html`,
       metadata: {
         studentName: studentName,
         program: program,
         phone: phone || '',
-        originalRequestAmount: amount, // This 'amount' is from req.body, distinct from priceId logic
+        // Storing originalRequestAmount for reference, though priceId determines actual charge
+        originalRequestAmount: originalAmountFromRequest !== undefined ? originalAmountFromRequest.toString() : "N/A",
         promoCodeAttempted: promoCode || "None"
       },
-      allow_promotion_codes: true, // Retained as per original
+      allow_promotion_codes: true, // Allow Stripe Dashboard promo codes
     };
 
-    // Conditionally set customer or customer_email
-    if (req.session?.user?.stripe_customer_id) {
-      sessionCreateParams.customer = req.session.user.stripe_customer_id;
-      // Do not set customer_email if customer is set
-    } else {
-      sessionCreateParams.customer_email = email;
-    }
+    // customer_email is not set if 'customer' (customer.id) is provided.
+    // Stripe recommends using 'customer' over 'customer_email' when customer ID is known.
 
     const session = await stripe.checkout.sessions.create(sessionCreateParams);
 
     // Optionally, create a preliminary booking record here with status 'pending'
     // For now, redirecting to Stripe.
 
-    res.json({ url: session.url, sessionId: session.id }); // Also return sessionId
+    res.json({ url: session.url, sessionId: session.id });
 
   } catch (error) {
     console.error('Stripe Checkout session creation failed:', error);
-    res.status(500).json({ error: 'Failed to create Stripe Checkout session.', details: error.message });
+    let userMessage = 'Failed to create Stripe Checkout session.';
+    if (error.code === 'resource_missing' && error.param === 'customer') {
+        userMessage = 'Failed to create or find customer record for checkout.';
+    }
+    res.status(500).json({ error: userMessage, details: error.message });
   }
 });
 
