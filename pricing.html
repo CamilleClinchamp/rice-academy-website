@@ -390,7 +390,7 @@
                     <li class="text-xs italic text-gray-500 mt-2">+ 2.9% + 30 ct card fee applies</li>
                 </ul>
                 <button class="bg-${colorClass}-600 text-white px-8 py-4 rounded-full hover:bg-${colorClass}-700 transition-colors text-xl font-semibold w-full" data-program-title="${plan.title}">
-                    Purchase
+                    Register
                 </button>
                 </div>
             `;
@@ -538,7 +538,7 @@
       document.getElementById('pricing-grid').addEventListener('click', async function(event) {
         const purchaseButton = event.target.closest('button');
 
-        if (purchaseButton && purchaseButton.textContent.trim().toLowerCase() === 'purchase') {
+        if (purchaseButton && purchaseButton.textContent.trim().toLowerCase() === 'register') {
           if (!stripe) {
             alert('Payment system is not initialized. Please wait or refresh the page.');
             purchaseButton.disabled = false; // Re-enable button
