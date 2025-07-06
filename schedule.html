@@ -1,719 +1,124 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <link rel="icon" href="/icon.png" type="image/png">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Training Schedule - C2 Tennis Academy</title> 
-
-  <link rel="stylesheet" href="footer.css">
-
-  <meta name="description" content="C2 Tennis Academy in Texas offers elite tennis training, junior programs, and high-performance coaching using AI and video analysis.">
-  <meta name="keywords" content="C2 Tennis Academy, tennis lessons Texas, UTR tennis, junior tennis, adult clinics, tennis training academy">
-  <meta name="author" content="C2 Tennis Academy">
-  <meta property="og:title" content="C2 Tennis Academy | Elite Tennis Training in Texas">
-  <meta property="og:description" content="Boost your UTR with expert coaching, AI video feedback, and elite tennis programs at C2 Tennis Academy.">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://c2tennisacademy.com/">
-
+  <title>Tennis Academy Schedule</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com "></script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
-    html, body {
-      height: 100%;
-      margin: 0;
-      display: flex;
-      flex-direction: column;
-      font-family: Arial, sans-serif;
-      background-color: #f5f5f5;
+    body {
+      font-family: 'Inter', sans-serif;
     }
-    main {
-      flex: 1;
-    }
-    /* Original Page-specific styles for schedule.html */
-    section h2 { /* Made selector more specific to avoid affecting header h1 if it were h2 */
-      text-align: center;
-      color: #0c3c78;
-      margin-top: 30px;
-      font-size: 2em;
-    }
-    .lottie-wrapper {
-      display: flex;
-      justify-content: center;
-      margin: 30px 0;
-    }
-    .schedule-container {
-      max-width: 700px;
-      margin: 0 auto 40px auto; /* Added bottom margin */
-      background: #fff;
-      padding: 30px;
-      border-radius: 10px;
-      box-shadow: 0 0 10px rgba(0,0,0,0.1);
-    }
-    /* Styles for dynamically generated general schedule */
-    .program-group {
-        margin-bottom: 20px;
-        padding-bottom: 15px;
-        border-bottom: 1px solid #eee;
-    }
-    .program-group:last-child {
-        border-bottom: none;
-        margin-bottom: 0;
-        padding-bottom: 0;
-    }
-    .program-group h3 {
-        color: #0c3c78; /* Theme color */
-        margin-top: 0;
-        margin-bottom: 10px;
-        font-size: 1.5em;
-    }
-    .program-group p {
-        margin: 5px 0;
-        font-size: 1em;
-        line-height: 1.6;
-        color: #333;
-    }
-    .schedule-container .error-message {
-        color: #dc3545; /* Red for errors */
-        font-weight: bold;
-        text-align: center;
-    }
-     .schedule-container .no-schedule-message {
-        color: #6c757d; /* Gray for informative messages */
-        text-align: center;
-        font-style: italic;
-    }
-
-
-/* === Global Header & Navigation Styles (Finalized Version) === */
-     header {
-       background-color: #0c3c78; 
-       color: white; 
-       padding: 30px 20px; 
-       position: relative; 
-       text-align: center; 
-     }
-     .header-content { 
-       display: flex; justify-content: center; align-items: center; 
-       max-width: 1200px; margin: 0 auto;
-       position: relative; 
-     }
-     .site-title { text-align: center; } 
-     .site-title h1 { 
-       font-size: 2.2em;    
-       margin-top: 0;
-       margin-bottom: 0.25em; 
-       color: white; 
-     } 
-     .site-title p { 
-       font-size: 1em;    
-       margin-top: 0;
-       margin-bottom: 0;
-       color: #f0f0f0;
-     }
-     .mobile-menu-toggle { display: none; background: none; border: none; color: white; font-size: 28px; cursor: pointer; padding: 5px; }
-     nav.main-navigation { background-color: #092e5e; }
-     .nav-wrapper-desktop { 
-         display: flex; justify-content: center; align-items: center;
-         width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 20px; box-sizing: border-box;
-     }
-     ul.nav-links-desktop { list-style: none; margin: 0; padding: 0; display: flex; }
-     ul.nav-links-desktop li a { color: white; padding: 14px 20px; text-decoration: none; display: block; } 
-     ul.nav-links-desktop li a:hover { background-color: #0f4fa0; }
-     ul.nav-links-desktop li a.highlighted-nav { 
-        background-color: #d8f352; color: black; font-weight: bold; border-radius: 5px; 
-     }
-     ul.nav-links-desktop li a.highlighted-nav:hover, ul.nav-links-desktop li a.current-page:hover { background-color: #c1da3b; }
-     
-     .auth-buttons-desktop { 
-       position: absolute;
-       top: 20px; 
-       right: 20px; 
-       display: flex;
-       align-items: center;
-     }
-     .auth-buttons-desktop a button, .auth-buttons-desktop button {
-       background-color: white; color: #0c3c78; border: none; padding: 10px 20px; 
-       margin-left: 10px; border-radius: 5px; font-weight: bold; cursor: pointer;
-       transition: all 0.3s ease; white-space: nowrap;
-     }
-     .auth-buttons-desktop a button:hover, .auth-buttons-desktop button:hover { background-color: #0f4fa0; color: white; }
-     .mobile-menu-container {
-       display: none; background-color: #092e5e; position: fixed;
-       top: 0; left: 0; width: 100%; height: 100%;
-       z-index: 1000; padding-top: 20px;
-       box-sizing: border-box; overflow-y: auto; text-align: center;
-     }
-     nav.main-navigation.mobile-menu--open .mobile-menu-container { display: block; }
-     .mobile-menu-close {
-        display: block; position: absolute; top: 15px; right: 20px;
-        background: none; border: none; color: white; font-size: 28px; cursor: pointer;
-     }
-     ul.nav-links-mobile { list-style: none; padding: 0; margin: 20px 0; }
-     ul.nav-links-mobile li a {
-       color: white; padding: 15px 20px; text-decoration: none; display: block;
-       border-bottom: 1px solid #0c3c78;
-     }
-     ul.nav-links-mobile li:last-child a { border-bottom: none; }
-     ul.nav-links-mobile li a:hover { background-color: #0f4fa0; }
-     .auth-buttons-mobile { padding: 20px; }
-     .auth-buttons-mobile a button, .auth-buttons-mobile button {
-       background-color: #d8f352; color: #0c3c78; border: none; padding: 12px 20px;
-       border-radius: 5px; font-weight: bold; cursor: pointer; display: block;
-       width: 80%; max-width: 250px; margin: 10px auto; box-sizing: border-box;
-     }
-     .auth-buttons-mobile a button:hover, .auth-buttons-mobile button:hover { background-color: #c1da3b; }
-     
-     footer { /* Global footer style */
-        background-color: #0c3c78; color: white; text-align: center; padding: 20px; margin-top:auto; 
-     }
-
-     @media (max-width: 768px) {
-       body { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; } 
-       header { padding: 10px 15px; } 
-       .header-content {
-         justify-content: space-between; 
-         width:100%; 
-       }
-       .site-title { text-align: left; }
-       .site-title h1 { font-size: 1.2em; margin-bottom: 0; }
-       .site-title p { display: none; } 
-       .mobile-menu-toggle { display: block; }
-       .nav-wrapper-desktop { display: none; }
-       .auth-buttons-desktop { display: none; }
-       nav.main-navigation { padding: 0; background-color: transparent; }
-     }
-       /* Override the highlighted “Book” pill to be fully rounded */
-ul.nav-links-desktop li a.highlighted-nav {
-  border-radius: 9999px;
-}
-
-/* If you also want the mobile “Book” link rounded, do: */
-ul.nav-links-mobile li a.highlighted-nav {
-  border-radius: 9999px;
-}
-/* Make desktop nav links more pill-shaped */
-ul.nav-links-desktop li a {
-  border-radius: 9999px;
-}
-
-/* Ensure highlighted tab stays pill-shaped */
-ul.nav-links-desktop li a.highlighted-nav {
-  border-radius: 9999px;
-}
-
-/* Make mobile nav links match */
-ul.nav-links-mobile li a {
-  border-radius: 9999px;
-}
-/* End of Global Header & Navigation Styles */
-
-
-/* === Responsive Styles for schedule.html CONTENT === */
-@media (max-width: 768px) {
-    main { 
-        padding-left: 15px;
-        padding-right: 15px;
-        box-sizing: border-box; 
-    }
-    section h2 { /* Training Schedule title for mobile */
-        font-size: 1.6em;
-        margin-top: 20px;
-        margin-bottom: 20px; 
-    }
-    .schedule-container {
-        padding: 20px; 
-        width: 100%; 
-        max-width: none; 
-        box-sizing: border-box; 
-        margin-left: 0; 
-        margin-right: 0; 
-    }
-    .program-group h3 { /* Adjusted for new structure */
-        font-size: 1.3em;
-    }
-    .program-group p { /* Adjusted for new structure */
-        font-size: 0.9em;
-    }
-}
-
-@media (max-width: 480px) {
-    .lottie-wrapper div#calendarAnimation { 
-        width: 150px !important; 
-        height: 150px !important; 
-    }
-    section h2 { /* Training Schedule title for very small screens */
-        font-size: 1.4em;
-    }
-    .schedule-container {
-        padding: 15px;
-    }
-    .program-group h3 { /* Adjusted for new structure */
-        font-size: 1.1em;
-    }
-    .program-group p { /* Adjusted for new structure */
-        font-size: 0.85em;
-    }
-}
-/* === End of Responsive Styles for schedule.html CONTENT === */
-
-/* Make all footer links white */
-.site-footer a {
-  color: white !important;
-}
-
-/* Color the social-icon <img> white via CSS filter */
-.social-icon {
-  filter: brightness(0) invert(1);
-}
-
-/* Footer contact icons */
-.contact-item {
-  display: flex;
-  align-items: center;
-  margin: 6px 0;
-}
-.contact-item .contact-icon {
-  width: 20px;
-  height: 20px;
-  fill: white;
-  margin-right: 8px;
-}
-
-/* Newsletter form */
-.newsletter-signup input[type="email"] {
-  width: calc(100% - 90px);
-  padding: 10px;
-  margin-right: 5px;
-  border: 1px solid #ccc;
-  border-radius: 3px;
-  box-sizing: border-box;
-  display: inline-block;
-  vertical-align: middle;
-}
-.newsletter-signup button[type="submit"] {
-  width: 80px;
-  padding: 10px;
-  background-color: #d8f352;
-  color: #0c3c78;
-  border: none;
-  border-radius: 3px;
-  cursor: pointer;
-  font-weight: bold;
-  display: inline-block;
-  vertical-align: middle;
-}
-.newsletter-signup button[type="submit"]:hover {
-  background-color: #c1da3b;
-}
-.newsletter-message {
-  margin-top: 10px;
-  padding: 10px;
-  border-radius: 3px;
-  font-size: 0.9em;
-}
-.newsletter-message.success {
-  background-color: #e6ffed;
-  color: #006421;
-  border: 1px solid #c3e6cb;
-}
-.newsletter-message.error {
-  background-color: #ffe6e6;
-  color: #800000;
-  border: 1px solid #f5c6cb;
-}
-
-@media (max-width: 480px) {
-  .newsletter-signup input[type="email"],
-  .newsletter-signup button[type="submit"] {
-    width: 100%;
-    display: block;
-    margin-right: 0;
-    margin-bottom: 5px;
-  }
-  .newsletter-signup input[type="email"] {
-    margin-bottom: 10px;
-  }
-}
-
-.footer-logo {
-  display: block;
-  max-width: 120px;
-  margin: 0 auto 12px;
-}
-
-/* Final wrapper override */
-.footer-wrapper {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: nowrap;
-  align-items: center;
-}
-
-.footer-col {
-  flex: 0 0 auto;
-  margin: 0 16px;
-}
-
-/* ---- Reduce footer height ---- */
-footer.site-footer {
-  /* shrink top & bottom padding from 20px to 8px */
-  padding: 8px 10px;
-}
-
-/* tighten up column gutters */
-.footer-col {
-  /* shrink margin from 10px to 5px */
-  flex: 1 1 200px;
-  margin: 5px;
-}
-
-/* reduce spacing under each heading */
-.footer-col h4 {
-  margin-bottom: 4px; /* was 8px */
-}
-
-/* tighten up contact items vertically */
-.contact-item {
-  margin: 4px 0; /* was 6px 0 */
-}
-
-/* if you want the newsletter and social blocks a bit tighter: */
-.newsletter-signup,
-.social {
-  margin-bottom: 8px; /* add if you need extra control */
-}
   </style>
-
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.10.1/lottie.min.js"></script>
 </head>
-<body>
+<body class="bg-white text-gray-800 font-sans">
 
-  <header>
-    <div class="header-content">
-      <div class="site-title">
-        <h1>C2 Tennis Academy</h1>
-        <p>Developing Champions On and Off the Court</p>
-      </div>
-      <button class="mobile-menu-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mainNavigation">
-        &#9776; <!-- Hamburger icon -->
-      </button>
-    </div>
-    <div class="auth-buttons-desktop" id="authContainerDesktop">
-      <a href="register.html"><button id="registerBtnDesktop">Register</button></a>
-      <a href="login.html"><button id="loginBtnDesktop">Login</button></a>
+  <!-- Header -->
+  <header class="py-6 px-4 md:px-8 border-b border-gray-200">
+    <div class="max-w-6xl mx-auto flex justify-center items-center">
+      <h1 class="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-purple-600 to-indigo-600">
+        Tennis Academy
+      </h1>
     </div>
   </header>
 
-  <nav class="main-navigation" id="mainNavigation">
-    <div class="nav-wrapper-desktop"> 
-       <ul class="nav-links-desktop">
-         <li><a href="index.html">Home</a></li>
-         <li><a href="about.html">About</a></li>
-         <li><a href="programs.html">Programs</a></li>
-         <li><a href="schedule.html" class="current-page">Schedule</a></li> <!-- Marked as current -->
-         <li><a href="contact.html">Contact</a></li>
-         <li><a href="booking.html" class="highlighted-nav">Book</a></li>
-       </ul>
+  <!-- Main Content -->
+  <main class="max-w-6xl mx-auto py-6 px-4 md:px-8">
+
+    <!-- Desktop Filter Buttons -->
+    <div class="hidden md:flex justify-center space-x-4 mb-8">
+      <button onclick="setActiveTab('highPerformance')" id="tab-highPerformance" class="px-6 py-3 rounded-full transition-all bg-purple-600 text-white">
+        High Performance
+      </button>
+      <button onclick="setActiveTab('kidsCamp')" id="tab-kidsCamp" class="px-6 py-3 rounded-full transition-all bg-gray-100 hover:bg-gray-200 text-gray-700">
+        Kids Camp
+      </button>
+      <button onclick="setActiveTab('adultWomenClinic')" id="tab-adultWomenClinic" class="px-6 py-3 rounded-full transition-all bg-gray-100 hover:bg-gray-200 text-gray-700">
+        Adult Women Clinic
+      </button>
     </div>
 
-    <div class="mobile-menu-container">
-      <button class="mobile-menu-close" aria-label="Close navigation menu">&times;</button>
-      <ul class="nav-links-mobile">
-        <li><a href="index.html">Home</a></li>
-        <li><a href="about.html">About</a></li>
-        <li><a href="programs.html">Programs</a></li>
-        <li><a href="schedule.html">Schedule</a></li>
-        <li><a href="contact.html">Contact</a></li>
-        <li><a href="booking.html">Book</a></li>
-      </ul>
-      <div class="auth-buttons-mobile" id="authContainerMobile">
-        <a href="register.html"><button id="registerBtnMobile">Register</button></a>
-        <a href="login.html"><button id="loginBtnMobile">Login</button></a>
-      </div>
+    <!-- Mobile Tabs -->
+    <div class="md:hidden flex justify-around border-b border-gray-200 mb-6">
+      <button onclick="setActiveTab('highPerformance')" class="py-3 flex-1 text-center border-b-2 border-purple-500 text-purple-600">High</button>
+      <button onclick="setActiveTab('kidsCamp')" class="py-3 flex-1 text-center text-gray-600">Kids</button>
+      <button onclick="setActiveTab('adultWomenClinic')" class="py-3 flex-1 text-center text-gray-600">Women</button>
     </div>
-  </nav>
 
-  <main>
-    <section> <!-- Added section to wrap content -->
-      <h2>Training Schedule</h2>
-
-      <div class="lottie-wrapper">
-        <div id="calendarAnimation" style="width: 200px; height: 200px;"></div>
-      </div>
-
-      <div class="schedule-container">
-        <!-- General schedule will be dynamically loaded here -->
+    <!-- Schedule Section -->
+    <section class="mb-12 text-center">
+      <h2 id="schedule-title" class="text-2xl font-semibold mb-6 capitalize inline-block mx-auto text-gray-900">
+        High Performance Program
+      </h2>
+      <div id="schedule-grid" class="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 max-w-5xl mx-auto">
+        <!-- Cards will be injected here by JS -->
       </div>
     </section>
+
   </main>
 
- <footer class="site-footer">
-  <div class="footer-wrapper">
-   <!-- Contact Details -->
-<div class="footer-col">
-  <img src="C2white.png" alt="C2 Tennis Academy logo" class="footer-logo" />
-  <h4>Contact Us</h4>
+  <!-- Footer -->
+  <footer class="mt-auto py-6 px-4 border-t border-gray-200 text-center text-gray-400 text-sm">
+    <p>&copy; 2025 Tennis Academy. All rights reserved.</p>
+  </footer>
 
-  <p class="contact-item">
-    <!-- Phone icon (Heroicon phone) -->
-    <svg xmlns="http://www.w3.org/2000/svg" class="contact-icon" viewBox="0 0 24 24">
-      <path d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l.82 2.464a1 1 0 01-.161.995l-2.16 2.16a16.025 16.025 0 006.586 6.586l2.16-2.16a1 1 0 01.995-.161l2.464.82a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.715 21 3 14.285 3 6V5z"/>
-    </svg>
-    <a href="tel:6827022027">682-702-2027</a>
-  </p>
-
-  <p class="contact-item">
-  <!-- Mail icon (Material Design envelope) -->
-  <svg xmlns="http://www.w3.org/2000/svg" class="contact-icon" viewBox="0 0 24 24">
-    <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16
-             c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
-  </svg>
-  <a href="mailto:c2tennisacademy@gmail.com">c2tennisacademy@gmail.com</a>
-</p>
-</div>
-
-    <!-- Newsletter Signup Form -->
-    <div class="footer-col newsletter-signup">
-      <h4>Subscribe to our Newsletter</h4>
-      <form id="newsletterForm">
-        <input type="email" id="newsletterEmail" name="email" placeholder="Enter your email" required>
-        <button type="submit">Subscribe</button>
-      </form>
-      <div id="newsletterMessage" class="newsletter-message" style="display: none;"></div>
-    </div>
-
-    <!-- Social Icons -->
-    <div class="footer-col social">
-      <h4>Follow Us</h4>
-      <a href="https://www.instagram.com/c2tennisacademy/" target="_blank" rel="noopener">
-  <img src="https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/instagram.svg" alt="Instagram" class="social-icon">
-</a>
-      <a href="https://www.facebook.com" target="_blank" rel="noopener">
-        <img src="https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/facebook.svg" alt="Facebook" class="social-icon">
-      </a>
-    </div>
-
-    <!-- Branding -->
-    <div class="footer-col">
-      <p>© 2025 C2 Tennis Academy. All Rights Reserved.<br>
-      Developing Champions On &amp; Off the Court</p>
-    </div>
-  </div>
-</footer>
-
+  <!-- JavaScript for Tab Switching -->
   <script>
-    var animation = bodymovin.loadAnimation({
-      container: document.getElementById('calendarAnimation'),
-      renderer: 'svg',
-      loop: true,
-      autoplay: true,
-      path: 'calendar.json' // Make sure this path is correct
-    });
-  </script>
+    const schedules = {
+      highPerformance: [
+        { day: "Monday", time: "5:00 PM - 7:00 PM", description: "High Performance Training" },
+        { day: "Tuesday - Friday", time: "10:00 AM - 12:30 PM", description: "High Performance Training" },
+      ],
+      kidsCamp: [
+        { day: "Tuesday & Thursday", time: "8:00 AM - 9:30 AM", description: "Kids Tennis Camp" },
+      ],
+      adultWomenClinic: [
+        { day: "Saturday", time: "11:00 AM - 12:30 PM", description: "Women Adult Clinic (3.0-3.5)" },
+      ]
+    };
 
-  <script>
-    // THIS IS THE OLD FUNCTION, RETAINED BUT NOT CALLED ON PAGE LOAD ANYMORE FOR THIS PAGE
-    // Function to format time to 12-hour AM/PM
-    // function formatTime_12hr(timeStr) { 
-    //     if (!timeStr || !timeStr.includes(':')) return timeStr;
-    //     const parts = timeStr.split(':');
-    //     let hours = parseInt(parts[0], 10);
-    //     const minutes = parseInt(parts[1], 10);
-    //     const ampm = hours >= 12 ? 'PM' : 'AM';
-    //     hours = hours % 12;
-    //     hours = hours ? hours : 12; // 0 should be 12
-    //     return `${hours}:${minutes.toString().padStart(2, '0')} ${ampm}`;
-    // }
+    function setActiveTab(tab) {
+      // Update title
+      document.getElementById("schedule-title").innerText =
+        tab === "highPerformance"
+          ? "High Performance Program"
+          : tab === "kidsCamp"
+            ? "Kids Camp Schedule"
+            : "Adult Women Clinic";
 
-    // async function displaySchedule() { // RENAMED TO AVOID CONFLICT IF NEEDED, OR REMOVE IF UNUSED
-    //     const scheduleContainer = document.querySelector('.schedule-container');
-    //     if (!scheduleContainer) {
-    //         console.error('Schedule container not found');
-    //         return;
-    //     }
+      // Clear existing cards
+      const grid = document.getElementById("schedule-grid");
+      grid.innerHTML = "";
 
-    //     try {
-    //         const response = await fetch('/api/lessons'); 
-    //         if (!response.ok) {
-    //             throw new Error(`HTTP error! status: ${response.status}`);
-    //         }
-    //         const lessons = await response.json();
+      // Generate new cards
+      schedules[tab].forEach(item => {
+        const card = document.createElement("div");
+        card.className = "bg-white p-6 rounded-lg shadow-md hover:shadow-xl transition-shadow duration-300 border border-gray-200";
+        card.innerHTML = `
+          <h3 class="text-xl font-bold text-purple-600 mb-2">${item.day}</h3>
+          <p class="text-lg text-gray-700 mb-1">${item.time}</p>
+          <p class="text-sm text-gray-500">${item.description}</p>
+        `;
+        grid.appendChild(card);
+      });
 
-    //         scheduleContainer.innerHTML = ''; 
-
-    //         if (lessons.length === 0) {
-    //             scheduleContainer.innerHTML = '<p>No upcoming lessons scheduled at the moment. Please check back later!</p>';
-    //             return;
-    //         }
-
-    //         lessons.forEach(lesson => {
-    //             const lessonEntry = document.createElement('div');
-    //             lessonEntry.className = 'class-entry'; // This class might be removed if not styled/used
-
-    //             const lessonDate = new Date(lesson.date);
-    //             const adjustedDate = new Date(lessonDate.getUTCFullYear(), lessonDate.getUTCMonth(), lessonDate.getUTCDate());
-    //             const dateString = adjustedDate.toLocaleDateString('en-US', {
-    //                 year: 'numeric', month: 'long', day: 'numeric'
-    //             });
-
-    //             const timeString = lesson.time ? formatTime_12hr(lesson.time) : 'Time TBD';
-    //             const studentsDisplay = lesson.student || 'N/A'; 
-
-    //             lessonEntry.innerHTML = `
-    //                 <h3>${lesson.program || 'Program TBD'}</h3>
-    //                 <p><strong>Date:</strong> ${dateString}</p>
-    //                 <p><strong>Time:</strong> ${timeString}</p>
-    //                 <p><strong>Coach:</strong> ${lesson.coach || 'Coach TBD'}</p>
-    //                 <p><strong>Students:</strong> ${studentsDisplay}</p>
-    //             `;
-    //             scheduleContainer.appendChild(lessonEntry);
-    //         });
-
-    //     } catch (error) {
-    //         console.error('Error fetching schedule:', error);
-    //         scheduleContainer.innerHTML = '<p style="color:red;">Could not load the schedule at this time. Please try again later.</p>';
-    //     }
-    // }
-
-  document.addEventListener('DOMContentLoaded', () => {
-    // --- Menu Toggle Script ---
-    const menuToggle = document.querySelector('.mobile-menu-toggle');
-    const mobileMenuClose = document.querySelector('.mobile-menu-close');
-    const mainNav = document.querySelector('nav.main-navigation');
-    if (menuToggle && mainNav && mobileMenuClose) {
-        menuToggle.addEventListener('click', () => { mainNav.classList.toggle('mobile-menu--open'); menuToggle.setAttribute('aria-expanded', mainNav.classList.contains('mobile-menu--open')); });
-        mobileMenuClose.addEventListener('click', () => { mainNav.classList.remove('mobile-menu--open'); if(menuToggle) menuToggle.setAttribute('aria-expanded', 'false'); });
-    }
-    const mobileNavLinks = document.querySelectorAll('.mobile-menu-container a');
-    if (mainNav && mobileNavLinks.length > 0) { mobileNavLinks.forEach(link => { link.addEventListener('click', () => { if (mainNav.classList.contains('mobile-menu--open')) { mainNav.classList.remove('mobile-menu--open'); if(menuToggle) menuToggle.setAttribute('aria-expanded', 'false'); } }); }); }
-
-    // --- Session Check Script ---
-    async function checkSession() {
-      const authContainerDesktop = document.getElementById('authContainerDesktop'); const authContainerMobile = document.getElementById('authContainerMobile');
-      const loggedOutDesktopHTML = `<a href="register.html"><button id="registerBtnDesktop">Register</button></a><a href="login.html"><button id="loginBtnDesktop">Login</button></a>`;
-      const loggedOutMobileHTML = `<a href="register.html"><button id="registerBtnMobile">Register</button></a><a href="login.html"><button id="loginBtnMobile">Login</button></a>`;
-      try {
-        const res = await fetch('/api/check-session', { credentials: 'include' });
-        const data = await res.json(); 
-        const portal = data.isAdmin ? 'admin.html' : data.isCoach ? 'instructor_portal.html' : 'parent_portal.html';
-        const portalName = data.isAdmin ? 'Admin Portal' : data.isCoach ? 'Instructor Portal' : 'Parent Portal';
-        const loggedInDesktopHTML =
-            '<a href="' + portal + '"><button>' + portalName + '</button></a>' +
-            '<button onclick="logout()">Logout</button>';
-
-        const loggedInMobileHTML =
-            '<a href="' + portal + '"><button>' + portalName + '</button></a>' +
-            '<button onclick="logout()">Logout</button>';
-        if (data.loggedIn) {
-            if (authContainerDesktop) authContainerDesktop.innerHTML = loggedInDesktopHTML;
-            if (authContainerMobile) authContainerMobile.innerHTML = loggedInMobileHTML;
-            const existingGreeting = document.querySelector('.welcome-greeting'); if (existingGreeting) existingGreeting.remove();
-            const greeting = document.createElement('div'); greeting.className = 'welcome-greeting'; greeting.textContent = 'Welcome, ' + (data.firstName || 'User') + '!';
-            greeting.style.cssText = 'background:#0c3c78;color:white;padding:10px;text-align:center;font-weight:bold;';
-            document.body.insertBefore(greeting, document.body.firstChild);
+      // Update button styles
+      ["highPerformance", "kidsCamp", "adultWomenClinic"].forEach(id => {
+        const btn = document.getElementById("tab-" + id);
+        if (!btn) return;
+        if (id === tab) {
+          btn.className = "px-6 py-3 rounded-full transition-all bg-purple-600 text-white";
         } else {
-            if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutDesktopHTML;
-            if (authContainerMobile) authContainerMobile.innerHTML = loggedOutMobileHTML;
-            const existingGreeting = document.querySelector('.welcome-greeting'); if (existingGreeting) existingGreeting.remove();
+          btn.className = "px-6 py-3 rounded-full transition-all bg-gray-100 hover:bg-gray-200 text-gray-700";
         }
-      } catch (err) {
-        console.log('Session check or user not logged in:', err.message);
-        if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutDesktopHTML;
-        if (authContainerMobile) authContainerMobile.innerHTML = loggedOutMobileHTML;
-        const existingGreeting = document.querySelector('.welcome-greeting'); if (existingGreeting) existingGreeting.remove();
-      }
-    }
-    checkSession(); 
-    // displaySchedule(); // OLD CALL - REMOVED / COMMENTED OUT
-
-    // --- NEW: General Schedule Display Logic ---
-    const scheduleContainer = document.querySelector('.schedule-container');
-    const DAYS_OF_WEEK_ABBREV = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-    function formatTime12Hour(timeString) {
-        if (!timeString || !timeString.includes(':')) return 'N/A';
-        const [hoursStr, minutesStr] = timeString.split(':');
-        let hours = parseInt(hoursStr, 10);
-        const minutes = parseInt(minutesStr, 10);
-        const ampm = hours >= 12 ? 'PM' : 'AM';
-        hours = hours % 12;
-        hours = hours ? hours : 12; // the hour '0' should be '12'
-        return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')} ${ampm}`;
+      });
     }
 
-    async function fetchAndRenderGeneralSchedule() {
-        if (!scheduleContainer) {
-            console.error('.schedule-container element not found.');
-            return;
-        }
-        scheduleContainer.innerHTML = ''; // Clear previous content
-
-        try {
-            const response = await fetch('/api/general-schedule');
-            if (!response.ok) {
-                throw new Error(`HTTP error! Status: ${response.status}`);
-            }
-            const slots = await response.json();
-
-            if (!slots || slots.length === 0) {
-                scheduleContainer.innerHTML = '<p class="no-schedule-message">No general schedule available at the moment.</p>';
-                return;
-            }
-
-            const scheduleByProgram = {};
-            slots.forEach(slot => {
-                if (!scheduleByProgram[slot.program]) {
-                    scheduleByProgram[slot.program] = [];
-                }
-                scheduleByProgram[slot.program].push(slot);
-            });
-            
-            // Sort programs by name for consistent order
-            const sortedProgramNames = Object.keys(scheduleByProgram).sort();
-
-            for (const programName of sortedProgramNames) {
-                const programGroupDiv = document.createElement('div');
-                programGroupDiv.className = 'program-group';
-
-                const programTitle = document.createElement('h3');
-                programTitle.textContent = programName;
-                programGroupDiv.appendChild(programTitle);
-
-                // Sort slots within a program by day, then by start time
-                scheduleByProgram[programName].sort((a, b) => {
-                    if (a.day_of_week !== b.day_of_week) {
-                        return a.day_of_week - b.day_of_week;
-                    }
-                    // Convert time to minutes from midnight for comparison
-                    const timeToMinutes = (timeStr) => {
-                        const [h, m] = timeStr.split(':').map(Number);
-                        return h * 60 + m;
-                    };
-                    return timeToMinutes(a.start_time) - timeToMinutes(b.start_time);
-                });
-
-                scheduleByProgram[programName].forEach(slot => {
-                    const dayName = DAYS_OF_WEEK_ABBREV[slot.day_of_week] || 'N/A';
-                    const startTimeFormatted = formatTime12Hour(slot.start_time);
-                    const endTimeFormatted = formatTime12Hour(slot.end_time);
-
-                    const slotPara = document.createElement('p');
-                    slotPara.textContent = `${dayName}: ${startTimeFormatted} – ${endTimeFormatted}`;
-                    programGroupDiv.appendChild(slotPara);
-                });
-                scheduleContainer.appendChild(programGroupDiv);
-            }
-
-        } catch (error) {
-            console.error('Failed to fetch general schedule:', error);
-            scheduleContainer.innerHTML = `<p class="error-message">Failed to load schedule. Please try again later. (${error.message})</p>`;
-        }
-    }
-
-    fetchAndRenderGeneralSchedule(); // Call to load the general schedule
-
-  }); 
-
-  function logout() { fetch('/api/logout', { method: 'POST', credentials: 'include' }).then(() => { document.cookie = "userFirstName=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;"; const existingGreeting = document.querySelector('.welcome-greeting'); if (existingGreeting) existingGreeting.remove(); location.reload(); }); }
+    // Initialize with default tab
+    setActiveTab("highPerformance");
   </script>
 
 </body>
