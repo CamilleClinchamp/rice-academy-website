@@ -74,7 +74,7 @@
     html { height: 100%; } /* Ensure html also takes full height if body is flex column */
 
     header { background-color: var(--primary-color); color: white; text-align: center; padding: 20px; margin-bottom: 20px; }
-    nav { background-color: #092e5e; display: flex; justify-content: center; }
+    nav { background-color: #092e5e; display: flex; justify-content: center; margin-bottom: 20px; }
     nav a { color: white; padding: 14px 20px; text-decoration: none; }
     nav a:hover { background-color: var(--accent-color); }
     section { 
@@ -84,7 +84,7 @@
 
       /* New styles from dashboard-card */
       max-width: 1200px;
-      margin: 20px auto; /* Added top/bottom margin */
+      margin: auto; /* Restored original margin */
       background-color: var(--card-bg);
       border-radius: 0.75rem;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
