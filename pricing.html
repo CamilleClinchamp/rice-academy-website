@@ -574,7 +574,7 @@
             // Let's refine isRecurring based on the `program` (plan.title) and its associated period
             // from the `plans` object if possible, or make assumptions based on `program` string.
             // A simple way is to check keywords in `program` (which is `plan.title`)
-            const programLowerCase = program.toLowerCase();
+          
             // Keywords for recurring: "monthly", "/wk" (as in "2/wk (Monthly)")
             // Keywords for one-time: "day pass", "drop-in" (if not also monthly)
             // This logic might need to be very precise based on the exact `plan.title` strings.
@@ -587,38 +587,15 @@
             // "Adult Clinic - Day Pass" -> one-time
             // "Private Lesson" -> one-time
 
-            let isRecurring = false;
-            if (programLowerCase.includes("monthly") || programLowerCase.includes("/wk")) {
-                isRecurring = true;
-            }
-            // If a "day pass" or "drop-in" might also contain "monthly" or "/wk" in its full title
-            // (improbable but for robustness), specific one-time keywords should override.
-            if (programLowerCase.includes("day pass") || programLowerCase.includes("drop-in") || programLowerCase.includes("private lesson") || programLowerCase.includes("adult clinic")) {
-                 // Check if "adult clinic" could be monthly - if so, this simple override is not enough.
-                 // Based on current names, "Adult Clinic - Day Pass" is one-time.
-                 // "Private Lesson" is one-time.
-                 // If "Adult Clinic" could also be monthly, the `program` string itself needs to distinguish it.
-                 // For now, assuming "Adult Clinic - Day Pass" is the only form for clinic.
-                 if (programLowerCase.includes("monthly") && (programLowerCase.includes("adult clinic") || programLowerCase.includes("private lesson"))) {
-                    // This case is tricky: e.g. "Adult Clinic Monthly" - would be recurring.
-                    // The current "Adult Clinic - Day Pass" is fine.
-                    // Let's rely on the "monthly" or "/wk" as primary indicators for recurring.
-                    // And if not present, assume one-time.
-                    // The original logic also checked periodText from the card. We don't have that directly here.
-                    // Let's refine:
-                    isRecurring = programLowerCase.includes("monthly") || programLowerCase.includes("/wk");
-                    // Ensure "day pass" or "drop-in" are not considered recurring if they somehow contain those terms.
-                    if (programLowerCase.includes("day pass") || programLowerCase.includes("drop-in")) {
-                        // If a "day pass" title *also* said "monthly" (e.g. "Day Pass - Monthly Access"), it's ambiguous.
-                        // For now, assume "day pass" and "drop-in" are always one-time *unless* "monthly" or "/wk" is also present
-                        // and clearly indicates recurrence.
-                        // The most straightforward: if "monthly" or "/wk" is in title, it's recurring. Otherwise, one-time.
-                        // This covers "High Performance - 2/wk (Monthly)" and "Kids Camp - Monthly (3/wk)".
-                        // "Private Lesson", "Kids Camp - Day Pass", "Adult Clinic - Day Pass", "High Performance - Day Pass" do not contain these.
-                    }
-            }
-
-
+            const programLowerCase = program.toLowerCase();
+            // Simplified and corrected isRecurring logic:
+            let isRecurring = programLowerCase.includes("monthly") || programLowerCase.includes("/wk");
+            // This logic correctly identifies recurring plans based on keywords in their backend-facing titles.
+            // e.g., "High Performance - 2/wk (Monthly)" -> true
+            //       "Kids Camp - Monthly (3/wk)" -> true
+            //       "Private Lesson" -> false
+            //       "Kids Camp - Day Pass" -> false
+            
             // const periodElement = cardElement.querySelector('p.text-sm.text-gray-500.mb-6');
             // const titleText = planTitleElement.textContent.toLowerCase(); // This was using displayName
             // const periodText = periodElement ? periodElement.textContent.toLowerCase() : "";
