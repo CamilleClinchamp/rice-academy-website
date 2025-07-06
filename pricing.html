@@ -207,6 +207,13 @@
       >
         Women Adult Clinic 
       </button>
+      <button
+        onclick="setActiveTab('private')"
+        id="tab-private"
+        class="px-6 py-2 rounded-full font-semibold transition-colors bg-gray-200 hover:bg-gray-300"
+      >
+        Private Lesson
+      </button>
     </div>
 
     <!-- Pricing Cards -->
@@ -324,6 +331,16 @@
             features: ["1 Class", "$25 / Day"],
             color: "amber",
             image: "images/IMG_1131 3.JPG"
+          }
+        ],
+        private: [
+          {
+            title: "Private Lesson",
+            price: "$80",
+            period: "Per Hour",
+            features: ["1-on-1 Coaching", "Personalized Drills", "Flexible Scheduling"],
+            color: "yellow", // Or 'gold' - Tailwind needs specific color names like yellow, orange, amber
+            image: "images/Private.png" // Assuming a generic private lesson image
           }
         ]
       };
