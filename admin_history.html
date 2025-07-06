@@ -64,6 +64,23 @@
       color: white;
     }
 
+    /* Styles for scrollable table container */
+    .table-scroll-container {
+      max-height: 500px;
+      overflow-y: auto;
+      border: 1px solid var(--border-color); /* Optional: to contain the table visually */
+      border-radius: 0.5rem; /* Match responsive table card style */
+    }
+
+    .table-scroll-container .responsive-table thead th {
+      position: sticky;
+      top: 0;
+      background-color: var(--header-bg); /* Use existing variable for header background */
+      z-index: 10; /* Ensure header stays above scrolling content */
+      /* The existing .responsive-table thead th styles for color, padding, border-bottom should still apply */
+    }
+    /* End of styles for scrollable table container */
+
     body {
       font-family: 'Segoe UI', sans-serif; /* Match sample */
       background-color: var(--bg-color);
@@ -661,23 +678,25 @@ ul.nav-links-mobile li a {
     </div>
 
     <div id="packages-table-container" style="display: none; margin-top: 20px;">
-      <table id="packages-table" class="responsive-table">
-        <caption>Packages History</caption>
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Full Name</th>
-            <th>Program</th>
-            <th>Package</th>
-            <th>Phone</th>
-            <th>Date of Purchase</th>
-            <th>Package Ending Date</th>
-          </tr>
-        </thead>
-        <tbody>
-          <!-- Package data will be populated here by JavaScript -->
-        </tbody>
-      </table>
+      <div class="table-scroll-container">
+        <table id="packages-table" class="responsive-table">
+          <caption>Packages History</caption>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Full Name</th>
+              <th>Program</th>
+              <th>Package</th>
+              <th>Phone</th>
+              <th>Date of Purchase</th>
+              <th>Package Ending Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Package data will be populated here by JavaScript -->
+          </tbody>
+        </table>
+      </div>
     </div>
   </section>
 
@@ -875,9 +894,11 @@ function renderPastLessonsTable(lessonsArray, containerId, placeholderMessage) {
   //   return lowerProgramName.includes('camp') || lowerProgramName.includes('pass');
   // };
 
+  // Wrap the table in the new scroll container div
   let tableHTML = `
-    <table class="responsive-table">
-      <caption>Recent Lessons</caption>
+    <div class="table-scroll-container">
+      <table class="responsive-table">
+        <caption>Recent Lessons</caption>
       <thead>
         <tr>
           <th>Program</th>
@@ -1088,7 +1109,7 @@ function renderPastLessonsTable(lessonsArray, containerId, placeholderMessage) {
     `;
   });
 
-  tableHTML += `</tbody></table>`;
+  tableHTML += `</tbody></table></div>`; // Close the table and the new div
   container.innerHTML = tableHTML;
   // After table HTML is set, populate the time select cells for individual lessons
   individualLessonsToRender.forEach(les => {
