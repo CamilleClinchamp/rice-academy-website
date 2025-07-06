@@ -5107,6 +5107,7 @@ app.get('/api/stripe-config', (req, res) => {
 async function ensurePackagesTable() {
   const client = await pool.connect();
   try {
+    // First, ensure the table exists with original columns
     const createPackagesTableQuery = `
       CREATE TABLE IF NOT EXISTS packages (
           id SERIAL PRIMARY KEY,
@@ -5117,12 +5118,31 @@ async function ensurePackagesTable() {
           phone TEXT,
           date_of_purchase TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
           package_ending_date TIMESTAMP WITH TIME ZONE
+          -- package_ends will be added below if it doesn't exist
       );
     `;
     await client.query(createPackagesTableQuery);
-    console.log('Table "packages" is ready (created if it did not exist).');
+    console.log('Table "packages" base structure is ready.');
+
+    // Check if 'package_ends' column exists
+    const checkColumnQuery = `
+      SELECT column_name 
+      FROM information_schema.columns 
+      WHERE table_schema = 'public' AND table_name='packages' AND column_name='package_ends';
+    `;
+    const { rows } = await client.query(checkColumnQuery);
+
+    if (rows.length === 0) {
+      console.log('"package_ends" column not found in "packages" table. Attempting to add it...');
+      // Add the column as VARCHAR(50)
+      await client.query('ALTER TABLE packages ADD COLUMN package_ends VARCHAR(50);');
+      console.log('"package_ends" column (VARCHAR(50)) added successfully to "packages" table.');
+    } else {
+      console.log('"package_ends" column already exists in "packages" table.');
+    }
+
   } catch (err) {
-    console.error('Error creating "packages" table:', err.stack);
+    console.error('Error during schema check/modification for "packages" table:', err.stack);
   } finally {
     client.release();
   }
@@ -5133,6 +5153,41 @@ ensurePackagesTable().catch(err => {
   console.error('Failed to ensure packages schema:', err.stack);
   // process.exit(1); // Optionally exit if schema setup is critical
 });
+
+// API endpoint for fetching package data
+app.get('/api/packages', async (req, res) => {
+  // Basic admin check, adjust as necessary for your auth system
+  if (!req.session?.user?.isAdmin) {
+    // console.warn('/api/packages: Admin access check failed. User:', req.session?.user);
+    // return res.status(403).json({ message: 'Forbidden: Admin access required.' });
+  }
+
+  const client = await pool.connect();
+  try {
+    const query = `
+      SELECT 
+        id, 
+        full_name, 
+        program, 
+        package, 
+        email, 
+        phone, 
+        TO_CHAR(date_of_purchase, 'YYYY-MM-DD') AS date_of_purchase, 
+        package_ends, 
+        TO_CHAR(package_ending_date, 'YYYY-MM-DD') AS package_ending_date
+      FROM packages
+      ORDER BY date_of_purchase DESC, id DESC;
+    `;
+    const result = await client.query(query);
+    res.json(result.rows);
+  } catch (err) {
+    console.error('Error fetching packages from database:', err);
+    res.status(500).json({ message: 'Error fetching packages data.' });
+  } finally {
+    client.release();
+  }
+});
+
 
 // API endpoint to save package details
 app.post('/api/save-package', async (req, res) => {

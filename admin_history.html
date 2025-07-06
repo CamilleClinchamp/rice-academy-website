@@ -649,9 +649,37 @@ ul.nav-links-mobile li a {
   <button id="enable-history-editing-btn">Enable Editing</button>
   <button id="save-history-btn" disabled>Save All History Changes</button>
 </div>
+
+    <!-- Container for table toggle buttons -->
+    <div class="table-toggle-container" style="margin-top: 20px; margin-bottom: 10px;">
+      <button id="bookings-table-btn" class="category-filter-button active-filter-button">Bookings</button>
+      <button id="packages-table-btn" class="category-filter-button">Packages</button>
+    </div>
     
     <div id="past-lessons-table-container" style="margin-top: 20px;">
-        <!-- The single table of past lessons will be rendered here by JavaScript -->
+        <!-- The single table of past lessons (Bookings) will be rendered here by JavaScript -->
+    </div>
+
+    <div id="packages-table-container" style="display: none; margin-top: 20px;">
+      <table id="packages-table" class="responsive-table">
+        <caption>Packages History</caption>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Full Name</th>
+            <th>Program</th>
+            <th>Package</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Date of Purchase</th>
+            <th>Package Ends</th>
+            <th>Package Ending Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- Package data will be populated here by JavaScript -->
+        </tbody>
+      </table>
     </div>
   </section>
 
@@ -697,7 +725,12 @@ const validCoaches = [
 
 let enableHistoryEditingBtn;
 let saveHistoryBtn;
-let historyTableContainer; 
+let historyTableContainer;
+let packagesTableContainer; // For packages table
+let bookingsTableBtn;
+let packagesTableBtn;
+let packagesTablePopulated = false;
+
 
 function formatTime_12hr(timeStr) {
   if (!timeStr || !timeStr.includes(':')) { return timeStr; }
@@ -1971,6 +2004,77 @@ window.addEventListener('DOMContentLoaded', () => {
       filterAndRenderHistory(searchInput ? searchInput.value.toLowerCase().trim() : '');
     });
   });
+
+  // --- Table Toggle Logic ---
+  bookingsTableBtn = document.getElementById('bookings-table-btn');
+  packagesTableBtn = document.getElementById('packages-table-btn');
+  // historyTableContainer is already defined
+  packagesTableContainer = document.getElementById('packages-table-container');
+
+  function showBookingsTable() {
+    if (historyTableContainer) historyTableContainer.style.display = 'block';
+    if (packagesTableContainer) packagesTableContainer.style.display = 'none';
+    if (bookingsTableBtn) bookingsTableBtn.classList.add('active-filter-button');
+    if (packagesTableBtn) packagesTableBtn.classList.remove('active-filter-button');
+  }
+
+  async function showPackagesTable() {
+    if (historyTableContainer) historyTableContainer.style.display = 'none';
+    if (packagesTableContainer) packagesTableContainer.style.display = 'block';
+    if (packagesTableBtn) packagesTableBtn.classList.add('active-filter-button');
+    if (bookingsTableBtn) bookingsTableBtn.classList.remove('active-filter-button');
+
+    if (!packagesTablePopulated) {
+      const packagesTableBody = document.querySelector('#packages-table tbody');
+      if (!packagesTableBody) {
+        console.error('Packages table body not found.');
+        return;
+      }
+      packagesTableBody.innerHTML = '<tr><td colspan="9">Loading packages...</td></tr>'; // Show loading message
+
+      try {
+        const response = await fetch('/api/packages');
+        if (!response.ok) {
+          throw new Error(`Failed to fetch packages: ${response.statusText}`);
+        }
+        const packages = await response.json();
+        packagesTableBody.innerHTML = ''; // Clear loading message
+
+        if (packages.length === 0) {
+          packagesTableBody.innerHTML = '<tr><td colspan="9">No packages found.</td></tr>';
+        } else {
+          packages.forEach(pkg => {
+            const row = packagesTableBody.insertRow();
+            row.insertCell().textContent = pkg.id;
+            row.insertCell().textContent = pkg.full_name;
+            row.insertCell().textContent = pkg.program;
+            row.insertCell().textContent = pkg.package;
+            row.insertCell().textContent = pkg.email;
+            row.insertCell().textContent = pkg.phone;
+            row.insertCell().textContent = pkg.date_of_purchase ? new Date(pkg.date_of_purchase).toLocaleDateString() : 'N/A';
+            row.insertCell().textContent = pkg.package_ends; // This is the new VARCHAR field
+            row.insertCell().textContent = pkg.package_ending_date ? new Date(pkg.package_ending_date).toLocaleDateString() : 'N/A';
+          });
+        }
+        packagesTablePopulated = true;
+      } catch (error) {
+        console.error('Error fetching or rendering packages:', error);
+        if (packagesTableBody) packagesTableBody.innerHTML = `<tr><td colspan="9" style="color:red;">Error loading packages: ${error.message}</td></tr>`;
+      }
+    }
+  }
+
+  if (bookingsTableBtn) {
+    bookingsTableBtn.addEventListener('click', showBookingsTable);
+  }
+  if (packagesTableBtn) {
+    packagesTableBtn.addEventListener('click', showPackagesTable);
+  }
+
+  // Default view
+  showBookingsTable();
+  // --- End Table Toggle Logic ---
+
 
   // Task 2: Add event listener to historyTableContainer for .delete-student-btn and .undo-student-delete-btn
   if (historyTableContainer) {
