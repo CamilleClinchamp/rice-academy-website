@@ -517,178 +517,54 @@
 
     document.getElementById("step-4").addEventListener("submit", async (e) => {
       e.preventDefault();
-
-      // Prepare data for the API
-      let apiProgramName = "";
-      let apiDate = new Date().toISOString().split('T')[0]; // Use current date as placeholder
-      let apiTime = "12:00 PM"; // Use placeholder time
-
-      if (state.classType === "Private") {
-        apiProgramName = "Private Lesson";
-      } else if (state.classType === "Kids Camp") {
-        if (state.selectedOption === "Single day") {
-          apiProgramName = "Kids Camp - Day Pass";
-        } else if (state.selectedOption === "3 classes/week (12/month)") {
-          apiProgramName = "Kids Camp - Monthly (3/wk)";
-        } else {
-          alert("Selected Kids Camp option is not recognized for API submission.");
-          return;
-        }
-      } else if (state.classType === "Adult Clinic") {
-        apiProgramName = "Adult Clinic - Day Pass";
-      } else if (state.classType === "High Performance") {
-        if (state.selectedOption === "Single day") {
-          apiProgramName = "High Performance - Day Pass";
-        } else if (state.selectedOption === "2 classes/week (8/month)") {
-          apiProgramName = "High Performance - 2/wk (Monthly)";
-        } else if (state.selectedOption === "4 classes/week (16/month)") {
-          apiProgramName = "High Performance - 4/wk (Monthly)";
-        } else if (state.selectedOption === "5 classes/week (20/month)") {
-          apiProgramName = "High Performance - 5/wk (Monthly)";
-        } else {
-          alert("Selected High Performance option is not currently supported for API submission.");
-          return;
-        }
-      } else {
-        alert("Selected class type is not recognized for API submission.");
-        return;
-      }
-
-      if (!apiProgramName) {
-        alert("Could not determine the program name for the API. Booking aborted.");
-        return;
-      }
-
-      // Ensure all necessary data is included for the backend to use in metadata
-      const bookingData = {
-        studentName: state.name,
-        program: apiProgramName,
-        coach: state.classType === "Private" ? state.privateCoach : "",
-        date: apiDate, // Placeholder date
-        time: apiTime, // Placeholder time
-        email: state.email,
-        phone: state.phone,
-        amount: parseFloat(calculateTotal()), // This is the transaction amount including fees
-      };
-
-      console.log("Data being sent to backend for Stripe session creation:", bookingData);
-
-      // Disable button to prevent multiple submissions
       const submitButton = e.target.querySelector('button[type="submit"]');
       submitButton.disabled = true;
       submitButton.textContent = 'Processing...';
 
-      // Determine if it's a monthly plan
-      const isMonthlyPlan = apiProgramName.toLowerCase().includes("monthly") || 
-                            apiProgramName.toLowerCase().includes("classes/week");
+      // Prepare data for saving package
+      const fullName = state.name;
+      const email = state.email;
+      const phone = state.phone;
+      const program = state.classType;
+      let packageName = state.classType; // Default package name
 
-      const targetUrl = isMonthlyPlan ? '/api/create-setup-intent-checkout-session' : '/api/create-checkout-session';
-      
-      // For setup intents, 'amount' is not directly used by Stripe for the session creation in the same way,
-      // but we pass it along for consistency in bookingData if needed by the backend for metadata.
-      // The backend /api/create-setup-intent-checkout-session doesn't strictly require it.
-        // The payload sent to /api/create-checkout-session or /api/create-setup-intent-checkout-session
-        // will be used by the backend to populate Stripe's session.metadata.
-        // The backend webhook will then read this metadata.
-        const payload = { 
-          studentName: bookingData.studentName,
-          program: bookingData.program,
-          coach: bookingData.coach,
-          date: bookingData.date,
-          time: bookingData.time,
-          email: bookingData.email,
-          phone: bookingData.phone,
-          amount: bookingData.amount.toFixed(2) // Send amount as string for metadata consistency
-        };
-        // Note: if isMonthlyPlan, the server-side /api/create-setup-intent-checkout-session
-        // might not use 'amount' directly for creating the Stripe SetupIntent session's line_items,
-        // but it's good to pass it for metadata consistency. The actual recurring price
-        // will be determined by the Price ID on the server.
+      if (program === "High Performance" || program === "Kids Camp") {
+        packageName = state.selectedOption || state.classType;
+      } else if (program === "Private") {
+        packageName = "Private Lesson"; // Match expected backend value if different from classType
+      } else if (program === "Adult Clinic") {
+        packageName = "Adult Clinic";
+      }
 
-      console.log(`Target URL: ${targetUrl}, Is Monthly: ${isMonthlyPlan}`);
-        console.log("Payload for Stripe session (will become metadata):", payload);
+      const packageData = {
+        fullName: fullName,
+        email: email,
+        phone: phone,
+        program: program,
+        packageName: packageName
+      };
+
+      console.log("Data being sent to /api/save-package:", packageData);
 
       try {
-        // Fetch the publishable key from the server
-        const stripeConfigRes = await fetch('/api/stripe-config');
-        if (!stripeConfigRes.ok) {
-          const errData = await stripeConfigRes.json();
-          throw new Error(errData.error || 'Could not fetch Stripe configuration.');
-        }
-        const stripeConfig = await stripeConfigRes.json();
-        const stripePublishableKey = stripeConfig.publishableKey;
-
-        if (!stripePublishableKey) {
-          throw new Error('Stripe publishable key not found in server configuration.');
-        }
-
-        const backendRes = await fetch(targetUrl, { 
+        // Step 1: Save package details to our backend
+        const savePackageRes = await fetch('/api/save-package', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify(packageData)
         });
 
-        if (!backendRes.ok) {
-          let errorMsg = 'Payment setup failed. Please try again.';
-          try {
-            const errorData = await backendRes.json();
-            if (errorData && errorData.error) { 
-              errorMsg = errorData.error;
-              if (errorData.details) errorMsg += ` Details: ${errorData.details}`;
-            } else if (backendRes.statusText) {
-              errorMsg = backendRes.statusText;
-            }
-          } catch (parseErr) { /* ignore parsing error */ }
-          throw new Error(errorMsg);
+        if (!savePackageRes.ok) {
+          const errorData = await savePackageRes.json();
+          throw new Error(errorData.message || 'Error saving package details.');
         }
-        
-        const sessionData = await backendRes.json();
-        if (sessionData.sessionId) { // Check for sessionId
-          // Initialize Stripe.js with the fetched publishable key
-          const stripe = Stripe(stripePublishableKey);
-          const { error } = await stripe.redirectToCheckout({
-            sessionId: sessionData.sessionId
-          });
-          if (error) {
-            // If `redirectToCheckout` fails due to a browser issue or block,
-            // display the error message.
-            console.error('Stripe redirectToCheckout error:', error.message);
-            alert('Error: ' + error.message);
-            submitButton.disabled = false; // Re-enable button
-            submitButton.textContent = 'Proceed to Payment';
-          }
-        } else if (sessionData.url) { // Fallback for older backend versions or other flows if needed
-          window.location.href = sessionData.url; 
-        } else {
-          throw new Error('Failed to get Stripe session ID or URL.');
-        }
+        console.log("Package details saved successfully.");
 
-      } catch (err) {
-        console.error('Stripe Checkout error:', err.message);
-        alert('Error: ' + err.message);
-        submitButton.disabled = false; // Re-enable button on error
-        submitButton.textContent = 'Proceed to Payment';
-      }
-    });
-
-    updateStep();
-
-    async function loadStripeClient() {
-      const res = await fetch('/config');
-      if (!res.ok) throw new Error('Failed to load Stripe config');
-      const { publishableKey } = await res.json();
-      return Stripe(publishableKey);
-    }
-
-    document
-      .getElementById('step-4') // Assuming 'step-4' is the ID of your form
-      .addEventListener('submit', async e => {
-        e.preventDefault();
-        
-        // Prepare data for the API (copied from existing logic)
-        let apiProgramName = "";
-        let apiDate = new Date().toISOString().split('T')[0]; 
-        let apiTime = "12:00 PM"; 
+        // Step 2: Proceed with Stripe payment
+        // Prepare data for the Stripe API (similar to existing logic)
+        let apiProgramName = ""; // This is used for Stripe's metadata/product lookup
+        let apiDate = new Date().toISOString().split('T')[0];
+        let apiTime = "12:00 PM"; // Placeholder time, can be adjusted if needed
 
         if (state.classType === "Private") {
           apiProgramName = "Private Lesson";
@@ -698,7 +574,9 @@
           } else if (state.selectedOption === "3 classes/week (12/month)") {
             apiProgramName = "Kids Camp - Monthly (3/wk)";
           } else {
-            alert("Selected Kids Camp option is not recognized for API submission.");
+            alert("Selected Kids Camp option is not recognized for Stripe submission.");
+            submitButton.disabled = false;
+            submitButton.textContent = 'Proceed to Payment';
             return;
           }
         } else if (state.classType === "Adult Clinic") {
@@ -713,92 +591,112 @@
           } else if (state.selectedOption === "5 classes/week (20/month)") {
             apiProgramName = "High Performance - 5/wk (Monthly)";
           } else {
-            alert("Selected High Performance option is not currently supported for API submission.");
+            alert("Selected High Performance option is not currently supported for Stripe submission.");
+            submitButton.disabled = false;
+            submitButton.textContent = 'Proceed to Payment';
             return;
           }
         } else {
-          alert("Selected class type is not recognized for API submission.");
+          alert("Selected class type is not recognized for Stripe submission.");
+          submitButton.disabled = false;
+          submitButton.textContent = 'Proceed to Payment';
           return;
         }
 
         if (!apiProgramName) {
-          alert("Could not determine the program name for the API. Booking aborted.");
+          alert("Could not determine the program name for Stripe. Booking aborted.");
+          submitButton.disabled = false;
+          submitButton.textContent = 'Proceed to Payment';
           return;
         }
 
-        const bookingData = {
-          studentName: state.name, // Matches metadata field
-          program: apiProgramName, // Matches metadata field
-          coach: state.classType === "Private" ? state.privateCoach : "", // Matches metadata field
-          date: apiDate,           // Matches metadata field
-          time: apiTime,           // Matches metadata field
-          email: state.email,      // Matches metadata field
-          phone: state.phone,      // Matches metadata field
-          amount: parseFloat(calculateTotal()).toFixed(2), // Matches metadata field, send as string
+        const bookingDataForStripe = {
+          studentName: state.name,
+          program: apiProgramName, // Use the specifically determined apiProgramName for Stripe
+          coach: state.classType === "Private" ? state.privateCoach : "",
+          date: apiDate,
+          time: apiTime,
+          email: state.email,
+          phone: state.phone,
+          amount: parseFloat(calculateTotal()).toFixed(2),
         };
 
-        console.log("Data being sent to backend for Stripe session creation (second handler):", bookingData);
+        console.log("Data being sent to backend for Stripe session creation:", bookingDataForStripe);
 
-        const submitButton = e.target.querySelector('button[type="submit"]');
-        submitButton.disabled = true;
-        submitButton.textContent = 'Processing...';
-
-        const isMonthlyPlan = apiProgramName.toLowerCase().includes("monthly") || 
+        const isMonthlyPlan = apiProgramName.toLowerCase().includes("monthly") ||
                               apiProgramName.toLowerCase().includes("classes/week");
-        const targetUrl = isMonthlyPlan ? '/api/create-setup-intent-checkout-session' : '/api/create-checkout-session';
-        // Payload for the fetch call should mirror the fields expected by the backend
-        // to be placed into Stripe's session.metadata.
-        const payload = { ...bookingData }; // bookingData is already structured correctly
+        const targetStripeUrl = isMonthlyPlan ? '/api/create-setup-intent-checkout-session' : '/api/create-checkout-session';
+        
+        const stripePayload = { ...bookingDataForStripe };
 
-        console.log(`Target URL: ${targetUrl}, Is Monthly: ${isMonthlyPlan}`);
-        console.log("Payload for Stripe session (will become metadata, second handler):", payload);
+        console.log(`Target Stripe URL: ${targetStripeUrl}, Is Monthly: ${isMonthlyPlan}`);
+        console.log("Payload for Stripe session (will become metadata):", stripePayload);
 
-        try {
-          const stripe = await loadStripeClient(); // Load Stripe client
-
-          const backendRes = await fetch(targetUrl, { 
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-
-          if (!backendRes.ok) {
-            let errorMsg = 'Payment setup failed. Please try again.';
-            try {
-              const errorData = await backendRes.json();
-              if (errorData && errorData.error) { 
-                errorMsg = errorData.error;
-                if (errorData.details) errorMsg += ` Details: ${errorData.details}`;
-              } else if (backendRes.statusText) {
-                errorMsg = backendRes.statusText;
-              }
-            } catch (parseErr) { /* ignore parsing error */ }
-            throw new Error(errorMsg);
-          }
-          
-          const sessionData = await backendRes.json();
-          if (sessionData.sessionId) {
-            const { error } = await stripe.redirectToCheckout({ // Use loaded stripe instance
-              sessionId: sessionData.sessionId
-            });
-            if (error) {
-              console.error('Stripe redirectToCheckout error:', error.message);
-              alert('Error: ' + error.message);
-              submitButton.disabled = false;
-              submitButton.textContent = 'Proceed to Payment';
-            }
-          } else if (sessionData.url) {
-            window.location.href = sessionData.url; 
-          } else {
-            throw new Error('Failed to get Stripe session ID or URL.');
-          }
-        } catch (err) {
-          console.error('Stripe Checkout error:', err.message);
-          alert('Error: ' + err.message);
-          submitButton.disabled = false;
-          submitButton.textContent = 'Proceed to Payment';
+        // Fetch the publishable key from the server
+        const stripeConfigRes = await fetch('/api/stripe-config');
+        if (!stripeConfigRes.ok) {
+          const errData = await stripeConfigRes.json();
+          throw new Error(errData.error || 'Could not fetch Stripe configuration.');
         }
+        const stripeConfig = await stripeConfigRes.json();
+        const stripePublishableKey = stripeConfig.publishableKey;
+
+        if (!stripePublishableKey) {
+          throw new Error('Stripe publishable key not found in server configuration.');
+        }
+
+        const stripeBackendRes = await fetch(targetStripeUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(stripePayload)
+        });
+
+        if (!stripeBackendRes.ok) {
+          let errorMsg = 'Payment setup failed. Please try again.';
+          try {
+            const errorData = await stripeBackendRes.json();
+            if (errorData && errorData.error) {
+              errorMsg = errorData.error;
+              if (errorData.details) errorMsg += ` Details: ${errorData.details}`;
+            } else if (stripeBackendRes.statusText) {
+              errorMsg = stripeBackendRes.statusText;
+            }
+          } catch (parseErr) { /* ignore parsing error if backendRes.json() fails */ }
+          throw new Error(errorMsg);
+        }
+
+        const sessionData = await stripeBackendRes.json();
+        if (sessionData.sessionId) {
+          const stripe = Stripe(stripePublishableKey);
+          const { error } = await stripe.redirectToCheckout({
+            sessionId: sessionData.sessionId
+          });
+          if (error) {
+            console.error('Stripe redirectToCheckout error:', error.message);
+            alert('Error: ' + error.message);
+            // Don't re-enable button here if Stripe itself fails, as data is already saved.
+            // User might need to contact support or try payment again later.
+            // Or, consider if a rollback of the saved package is needed. For now, leave as is.
+          }
+        } else if (sessionData.url) { // Fallback for older backend or other flows if needed
+          window.location.href = sessionData.url;
+        } else {
+          throw new Error('Failed to get Stripe session ID or URL.');
+        }
+
+      } catch (err) {
+        console.error('Overall booking process error:', err.message);
+        alert('Error: ' + err.message);
+        submitButton.disabled = false; // Re-enable button on error
+        submitButton.textContent = 'Proceed to Payment';
+      }
     });
+
+    updateStep();
+
+    // The second event listener and loadStripeClient function are removed
+    // as they are duplicative of the first event listener which is now modified.
+    // Ensure Stripe.js is loaded via the script tag: <script src="https://js.stripe.com/v3/"></script>
   </script>
   <script src="https://js.stripe.com/v3/"></script>
 

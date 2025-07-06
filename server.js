@@ -5102,4 +5102,75 @@ app.get('/api/stripe-config', (req, res) => {
 // module.exports should remain accessible.
 // If app.listen is conditional (as it is here with require.main === module),
 // then exporting 'app' for testing or other programmatic uses is fine.
+
+// Function to ensure 'packages' table exists
+async function ensurePackagesTable() {
+  const client = await pool.connect();
+  try {
+    const createPackagesTableQuery = `
+      CREATE TABLE IF NOT EXISTS packages (
+          id SERIAL PRIMARY KEY,
+          full_name TEXT NOT NULL,
+          program TEXT NOT NULL,
+          package TEXT NOT NULL,
+          email TEXT,
+          phone TEXT,
+          date_of_purchase TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+          package_ending_date TIMESTAMP WITH TIME ZONE
+      );
+    `;
+    await client.query(createPackagesTableQuery);
+    console.log('Table "packages" is ready (created if it did not exist).');
+  } catch (err) {
+    console.error('Error creating "packages" table:', err.stack);
+  } finally {
+    client.release();
+  }
+}
+
+// Call this function at startup
+ensurePackagesTable().catch(err => {
+  console.error('Failed to ensure packages schema:', err.stack);
+  // process.exit(1); // Optionally exit if schema setup is critical
+});
+
+// API endpoint to save package details
+app.post('/api/save-package', async (req, res) => {
+  const { fullName, email, phone, program, packageName } = req.body;
+
+  if (!fullName || !program || !packageName) {
+    return res.status(400).json({ message: 'Missing required fields: fullName, program, packageName.' });
+  }
+
+  const client = await pool.connect();
+  try {
+    const currentDate = new Date();
+    const packageEndingDate = new Date(currentDate);
+    packageEndingDate.setMonth(currentDate.getMonth() + 1);
+
+    const insertQuery = `
+      INSERT INTO packages (full_name, program, package, email, phone, package_ending_date)
+      VALUES ($1, $2, $3, $4, $5, $6)
+      RETURNING id;
+    `;
+    // date_of_purchase will be set by DEFAULT CURRENT_TIMESTAMP
+    const result = await client.query(insertQuery, [
+      fullName,
+      program,
+      packageName,
+      email || null,
+      phone || null,
+      packageEndingDate
+    ]);
+
+    console.log(`Package saved with ID: ${result.rows[0].id} for ${fullName}`);
+    res.status(200).json({ message: 'Package saved', packageId: result.rows[0].id });
+  } catch (err) {
+    console.error('Error saving package to database:', err);
+    res.status(500).json({ message: 'Error saving package' });
+  } finally {
+    client.release();
+  }
+});
+
 module.exports = { app, pool, normalizeProgramType };
