@@ -150,7 +150,7 @@
         High Performance
       </button>
       <button onclick="setActiveTab('kidsCamp')" id="tab-kidsCamp" class="px-6 py-3 rounded-full transition-all bg-gray-100 hover:bg-gray-200 text-gray-700">
-        Kids Camp
+        Red Ball Kids Camp
       </button>
       <button onclick="setActiveTab('adultWomenClinic')" id="tab-adultWomenClinic" class="px-6 py-3 rounded-full transition-all bg-gray-100 hover:bg-gray-200 text-gray-700">
         Adult Women Clinic
@@ -160,7 +160,7 @@
     <!-- Mobile Tabs -->
     <div class="md:hidden flex justify-around border-b border-gray-200 mb-6">
       <button onclick="setActiveTab('highPerformance')" class="py-3 flex-1 text-center border-b-2 border-purple-500 text-purple-600">High</button>
-      <button onclick="setActiveTab('kidsCamp')" class="py-3 flex-1 text-center text-gray-600">Kids</button>
+      <button onclick="setActiveTab('kidsCamp')" class="py-3 flex-1 text-center text-gray-600">Red Ball Kids</button>
       <button onclick="setActiveTab('adultWomenClinic')" class="py-3 flex-1 text-center text-gray-600">Women</button>
     </div>
 
@@ -228,7 +228,8 @@
         { day: "Tuesday - Friday", time: "10:00 AM - 12:30 PM", description: "High Performance Training" },
       ],
       kidsCamp: [
-        { day: "Tuesday & Thursday", time: "8:00 AM - 9:30 AM", description: "Kids Tennis Camp" },
+        { day: "Tuesday & Thursday", time: "8:00 AM - 9:30 AM", description: "Red Ball Kids Camp" },
+        { day: "Saturday", time: "11:00 AM - 12:30 PM", description: "Red Ball Kids Camp" },
       ],
       adultWomenClinic: [
         { day: "Saturday", time: "11:00 AM - 12:30 PM", description: "Women Adult Clinic (3.0-3.5)" },
@@ -241,7 +242,7 @@
         tab === "highPerformance"
           ? "High Performance Program"
           : tab === "kidsCamp"
-            ? "Kids Camp Schedule"
+            ? "Red Ball Kids Camp Schedule"
             : "Adult Women Clinic";
 
       // Clear existing cards
