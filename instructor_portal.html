@@ -504,24 +504,23 @@ ul.nav-links-mobile li a {
       </div>
 
       <!-- Form View -->
-      <div id="form-view" class="bg-white shadow-lg rounded-lg p-6 space-y-6 my-8 hidden"> <!-- Added my-8 for spacing, ensure it's hidden initially -->
-        <h2 class="text-2xl font-bold text-center text-gray-900 mb-6">Add New Lesson</h2>
-
-        <form id="lesson-form" class="space-y-6">
+      <div id="form-view" class="hidden"> 
+        <form id="lesson-form" class="bg-white shadow-lg rounded-lg p-6 space-y-6">
           <!-- Lesson Type Selection -->
           <div class="space-y-4">
             <label class="block text-lg font-medium text-gray-700">Lesson Type</label>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="lesson-type-buttons">
-              <!-- Filled dynamically by JS -->
+              <!-- Filled dynamically -->
             </div>
           </div>
 
-          <!-- Coach Selection - Will be hidden or simplified for instructor -->
-          <div id="coach-selection" class="space-y-4 hidden"> <!-- Initially hidden, JS will manage -->
-            <label class="block text-lg font-medium text-gray-700" id="coach-label">Select Coach</label>
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="coach-buttons">
-              <!-- Filled dynamically by JS -->
-            </div>
+          <!-- Coach Information -->
+          <div id="coach-selection" class="space-y-2"> <!-- Simplified classes, 'hidden' class will be managed by JS if needed -->
+            <label class="block text-lg font-medium text-gray-700">Coach</label>
+            <p id="display-coach-name" class="text-md text-gray-800 p-3 border border-gray-200 rounded-md bg-gray-50">
+              <!-- Coach's name will be dynamically inserted here by JavaScript -->
+              Loading coach info...
+            </p>
           </div>
 
           <!-- Date and Time -->
@@ -535,7 +534,7 @@ ul.nav-links-mobile li a {
               <label class="block text-lg font-medium text-gray-700">Select Time</label>
               <select id="lesson-time" class="w-full p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" required>
                 <option value="">-- Choose a Time --</option>
-                <!-- Filled dynamically by JS -->
+                <!-- Filled dynamically -->
               </select>
             </div>
           </div>
@@ -543,13 +542,11 @@ ul.nav-links-mobile li a {
           <!-- Student Info -->
           <div class="space-y-4">
             <label class="block text-lg font-medium text-gray-700">Add Students</label>
-            <div id="student-list">
-              <!-- Filled dynamically by JS -->
-            </div>
-            <button type="button" id="add-student-row-btn" class="mt-2 px-4 py-2 bg-blue-50 text-blue-600 rounded-md hover:bg-blue-100 transition-colors">+ Add Another Student</button>
+            <div id="student-list"></div>
+            <button type="button" onclick="addStudentRow()" class="mt-2 px-4 py-2 bg-blue-50 text-blue-600 rounded-md hover:bg-blue-100 transition-colors">+ Add Another Student</button>
           </div>
           
-          <!-- Notes Section (from original instructor_portal.html form) -->
+          <!-- Notes Section - Added from instructor_portal.html original form -->
           <div>
             <label for="lesson-notes" class="block text-lg font-medium text-gray-700">Notes</label>
             <textarea id="lesson-notes" rows="3" placeholder="Add any notes about the lesson..." class="w-full p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"></textarea>
@@ -557,11 +554,10 @@ ul.nav-links-mobile li a {
 
           <!-- Submit Button -->
           <div class="pt-6">
-            <button type="submit" class="w-full py-3 px-4 rounded-md text-white font-medium bg-blue-600 hover:bg-blue-700">Submit Lesson</button>
+            <button type="submit" class="w-full py-3 px-4 rounded-md text-white font-medium bg-blue-600 hover:bg-blue-700">Add Lesson</button>
           </div>
         </form>
       </div>
-      <!-- End of New Lesson Form -->
 
       <!-- Table View -->
       <div id="table-view" class="hidden">
@@ -570,23 +566,21 @@ ul.nav-links-mobile li a {
             <table class="min-w-full divide-y divide-gray-200">
               <thead class="bg-gray-50">
                 <tr>
-                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Program</th>
-                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
-                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time</th>
-                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Student(s)</th>
-                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Notes</th>
-                  <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                  <th class="px-6 py-3 text-left text-sm font-medium text-gray-700 uppercase tracking-wider">Program</th>
+                  <th class="px-6 py-3 text-left text-sm font-medium text-gray-700 uppercase tracking-wider">Coach</th>
+                  <th class="px-6 py-3 text-left text-sm font-medium text-gray-700 uppercase tracking-wider">Date</th>
+                  <th class="px-6 py-3 text-left text-sm font-medium text-gray-700 uppercase tracking-wider">Time</th>
+                  <th class="px-6 py-3 text-left text-sm font-medium text-gray-700 uppercase tracking-wider">Students</th>
+                  <th class="px-6 py-3 text-right text-sm font-medium text-gray-700 uppercase tracking-wider">Actions</th>
                 </tr>
               </thead>
               <tbody id="lessons-table-body" class="bg-white divide-y divide-gray-200">
-                <!-- Filled dynamically by JS (renderLessons adapted for this tbody) -->
+                <!-- Filled dynamically -->
               </tbody>
             </table>
           </div>
         </div>
       </div>
-      <!-- End of Table View -->
-
       <!-- Submit Progress Update Section - This section needs to be integrated into the new layout -->
       <!-- For now, I'll keep it separate and decide its placement later, or if it should be a third view. -->
       <!-- It might be better to integrate it into the 'form' view or have its own toggle. -->
@@ -829,674 +823,748 @@ ul.nav-links-mobile li a {
   </script>
 
 <script>
-  // Global state variables
-  let loggedInCoachName = ''; // Store coach's name globally
-  let lessons = []; // Holds all lessons for the instructor
-  let lessonType = ""; // Selected lesson type for the form
-  let students = [{ name: "", amount: "", notes: "" }]; // Students for the current lesson being added/edited
-  let mockStudents = ["Alice Wonderland", "Bob The Builder", "Charlie Brown", "Diana Prince", "Edward Scissorhands"]; // Placeholder
-  let isEditMode = false;
-  let editingLessonId = null;
+    // --- Global State Variables ---
+    let loggedInCoachName = '';
+    let lessons = []; // Holds all lessons for the instructor, fetched from /api/my-lessons
+    let lessonType = ""; // Selected lesson type for the form
+    let students = [{ name: "", amount: "", user_id: null, student_id: null, type: null }]; // Students for current lesson
+    let mockStudents = ["Alice Wonderland", "Bob The Builder", "Charlie Brown", "Diana Prince", "Edward Scissorhands", "Test Student One", "Test Student Two"]; // Placeholder for suggestions
+    
+    let isEditMode = false;
+    let editingLessonIds = null; // Will store array of original booking IDs for a group edit
 
-  const defaultPrices = {
-    "Private Lesson": 80,
-    "Summer Camp - Day Pass": 30,
-    "Summer Camp - Week Pass": 130,
-    "Kids Camp - Day Pass": 30,
-    "Kids Camp - Week Pass": 80,
-    "Adult Clinics": 60,
-  };
+    let selectedCoaches = []; // For instructor, this will be [loggedInCoachName]
+    // selectedDate and selectedTime are not needed as globals, directly read from form
 
-  const lessonOptions = [
-    "Private Lesson",
-    "Summer Camp - Day Pass",
-    "Summer Camp - Week Pass",
-    "Kids Camp - Day Pass",
-    "Kids Camp - Week Pass",
-    "Adult Clinics"
-  ];
+    const defaultPrices = {
+        "Private Lesson": 80,
+        "Summer Camp - Day Pass": 30,
+        "Summer Camp - Week Pass": 130,
+        "Kids Camp - Day Pass": 30,
+        "Kids Camp - Week Pass": 80,
+        "Adult Clinics": 60,
+    };
 
-  // --- UTILITY FUNCTIONS ---
-  function formatDateToYYYYMMDD(dateString) {
-    if (!dateString) return 'N/A';
-    const date = new Date(dateString); // Ensure it's a Date object for consistent parsing
-    const year = date.getUTCFullYear();
-    const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-    const day = String(date.getUTCDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  }
+    const lessonOptions = [ // Consistent with instructor_portal original
+        "Private Lesson",
+        "Summer Camp - Day Pass",
+        "Summer Camp - Week Pass",
+        "Kids Camp - Day Pass",
+        "Kids Camp - Week Pass",
+        "Adult Clinics"
+    ];
 
-  function formatTimeToAMPM(timeString) { // Expects HH:MM or HH:MM:SS
-    if (!timeString) return 'N/A';
-    const parts = timeString.split(':');
-    if (parts.length < 2) return timeString;
-    let hours = parseInt(parts[0], 10);
-    const minutes = parseInt(parts[1], 10);
-    if (isNaN(hours) || isNaN(minutes)) return timeString;
-    const ampm = hours >= 12 ? 'PM' : 'AM';
-    hours = hours % 12;
-    hours = hours ? hours : 12;
-    const minutesStr = minutes < 10 ? '0' + minutes : minutes;
-    return `${hours}:${minutesStr} ${ampm}`;
-  }
-  
-  function formatTimeToHHMM(timeString) { // Expects HH:MM AM/PM or HH:MM:SS or HH:MM
-      if (!timeString) return "";
-
-      // Check if it's already in HH:MM (24-hour) format
-      if (/^\d{2}:\d{2}$/.test(timeString)) {
-          return timeString;
-      }
-      // Check if it's HH:MM:SS (24-hour) format
-      if (/^\d{2}:\d{2}:\d{2}$/.test(timeString)) {
-          return timeString.substring(0,5);
-      }
-
-      const timeParts = timeString.match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
-      if (!timeParts) return ""; 
-
-      let hours = parseInt(timeParts[1], 10);
-      const minutes = timeParts[2];
-      const period = timeParts[3] ? timeParts[3].toUpperCase() : null;
-
-      if (period === "PM" && hours < 12) {
-          hours += 12;
-      } else if (period === "AM" && hours === 12) { // Midnight case
-          hours = 0;
-      }
-      return `${String(hours).padStart(2, '0')}:${minutes}`;
-  }
-
-
-  // --- VIEW TOGGLING ---
-  function setView(view) {
-    document.getElementById("form-view").classList.toggle("hidden", view !== "form");
-    document.getElementById("table-view").classList.toggle("hidden", view !== "table");
-    // If switching to table, refresh data, unless we are coming from a successful form submission (which handles it)
-    if (view === 'table' && !isEditMode) { // Avoid double fetch if edit just finished
-        fetchAndRenderLessons();
-    }
-    if (view === 'form' && !isEditMode) { // If opening form for new lesson, ensure it's reset
-        resetForm();
-    }
-  }
-
-  // --- LESSON RENDERING (TABLE) ---
-  function filterUpcomingLessons() {
-    return lessons.filter(lesson => {
-      if (!lesson.date || !lesson.time) return false;
-      const lessonDateTime = new Date(`${lesson.date}T${lesson.time}`);
-      return !isNaN(lessonDateTime.getTime()) && lessonDateTime > new Date();
-    });
-  }
-
-  function renderLessons() {
-    const tbody = document.getElementById("lessons-table-body"); // Changed ID
-    if (!tbody) {
-        console.error("lessons-table-body not found");
-        return;
-    }
-    tbody.innerHTML = "";
-    const upcoming = filterUpcomingLessons();
-
-    if (upcoming.length === 0) {
-      const row = tbody.insertRow();
-      const cell = row.insertCell();
-      cell.colSpan = 6; // Adjusted for new column count
-      cell.className = "px-6 py-4 text-center text-gray-500"; // Tailwind classes
-      cell.textContent = "No upcoming lessons found.";
-      return;
+    // --- UTILITY FUNCTIONS ---
+    function formatDateToYYYYMMDD(dateString) {
+        if (!dateString) return 'N/A';
+        const date = new Date(dateString);
+        const year = date.getUTCFullYear();
+        const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+        const day = String(date.getUTCDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
     }
 
-    upcoming.forEach(lesson => {
-      const row = tbody.insertRow();
-      row.className = "hover:bg-gray-50 transition-colors";
-
-      row.insertCell().outerHTML = `<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${lesson.program}</td>`;
-      row.insertCell().outerHTML = `<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${formatDateToYYYYMMDD(lesson.date)}</td>`;
-      row.insertCell().outerHTML = `<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${formatTimeToAMPM(lesson.time)}</td>`;
-      row.insertCell().outerHTML = `<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${lesson.student || "-"}</td>`;
-      row.insertCell().outerHTML = `<td class="px-6 py-4 text-sm text-gray-700 truncate max-w-xs">${lesson.notes || ""}</td>`;
-      
-      const actionsCell = row.insertCell();
-      actionsCell.className = "px-6 py-4 whitespace-nowrap text-right text-sm space-x-2";
-      
-      const editButton = document.createElement('button');
-      editButton.className = "text-indigo-600 hover:text-indigo-900";
-      editButton.textContent = "Edit";
-      editButton.onclick = () => editLesson(lesson.id);
-      actionsCell.appendChild(editButton);
-
-      const deleteButton = document.createElement('button');
-      deleteButton.className = "text-red-600 hover:text-red-900";
-      deleteButton.innerHTML = `
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 inline-block" viewBox="0 0 20 20" fill="currentColor">
-          <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/>
-        </svg> Delete`;
-      deleteButton.dataset.lessonId = lesson.id;
-      deleteButton.onclick = handleDeleteLesson; // Using a shared handler
-      actionsCell.appendChild(deleteButton);
-    });
-  }
-  
-  async function handleDeleteLesson(event) {
-    const lessonId = event.currentTarget.dataset.lessonId;
-    if (!lessonId) {
-        alert('Error: Lesson ID not found.');
-        return;
+    function formatTimeToAMPM(timeString) { // Expects HH:MM or HH:MM:SS
+        if (!timeString) return 'N/A';
+        const parts = timeString.split(':');
+        if (parts.length < 2) return timeString;
+        let hours = parseInt(parts[0], 10);
+        const minutes = parseInt(parts[1], 10);
+        if (isNaN(hours) || isNaN(minutes)) return timeString;
+        const ampm = hours >= 12 ? 'PM' : 'AM';
+        hours = hours % 12;
+        hours = hours ? hours : 12;
+        const minutesStr = minutes < 10 ? '0' + minutes : minutes;
+        return `${hours}:${minutesStr} ${ampm}`;
     }
-    if (!confirm('Are you sure you want to delete this lesson?')) {
-        return;
+
+    function formatTimeToHHMM(timeString) { // Expects HH:MM AM/PM or HH:MM:SS or HH:MM
+        if (!timeString) return "";
+        if (/^\d{2}:\d{2}$/.test(timeString)) return timeString;
+        if (/^\d{2}:\d{2}:\d{2}$/.test(timeString)) return timeString.substring(0,5);
+        const timeParts = timeString.match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+        if (!timeParts) return ""; 
+        let hours = parseInt(timeParts[1], 10);
+        const minutes = timeParts[2];
+        const period = timeParts[3] ? timeParts[3].toUpperCase() : null;
+        if (period === "PM" && hours < 12) hours += 12;
+        else if (period === "AM" && hours === 12) hours = 0;
+        return `${String(hours).padStart(2, '0')}:${minutes}`;
     }
-    try {
-        const response = await fetch('/api/lessons/delete', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Credentials': 'include' },
-            body: JSON.stringify({ id: lessonId }),
-        });
-        if (response.ok) {
-            lessons = lessons.filter(l => l.id.toString() !== lessonId);
-            renderLessons();
-            alert('Lesson deleted successfully!');
-        } else {
-            const errorData = await response.json();
-            alert('Failed to delete lesson: ' + (errorData.message || response.statusText));
+
+    // --- VIEW TOGGLING (from admin.html) ---
+    function setView(view) {
+        document.getElementById("form-view").classList.toggle("hidden", view !== "form");
+        document.getElementById("table-view").classList.toggle("hidden", view !== "table");
+        if (view === 'table' && !isEditMode) {
+            fetchAndRenderLessons(); // Refresh data
         }
-    } catch (error) {
-        console.error('Error deleting lesson:', error);
-        alert('An error occurred while deleting the lesson.');
+        if (view === 'form' && !isEditMode) {
+            resetForm();
+        }
     }
-  }
 
-  async function fetchAndRenderLessons() {
-    try {
-      const response = await fetch('/api/my-lessons', { credentials: 'include' });
-      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-      lessons = await response.json();
-      renderLessons();
-    } catch (error) {
-      console.error('Error fetching lessons:', error);
-      const tbody = document.getElementById("lessons-table-body");
-      if (tbody) {
-        tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-4 text-center text-red-500">Failed to load lessons. Please try again.</td></tr>`;
-      }
+    // --- FORM ELEMENT POPULATION & HANDLING ---
+    function generateTimeOptions() { // Using instructor_portal's range (6-20)
+        const select = document.getElementById("lesson-time");
+        if (!select) return;
+        select.innerHTML = '<option value="">-- Choose a Time --</option>';
+        for (let hour = 6; hour <= 20; hour++) {
+            for (let minute of ["00", "30"]) {
+                const period = hour >= 12 ? "PM" : "AM";
+                const displayHour = hour % 12 || 12;
+                const timeValue = `${String(hour).padStart(2, '0')}:${minute}`;
+                const timeDisplay = `${displayHour}:${minute} ${period}`;
+                select.appendChild(new Option(timeDisplay, timeValue));
+            }
+        }
     }
-  }
 
-  // --- FORM HANDLING ---
-  function showSuggestions(inputElement) {
-    const inputValue = inputElement.value.toLowerCase();
-    const studentRowDiv = inputElement.closest('.student-row-container');
-    if (!studentRowDiv) return;
-    const container = studentRowDiv.querySelector('.suggestions-container');
-    if (!container) return;
+    function populateLessonTypes() { // From admin.html (button style)
+        const container = document.getElementById("lesson-type-buttons");
+        if (!container) return;
+        container.innerHTML = "";
+        lessonOptions.forEach(type => {
+            const isSelected = lessonType === type;
+            const buttonClasses = isSelected
+                ? 'p-4 border rounded-md border-blue-500 bg-blue-50 text-blue-700'
+                : 'p-4 border rounded-md border-gray-300 hover:border-blue-500 hover:bg-blue-50 hover:text-blue-700';
+            const button = document.createElement('button');
+            button.type = "button";
+            button.className = buttonClasses;
+            button.textContent = type;
+            button.onclick = () => selectLessonType(type);
+            container.appendChild(button);
+        });
+    }
 
-    if (!inputValue) {
-      container.classList.add("hidden");
-      inputElement.classList.remove('border-green-500', 'border-red-500');
-      inputElement.classList.add('border-gray-300');
-      return;
+    function selectLessonType(type) { // From admin.html, adapted
+        lessonType = type;
+        populateLessonTypes(); // Re-render buttons for style update
+        // Update student amounts based on new lesson type
+        students.forEach((student, index) => {
+            const newPrice = defaultPrices[lessonType] || "";
+            students[index].amount = newPrice.toString();
+            const amountInput = document.querySelector(`#student-list .student-row-container:nth-child(${index + 1}) .student-amount-input`);
+            if (amountInput) amountInput.value = newPrice.toString();
+        });
+        // For instructor, coach selection is fixed, but if other logic depended on lessonType for coaches, it would go here.
+        // renderCoaches(); // Call if coach display/logic needs update, though for instructor it's static.
+    }
+
+    function renderCoaches() { // Adapted for instructor portal
+        const coachDisplay = document.getElementById("display-coach-name");
+        const coachSelectionDiv = document.getElementById("coach-selection");
+
+        if (loggedInCoachName && coachDisplay) {
+            coachDisplay.textContent = loggedInCoachName;
+            selectedCoaches = [loggedInCoachName]; // Set global for form submission
+            if (coachSelectionDiv) coachSelectionDiv.classList.remove("hidden");
+        } else if (coachDisplay) {
+            coachDisplay.textContent = "Coach information unavailable.";
+            if (coachSelectionDiv) coachSelectionDiv.classList.remove("hidden"); // Show message even if name is missing
+        }
     }
     
-    const matches = mockStudents.filter(s => s.toLowerCase().includes(inputValue));
-    container.innerHTML = "";
-    if (!matches.length) {
-      container.innerHTML = "<div class='px-3 py-1 text-gray-500'>No matches found.</div>";
-      inputElement.classList.remove('border-green-500');
-    } else {
-        matches.forEach(item => {
-          const optionDiv = document.createElement("div");
-          optionDiv.className = "px-3 py-1 cursor-pointer hover:bg-blue-100";
-          optionDiv.textContent = item;
-          optionDiv.onclick = () => {
-            inputElement.value = item;
+    // --- STUDENT INPUT & SUGGESTIONS ---
+    function showSuggestions(inputElement) { // From admin.html, using mockStudents
+        const inputValue = inputElement.value.toLowerCase();
+        const studentRowDiv = inputElement.closest('.student-row-container');
+        if (!studentRowDiv) return;
+        const container = studentRowDiv.querySelector('.suggestions-container');
+        if (!container) return;
+
+        if (!inputValue) {
             container.classList.add("hidden");
+            inputElement.classList.remove('border-green-500', 'border-red-500');
+            inputElement.classList.add('border-gray-300');
+            // Clear associated IDs if input is cleared
             const allRows = Array.from(document.getElementById("student-list").children);
             const rowIndex = allRows.indexOf(studentRowDiv);
             if (rowIndex !== -1 && students[rowIndex]) {
-              students[rowIndex].name = item;
-              inputElement.classList.remove('border-red-500', 'border-gray-300');
-              inputElement.classList.add('border-green-500');
+                students[rowIndex].user_id = null;
+                students[rowIndex].student_id = null;
+                students[rowIndex].type = null;
             }
-          };
-          container.appendChild(optionDiv);
-        });
-    }
-    container.classList.remove("hidden");
-  }
-
-  function generateTimeOptions() {
-    const select = document.getElementById("lesson-time");
-    if (!select) return;
-    select.innerHTML = '<option value="">-- Choose a Time --</option>';
-    for (let hour = 6; hour <= 20; hour++) {
-      for (let minute of ["00", "30"]) {
-        const period = hour >= 12 ? "PM" : "AM";
-        const displayHour = hour % 12 || 12;
-        const timeValue = `${String(hour).padStart(2, '0')}:${minute}`;
-        const timeDisplay = `${displayHour}:${minute} ${period}`;
-        const option = new Option(timeDisplay, timeValue);
-        select.appendChild(option);
-      }
-    }
-  }
-
-  function populateLessonTypes() {
-    const container = document.getElementById("lesson-type-buttons");
-    if (!container) return;
-    container.innerHTML = "";
-    lessonOptions.forEach(type => {
-      const isSelected = lessonType === type;
-      const button = document.createElement('button');
-      button.type = "button";
-      button.className = isSelected
-        ? 'p-4 border rounded-md border-blue-500 bg-blue-50 text-blue-700'
-        : 'p-4 border rounded-md border-gray-300 hover:border-blue-500 hover:bg-blue-50 hover:text-blue-700';
-      button.textContent = type;
-      button.onclick = () => selectLessonType(type);
-      container.appendChild(button);
-    });
-  }
-
-  function selectLessonType(type) {
-    lessonType = type;
-    populateLessonTypes();
-    students.forEach((student, index) => {
-        const newPrice = defaultPrices[lessonType] || "";
-        students[index].amount = newPrice.toString();
-        const amountInput = document.querySelector(`#student-list .student-row-container:nth-child(${index + 1}) .student-amount-input`);
-        if (amountInput) amountInput.value = newPrice.toString();
-    });
-  }
-
-  function addStudentRow() {
-    const price = defaultPrices[lessonType] || "";
-    students.push({ name: "", amount: price.toString(), notes: "" });
-    renderStudents();
-  }
-
-  function updateStudent(index, field, value, element) {
-    if (!students[index]) return;
-    students[index][field] = value;
-    if (field === 'name' && element) {
-        element.classList.toggle('border-green-500', value.trim() !== "");
-        element.classList.toggle('border-gray-300', value.trim() === "");
-    }
-  }
-
-  function renderStudents() {
-    const container = document.getElementById("student-list");
-    if (!container) return;
-    container.innerHTML = "";
-    students.forEach((student, idx) => {
-      const studentRowWrapper = document.createElement('div');
-      studentRowWrapper.className = "student-row-container flex flex-col sm:flex-row gap-3 items-start mb-4 relative";
-      studentRowWrapper.innerHTML = `
-        <div class="w-8 pt-3 text-right text-gray-600 font-medium sm:text-left">${idx + 1}.</div>
-        <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="relative">
-            <input type="text" placeholder="Student Name" value="${student.name}" 
-                   class="student-name-input w-full p-3 border ${student.name ? 'border-green-500' : 'border-gray-300'} rounded-md focus:ring-blue-500 focus:border-blue-500 transition-colors duration-200" 
-                   autocomplete="off">
-            <div class="suggestions-container absolute top-full left-0 bg-white shadow-lg border border-gray-300 rounded-md z-50 hidden max-h-48 overflow-y-auto w-full"></div>
-          </div>
-          <input type="number" placeholder="Amount ($)" value="${student.amount}" 
-                 class="student-amount-input w-full p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
-        </div>
-        <div class="sm:pt-3">
-          <button type="button" class="remove-student-btn p-1 rounded-md" aria-label="Remove student">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-red-500 hover:text-red-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-            </svg>
-          </button>
-        </div>
-      `;
-      
-      const nameInput = studentRowWrapper.querySelector('.student-name-input');
-      nameInput.oninput = (event) => { showSuggestions(event.target); updateStudent(idx, 'name', event.target.value, event.target); };
-      nameInput.onfocus = (event) => { if(event.target.value) showSuggestions(event.target); };
-      nameInput.onblur = (event) => {
-          setTimeout(() => {
-              const srDiv = event.target.closest('.student-row-container');
-              if (srDiv) {
-                  const suggCont = srDiv.querySelector('.suggestions-container');
-                  if (suggCont && !suggCont.matches(':hover')) suggCont.classList.add('hidden');
-              }
-          }, 150);
-      };
-
-      studentRowWrapper.querySelector('.student-amount-input').oninput = (event) => updateStudent(idx, 'amount', event.target.value, event.target);
-      studentRowWrapper.querySelector('.remove-student-btn').onclick = () => {
-        if (students.length > 1) {
-          students.splice(idx, 1);
-          renderStudents();
-        } else {
-          alert("You must have at least one student.");
+            return;
         }
-      };
-      container.appendChild(studentRowWrapper);
-    });
-  }
-  
-  function editLesson(lessonId) {
-    const lessonToEdit = lessons.find(l => l.id.toString() === lessonId.toString());
-    if (!lessonToEdit) {
-        alert("Lesson not found for editing.");
-        return;
-    }
 
-    isEditMode = true;
-    editingLessonId = lessonId;
-
-    document.getElementById("lesson-date").value = formatDateToYYYYMMDD(lessonToEdit.date);
-    document.getElementById("lesson-time").value = formatTimeToHHMM(lessonToEdit.time); // Ensure HH:MM for select
-    selectLessonType(lessonToEdit.program); // This will also set lessonType global and update prices
-    
-    // For simplicity, edit mode handles one student. If lessonToEdit has multiple, take the first.
-    // Or, if backend stores individual student bookings, this needs adjustment.
-    // Assuming lessonToEdit.student is a single name string
-    students = [{ 
-        name: lessonToEdit.student || "", 
-        amount: (lessonToEdit.lesson_cost !== null && lessonToEdit.lesson_cost !== undefined) ? lessonToEdit.lesson_cost.toString() : (defaultPrices[lessonToEdit.program] || "").toString(),
-        notes: lessonToEdit.notes || "" // Assuming notes are per-lesson, not per-student in this simplified form
-    }];
-    renderStudents(); // Populate student fields
-
-    document.getElementById("lesson-notes").value = lessonToEdit.notes || "";
-    document.querySelector("#lesson-form button[type='submit']").textContent = "Update Lesson";
-    setView('form');
-  }
-
-  function resetForm() {
-    isEditMode = false;
-    editingLessonId = null;
-    lessonType = "";
-    students = [{ name: "", amount: "", notes: "" }];
-    
-    populateLessonTypes(); // Clears selection
-    
-    const form = document.getElementById("lesson-form");
-    if (form) {
-        form.reset(); // Resets native form elements
-        document.getElementById("lesson-notes").value = ""; // Clear textarea specifically
-    }
-    
-    renderStudents(); // Clears and re-renders student rows
-    
-    const submitButton = document.querySelector("#lesson-form button[type='submit']");
-    if (submitButton) submitButton.textContent = "Submit Lesson";
-
-    // Clear visual cues on student name inputs if any
-    document.querySelectorAll('#student-list .student-name-input').forEach(input => {
-        input.classList.remove('border-green-500', 'border-red-500');
-        input.classList.add('border-gray-300');
-    });
-  }
-
-  function renderNewLessonFormOnLoad() {
-    populateLessonTypes();
-    generateTimeOptions();
-    renderStudents(); // Renders initial empty student row
-    const addStudentBtn = document.getElementById('add-student-row-btn');
-    if (addStudentBtn && !addStudentBtn.dataset.listenerAttached) {
-        addStudentBtn.addEventListener('click', addStudentRow);
-        addStudentBtn.dataset.listenerAttached = 'true';
-    }
-  }
-  
-  document.getElementById("lesson-form").addEventListener("submit", async function(e) {
-    e.preventDefault();
-
-    const lessonDateValue = document.getElementById("lesson-date").value;
-    const lessonTimeValue = document.getElementById("lesson-time").value;
-    const lessonNotesValue = document.getElementById("lesson-notes").value;
-
-    if (!lessonType || !lessonDateValue || !lessonTimeValue) {
-      alert("Please select lesson type, date, and time.");
-      return;
-    }
-    const validStudents = students.filter(s => s.name.trim() !== "");
-    if (validStudents.length === 0) {
-      alert("Please add at least one student with a name.");
-      return;
-    }
-
-    let allSubmissionsSuccessful = true;
-    let submissionPromises = [];
-    const endpoint = isEditMode ? `/api/coach/lessons/update` : '/api/coach/lessons';
-    const method = isEditMode ? 'PUT' : 'POST';
-
-    validStudents.forEach(student => {
-      const lessonData = {
-        program: lessonType,
-        student: student.name,
-        date: lessonDateValue,
-        time: lessonTimeValue, // Already HH:MM
-        notes: lessonNotesValue,
-        lesson_cost: parseFloat(student.amount) || defaultPrices[lessonType] || 0,
-      };
-      if (isEditMode && editingLessonId) {
-          lessonData.id = editingLessonId; // Send ID for update
-      }
-
-      submissionPromises.push(
-        fetch(endpoint, {
-          method: method,
-          headers: { 'Content-Type': 'application/json', 'Credentials': 'include' },
-          body: JSON.stringify(lessonData),
-        })
-        .then(async response => {
-          if (!response.ok) {
-            allSubmissionsSuccessful = false;
-            const errorText = await response.text();
-            console.error(`Failed to ${isEditMode ? 'update' : 'save'} lesson for ${student.name}:`, response.status, errorText);
-            alert(`Failed to ${isEditMode ? 'update' : 'save'} lesson for ${student.name}: ${errorText || response.statusText}`);
-          }
-          return response.ok;
-        })
-        .catch(error => {
-          allSubmissionsSuccessful = false;
-          console.error(`Error ${isEditMode ? 'updating' : 'submitting'} new lesson for ${student.name}:`, error);
-          alert(`Error ${isEditMode ? 'updating' : 'submitting'} lesson for ${student.name}: ${error.message}`);
-          return false;
-        })
-      );
-    });
-
-    Promise.all(submissionPromises).then(async () => {
-      if (allSubmissionsSuccessful) {
-        alert(`All lessons ${isEditMode ? 'updated' : 'submitted'} successfully!`);
-        resetForm(); // This also resets isEditMode
-        await fetchAndRenderLessons(); // Fetch fresh data
-        setView('table'); // Switch to table view
-      } else {
-        alert(`Some lessons could not be ${isEditMode ? 'updated' : 'submitted'}. Please check console.`);
-        // Optionally, attempt to fetch and render even if some failed, to show partial success
-        await fetchAndRenderLessons();
-      }
-    });
-  });
-
-  // --- PROGRESS NOTES ---
-  const submitProgressNoteButton = document.getElementById("submitProgressNote");
-  if (submitProgressNoteButton) {
-    const progressStudentInput = document.getElementById("progress-student");
-    const progressAutocompleteResults = document.getElementById("progressAutocomplete");
-
-    if (progressStudentInput && progressAutocompleteResults) {
-        progressStudentInput.addEventListener("input", () => {
-            const val = progressStudentInput.value.toLowerCase();
-            progressAutocompleteResults.innerHTML = ""; 
-            if (val.length === 0) {
-                progressAutocompleteResults.classList.add("hidden");
-                return;
-            }
-            const filtered = mockStudents.filter(s => s.toLowerCase().includes(val));
-            
-            if (filtered.length > 0) {
-                progressAutocompleteResults.classList.remove("hidden");
-                filtered.forEach(studentName => { // Renamed to avoid conflict
-                  const li = document.createElement("li");
-                  li.className = "px-3 py-2 cursor-pointer hover:bg-blue-100";
-                  li.textContent = studentName;
-                  li.addEventListener("click", () => {
-                      progressStudentInput.value = studentName;
-                      progressAutocompleteResults.classList.add("hidden");
-                  });
-                  progressAutocompleteResults.appendChild(li);
-                });
-            } else {
-                progressAutocompleteResults.classList.add("hidden");
-            }
-        });
-        document.addEventListener('click', function(event) {
-            if (progressStudentInput && !progressStudentInput.contains(event.target) && 
-                progressAutocompleteResults && !progressAutocompleteResults.contains(event.target)) {
-                progressAutocompleteResults.classList.add('hidden');
-            }
-        });
-    }
-
-    submitProgressNoteButton.addEventListener("click", function() {
-      const studentEl = document.getElementById("progress-student");
-      const noteEl = document.getElementById("progress-note");
-      const studentName = studentEl ? studentEl.value : ""; // Renamed to avoid conflict
-      const note = noteEl ? noteEl.value : "";
-
-      if (!studentName || !note) {
-        alert("Please select a student and write a progress note.");
-        return;
-      }
-      // TODO: This should ideally POST to a backend endpoint.
-      alert(`Progress note submitted for ${studentName}: "${note}" (This is a frontend demo)`); 
-
-      if (studentEl) studentEl.value = "";
-      if (noteEl) noteEl.value = "";
-      const progressAutocompleteEl = document.getElementById("progressAutocomplete");
-      if (progressAutocompleteEl) progressAutocompleteEl.classList.add("hidden");
-    });
-  }
-
-  // --- INITIALIZATION (DOMContentLoaded) ---
-  document.addEventListener('DOMContentLoaded', () => {
-      // --- Mobile Menu Toggle Script (copied from original instructor portal) ---
-      const menuToggle = document.querySelector('.mobile-menu-toggle');
-      const mobileMenuClose = document.querySelector('.mobile-menu-close');
-      const mainNav = document.querySelector('nav.main-navigation');
-
-      if (menuToggle && mainNav && mobileMenuClose) {
-          menuToggle.addEventListener('click', () => {
-              const isMenuOpen = mainNav.classList.toggle('mobile-menu--open');
-              menuToggle.setAttribute('aria-expanded', isMenuOpen);
-              menuToggle.innerHTML = isMenuOpen ? '&times;' : '&#9776;'; 
-              menuToggle.setAttribute('aria-label', isMenuOpen ? 'Close navigation menu' : 'Open navigation menu');
-          });
-          mobileMenuClose.addEventListener('click', () => {
-              mainNav.classList.remove('mobile-menu--open');
-              if (menuToggle) {
-                 menuToggle.setAttribute('aria-expanded', 'false');
-                 menuToggle.innerHTML = '&#9776;'; 
-                 menuToggle.setAttribute('aria-label', 'Open navigation menu');
-              }
-          });
-      }
-      const mobileNavLinks = document.querySelectorAll('.mobile-menu-container a');
-      if (mainNav && mobileNavLinks.length > 0) {
-          mobileNavLinks.forEach(link => {
-              link.addEventListener('click', (event) => {
-                  if (link.classList.contains('dropbtn-mobile')) return;
-                  if (mainNav.classList.contains('mobile-menu--open')) {
-                      mainNav.classList.remove('mobile-menu--open');
-                      if (menuToggle) { 
-                          menuToggle.setAttribute('aria-expanded', 'false');
-                          menuToggle.innerHTML = '&#9776;'; 
-                          menuToggle.setAttribute('aria-label', 'Open navigation menu');
-                      }
-                  }
-              });
-          });
-      }
-      const mobileDropdownButtons = document.querySelectorAll('.dropbtn-mobile');
-      mobileDropdownButtons.forEach(button => {
-        button.addEventListener('click', (event) => {
-          event.preventDefault(); 
-          const content = button.nextElementSibling;
-          if (content && content.classList.contains('dropdown-content-mobile')) {
-            document.querySelectorAll('.dropdown-content-mobile').forEach(otherContent => {
-              if (otherContent !== content) otherContent.style.display = 'none';
+        const matches = mockStudents.filter(s => s.toLowerCase().includes(inputValue));
+        container.innerHTML = "";
+        if (!matches.length) {
+            container.innerHTML = "<div class='px-3 py-1 text-gray-500'>No matches found.</div>";
+            inputElement.classList.remove('border-green-500');
+            // Optionally add red border: inputElement.classList.add('border-red-500');
+        } else {
+            matches.forEach(item => { // item is just a name string from mockStudents
+                const optionDiv = document.createElement("div");
+                optionDiv.className = "px-3 py-1 cursor-pointer hover:bg-blue-100";
+                optionDiv.textContent = item; // Display name
+                optionDiv.onclick = () => {
+                    inputElement.value = item; // Set input to name
+                    container.classList.add("hidden");
+                    const allRows = Array.from(document.getElementById("student-list").children);
+                    const rowIndex = allRows.indexOf(studentRowDiv);
+                    if (rowIndex !== -1 && students[rowIndex]) {
+                        students[rowIndex].name = item;
+                        // For mockStudents, we don't have IDs or types.
+                        // If this were a real fetch, you'd set students[rowIndex].user_id etc.
+                        students[rowIndex].user_id = null; // Example: null for mock
+                        students[rowIndex].student_id = null; // Example: null for mock
+                        students[rowIndex].type = 'Student'; // Example: default to 'Student' for mock
+                        inputElement.classList.remove('border-red-500', 'border-gray-300');
+                        inputElement.classList.add('border-green-500');
+                    }
+                };
+                container.appendChild(optionDiv);
             });
-            content.style.display = content.style.display === 'block' ? 'none' : 'block';
-          }
+        }
+        container.classList.remove("hidden");
+    }
+
+    function addStudentRow() { // From admin.html
+        const price = defaultPrices[lessonType] || "";
+        students.push({ name: "", amount: price.toString(), user_id: null, student_id: null, type: null });
+        renderStudents();
+    }
+
+    function updateStudent(index, field, value, element) { // From admin.html, adapted
+        if (!students[index]) return;
+        students[index][field] = value;
+
+        if (field === 'name' && element) {
+            // Simplified validation for mockStudents: green if non-empty
+            const isMatchedOrValid = value.trim() !== ""; 
+            element.classList.toggle('border-green-500', isMatchedOrValid);
+            element.classList.toggle('border-gray-300', !isMatchedOrValid && !element.classList.contains('border-red-500'));
+            
+            if (isMatchedOrValid) { // If name is non-empty, assume it's a valid mock student for now
+                students[index].type = 'Student'; // Default type for mock data
+            } else { // Clear type if name is cleared
+                students[index].type = null;
+            }
+        }
+    }
+    
+    function renderStudents() { // From admin.html (structure), event handlers adapted for instructor
+        const container = document.getElementById("student-list");
+        if (!container) return;
+        container.innerHTML = "";
+
+        students.forEach((student, idx) => {
+            const studentRowWrapper = document.createElement('div');
+            studentRowWrapper.className = "student-row-container flex flex-col sm:flex-row gap-3 items-start mb-4 relative";
+            
+            const studentIndexDiv = document.createElement('div');
+            studentIndexDiv.className = "w-8 pt-3 text-right text-gray-600 font-medium sm:text-left";
+            studentIndexDiv.textContent = `${idx + 1}.`;
+
+            const nameInputContainer = document.createElement('div');
+            nameInputContainer.className = "flex-1 relative";
+
+            const nameInput = document.createElement('input');
+            nameInput.type = "text";
+            nameInput.placeholder = "Student Name";
+            nameInput.value = student.name;
+            // Initial border based on whether student name is present (basic validation)
+            const initialBorderClass = student.name ? 'border-green-500' : 'border-gray-300';
+            nameInput.className = `student-name-input w-full p-3 border ${initialBorderClass} rounded-md focus:ring-blue-500 focus:border-blue-500 transition-colors duration-200`;
+            nameInput.autocomplete = "off";
+            nameInput.oninput = (event) => { showSuggestions(event.target); updateStudent(idx, 'name', event.target.value, event.target); };
+            nameInput.onfocus = (event) => { if(event.target.value) showSuggestions(event.target); };
+            nameInput.onblur = (event) => {
+                setTimeout(() => {
+                    const srDiv = event.target.closest('.student-row-container');
+                    if (srDiv) {
+                        const suggCont = srDiv.querySelector('.suggestions-container');
+                        if (suggCont && !suggCont.matches(':hover')) suggCont.classList.add('hidden');
+                    }
+                }, 150);
+            };
+            nameInputContainer.appendChild(nameInput);
+
+            const suggestionsDiv = document.createElement('div');
+            suggestionsDiv.className = "suggestions-container absolute top-full left-0 bg-white shadow-lg border border-gray-300 rounded-md z-50 hidden max-h-48 overflow-y-auto w-full";
+            nameInputContainer.appendChild(suggestionsDiv);
+            
+            const amountInput = document.createElement('input');
+            amountInput.type = "number";
+            amountInput.placeholder = "Amount ($)";
+            amountInput.value = student.amount;
+            amountInput.className = "student-amount-input w-full sm:w-40 p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500";
+            amountInput.oninput = (event) => updateStudent(idx, 'amount', event.target.value, event.target);
+            
+            const removeButton = document.createElement('button');
+            removeButton.type = 'button';
+            removeButton.className = "remove-student-btn p-1 rounded-md sm:pt-3";
+            removeButton.setAttribute('aria-label', 'Remove student');
+            removeButton.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-red-500 hover:text-red-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                    </svg>`;
+            removeButton.onclick = () => {
+                if (students.length > 1) {
+                    students.splice(idx, 1);
+                    renderStudents();
+                } else {
+                    alert("You must have at least one student.");
+                }
+            };
+
+            studentRowWrapper.appendChild(studentIndexDiv);
+            studentRowWrapper.appendChild(nameInputContainer);
+            studentRowWrapper.appendChild(amountInput);
+            studentRowWrapper.appendChild(removeButton);
+            container.appendChild(studentRowWrapper);
         });
-      });
-      // End Mobile Menu Scripts
+    }
 
-      async function checkSessionAndSetup() {
-          const authContainerDesktop = document.getElementById('authContainerDesktop');
-          const authContainerMobile = document.getElementById('authContainerMobile');
-          const loggedOutHTML = `<a href="login.html"><button>Login</button></a> <a href="register.html"><button>Register</button></a>`;
+    // --- LESSON DATA MANAGEMENT (FETCH, RENDER TABLE, GROUP) ---
+    async function fetchAndRenderLessons() { // Base from instructor_portal, calls new renderTable
+        try {
+            const response = await fetch('/api/my-lessons', { credentials: 'include' });
+            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+            const rawLessons = await response.json();
+            
+            // Ensure lessons are always an array, even if API returns single object or null
+            lessons = Array.isArray(rawLessons) ? rawLessons : (rawLessons ? [rawLessons] : []);
 
-          try {
-              const res = await fetch('/api/check-session', { credentials: 'include' });
-              const data = await res.json();
-              
-              if (data && data.loggedIn === true && data.isCoach === true) {
-                  loggedInCoachName = data.firstName || 'Coach';
-                  const portalButtonText = loggedInCoachName + "'s Portal";
-                  const loggedInHTMLDesktop = `<button onclick="window.logout()">Logout</button>`;
-                  const loggedInHTMLMobile = `<a href="instructor_portal.html"><button>${portalButtonText}</button></a><button onclick="window.logout()">Logout</button>`;
+            // Map rawLessons to include coachName for grouping, if not already present
+            // For /api/my-lessons, the coach is implicitly loggedInCoachName
+            lessons = lessons.map(lesson => ({
+                ...lesson,
+                coach: loggedInCoachName, // Add coach property for grouping logic
+                // coach2, coach3 will be undefined/null, which is fine for groupLessons
+            }));
 
-                  if (authContainerDesktop) authContainerDesktop.innerHTML = loggedInHTMLDesktop;
-                  if (authContainerMobile) authContainerMobile.innerHTML = loggedInHTMLMobile;
-                  
-                  const welcomeMessageText = 'Welcome, ' + loggedInCoachName + '!';
-                  const existingGreeting = document.querySelector('.welcome-greeting');
-                  if (existingGreeting) existingGreeting.remove();
-                  const greeting = document.createElement('div');
-                  greeting.className = 'welcome-greeting';
-                  greeting.textContent = welcomeMessageText; 
-                  greeting.style.cssText = 'background:#0c3c78;color:white;padding:10px;text-align:center;font-weight:bold;';
-                  const mainNavigationElement = document.querySelector('nav.main-navigation');
-                  if (mainNavigationElement && mainNavigationElement.parentNode) {
-                       mainNavigationElement.parentNode.insertBefore(greeting, mainNavigationElement);
-                  } else { document.body.insertBefore(greeting, document.body.firstChild); }
+            renderTable();
+        } catch (error) {
+            console.error('Error fetching lessons:', error);
+            const tbody = document.getElementById("lessons-table-body");
+            if (tbody) {
+                tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-4 text-center text-red-500">Failed to load lessons. Please try again.</td></tr>`;
+            }
+        }
+    }
 
-                  // Setup coach display in form
-                  const coachSelectionDiv = document.getElementById('coach-selection');
-                  if (coachSelectionDiv) {
-                      coachSelectionDiv.innerHTML = `<p class="text-md text-gray-600">Coach: <span id="display-coach-name" class="font-semibold">${loggedInCoachName}</span></p>`;
-                      coachSelectionDiv.classList.remove('hidden');
-                      selectedCoaches = [loggedInCoachName]; // Set for form logic
-                  }
-                  
-                  // Fetch initial data and set up form and table
-                  await fetchAndRenderLessons();
-                  renderNewLessonFormOnLoad(); // Initialize the lesson form elements
-                  setView('table'); // Default to table view
+    function groupLessons() { // From admin.html, adapted for instructor (coach is always loggedInCoachName)
+        const groups = {};
+        if (!Array.isArray(lessons)) {
+            console.error("Error: 'lessons' is not an array in groupLessons.", lessons);
+            return [];
+        }
 
-              } else {
-                  window.location.href = 'login.html'; 
-                  if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
-                  if (authContainerMobile) authContainerMobile.innerHTML = loggedOutHTML;
-              }
-          } catch (err) {
-              console.error('Session check failed, redirecting to login:', err);
-              window.location.href = 'login.html'; 
-              if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
-              if (authContainerMobile) authContainerMobile.innerHTML = loggedOutHTML;
-          }
-      }
+        lessons.forEach(lesson => {
+            // Each lesson from /api/my-lessons is a booking for the logged-in coach
+            const studentName = lesson.student || 'Unknown Student';
+            // Coaches for instructor portal will primarily be loggedInCoachName.
+            // If lesson data from /api/my-lessons *could* have other coaches (e.g. shared lesson), this needs care.
+            // Assuming /api/my-lessons returns lessons where loggedInCoachName is primary.
+            const lessonCoaches = [lesson.coach, lesson.coach2, lesson.coach3].filter(Boolean).join(',');
+            const coachKey = lessonCoaches || loggedInCoachName; // Fallback to loggedInCoachName if no coach fields
 
-      window.logout = function() {
-          fetch('/api/logout', { method: 'POST', credentials: 'include' })
-              .then(() => {
-                  document.cookie = "userFirstName=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;"; 
-                  window.location.href = 'login.html'; 
-              });
-      }
+            let lessonDateStr = 'Invalid Date';
+            if (lesson.date) {
+                try {
+                    lessonDateStr = new Date(lesson.date).toISOString().split('T')[0];
+                } catch (e) { console.error("Invalid date for lesson:", lesson); }
+            } else { console.error("Lesson without date:", lesson); }
 
-      checkSessionAndSetup();
-  });
+            const key = `${lesson.program}|${lessonDateStr}|${lesson.time}|${coachKey}`;
+            
+            if (!groups[key]) {
+                groups[key] = { 
+                    program: lesson.program, 
+                    date: lesson.date, 
+                    time: lesson.time, 
+                    coaches: coachKey.split(','), // Store as array
+                    students: [], 
+                    ids: [], // Store original booking IDs
+                    notes: lesson.notes || "" // Aggregate notes if necessary, or take from first
+                };
+            }
+            groups[key].students.push(studentName);
+            // It's important that lesson.id is the *specific booking ID* if we want to edit/delete individual student bookings later.
+            // If lesson.id refers to a "lesson session" ID that groups students, that's different.
+            // Assuming lesson.id is specific enough for unique identification for edit/delete.
+            if(lesson.id) groups[key].ids.push(lesson.id); 
+        });
+        return Object.values(groups);
+    }
+
+    function renderTable() { // From admin.html, adapted for instructor
+        const tbody = document.getElementById("lessons-table-body");
+        if (!tbody) {
+            console.error("lessons-table-body not found for rendering.");
+            return;
+        }
+        const grouped = groupLessons();
+
+        // Filter for upcoming lessons (date >= today)
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const upcomingGroups = grouped.filter(group => {
+            if (!group.date) return false;
+            const groupDate = new Date(group.date);
+            return !isNaN(groupDate.getTime()) && groupDate >= today;
+        });
+
+
+        if (upcomingGroups.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-4 text-center text-gray-500">No upcoming lessons found.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = "";
+        upcomingGroups.forEach(group => {
+            let displayDate = "Invalid Date";
+            if (group.date) {
+                try { displayDate = new Date(group.date).toDateString(); } 
+                catch(e) { console.error("Error formatting date for group:", group, e); }
+            }
+
+            const row = tbody.insertRow();
+            row.className = "hover:bg-gray-50 transition-colors"; // Added hover effect
+
+            row.insertCell().outerHTML = `<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${group.program}</td>`;
+            // Coach column: For instructor, this will usually be their own name.
+            row.insertCell().outerHTML = `<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${group.coaches.join(", ") || loggedInCoachName}</td>`;
+            row.insertCell().outerHTML = `<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${displayDate}</td>`;
+            row.insertCell().outerHTML = `<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${formatTimeToAMPM(group.time)}</td>`;
+            row.insertCell().outerHTML = `<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${group.students.join(", ")} (${group.students.length})</td>`;
+            
+            const actionsCell = row.insertCell();
+            actionsCell.className = "px-6 py-4 whitespace-nowrap text-right text-sm space-x-2";
+            
+            const editButton = document.createElement('button');
+            editButton.className = "text-indigo-600 hover:text-indigo-900";
+            editButton.textContent = "Edit";
+            // Passing group.ids (original booking IDs) is crucial for backend to identify what to edit.
+            editButton.onclick = () => editGroupLesson(group.ids.join(',')); 
+            actionsCell.appendChild(editButton);
+
+            const deleteButton = document.createElement('button');
+            deleteButton.className = "text-red-600 hover:text-red-900";
+            // Using a trash icon similar to original instructor_portal for consistency
+            deleteButton.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 inline-block" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                                      </svg> Delete`;
+            deleteButton.onclick = () => deleteGroupLesson(group.ids.join(','));
+            actionsCell.appendChild(deleteButton);
+        });
+    }
+
+    // --- EDIT AND DELETE LOGIC (adapted from admin.html) ---
+    function editGroupLesson(commaSeparatedIds) {
+        console.log("Attempting to edit lessons with IDs:", commaSeparatedIds);
+        isEditMode = true;
+        editingLessonIds = commaSeparatedIds.split(',').map(id => id.trim()).filter(id => id); // Ensure IDs are trimmed and valid
+        if(editingLessonIds.length === 0) {
+            alert("No valid lesson IDs provided for editing.");
+            isEditMode = false;
+            return;
+        }
+
+        document.querySelector("#lesson-form button[type='submit']").textContent = "Update Lesson";
+
+        // Find all individual booking records from the global 'lessons' array that match these IDs
+        const groupBookings = lessons.filter(l => editingLessonIds.includes(l.id.toString()));
+
+        if (groupBookings.length > 0) {
+            const firstBooking = groupBookings[0]; // Use first booking for common details like program, date, time
+            lessonType = firstBooking.program;
+            // selectedCoaches is already set to [loggedInCoachName] by renderCoaches
+
+            document.getElementById("lesson-date").value = formatDateToYYYYMMDD(firstBooking.date);
+            document.getElementById("lesson-time").value = formatTimeToHHMM(firstBooking.time);
+            document.getElementById("lesson-notes").value = firstBooking.notes || ""; // Assuming notes are per-group or take first
+
+            // Populate students array for the form from all bookings in the group
+            students = groupBookings.map(b => ({
+                name: b.student || "",
+                amount: (b.lesson_cost !== null && b.lesson_cost !== undefined) ? String(b.lesson_cost) : (defaultPrices[lessonType] || "").toString(),
+                user_id: b.user_id || null,
+                student_id: b.student_id || null,
+                type: b.student_type || 'Student', // Assuming a type if available
+                originalBookingId: b.id // Keep track of original ID for this student's part of the lesson
+            }));
+            if (students.length === 0) { // Fallback
+                students = [{ name: "", amount: (defaultPrices[lessonType] || "").toString(), user_id: null, student_id: null, type: null }];
+            }
+            
+            renderFormElements(); // Populates lesson types, time options, coaches, and students
+            selectLessonType(lessonType); // Ensures correct styling for lesson type
+            renderCoaches(); // Ensures coach display is correct
+
+            setView("form");
+        } else {
+            alert("Could not find lesson details for editing. Data may be missing or IDs are incorrect.");
+            resetForm(); // Also resets isEditMode
+        }
+    }
+
+    async function deleteGroupLesson(commaSeparatedIds) {
+        const idsToDelete = commaSeparatedIds.split(',').map(id => id.trim()).filter(id => id);
+        if (idsToDelete.length === 0) {
+            alert("No valid lesson IDs provided for deletion.");
+            return;
+        }
+
+        if (!confirm(`Are you sure you want to delete ${idsToDelete.length} booking(s) related to this lesson group?`)) {
+            return;
+        }
+
+        try {
+            // Instructor likely deletes their own bookings one by one or via a specific coach endpoint.
+            // Assuming an endpoint like /api/coach/lessons/bulk-delete
+            // Or loop and call /api/coach/lessons/delete for each ID.
+            // For simplicity, using a hypothetical bulk delete.
+            const response = await fetch('/api/coach/lessons/bulk-delete', { // ENSURE THIS ENDPOINT IS CORRECT/EXISTS
+                method: 'DELETE', // Or POST if backend expects that for bulk actions
+                headers: { 'Content-Type': 'application/json', 'Credentials': 'include' },
+                body: JSON.stringify({ ids: idsToDelete, coachName: loggedInCoachName }), // Send coach name for verification
+            });
+
+            if (response.ok) {
+                const result = await response.json();
+                alert(result.message || "Lesson(s) deleted successfully.");
+                fetchAndRenderLessons(); // Refresh the table
+            } else {
+                const errorResult = await response.json();
+                alert(`Error deleting lesson(s): ${errorResult.message || response.statusText}`);
+            }
+        } catch (error) {
+            console.error("Error deleting lesson(s):", error);
+            alert("An error occurred while trying to delete the lesson(s). See console for details.");
+        }
+    }
+    
+    // --- FORM SUBMISSION ---
+    document.getElementById("lesson-form").addEventListener("submit", async function(e) {
+        e.preventDefault();
+
+        const lessonDateValue = document.getElementById("lesson-date").value;
+        const lessonTimeValue = document.getElementById("lesson-time").value;
+        const lessonNotesValue = document.getElementById("lesson-notes").value;
+
+        if (!lessonType || !lessonDateValue || !lessonTimeValue) {
+            alert("Please select lesson type, date, and time."); return;
+        }
+        if (selectedCoaches.length === 0) { // Should always be [loggedInCoachName]
+            alert("Coach information is missing."); return;
+        }
+        const validStudents = students.filter(s => s.name && s.name.trim() !== "");
+        if (validStudents.length === 0) {
+            alert("Please add at least one student with a name."); return;
+        }
+
+        const payload = {
+            program: lessonType,
+            coachName: selectedCoaches[0], // Instructor is the first (only) coach
+            // coachName2, coachName3 are null for instructor portal unless they can add other coaches
+            date: lessonDateValue,
+            time: lessonTimeValue,
+            notes: lessonNotesValue,
+            students: validStudents.map(s => ({
+                name: s.name,
+                lesson_cost: parseFloat(s.amount) || defaultPrices[lessonType] || 0,
+                user_id: s.user_id || null,
+                student_id: s.student_id || null,
+                // originalBookingId is only needed for updates if backend needs to map student to existing record
+                originalBookingId: isEditMode ? s.originalBookingId : undefined 
+            })),
+        };
+
+        let endpoint;
+        let method;
+
+        if (isEditMode) {
+            payload.originalBookingIds = editingLessonIds; // Send the IDs of the group being edited
+            endpoint = '/api/coach/lessons/group/update'; // Hypothetical endpoint for coach group update
+            method = 'PUT';
+        } else {
+            endpoint = '/api/coach/lessons'; // Endpoint for new lesson by coach
+            method = 'POST';
+        }
+        
+        try {
+            const response = await fetch(endpoint, {
+                method: method,
+                headers: { 'Content-Type': 'application/json', 'Credentials': 'include' },
+                body: JSON.stringify(payload),
+            });
+            const result = await response.json();
+            if (response.ok) {
+                alert(`Lesson(s) ${isEditMode ? 'updated' : 'submitted'} successfully!`);
+                resetForm(); 
+                await fetchAndRenderLessons(); 
+                setView('table'); 
+            } else {
+                alert(`Failed to ${isEditMode ? 'update' : 'submit'} lesson(s): ${result.message || response.statusText}`);
+            }
+        } catch (error) {
+            console.error(`Error ${isEditMode ? 'updating' : 'submitting'} lesson(s):`, error);
+            alert(`An error occurred. See console for details.`);
+        }
+    });
+
+    function resetForm() { // Adapted from admin.html
+        isEditMode = false;
+        editingLessonIds = null;
+        lessonType = "";
+        // selectedCoaches remains [loggedInCoachName]
+        students = [{ name: "", amount: "", user_id: null, student_id: null, type: null }];
+        
+        const form = document.getElementById("lesson-form");
+        if (form) form.reset();
+        document.getElementById("lesson-notes").value = "";
+        
+        document.querySelector("#lesson-form button[type='submit']").textContent = "Add Lesson"; // Consistent with admin
+        
+        renderFormElements(); // Re-render form elements to clear selections/values
+        
+        document.querySelectorAll('#student-list .student-name-input').forEach(input => {
+            input.classList.remove('border-green-500', 'border-red-500');
+            input.classList.add('border-gray-300');
+        });
+    }
+    
+    function renderFormElements() { // Combined setup for form
+        populateLessonTypes();
+        generateTimeOptions();
+        renderCoaches(); // Display loggedInCoachName
+        renderStudents();
+    }
+
+    // --- PROGRESS NOTES (from original instructor_portal.html, slightly adapted) ---
+    const submitProgressNoteButton = document.getElementById("submitProgressNote");
+    if (submitProgressNoteButton) {
+        const progressStudentInput = document.getElementById("progress-student");
+        const progressAutocompleteResults = document.getElementById("progressAutocomplete");
+
+        if (progressStudentInput && progressAutocompleteResults) {
+            progressStudentInput.addEventListener("input", () => {
+                const val = progressStudentInput.value.toLowerCase();
+                progressAutocompleteResults.innerHTML = ""; 
+                if (val.length === 0) {
+                    progressAutocompleteResults.classList.add("hidden"); return;
+                }
+                const filtered = mockStudents.filter(s => s.toLowerCase().includes(val)); // Using same mockStudents
+                if (filtered.length > 0) {
+                    progressAutocompleteResults.classList.remove("hidden");
+                    filtered.forEach(studentName => { 
+                        const li = document.createElement("li");
+                        li.className = "px-3 py-2 cursor-pointer hover:bg-blue-100";
+                        li.textContent = studentName;
+                        li.addEventListener("click", () => {
+                            progressStudentInput.value = studentName;
+                            progressAutocompleteResults.classList.add("hidden");
+                        });
+                        progressAutocompleteResults.appendChild(li);
+                    });
+                } else { progressAutocompleteResults.classList.add("hidden"); }
+            });
+            document.addEventListener('click', function(event) { // Hide suggestions on outside click
+                if (progressStudentInput && !progressStudentInput.contains(event.target) && 
+                    progressAutocompleteResults && !progressAutocompleteResults.contains(event.target)) {
+                    progressAutocompleteResults.classList.add('hidden');
+                }
+            });
+        }
+
+        submitProgressNoteButton.addEventListener("click", async function() {
+            const studentEl = document.getElementById("progress-student");
+            const noteEl = document.getElementById("progress-note");
+            const studentNameVal = studentEl ? studentEl.value.trim() : ""; 
+            const noteVal = noteEl ? noteEl.value.trim() : "";
+
+            if (!studentNameVal || !noteVal) {
+                alert("Please select a student and write a progress note."); return;
+            }
+            
+            try {
+                const response = await fetch('/api/coach/progress-notes', { // Example endpoint
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Credentials': 'include' },
+                    body: JSON.stringify({ studentName: studentNameVal, note: noteVal, coachName: loggedInCoachName })
+                });
+                const data = await response.json();
+                if (response.ok && data.success) { // Assuming backend returns { success: true, ... }
+                    alert(`Progress note submitted for ${studentNameVal}`);
+                    if (studentEl) studentEl.value = "";
+                    if (noteEl) noteEl.value = "";
+                    if (progressAutocompleteResults) progressAutocompleteResults.classList.add("hidden");
+                } else {
+                    alert(`Failed to submit progress note: ${data.message || "Unknown server error"}`);
+                }
+            } catch (error) {
+                console.error("Error submitting progress note:", error);
+                alert("Error submitting progress note. See console for details.");
+            }
+        });
+    }
+
+    // --- INITIALIZATION (DOMContentLoaded) ---
+    document.addEventListener('DOMContentLoaded', () => {
+        // Mobile Menu scripts are in the first script tag, assumed to be fine.
+
+        async function checkSessionAndSetup() {
+            const authContainerDesktop = document.getElementById('authContainerDesktop');
+            const authContainerMobile = document.getElementById('authContainerMobile');
+            const loggedOutHTML = `<a href="login.html"><button>Login</button></a> <a href="register.html"><button>Register</button></a>`;
+
+            try {
+                const res = await fetch('/api/check-session', { credentials: 'include' });
+                const data = await res.json();
+                
+                if (data && data.loggedIn === true && data.isCoach === true) {
+                    loggedInCoachName = data.firstName || 'Coach';
+                    // selectedCoaches is set in renderCoaches based on loggedInCoachName
+
+                    const portalButtonText = loggedInCoachName + "'s Portal";
+                    const loggedInHTMLDesktop = `<button onclick="window.logout()">Logout</button>`;
+                    const loggedInHTMLMobile = `<a href="instructor_portal.html"><button>${portalButtonText}</button></a><button onclick="window.logout()">Logout</button>`;
+                    if (authContainerDesktop) authContainerDesktop.innerHTML = loggedInHTMLDesktop;
+                    if (authContainerMobile) authContainerMobile.innerHTML = loggedInHTMLMobile;
+                    
+                    const welcomeMessageText = 'Welcome, ' + loggedInCoachName + '!';
+                    // Greeting banner logic (same as before)
+                    const existingGreeting = document.querySelector('.welcome-greeting');
+                    if (existingGreeting) existingGreeting.remove();
+                    const greeting = document.createElement('div');
+                    greeting.className = 'welcome-greeting';
+                    greeting.textContent = welcomeMessageText; 
+                    greeting.style.cssText = 'background:#0c3c78;color:white;padding:10px;text-align:center;font-weight:bold;';
+                    const mainNavigationElement = document.querySelector('nav.main-navigation');
+                    if (mainNavigationElement && mainNavigationElement.parentNode) {
+                        mainNavigationElement.parentNode.insertBefore(greeting, mainNavigationElement);
+                    } else { document.body.insertBefore(greeting, document.body.firstChild); }
+
+                    renderFormElements(); // Initialize form (types, times, coach display, students)
+                    await fetchAndRenderLessons(); // Fetch lessons and render table
+                    setView('table'); // Default to table view
+                } else {
+                    window.location.href = 'login.html'; 
+                    if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
+                    if (authContainerMobile) authContainerMobile.innerHTML = loggedOutHTML;
+                }
+            } catch (err) {
+                console.error('Session check failed, redirecting to login:', err);
+                window.location.href = 'login.html'; 
+                if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
+                if (authContainerMobile) authContainerMobile.innerHTML = loggedOutHTML;
+            }
+        }
+        
+        window.logout = function() { // Ensure logout is globally accessible
+            fetch('/api/logout', { method: 'POST', credentials: 'include' })
+                .then(() => {
+                    document.cookie = "userFirstName=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;"; 
+                    window.location.href = 'login.html'; 
+                });
+        }
+
+        checkSessionAndSetup();
+    });
 </script>
 </body>
 </html>
