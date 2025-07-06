@@ -522,50 +522,65 @@ ul.nav-links-mobile li a {
       </div>
     </section>
 
-    <!-- Submit New Lesson Form -->
-    <section class="bg-white shadow rounded-lg p-4>
-      <h2 class="text-xl font-semibold text-gray-800 mb-4">Submit New Lesson</h2>
-      <form id="newLessonForm" class="space-y-4">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label for="program" class="block text-sm font-medium text-gray-700 mb-1">Program</label>
-            <select id="program" required class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
-              <option value="">Select a program</option>
-             <option value="Private Lesson">Private Lesson</option>
-          <option value="Summer Camp - Day Pass">Summer Camp - Day Pass</option>
-          <option value="Summer Camp - Week Pass">Summer Camp - Week Pass</option>
-          <option value="Kids Camp - Day Pass">Kids Camp - Day Pass</option>
-          <option value="Kids Camp - Week Pass">Kids Camp - Week Pass</option>
-          <option value="Adult Clinics">Adult Clinics</option>
-            </select>
-          </div>
-          <div class="relative">
-            <label for="student" class="block text-sm font-medium text-gray-700 mb-1">Student Name</label>
-            <input type="text" id="student" placeholder="Search student..." class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"/>
-            <ul id="studentAutocomplete" class="autocomplete hidden"></ul>
+    <!-- New Lesson Form - Copied from admin.html -->
+    <div id="form-view" class="bg-white shadow-lg rounded-lg p-6 space-y-6 my-8"> <!-- Added my-8 for spacing -->
+      <h2 class="text-2xl font-bold text-center text-gray-900 mb-6">Add New Lesson</h2> <!-- Adjusted heading -->
+
+      <form id="lesson-form" class="space-y-6">
+        <!-- Lesson Type Selection -->
+        <div class="space-y-4">
+          <label class="block text-lg font-medium text-gray-700">Lesson Type</label>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="lesson-type-buttons">
+            <!-- Filled dynamically by JS -->
           </div>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label for="date" class="block text-sm font-medium text-gray-700 mb-1">Date</label>
-            <input type="date" id="date" required class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+
+        <!-- Coach Selection - Will be hidden or simplified for instructor -->
+        <div id="coach-selection" class="space-y-4 hidden"> <!-- Initially hidden, JS will manage -->
+          <label class="block text-lg font-medium text-gray-700" id="coach-label">Select Coach</label>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="coach-buttons">
+            <!-- Filled dynamically by JS -->
           </div>
-          <div>
-            <label for="time" class="block text-sm font-medium text-gray-700 mb-1">Time</label>
-            <select id="time" required class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
-              <option value="">Select time</option>
+        </div>
+
+        <!-- Date and Time -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="space-y-4">
+            <label class="block text-lg font-medium text-gray-700">Select Date</label>
+            <input type="date" id="lesson-date" class="w-full p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" required/>
+          </div>
+
+          <div class="space-y-4">
+            <label class="block text-lg font-medium text-gray-700">Select Time</label>
+            <select id="lesson-time" class="w-full p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" required>
+              <option value="">-- Choose a Time --</option>
+              <!-- Filled dynamically by JS -->
             </select>
           </div>
         </div>
+
+        <!-- Student Info -->
+        <div class="space-y-4">
+          <label class="block text-lg font-medium text-gray-700">Add Students</label>
+          <div id="student-list">
+            <!-- Filled dynamically by JS -->
+          </div>
+          <button type="button" id="add-student-row-btn" class="mt-2 px-4 py-2 bg-blue-50 text-blue-600 rounded-md hover:bg-blue-100 transition-colors">+ Add Another Student</button>
+        </div>
+        
+        <!-- Notes Section (from original instructor_portal.html form) -->
         <div>
-          <label for="notes" class="block text-sm font-medium text-gray-700 mb-1">Notes</label>
-          <textarea id="notes" rows="3" placeholder="Add any notes about the lesson..." class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          <label for="lesson-notes" class="block text-lg font-medium text-gray-700">Notes</label>
+          <textarea id="lesson-notes" rows="3" placeholder="Add any notes about the lesson..." class="w-full p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"></textarea>
         </div>
-        <div class="flex justify-end">
-          <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors">Submit Lesson</button>
+
+        <!-- Submit Button -->
+        <div class="pt-6">
+          <button type="submit" class="w-full py-3 px-4 rounded-md text-white font-medium bg-blue-600 hover:bg-blue-700">Submit Lesson</button>
         </div>
       </form>
-    </section>
+    </div>
+    <!-- End of New Lesson Form -->
 
     <!-- Submit Progress Update Section -->
     <section class="bg-white shadow rounded-lg p-4>
@@ -805,99 +820,471 @@ ul.nav-links-mobile li a {
   </script>
 
 <script>
-  let lessons = [];
-  // Time options
-  const timeOptions = [];
-  for (let hour = 6; hour <= 20; hour++) {
-    for (let minute of ["00", "30"]) {
-      const period = hour >= 12 ? "PM" : "AM";
-      const displayHour = hour % 12 || 12;
-      timeOptions.push(`${displayHour}:${minute} ${period}`);
+  // === START: JS from admin.html (to be adapted for instructor_portal.html) ===
+  let lessons = []; // This will be populated by the existing fetch in instructor_portal
+
+  const defaultPrices = {
+    "Private Lesson": 80, // Renamed "Private" to "Private Lesson" to match instructor options
+    "Summer Camp - Day Pass": 30,
+    "Summer Camp - Week Pass": 130,
+    "Kids Camp - Day Pass": 30,
+    "Kids Camp - Week Pass": 80,
+    "Adult Clinics": 60, // Renamed "Adult Clinic" to "Adult Clinics"
+  };
+
+  // Coaches array will be simplified to just the logged-in coach
+  // const coaches = ["Diana Carvajalino", "Paula Carvajalino", "Ricardo Carvajalino", "Zachary Capone"];
+  
+  const lessonOptions = [ // These should match the ones in the new form's HTML or be dynamically populated
+    "Private Lesson",
+    "Summer Camp - Day Pass",
+    "Summer Camp - Week Pass",
+    "Kids Camp - Day Pass",
+    "Kids Camp - Week Pass",
+    "Adult Clinics"
+  ];
+
+  let userList = []; // For autocomplete suggestions - will use mockStudents or similar from instructor portal
+  let mockStudents = ["Alice Wonderland", "Bob The Builder", "Charlie Brown", "Diana Prince", "Edward Scissorhands"]; // Placeholder from original instructor portal context for students
+
+  // isEditMode and editingLessonIds are not applicable for instructor's new lesson form (simplified)
+  // let isEditMode = false;
+  // let editingLessonIds = null; 
+  
+  let lessonType = ""; // Selected lesson type (program)
+  let selectedCoaches = []; // Will be just the loggedInCoachName
+  let students = [{ name: "", amount: "", notes: "" }]; // Simplified student structure for instructor
+  let selectedDate = "";
+  let selectedTime = "";
+  // adminUsers not needed for instructor
+
+  // fetchUsers from admin.html is not directly needed. We'll use mockStudents or existing student fetch if available.
+  // For now, we'll adapt showSuggestions to use mockStudents.
+
+  function showSuggestions(inputElement) {
+    const inputValue = inputElement.value.toLowerCase();
+    const studentRowDiv = inputElement.closest('.student-row-container'); // Make sure student rows have this class
+    if (!studentRowDiv) {
+        console.error("Could not find parent .student-row-container for suggestions.");
+        return;
+    }
+    // Assuming suggestions container is a sibling or child with this class
+    const container = studentRowDiv.querySelector('.suggestions-container'); 
+    if (!container) {
+        // console.error("Could not find .suggestions-container for input:", inputElement);
+        return; // Silently return if no suggestions container
+    }
+
+    if (!inputValue) {
+      container.classList.add("hidden");
+      // Clear visual cues if any
+      inputElement.classList.remove('border-green-500', 'border-red-500');
+      inputElement.classList.add('border-gray-300');
+      return;
+    }
+    
+    const matches = mockStudents.filter(s => s.toLowerCase().includes(inputValue));
+    
+    container.innerHTML = ""; // Clear previous suggestions
+    if (!matches.length) {
+      container.innerHTML = "<div class='px-3 py-1 text-gray-500'>No matches found.</div>";
+      container.classList.remove("hidden");
+      inputElement.classList.remove('border-green-500');
+      // inputElement.classList.add('border-red-500'); // Optional: mark as red if no match
+      return;
+    }
+
+    matches.forEach(item => {
+      const optionDiv = document.createElement("div");
+      optionDiv.className = "px-3 py-1 cursor-pointer hover:bg-blue-100";
+      optionDiv.textContent = item;
+
+      optionDiv.onclick = () => {
+        inputElement.value = item; 
+        container.classList.add("hidden"); 
+
+        const allRows = Array.from(document.getElementById("student-list").children);
+        const rowIndex = allRows.indexOf(studentRowDiv);
+
+        if (rowIndex !== -1 && students[rowIndex]) {
+          students[rowIndex].name = item;
+          // No user_id or student_id for instructor's simple case
+          inputElement.classList.remove('border-red-500', 'border-gray-300');
+          inputElement.classList.add('border-green-500');
+        }
+      };
+      container.appendChild(optionDiv);
+    });
+    container.classList.remove("hidden");
+  }
+
+  // setView from admin.html is not needed as the form is always visible.
+
+  function generateTimeOptions() {
+    const select = document.getElementById("lesson-time");
+    if (!select) return;
+    select.innerHTML = '<option value="">-- Choose a Time --</option>';
+    // Using the existing timeOptions generation from instructor_portal.html
+    for (let hour = 6; hour <= 20; hour++) { // Admin had up to 22, instructor had up to 20
+      for (let minute of ["00", "30"]) {
+        const period = hour >= 12 ? "PM" : "AM";
+        const displayHour = hour % 12 || 12;
+        const timeValue = `${String(hour).padStart(2, '0')}:${minute}`; // HH:MM format for value
+        const timeDisplay = `${displayHour}:${minute} ${period}`;
+        const option = document.createElement("option");
+        option.value = timeValue; // Store as HH:MM (24h) for backend consistency if needed
+        option.textContent = timeDisplay;
+        select.appendChild(option);
+      }
     }
   }
 
-  // Populate time select
-  const timeSelect = document.getElementById("time");
-  if (timeSelect) {
-    timeOptions.forEach(t => {
-      const option = document.createElement("option");
-      option.value = t;
-      option.textContent = t;
-      timeSelect.appendChild(option);
+  function populateLessonTypes() {
+    const container = document.getElementById("lesson-type-buttons");
+    if (!container) return;
+    container.innerHTML = "";
+    lessonOptions.forEach(type => {
+      const isSelected = lessonType === type;
+      const buttonClasses = isSelected
+        ? 'p-4 border rounded-md border-blue-500 bg-blue-50 text-blue-700'
+        : 'p-4 border rounded-md border-gray-300 hover:border-blue-500 hover:bg-blue-50 hover:text-blue-700';
+      container.innerHTML += `
+        <button type="button" onclick="selectLessonType('${type}')" class="${buttonClasses}">${type}</button>
+      `;
     });
   }
 
-  // Helper function to format date to YYYY-MM-DD
+  function selectLessonType(type) {
+    lessonType = type;
+    populateLessonTypes();
+    // Coach selection is not needed as it's fixed for instructor
+    // renderCoaches(); 
+    // Update amounts for existing student rows if type changes
+    students.forEach((student, index) => {
+        const newPrice = defaultPrices[lessonType] || "";
+        students[index].amount = newPrice.toString();
+        const amountInput = document.querySelector(`#student-list .student-row-container:nth-child(${index + 1}) .student-amount-input`);
+        if (amountInput) {
+            amountInput.value = newPrice.toString();
+        }
+    });
+  }
+
+  // renderCoaches and toggleCoach from admin.html are not needed.
+  // Coach is fixed to loggedInCoachName.
+
+  function addStudentRow() {
+    const price = defaultPrices[lessonType] || "";
+    students.push({ name: "", amount: price.toString(), notes: "" }); 
+    renderStudents();
+  }
+  
+  // Simplified updateStudent for instructor
+  function updateStudent(index, field, value, element) {
+    if (!students[index]) return;
+
+    students[index][field] = value;
+
+    if (field === 'name' && element) {
+        // Basic validation visualization for name input
+        if (value.trim() === "") {
+            element.classList.remove('border-green-500', 'border-red-500');
+            element.classList.add('border-gray-300');
+        } else {
+            // For instructor, we might not need strict green/red validation based on a predefined list
+            // We can just ensure it's not empty or apply other simple rules.
+            // For now, any non-empty name could be considered "valid" for input purposes.
+            // element.classList.remove('border-red-500', 'border-gray-300');
+            // element.classList.add('border-green-500'); 
+        }
+    }
+  }
+
+  function renderStudents() {
+    const container = document.getElementById("student-list");
+    if (!container) return;
+    container.innerHTML = ""; 
+
+    students.forEach((student, idx) => {
+      const studentRowWrapper = document.createElement('div');
+      // Added student-row-container class for showSuggestions parent lookup
+      studentRowWrapper.className = "student-row-container flex flex-col sm:flex-row gap-3 items-start mb-4 relative"; 
+
+      const studentIndexDiv = document.createElement('div');
+      studentIndexDiv.className = "w-8 pt-3 text-right text-gray-600 font-medium sm:text-left";
+      studentIndexDiv.textContent = `${idx + 1}.`;
+      
+      const inputsContainer = document.createElement('div');
+      inputsContainer.className = "flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3";
+
+      const nameInputContainer = document.createElement('div');
+      nameInputContainer.className = "relative"; // For suggestion box positioning
+
+      const nameInput = document.createElement('input');
+      nameInput.type = "text";
+      nameInput.placeholder = "Student Name";
+      nameInput.value = student.name;
+      // Added student-name-input class for potential specific styling/selection
+      nameInput.className = "student-name-input w-full p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 transition-colors duration-200";
+      nameInput.setAttribute('autocomplete', 'off'); 
+      
+      nameInput.oninput = (event) => {
+        showSuggestions(event.target); 
+        updateStudent(idx, 'name', event.target.value, event.target); 
+      };
+      nameInput.onfocus = (event) => { if(event.target.value) { showSuggestions(event.target); }};
+      nameInput.onblur = (event) => {
+          setTimeout(() => {
+              const studentRowDiv = event.target.closest('.student-row-container');
+              if (studentRowDiv) {
+                  const suggestionsContainer = studentRowDiv.querySelector('.suggestions-container');
+                  if (suggestionsContainer && !suggestionsContainer.matches(':hover')) { 
+                      suggestionsContainer.classList.add('hidden');
+                  }
+              }
+          }, 150);
+      };
+      
+      const suggestionsDiv = document.createElement('div');
+      suggestionsDiv.className = "suggestions-container absolute top-full left-0 bg-white shadow-lg border border-gray-300 rounded-md z-50 hidden max-h-48 overflow-y-auto w-full";
+      
+      nameInputContainer.appendChild(nameInput);
+      nameInputContainer.appendChild(suggestionsDiv);
+
+      const amountInput = document.createElement('input');
+      amountInput.type = "number";
+      amountInput.placeholder = "Amount ($)";
+      amountInput.value = student.amount;
+      amountInput.className = "student-amount-input w-full p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500";
+      amountInput.oninput = (event) => updateStudent(idx, 'amount', event.target.value, event.target);
+      
+      inputsContainer.appendChild(nameInputContainer);
+      inputsContainer.appendChild(amountInput);
+
+      const removeButtonContainer = document.createElement('div');
+      removeButtonContainer.className = "sm:pt-3"; // Align button with inputs on larger screens
+
+      const removeButton = document.createElement('button');
+      removeButton.type = 'button';
+      removeButton.innerHTML = `
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-red-500 hover:text-red-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+        </svg>`;
+      removeButton.className = "p-1 rounded-md"; // Minimal styling, icon provides visuals
+      removeButton.setAttribute("aria-label", "Remove student");
+      removeButton.onclick = () => {
+          if (students.length > 1) { // Prevent removing the last student row
+            students.splice(idx, 1);
+            renderStudents();
+          } else {
+            alert("You must have at least one student.");
+          }
+      };
+      removeButtonContainer.appendChild(removeButton);
+
+      studentRowWrapper.appendChild(studentIndexDiv);
+      studentRowWrapper.appendChild(inputsContainer);
+      studentRowWrapper.appendChild(removeButtonContainer);
+      
+      container.appendChild(studentRowWrapper);
+    });
+  }
+
+  // fetchLessonsFromServer is already in instructor_portal.js, will be called renderLessons()
+  // groupLessons and renderTable from admin.html are for the admin's specific table view, not directly used here.
+  // editGroupLesson and deleteGroupLesson from admin.html are not used. Instructor has own delete.
+
+  function resetForm() {
+    lessonType = "";
+    // selectedCoaches is fixed for instructor
+    students = [{ name: "", amount: "", notes: "" }]; // Reset to one empty student
+    
+    const lessonTypeButtons = document.getElementById("lesson-type-buttons");
+    if (lessonTypeButtons) {
+        lessonTypeButtons.querySelectorAll("button").forEach(b => {
+            b.classList.remove("border-blue-500", "bg-blue-50", "text-blue-700");
+            b.classList.add("border-gray-300");
+        });
+    }
+    
+    const lessonDateEl = document.getElementById("lesson-date");
+    if (lessonDateEl) lessonDateEl.value = "";
+    
+    const lessonTimeEl = document.getElementById("lesson-time");
+    if (lessonTimeEl) lessonTimeEl.value = "";
+
+    const lessonNotesEl = document.getElementById("lesson-notes");
+    if (lessonNotesEl) lessonNotesEl.value = "";
+    
+    renderStudents(); // Re-render the initial student row
+    
+    // isEditMode = false; // Not used
+    // editingLessonIds = null; // Not used
+    const submitButton = document.querySelector("#lesson-form button[type='submit']");
+    if (submitButton) submitButton.textContent = "Submit Lesson";
+  }
+
+  function renderNewLessonForm() { // Renamed from renderForm to avoid conflict
+    populateLessonTypes();
+    generateTimeOptions(); // This was called generateTimeOptions in admin, and timeOptions in instructor
+    renderStudents();
+    // Set up the "Add Another Student" button
+    const addStudentBtn = document.getElementById('add-student-row-btn');
+    if (addStudentBtn && !addStudentBtn.dataset.listenerAttached) { // Prevent multiple listeners
+        addStudentBtn.addEventListener('click', addStudentRow);
+        addStudentBtn.dataset.listenerAttached = 'true';
+    }
+  }
+  
+  // Form submission logic (adapted from admin.html and original instructor_portal.html)
+  const newLessonForm = document.getElementById("lesson-form"); // New form ID
+  if (newLessonForm) {
+    newLessonForm.addEventListener("submit", function(e) {
+      e.preventDefault();
+
+      const lessonDateValue = document.getElementById("lesson-date").value;
+      const lessonTimeValue = document.getElementById("lesson-time").value; // This is HH:MM (24h)
+      const lessonNotesValue = document.getElementById("lesson-notes") ? document.getElementById("lesson-notes").value : "";
+
+      if (!lessonType) {
+        alert("Please select a lesson type.");
+        return;
+      }
+      if (!lessonDateValue) {
+        alert("Please select a date.");
+        return;
+      }
+      if (!lessonTimeValue) {
+        alert("Please select a time.");
+        return;
+      }
+      
+      const validStudents = students.filter(s => s.name.trim() !== "");
+      if (validStudents.length === 0) {
+        alert("Please add at least one student with a name.");
+        return;
+      }
+
+      // For instructor, we submit one lesson per student.
+      // The original instructor form submitted a single lesson with one student name.
+      // The new form allows multiple students. We need to decide how to handle this.
+      // Option 1: Send one API request per student.
+      // Option 2: Adapt backend to accept multiple students (out of scope).
+      // Option 3: For now, let's try to mimic the old behavior if only one student, 
+      // or alert if multiple students are not yet supported by this simplified integration.
+      // For this iteration, let's assume we'll send multiple requests if there are multiple students.
+
+      let allSubmissionsSuccessful = true;
+      let submissionPromises = [];
+
+      validStudents.forEach(student => {
+        const lessonData = {
+          program: lessonType,
+          student: student.name, // Single student name
+          date: lessonDateValue,
+          time: lessonTimeValue, // Already HH:MM
+          notes: lessonNotesValue, // Use the shared notes for all students in this submission
+          lesson_cost: parseFloat(student.amount) || defaultPrices[lessonType] || 0, 
+          // coachName: loggedInCoachName // This will be set by the backend based on session
+        };
+
+        submissionPromises.push(
+          fetch('/api/coach/lessons', { // Instructor's endpoint
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(lessonData),
+            credentials: 'include',
+          })
+          .then(async response => {
+            if (!response.ok) {
+              allSubmissionsSuccessful = false;
+              const errorText = await response.text();
+              console.error('Failed to save lesson for student ' + student.name + ':', response.status, errorText);
+              alert('Failed to save lesson for ' + student.name + ': ' + (errorText || response.statusText));
+            }
+            return response.ok;
+          })
+          .catch(error => {
+            allSubmissionsSuccessful = false;
+            console.error('Error submitting new lesson for student ' + student.name + ':', error);
+            alert('Error submitting lesson for ' + student.name + ': ' + error.message);
+            return false;
+          })
+        );
+      });
+
+      Promise.all(submissionPromises).then(results => {
+        if (allSubmissionsSuccessful) {
+          alert('All lessons submitted successfully!');
+          resetForm();
+          // Re-fetch and render the main lessons table
+          // The existing instructor_portal.html has fetch('/api/my-lessons')...then(renderLessons)
+          // We need to call that logic. For now, let's assume renderLessons() will fetch if needed, or we fetch then render.
+          fetch('/api/my-lessons', { credentials: 'include' })
+            .then(response => response.json())
+            .then(data => {
+              lessons = data; // Update global lessons array
+              renderLessons(); // This is the existing function in instructor_portal to render the main table
+            });
+        } else {
+          alert('Some lessons could not be submitted. Please check console for errors.');
+        }
+      });
+    });
+  }
+  // === END: JS from admin.html ===
+
+
+  // === START: Existing JS from instructor_portal.html (to be merged/adapted) ===
+  // let lessons = []; // Already declared above
+  
+  // Time options generation is now part of generateTimeOptions() copied from admin.html
+  // const timeOptions = []; ...
+
+  // Populate time select for the OLD form (id="time") is no longer needed.
+  // const timeSelect = document.getElementById("time"); ...
+
+  // Helper functions formatDateToYYYYMMDD and formatTimeToAMPM are still useful for renderLessons()
   function formatDateToYYYYMMDD(dateString) {
     if (!dateString) return 'N/A';
-    // Assuming dateString might be a full ISO string (YYYY-MM-DDTHH:mm:ss.sssZ)
-    // or already YYYY-MM-DD. Slicing handles both.
     return dateString.substring(0, 10);
   }
 
-  // Helper function to format time to HH:MM AM/PM
-  function formatTimeToAMPM(timeString) {
-    if (!timeString) return 'N/A'; // Handle cases where time might be null or undefined
-
+  function formatTimeToAMPM(timeString) { // Expects HH:MM or HH:MM:SS
+    if (!timeString) return 'N/A'; 
     const parts = timeString.split(':');
-    if (parts.length < 2) return timeString; // Return original if not in expected format
-
+    if (parts.length < 2) return timeString; 
     let hours = parseInt(parts[0], 10);
     const minutes = parseInt(parts[1], 10);
-    
-    if (isNaN(hours) || isNaN(minutes)) return timeString; // Return original if parsing fails
-
+    if (isNaN(hours) || isNaN(minutes)) return timeString;
     const ampm = hours >= 12 ? 'PM' : 'AM';
     hours = hours % 12;
-    hours = hours ? hours : 12; // the hour '0' should be '12'
-    
+    hours = hours ? hours : 12; 
     const minutesStr = minutes < 10 ? '0' + minutes : minutes;
-    
     return `${hours}:${minutesStr} ${ampm}`;
   }
 
-function filterUpcomingLessons() {
-  return lessons.filter(lesson => {
-    if (!lesson.date || !lesson.time) {
-      console.warn('Lesson missing date or time:', lesson);
-      return false; // Filter out lessons with missing date/time
-    }
+  function filterUpcomingLessons() { // This is for the main lessons display table
+    return lessons.filter(lesson => {
+      if (!lesson.date || !lesson.time) {
+        console.warn('Lesson missing date or time for display:', lesson);
+        return false;
+      }
+      // Assuming lesson.date is YYYY-MM-DD and lesson.time is HH:MM:SS or HH:MM
+      const dateTimeString = `${lesson.date}T${lesson.time}`;
+      const lessonDateTime = new Date(dateTimeString);
 
-    // Split YYYY-MM-DD into parts
-    const dateParts = lesson.date.split('-');
-    // Split HH:MM:SS or HH:MM into parts
-    const timeParts = lesson.time.split(':');
+      if (isNaN(lessonDateTime.getTime())) {
+        console.warn('Constructed lessonDateTime is invalid for display:', lesson, dateTimeString);
+        return false;
+      }
+      return lessonDateTime > new Date(); 
+    });
+  }
 
-    if (dateParts.length !== 3 || timeParts.length < 2) {
-      console.warn('Invalid date or time format for lesson:', lesson);
-      return false; // Filter out lessons with invalid format
-    }
-
-    // Month is 0-indexed in JavaScript Date constructor
-    const year = parseInt(dateParts[0], 10);
-    const month = parseInt(dateParts[1], 10) - 1; 
-    const day = parseInt(dateParts[2], 10);
-    
-    const hours = parseInt(timeParts[0], 10);
-    const minutes = parseInt(timeParts[1], 10);
-    const seconds = timeParts.length > 2 ? parseInt(timeParts[2], 10) : 0;
-
-    if (isNaN(year) || isNaN(month) || isNaN(day) || isNaN(hours) || isNaN(minutes) || isNaN(seconds)) {
-      console.warn('Failed to parse date/time components to numbers for lesson:', lesson);
-      return false; // Filter out if any part is not a number
-    }
-
-    const lessonDateTime = new Date(year, month, day, hours, minutes, seconds);
-
-    if (isNaN(lessonDateTime.getTime())) {
-      console.warn('Constructed lessonDateTime is invalid for lesson:', lesson);
-      return false; // Filter out if the constructed date is invalid
-    }
-    
-    return lessonDateTime > new Date(); 
-  });
-}
-
+  // renderLessons() is the existing function to display lessons in the table. It should largely remain.
   function renderLessons() {
     const tbody = document.getElementById("lessonTableBody");
     if (!tbody) return; 
@@ -919,204 +1306,113 @@ function filterUpcomingLessons() {
       const row = document.createElement("tr");
       row.className = "hover:bg-gray-50 transition-colors";
 
-      const dateCell = document.createElement("td");
-      dateCell.className = "px-4 py-3";
-      dateCell.textContent = formatDateToYYYYMMDD(lesson.date); // Use formatter
-      row.appendChild(dateCell);
-
-      const timeCell = document.createElement("td");
-      timeCell.className = "px-4 py-3";
-      timeCell.textContent = formatTimeToAMPM(lesson.time); // Use formatter
-      row.appendChild(timeCell);
-
-      const programCell = document.createElement("td");
-      programCell.className = "px-4 py-3";
-      programCell.textContent = lesson.program;
-      row.appendChild(programCell);
-
-      const studentCell = document.createElement("td");
-      studentCell.className = "px-4 py-3";
-      studentCell.textContent = lesson.student || "-"; 
-      row.appendChild(studentCell);
-
-      const noteCell = document.createElement("td");
-      noteCell.className = "px-4 py-3 truncate max-w-xs"; 
-      noteCell.textContent = lesson.notes;
-      row.appendChild(noteCell);
-
-      const deleteCell = document.createElement("td");
-      deleteCell.className = "px-4 py-3 text-center";
-      const button = document.createElement("button");
-      button.className = "text-red-500 hover:text-red-700";
-      button.setAttribute("aria-label", "Delete lesson");
-      button.innerHTML = `
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mx-auto" viewBox="0 0 20 20" fill="currentColor">
-          <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/>
-        </svg>`;
-      button.addEventListener("click", async () => {
-        // Optimistically, you might disable the button here or show a spinner
-
-        try {
-          const response = await fetch('/api/lessons/delete', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ id: lesson.id }),
-            credentials: 'include',
-          });
-
-          if (response.ok) {
-            lessons = lessons.filter(l => l.id !== lesson.id);
-            renderLessons();
-            // Optionally, show a success message
-            // alert('Lesson deleted successfully!'); 
-          } else {
-            const errorData = await response.json();
-            alert('Failed to delete lesson: ' + (errorData.message || response.statusText));
-            // Do not filter or re-render if backend deletion failed
-          }
-        } catch (error) {
-          console.error('Error deleting lesson:', error);
-          alert('An error occurred while deleting the lesson. Please try again.');
-          // Do not filter or re-render if an exception occurred
-        } finally {
-          // Re-enable button or hide spinner if you added that
-        }
-      });
-      deleteCell.appendChild(button);
-      row.appendChild(deleteCell);
-
+      // Cells for Date, Time, Program, Student, Notes, Delete button
+      // These should use formatDateToYYYYMMDD and formatTimeToAMPM
+      row.innerHTML = `
+        <td class="px-4 py-3">${formatDateToYYYYMMDD(lesson.date)}</td>
+        <td class="px-4 py-3">${formatTimeToAMPM(lesson.time)}</td>
+        <td class="px-4 py-3">${lesson.program}</td>
+        <td class="px-4 py-3">${lesson.student || "-"}</td>
+        <td class="px-4 py-3 truncate max-w-xs">${lesson.notes || ""}</td>
+        <td class="px-4 py-3 text-center">
+          <button class="delete-lesson-btn text-red-500 hover:text-red-700" data-lesson-id="${lesson.id}" aria-label="Delete lesson">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mx-auto" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/>
+            </svg>
+          </button>
+        </td>
+      `;
       tbody.appendChild(row);
     });
-  }
-
-  function setupAutocomplete(inputId, resultsId, onSelect) {
-    const input = document.getElementById(inputId);
-    const results = document.getElementById(resultsId);
-    if (!input || !results) return; 
-
-    input.addEventListener("input", () => {
-      const val = input.value.toLowerCase();
-      results.innerHTML = ""; 
-      if (val.length === 0) {
-        results.classList.add("hidden");
-        return;
-      }
-      const filtered = typeof mockStudents !== 'undefined' ? mockStudents.filter(s => s.toLowerCase().includes(val)) : [];
-      
-      if (filtered.length > 0) {
-        results.classList.remove("hidden");
-        filtered.forEach(student => {
-          const li = document.createElement("li");
-          li.className = "px-3 py-2 cursor-pointer hover:bg-blue-100";
-          li.textContent = student;
-          li.addEventListener("click", () => {
-            input.value = student;
-            results.classList.add("hidden");
-            if (onSelect) onSelect(student);
-          });
-          results.appendChild(li);
-        });
-      } else {
-        results.classList.add("hidden");
-      }
-    });
-    document.addEventListener('click', function(event) {
-        if (input && results && !input.contains(event.target) && !results.contains(event.target)) { // Added null checks
-            results.classList.add('hidden');
+    
+    // Add event listeners for delete buttons
+    document.querySelectorAll('.delete-lesson-btn').forEach(button => {
+        if (!button.dataset.listenerAttached) { // Prevent multiple listeners
+            button.addEventListener('click', async (event) => {
+                const lessonId = event.currentTarget.dataset.lessonId;
+                if (!lessonId) {
+                    alert('Error: Lesson ID not found.');
+                    return;
+                }
+                if (!confirm('Are you sure you want to delete this lesson?')) {
+                    return;
+                }
+                try {
+                    const response = await fetch('/api/lessons/delete', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ id: lessonId }),
+                        credentials: 'include',
+                    });
+                    if (response.ok) {
+                        lessons = lessons.filter(l => l.id.toString() !== lessonId);
+                        renderLessons(); // Re-render the table
+                        alert('Lesson deleted successfully!');
+                    } else {
+                        const errorData = await response.json();
+                        alert('Failed to delete lesson: ' + (errorData.message || response.statusText));
+                    }
+                } catch (error) {
+                    console.error('Error deleting lesson:', error);
+                    alert('An error occurred while deleting the lesson.');
+                }
+            });
+            button.dataset.listenerAttached = 'true';
         }
     });
   }
 
-  setupAutocomplete("student", "studentAutocomplete", (name) => {});
-  setupAutocomplete("progress-student", "progressAutocomplete", (name) => {
-    const progressNoteEl = document.getElementById("progress-note");
-    if (progressNoteEl) progressNoteEl.value = ""; 
-  });
+  // setupAutocomplete for the OLD form (id="student", id="progress-student") is no longer needed.
+  // The new form uses showSuggestions.
+  // setupAutocomplete("student", "studentAutocomplete", (name) => {});
+  // setupAutocomplete("progress-student", "progressAutocomplete", (name) => { ... });
 
-  const newLessonForm = document.getElementById("newLessonForm");
-  if (newLessonForm) {
-    newLessonForm.addEventListener("submit", function(e) {
-      e.preventDefault();
-      const programEl = document.getElementById("program");
-      const studentEl = document.getElementById("student");
-      const dateEl = document.getElementById("date");
-      const timeEl = document.getElementById("time");
-      const notesEl = document.getElementById("notes");
+  // Event listener for OLD newLessonForm (id="newLessonForm") is removed.
+  // const newLessonForm = document.getElementById("newLessonForm"); ...
 
-      const program = programEl ? programEl.value : "";
-      const student = studentEl ? studentEl.value : "";
-      const date = dateEl ? dateEl.value : "";
-      const time = timeEl ? timeEl.value : "";
-      const notes = notesEl ? notesEl.value : "";
-
-      if (!program || !date || !time) {
-        alert("Please fill in all required fields: Program, Date, and Time.");
-        return;
-      }
-
-      const lessonData = {
-        program,
-        student,
-        date,
-        time,
-        notes // Assuming 'notes' should be part of lessonData, though not explicitly listed in backend route for /api/coach/lessons
-        // lesson_cost and referral_source are not collected by this form, so they are not included here.
-      };
-
-      fetch('/api/coach/lessons', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(lessonData),
-        credentials: 'include',
-      })
-      .then(async response => {
-        if (response.ok) {
-          // The backend currently sends a 200 status without the lesson object.
-          // If it were to send the saved lesson, you could do:
-          // const savedLesson = await response.json();
-          // lessons.push(savedLesson); // Or fetch all lessons again
-
-          // For now, we'll assume success means we can add it to the local array and re-render.
-          // A better approach might be to re-fetch all lessons from the server to ensure data consistency.
-          // However, to follow the existing pattern:
-          lessons.push({
-            // id: savedLesson.id, // If backend sent ID
-            id: lessons.length > 0 ? Math.max(...lessons.map(l => l.id)) + 1 : 1, // Temporary client-side ID generation
-            ...lessonData 
-          });
-          
-          if (programEl) programEl.value = "";
-          if (studentEl) studentEl.value = "";
-          if (dateEl) dateEl.value = "";
-          if (timeEl) timeEl.value = ""; 
-          if (notesEl) notesEl.value = "";
-          const studentAutocompleteEl = document.getElementById("studentAutocomplete");
-          if (studentAutocompleteEl) studentAutocompleteEl.classList.add("hidden");
-          
-          renderLessons(); 
-          alert('Lesson saved successfully!'); // Simple success message
-        } else {
-          // Handle errors
-          const errorText = await response.text();
-          console.error('Failed to save lesson:', response.status, errorText);
-          alert('Failed to save lesson: ' + (errorText || response.statusText));
-          // Do NOT add to local array or clear form if save failed
-        }
-      })
-      .catch(error => {
-        console.error('Error submitting new lesson:', error);
-        alert('Error submitting lesson: ' + error.message);
-        // Do NOT add to local array or clear form if save failed
-      });
-    });
-  }
-
+  // Submit progress note functionality remains unchanged.
   const submitProgressNoteButton = document.getElementById("submitProgressNote");
   if (submitProgressNoteButton) {
+    // Ensure progress student autocomplete is set up for the progress note section
+    // This was originally using mockStudents, which is fine.
+    const progressStudentInput = document.getElementById("progress-student");
+    const progressAutocompleteResults = document.getElementById("progressAutocomplete");
+
+    if (progressStudentInput && progressAutocompleteResults) {
+        progressStudentInput.addEventListener("input", () => {
+            const val = progressStudentInput.value.toLowerCase();
+            progressAutocompleteResults.innerHTML = ""; 
+            if (val.length === 0) {
+                progressAutocompleteResults.classList.add("hidden");
+                return;
+            }
+            const filtered = mockStudents.filter(s => s.toLowerCase().includes(val));
+            
+            if (filtered.length > 0) {
+                progressAutocompleteResults.classList.remove("hidden");
+                filtered.forEach(student => {
+                const li = document.createElement("li");
+                li.className = "px-3 py-2 cursor-pointer hover:bg-blue-100";
+                li.textContent = student;
+                li.addEventListener("click", () => {
+                    progressStudentInput.value = student;
+                    progressAutocompleteResults.classList.add("hidden");
+                    // Optional: onSelect callback if needed
+                });
+                progressAutocompleteResults.appendChild(li);
+                });
+            } else {
+                progressAutocompleteResults.classList.add("hidden");
+            }
+        });
+        document.addEventListener('click', function(event) {
+            if (!progressStudentInput.contains(event.target) && !progressAutocompleteResults.contains(event.target)) {
+                progressAutocompleteResults.classList.add('hidden');
+            }
+        });
+    }
+
+
     submitProgressNoteButton.addEventListener("click", function() {
       const studentEl = document.getElementById("progress-student");
       const noteEl = document.getElementById("progress-note");
@@ -1127,7 +1423,8 @@ function filterUpcomingLessons() {
         alert("Please select a student and write a progress note.");
         return;
       }
-      alert(`Progress note submitted for ${student}: "${note}"`); 
+      // TODO: This should ideally POST to a backend endpoint.
+      alert(`Progress note submitted for ${student}: "${note}" (This is a frontend demo)`); 
 
       if (studentEl) studentEl.value = "";
       if (noteEl) noteEl.value = "";
@@ -1135,6 +1432,43 @@ function filterUpcomingLessons() {
       if (progressAutocompleteEl) progressAutocompleteEl.classList.add("hidden");
     });
   }
+  // === END: Existing JS from instructor_portal.html ===
+
+  // Initial setup for the new form on DOMContentLoaded
+  document.addEventListener('DOMContentLoaded', () => {
+    renderNewLessonForm(); // Initialize the new lesson form structure and event listeners
+
+    // Coach selection should be fixed to loggedInCoachName
+    // The first script block (handling session, etc.) defines loggedInCoachName globally
+    // We can use it here.
+    const coachSelectionDiv = document.getElementById('coach-selection');
+    if (coachSelectionDiv) {
+        // Hide the admin-style coach buttons.
+        // We could display the coach's name if desired.
+        coachSelectionDiv.innerHTML = `<p class="text-md text-gray-600">Coach: <span id="display-coach-name" class="font-semibold">${loggedInCoachName || 'Your Name'}</span></p>`;
+        coachSelectionDiv.classList.remove('hidden'); // Make it visible
+        selectedCoaches = loggedInCoachName ? [loggedInCoachName] : [];
+    }
+    
+    // Fetch initial lessons for the table
+    fetch('/api/my-lessons', { credentials: 'include' })
+        .then(response => {
+          if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+          return response.json();
+        })
+        .then(data => {
+          lessons = data; 
+          renderLessons(); 
+        })
+        .catch(error => {
+          console.error('Error fetching lessons for table:', error);
+          const tbody = document.getElementById("lessonTableBody");
+          if (tbody) {
+            tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-6 text-center text-red-500">Failed to load lessons.</td></tr>`;
+          }
+        });
+  });
+
 </script>
 </body>
 </html>
