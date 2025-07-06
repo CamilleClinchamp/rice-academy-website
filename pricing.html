@@ -548,8 +548,8 @@
           // Check login status from `currentUser`
           // currentUser should be populated by fetchCurrentUserSession on page load
           if (!currentUser.loggedIn) {
-            alert("Please log in or register to complete your purchase.");
-            // No need to re-enable button here as it wasn't disabled yet for this specific check
+            // alert("Please log in or register to complete your purchase.");
+            window.location.href = 'booking.html'; // Redirect to booking.html
             return;
           }
 
