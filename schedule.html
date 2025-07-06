@@ -252,22 +252,38 @@
       schedules[tab].forEach(item => {
         const card = document.createElement("div");
         card.className = "bg-white p-6 rounded-lg shadow-md hover:shadow-xl transition-shadow duration-300 border border-gray-200";
+        // Adjust card title color based on the active tab for consistency
+        let titleColorClass = "text-purple-600"; // Default for highPerformance
+        if (tab === "kidsCamp") {
+          titleColorClass = "text-blue-600";
+        } else if (tab === "adultWomenClinic") {
+          titleColorClass = "text-pink-600";
+        }
         card.innerHTML = `
-          <h3 class="text-xl font-bold text-purple-600 mb-2">${item.day}</h3>
+          <h3 class="text-xl font-bold ${titleColorClass} mb-2">${item.day}</h3>
           <p class="text-lg text-gray-700 mb-1">${item.time}</p>
           <p class="text-sm text-gray-500">${item.description}</p>
         `;
         grid.appendChild(card);
       });
 
+      // Define colors for each tab button when active
+      const activeColors = {
+        highPerformance: "bg-purple-600 text-white",
+        kidsCamp: "bg-blue-600 text-white", // Blue for Kids Camp
+        adultWomenClinic: "bg-pink-600 text-white" // Pink for Adult Women Clinic
+      };
+
       // Update button styles
       ["highPerformance", "kidsCamp", "adultWomenClinic"].forEach(id => {
         const btn = document.getElementById("tab-" + id);
         if (!btn) return;
         if (id === tab) {
-          btn.className = "px-6 py-3 rounded-full transition-all bg-purple-600 text-white";
+          // Apply active color based on the current tab
+          btn.className = `px-6 py-3 rounded-full transition-all ${activeColors[id]}`;
         } else {
-          btn.className = "px-6 py-3 rounded-full transition-all bg-gray-100 hover:bg-gray-200 text-gray-700";
+          // Style for inactive buttons (consistent with pricing.html inactive tabs)
+          btn.className = "px-6 py-3 rounded-full transition-all bg-gray-200 hover:bg-gray-300 text-gray-800";
         }
       });
     }
@@ -279,9 +295,15 @@
     const heroElement = document.getElementById("hero");
     if (heroElement) {
         const heroImages = [ // Example images, replace with actual schedule-specific images if available
+           "images/IMG_1254.PNG",
             "images/IMG_1225.JPG", // Assuming this is a generic good background
-            "images/schedule_banner_1.jpg", // Placeholder, replace with actual image path
-            "images/schedule_banner_2.jpg"  // Placeholder, replace with actual image path
+            "images/3.png",
+            "images/221.png",
+            "images/Adultclinic.png", // Placeholder, replace with actual image path 
+           
+            "images/122.png",
+            
+
         ];
         let currentHero = 0;
 
