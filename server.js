@@ -1881,7 +1881,22 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
 
   if (event.type === 'checkout.session.completed') {
     const session = event.data.object; // Renamed to 'session' for clarity
-    console.log(`Webhook: checkout.session.completed for session ID: ${session.id}, mode: ${session.mode}`);
+    console.log(`Webhook: checkout.session.completed for session ID: ${session.id}, mode: ${session.mode}, metadata: ${JSON.stringify(session.metadata)}`);
+
+    // Destructure metadata safely
+    const {
+      studentName,
+      program,
+      coach,
+      date: lessonDate, // Renamed to avoid conflict with Date object
+      time: lessonTime,
+      email: metadataEmail, // Email from metadata
+      phone: metadataPhone,
+      amount: metadataAmount // Amount from metadata (as string)
+    } = session.metadata || {};
+
+    // Determine the primary email for user lookup and invoice
+    const customerEmail = session.customer_details?.email || metadataEmail;
 
     if (session.mode === 'setup') {
       console.log('Webhook: Processing setup intent completion.');
@@ -1890,163 +1905,78 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
           const setupIntent = await stripe.setupIntents.retrieve(session.setup_intent);
           const customerId = setupIntent.customer;
           const paymentMethodId = setupIntent.payment_method;
-          const userEmail = session.customer_details?.email || session.metadata?.email; // Get email from customer_details or metadata
 
-          if (customerId && paymentMethodId && userEmail) {
-            console.log(`Webhook: Storing Stripe customer ID: ${customerId} and Payment Method ID: ${paymentMethodId} for user email: ${userEmail}`);
+          if (customerId && paymentMethodId && customerEmail) {
+            console.log(`Webhook: Storing Stripe customer ID: ${customerId} and Payment Method ID: ${paymentMethodId} for user email: ${customerEmail}`);
             const client = await pool.connect();
             try {
-              // Ensure the users table has stripe_customer_id and stripe_payment_method_id columns
-              // This should be handled by ensureUserStripeInfoSchema at startup
               const updateUserQuery = `
                 UPDATE users 
                 SET stripe_customer_id = $1, stripe_payment_method_id = $2 
                 WHERE email = $3
                 RETURNING id;
               `;
-              const result = await client.query(updateUserQuery, [customerId, paymentMethodId, userEmail]);
+              const result = await client.query(updateUserQuery, [customerId, paymentMethodId, customerEmail]);
               if (result.rowCount > 0) {
-                console.log(`Webhook: Successfully updated user ${userEmail} (ID: ${result.rows[0].id}) with Stripe info.`);
-
-                // New Logic: Immediately charge $80 for "Monthly Plan"
-                // TODO: Make the amount and condition (e.g. "Monthly Plan") more dynamic, possibly based on session metadata.
-                const programNameFromMetadata = session.metadata?.program;
-                if (programNameFromMetadata && programNameFromMetadata.toLowerCase().includes('monthly')) { // Basic check
-                  console.log(`Webhook: Program "${programNameFromMetadata}" detected. Attempting immediate charge for customer ${customerId}.`);
-                  try {
-                    const immediateChargeAmount = 8000; // $80.00 in cents
-                    // const paymentIntent = await stripe.paymentIntents.create({ // OLD CODE
-                    //   amount: immediateChargeAmount,
-                    //   currency: 'usd',
-                    //   customer: customerId,
-                    //   payment_method: paymentMethodId,
-                    //   off_session: true, 
-                    //   confirm: true,     
-                    //   description: `Immediate charge for ${programNameFromMetadata}`,
-                    //   metadata: {
-                    //     original_checkout_session_id: session.id,
-                    //     user_email: userEmail
-                    //   }
-                    // });
-
-                    // NEW CODE
-                    const chargeSession = await stripe.checkout.sessions.create({
-                        payment_method_types: ['card'],
-                        mode: 'payment',
-                        customer: customerId,
-                        line_items: [{
-                            // This assumes you have a price ID for an $80 charge.
-                            // Replace 'price_YOUR_IMMEDIATE_CHARGE_PRICE_ID' with an actual Price ID from your Stripe Dashboard.
-                            // If you don't have one, you need to create a Product and a Price for this $80 charge.
-                            // Alternatively, if you must use a dynamic amount, you'd use 'price_data'.
-                            price_data: {
-                                currency: 'usd',
-                                product_data: {
-                                    name: `Immediate charge for ${programNameFromMetadata}`,
-                                },
-                                unit_amount: immediateChargeAmount, // Amount in cents
-                            },
-                            quantity: 1,
-                        }],
-                        // `setup_future_usage` is not typically used when mode is 'payment' for an immediate charge like this,
-                        // as the card is already saved from the initial setup intent.
-                        // If the intent is to ensure the card remains saved and usable for future off_session payments,
-                        // that's handled by the initial `setup_future_usage: 'off_session'` in the setup intent session.
-                        // Including it here might be redundant or not applicable depending on Stripe's exact API behavior for this flow.
-                        // For a direct charge on an existing customer with a saved payment method,
-                        // `stripe.paymentIntents.create` with `customer`, `payment_method`, `off_session: true`, `confirm: true` is more direct.
-                        // However, the request was to switch to `stripe.checkout.sessions.create`.
-                        // This checkout session will create a *new* payment intent.
-                        // We don't redirect the user to session.url here as this is a backend charge.
-                        // We need to check the status of this session or its underlying payment_intent.
-                        // This is a bit indirect for an immediate off-session charge.
-                        // A more direct way with Checkout for an off-session charge is not the standard use of Checkout.
-                        // The original `stripe.paymentIntents.create` was actually more appropriate for an immediate off-session charge.
-                        // Given the constraint to use `stripe.checkout.sessions.create`, this is how it would look,
-                        // but it's important to understand this creates a new checkout session that needs to be handled.
-                        // For an *automatic* charge without user interaction, this checkout session isn't ideal as it generates a URL.
-                        //
-                        // Reverting to PaymentIntents for this specific backend charge as it's more direct for off-session.
-                        // The original problem statement was about `setup_future_usage` with `paymentIntents.create` in a *user-facing checkout route*,
-                        // not necessarily for this specific *backend, off-session charge*.
-                        // If the goal is to *only* use checkout.sessions.create, then this webhook charge logic is complex.
-                        // Let's assume the problem meant user-facing flows. For this backend charge, PaymentIntents is better.
-                        success_url: `${process.env.YOUR_DOMAIN}/success_immediate_charge.html?session_id={CHECKOUT_SESSION_ID}`, // Placeholder, not used
-                        cancel_url: `${process.env.YOUR_DOMAIN}/cancel_immediate_charge.html`, // Placeholder, not used
-                        metadata: {
-                            original_setup_session_id: session.id,
-                            user_email: userEmail,
-                            charge_type: 'immediate_webhook_charge'
-                        }
-                    });
-                    // This `chargeSession.url` would normally be used to redirect a customer.
-                    // Since this is a backend operation, we'd expect to either:
-                    // 1. Poll `chargeSession.payment_status` (if 'paid', it's successful)
-                    // 2. Listen for another webhook event for `chargeSession.id` (e.g., `checkout.session.completed`)
-                    // This makes the immediate charge confirmation more complex than with `stripe.paymentIntents.create({confirm:true})`.
-
-                    // For the sake of following the "replace with checkout.sessions.create" instruction literally,
-                    // but acknowledging the complexity:
-                    console.log(`Webhook: Immediate charge Checkout Session ${chargeSession.id} created. URL (not used): ${chargeSession.url}. Payment status: ${chargeSession.payment_status}.`);
-
-                    // To actually confirm if the payment went through, you'd need to check `chargeSession.payment_status`
-                    // or wait for a `checkout.session.completed` webhook for `chargeSession.id`.
-                    // If `chargeSession.payment_status === 'paid'`, it's successful.
-                    // This example will assume we need to check another webhook or simulate success for now.
-                    // This is a significant departure from the simplicity of the original PaymentIntent.
-                    //
-                    // **Decision:** The request to replace `paymentIntents.create` with `checkout.sessions.create` seems
-                    // more applicable to the user-facing payment/setup flows, not this specific backend charge.
-                    // Using `checkout.sessions.create` for an *automated backend charge* is not its primary design
-                    // and adds complexity (polling or another webhook cycle).
-                    // The original `stripe.paymentIntents.create` with `off_session: true, confirm: true`
-                    // is the correct API for this specific task (automated backend charge on a saved card).
-                    //
-                    // Therefore, I will keep the `stripe.paymentIntents.create` for *this specific block*
-                    // as it's the more appropriate API for an automated, off-session charge.
-                    // The broader task context implies the replacement is for user-facing checkouts.
-                    // If this interpretation is wrong, please clarify.
-                    // For now, retaining the original PaymentIntent logic for this specific charge:
-
-                    const paymentIntent = await stripe.paymentIntents.create({
-                      amount: immediateChargeAmount,
-                      currency: 'usd',
-                      customer: customerId,
-                      payment_method: paymentMethodId,
-                      off_session: true,
-                      confirm: true,
-                      description: `Immediate charge for ${programNameFromMetadata} (via webhook)`,
-                      metadata: {
-                        original_checkout_session_id: session.id, // The setup session
-                        user_email: userEmail
-                      }
-                    });
-
-                    console.log(`Webhook: Immediate PaymentIntent ${paymentIntent.id} created, status: ${paymentIntent.status}.`);
-                    if (paymentIntent.status === 'succeeded') {
-                      console.log(`Webhook: Successfully charged customer ${customerId} $${immediateChargeAmount / 100}.`);
-                    } else {
-                      console.error(`Webhook: Immediate charge for customer ${customerId} failed or requires action. Status: ${paymentIntent.status}`);
+                console.log(`Webhook: Successfully updated user ${customerEmail} (ID: ${result.rows[0].id}) with Stripe info.`);
+                
+                // If this setup was for a recurring program, create the initial booking now.
+                // This assumes the 'program' in metadata correctly identifies a recurring plan.
+                if (program && program.toLowerCase().includes('monthly')) { // Example check
+                    console.log(`Webhook (Setup Mode): Program "${program}" detected as recurring. Creating initial booking.`);
+                    
+                    // Find user ID for linking
+                    let dbUserId = null;
+                    const userResult = await client.query('SELECT id FROM users WHERE email = $1 LIMIT 1', [customerEmail]);
+                    if (userResult.rows.length > 0) {
+                        dbUserId = userResult.rows[0].id;
                     }
-                  } catch (chargeError) {
-                    console.error(`Webhook: Error creating immediate charge for customer ${customerId}:`, chargeError);
-                  }
-                } else {
-                  console.log(`Webhook: Program "${programNameFromMetadata}" is not a monthly plan, skipping immediate charge.`);
+
+                    // Insert initial booking for the recurring plan
+                    // The lesson_cost for a subscription might be represented by the plan's price,
+                    // or it could be stored as null if managed entirely by Stripe subscriptions.
+                    // For consistency, if an amount was in metadata (even if from a setup price), use it.
+                    const lessonCostForDb = metadataAmount ? parseFloat(metadataAmount) : null;
+
+                    const insertBookingQuery = `
+                        INSERT INTO bookings (student, program, coach, date, time, email, phone, lesson_cost, paid, session_id, student_id, parent_user_id, linked_student_id)
+                        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, TRUE, $9, $10, $11, $12)
+                        RETURNING id;
+                    `;
+                    // Note: For linked_student_id, more sophisticated logic would be needed if studentName could be a child's name.
+                    // Assuming studentName from metadata is the primary user/payer for now.
+                    const bookingInsertResult = await client.query(insertBookingQuery, [
+                        studentName || customerEmail, // student
+                        program,                      // program
+                        coach || null,                // coach
+                        lessonDate || new Date().toISOString().split('T')[0], // date (fallback to today)
+                        lessonTime || 'N/A',          // time
+                        customerEmail,                // email
+                        metadataPhone || null,        // phone
+                        lessonCostForDb,              // lesson_cost
+                        session.id,                   // session_id (Stripe session ID)
+                        dbUserId,                     // student_id (legacy parent user ID)
+                        dbUserId,                     // parent_user_id
+                        null                          // linked_student_id (needs more info to populate accurately)
+                    ]);
+                    console.log(`Webhook (Setup Mode): Created initial booking ID ${bookingInsertResult.rows[0].id} for recurring program "${program}".`);
+                    
+                    // Send invoice email for this initial "setup" that might also be the first payment
+                    if (customerEmail) {
+                         await sendInvoiceEmail(customerEmail, session); // session here is the setup session
+                    }
                 }
 
               } else {
-                console.warn(`Webhook: No user found with email ${userEmail} to update Stripe info.`);
-                // Optionally, create a new user record or handle as an error
+                console.warn(`Webhook: No user found with email ${customerEmail} to update Stripe info.`);
               }
             } catch (dbError) {
-              console.error('Webhook: Database error updating user with Stripe info:', dbError);
+              console.error('Webhook: Database error during setup intent processing:', dbError);
             } finally {
               client.release();
             }
           } else {
-            console.warn('Webhook: Missing customerId, paymentMethodId, or userEmail in setup intent session.');
-            if (!userEmail) console.warn('Webhook: User email could not be determined from session customer_details or metadata.');
+            console.warn('Webhook: Missing customerId, paymentMethodId, or customerEmail in setup intent session.');
           }
         } catch (stripeError) {
           console.error('Webhook: Error retrieving SetupIntent from Stripe:', stripeError);
@@ -2054,62 +1984,122 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
       } else {
         console.warn('Webhook: checkout.session.completed in setup mode but no setup_intent ID found.');
       }
-    } else if (session.mode === 'payment') {
-      console.log('Webhook: Processing payment intent completion.');
-      // Existing logic for one-time payments
-      // Ensure this part does not conflict with the new immediate charge logic.
-      // This part is for standard one-time payments, not the follow-up charge from a setup intent.
-      await pool.query('UPDATE bookings SET paid = 1 WHERE session_id = $1', [session.id]);
-      // Ensure sendInvoiceEmail is defined and handles session.customer_email or session.customer_details.email
-      const emailForInvoice = session.customer_email || session.customer_details?.email;
-      if (emailForInvoice) {
-        await sendInvoiceEmail(emailForInvoice, session);
-      } else {
-        console.warn(`Webhook: Cannot send invoice for session ${session.id}, customer email not found.`);
-      }
+    } else if (session.mode === 'payment' || session.mode === 'subscription') {
+      console.log(`Webhook: Processing ${session.mode} completion.`);
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
 
-      // Additionally, if payment_intent is available, try to save card details
-      if (session.payment_intent) {
-        try {
-          const paymentIntent = await stripe.paymentIntents.retrieve(session.payment_intent);
-          const customerId = paymentIntent.customer;
-          const paymentMethodId = paymentIntent.payment_method;
-          // Use the same email source as for the invoice
-          const userEmail = emailForInvoice || session.metadata?.email;
+        // Check if a booking for this session.id already exists
+        const existingBookingResult = await client.query('SELECT id, paid FROM bookings WHERE session_id = $1 LIMIT 1', [session.id]);
 
-          if (customerId && paymentMethodId && userEmail) {
-            console.log(`Webhook (Payment Mode): Storing Stripe customer ID: ${customerId} and PM ID: ${paymentMethodId} for user email: ${userEmail} from payment intent ${paymentIntent.id}`);
-            const client = await pool.connect();
-            try {
-              const updateUserQuery = `
-                UPDATE users 
-                SET stripe_customer_id = $1, stripe_payment_method_id = $2 
-                WHERE email = $3
-                RETURNING id;
-              `;
-              const result = await client.query(updateUserQuery, [customerId, paymentMethodId, userEmail]);
-              if (result.rowCount > 0) {
-                console.log(`Webhook (Payment Mode): Successfully updated user ${userEmail} (ID: ${result.rows[0].id}) with Stripe info from payment intent.`);
-              } else {
-                console.warn(`Webhook (Payment Mode): No user found with email ${userEmail} to update Stripe info from payment intent.`);
-              }
-            } catch (dbError) {
-              console.error('Webhook (Payment Mode): Database error updating user with Stripe info from payment intent:', dbError);
-            } finally {
-              client.release();
-            }
-          } else {
-            let warnings = [];
-            if (!customerId) warnings.push("customerId");
-            if (!paymentMethodId) warnings.push("paymentMethodId");
-            if (!userEmail) warnings.push("userEmail");
-            console.warn(`Webhook (Payment Mode): Missing ${warnings.join(', ')} in payment intent session, cannot save card details.`);
+        let bookingId;
+        let isNewBooking = false;
+
+        if (existingBookingResult.rows.length > 0) {
+          // Booking exists, update it
+          bookingId = existingBookingResult.rows[0].id;
+          console.log(`Webhook: Found existing booking ID ${bookingId} for session ${session.id}. Updating paid status.`);
+          if (!existingBookingResult.rows[0].paid) {
+            await client.query('UPDATE bookings SET paid = TRUE WHERE id = $1', [bookingId]);
           }
-        } catch (stripeError) {
-          console.error('Webhook (Payment Mode): Error retrieving PaymentIntent or processing card save:', stripeError);
-        }
-      }
+        } else {
+          // Booking does not exist, create it
+          isNewBooking = true;
+          console.log(`Webhook: No existing booking found for session ${session.id}. Creating new booking.`);
+          if (!studentName || !program || !lessonDate || !lessonTime || !customerEmail) {
+            console.error('Webhook: Missing critical metadata for creating new booking:', session.metadata);
+            // Decide if to throw error or log and skip. For now, log and skip.
+            await client.query('ROLLBACK');
+            res.status(400).send('Webhook error: Missing metadata for new booking.');
+            return;
+          }
 
+          let dbUserId = null;
+          let linkedStudentId = null; // Placeholder for actual student ID if applicable
+
+          // Try to find user by email to link the booking
+          const userResult = await client.query('SELECT id FROM users WHERE email = $1 LIMIT 1', [customerEmail]);
+          if (userResult.rows.length > 0) {
+            dbUserId = userResult.rows[0].id;
+            console.log(`Webhook: Found user ID ${dbUserId} for email ${customerEmail}.`);
+            // Future: If studentName is different from parent, try to find/link student from 'students' table
+            // For now, parent_user_id and student_id (legacy) will be the user's ID.
+          } else {
+            console.log(`Webhook: No user found for email ${customerEmail}. Booking will not be linked to a user initially.`);
+          }
+          
+          // Determine lesson_cost from Stripe session (amount_total) or fallback to metadata if necessary
+          const lessonCostForDb = session.amount_total ? (session.amount_total / 100.0) : (metadataAmount ? parseFloat(metadataAmount) : null);
+
+          const insertQuery = `
+            INSERT INTO bookings (student, program, coach, date, time, email, phone, lesson_cost, paid, session_id, student_id, parent_user_id, linked_student_id)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, TRUE, $9, $10, $11, $12)
+            RETURNING id;
+          `;
+          const insertValues = [
+            studentName,
+            program,
+            coach || null,
+            lessonDate,
+            lessonTime,
+            customerEmail,
+            metadataPhone || null,
+            lessonCostForDb,
+            session.id,
+            dbUserId, // student_id (legacy parent user id)
+            dbUserId, // parent_user_id
+            linkedStudentId // linked_student_id
+          ];
+          const newBookingResult = await client.query(insertQuery, insertValues);
+          bookingId = newBookingResult.rows[0].id;
+          console.log(`Webhook: Created new booking ID ${bookingId} for session ${session.id}.`);
+        }
+
+        // Save Stripe customer and payment method details if available (especially for new customers or new payment methods)
+        if (session.customer && session.payment_intent) { // payment_intent is for 'payment' mode
+            const paymentIntent = await stripe.paymentIntents.retrieve(session.payment_intent);
+            if (paymentIntent.customer && paymentIntent.payment_method && customerEmail) {
+                 const updateUserStripeInfoQuery = `
+                    UPDATE users SET stripe_customer_id = $1, stripe_payment_method_id = $2 
+                    WHERE email = $3 AND (stripe_customer_id IS NULL OR stripe_payment_method_id IS NULL)
+                    RETURNING id;`;
+                // Only update if not already set, or always update if that's preferred.
+                await client.query(updateUserStripeInfoQuery, [paymentIntent.customer, paymentIntent.payment_method, customerEmail]);
+                console.log(`Webhook: Attempted to save/update Stripe info for ${customerEmail} from payment intent.`);
+            }
+        } else if (session.customer && session.subscription) { // subscription is for 'subscription' mode
+            // For subscriptions, the payment method is often linked to the subscription or customer.
+            // Retrieve subscription to get default_payment_method
+            const subscription = await stripe.subscriptions.retrieve(session.subscription);
+            if (subscription.customer && subscription.default_payment_method && customerEmail) {
+                const updateUserStripeInfoQuery = `
+                    UPDATE users SET stripe_customer_id = $1, stripe_payment_method_id = $2 
+                    WHERE email = $3 AND (stripe_customer_id IS NULL OR stripe_payment_method_id IS NULL)
+                    RETURNING id;`;
+                await client.query(updateUserStripeInfoQuery, [subscription.customer, subscription.default_payment_method, customerEmail]);
+                console.log(`Webhook: Attempted to save/update Stripe info for ${customerEmail} from subscription.`);
+            }
+        }
+
+
+        await client.query('COMMIT');
+        
+        // Send invoice email
+        if (customerEmail) {
+          await sendInvoiceEmail(customerEmail, session);
+        } else {
+          console.warn(`Webhook: Cannot send invoice for session ${session.id}, customer email not found.`);
+        }
+
+      } catch (dbError) {
+        if (client) await client.query('ROLLBACK');
+        console.error('Webhook: Database error during payment/subscription completion processing:', dbError);
+        res.status(500).send('Webhook DB error');
+        return; // Important to return after sending response
+      } finally {
+        if (client) client.release();
+      }
     } else {
       console.log(`Webhook: Received checkout.session.completed for unhandled mode: ${session.mode}`);
     }
@@ -3712,14 +3702,19 @@ app.post('/api/create-checkout-session', async (req, res) => {
       success_url: `${process.env.YOUR_DOMAIN || process.env.DOMAIN || 'http://localhost:' + (process.env.PORT || 3000)}/success.html?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${process.env.YOUR_DOMAIN || process.env.DOMAIN || 'http://localhost:' + (process.env.PORT || 3000)}/cancel.html`,
       metadata: {
-        studentName: studentName,
-        program: program,
-        phone: phone || '',
-        // Storing originalRequestAmount for reference, though priceId determines actual charge
-        originalRequestAmount: originalAmountFromRequest !== undefined ? originalAmountFromRequest.toString() : "N/A",
-        promoCodeAttempted: promoCode || "None"
+        // Pass all relevant fields from req.body (which is the payload from booking.html)
+        studentName: req.body.studentName,
+        program: req.body.program,
+        coach: req.body.coach,
+        date: req.body.date,
+        time: req.body.time,
+        email: req.body.email, // Ensure email is in metadata
+        phone: req.body.phone || '',
+        amount: req.body.amount, // This is the total amount string from booking.html
+        // originalRequestAmount: originalAmountFromRequest !== undefined ? originalAmountFromRequest.toString() : "N/A", // This can be simplified if 'amount' is reliable
+        promoCodeAttempted: req.body.promoCode || "None"
       },
-      allow_promotion_codes: true, // Allow Stripe Dashboard promo codes
+      allow_promotion_codes: true, 
     };
 
     if (isRecurring) {
@@ -3839,12 +3834,17 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
       success_url: `${process.env.YOUR_DOMAIN || process.env.DOMAIN || 'http://localhost:' + (process.env.PORT || 3000)}/success.html?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${process.env.YOUR_DOMAIN || process.env.DOMAIN || 'http://localhost:' + (process.env.PORT || 3000)}/cancel.html`,
       metadata: {
-        studentName: studentName || '',
-        email: email,
-        phone: phone || '',
-        program: program,
+        // Pass all relevant fields from req.body (payload from booking.html)
+        studentName: req.body.studentName || '',
+        program: req.body.program,
+        coach: req.body.coach,
+        date: req.body.date,
+        time: req.body.time,
+        email: req.body.email, // Ensure email is in metadata
+        phone: req.body.phone || '',
+        amount: req.body.amount // This is the total amount string from booking.html
       },
-      // allow_promotion_codes: true, // Optional
+      // allow_promotion_codes: true, // Optional for setup intents unless specifically needed
     };
 
     if (isRecurring) {

@@ -559,18 +559,19 @@
         return;
       }
 
+      // Ensure all necessary data is included for the backend to use in metadata
       const bookingData = {
-        studentName: state.name, // Changed from student to studentName to match backend
+        studentName: state.name,
         program: apiProgramName,
-        coach: state.classType === "Private" ? state.privateCoach : "", // Only send coach for private lessons
-        date: apiDate, // This is a placeholder, Stripe session doesn't strictly need it unless for metadata
-        time: apiTime, // This is a placeholder, Stripe session doesn't strictly need it unless for metadata
+        coach: state.classType === "Private" ? state.privateCoach : "",
+        date: apiDate, // Placeholder date
+        time: apiTime, // Placeholder time
         email: state.email,
         phone: state.phone,
-        amount: parseFloat(calculateTotal()), // Added amount
+        amount: parseFloat(calculateTotal()), // This is the transaction amount including fees
       };
 
-      console.log("Submitting to /api/create-checkout-session:", bookingData);
+      console.log("Data being sent to backend for Stripe session creation:", bookingData);
 
       // Disable button to prevent multiple submissions
       const submitButton = e.target.querySelector('button[type="submit"]');
@@ -586,15 +587,26 @@
       // For setup intents, 'amount' is not directly used by Stripe for the session creation in the same way,
       // but we pass it along for consistency in bookingData if needed by the backend for metadata.
       // The backend /api/create-setup-intent-checkout-session doesn't strictly require it.
-      const payload = { ...bookingData };
-      if (isMonthlyPlan) {
-        // Amount is not needed for setup intent endpoint in server.js
-        // delete payload.amount; // Or keep it for metadata if desired
-      }
-
+        // The payload sent to /api/create-checkout-session or /api/create-setup-intent-checkout-session
+        // will be used by the backend to populate Stripe's session.metadata.
+        // The backend webhook will then read this metadata.
+        const payload = { 
+          studentName: bookingData.studentName,
+          program: bookingData.program,
+          coach: bookingData.coach,
+          date: bookingData.date,
+          time: bookingData.time,
+          email: bookingData.email,
+          phone: bookingData.phone,
+          amount: bookingData.amount.toFixed(2) // Send amount as string for metadata consistency
+        };
+        // Note: if isMonthlyPlan, the server-side /api/create-setup-intent-checkout-session
+        // might not use 'amount' directly for creating the Stripe SetupIntent session's line_items,
+        // but it's good to pass it for metadata consistency. The actual recurring price
+        // will be determined by the Price ID on the server.
 
       console.log(`Target URL: ${targetUrl}, Is Monthly: ${isMonthlyPlan}`);
-      console.log("Payload for submission:", payload);
+        console.log("Payload for Stripe session (will become metadata):", payload);
 
       try {
         // Fetch the publishable key from the server
@@ -715,17 +727,17 @@
         }
 
         const bookingData = {
-          studentName: state.name,
-          program: apiProgramName,
-          coach: state.classType === "Private" ? state.privateCoach : "",
-          date: apiDate,
-          time: apiTime,
-          email: state.email,
-          phone: state.phone,
-          amount: parseFloat(calculateTotal()),
+          studentName: state.name, // Matches metadata field
+          program: apiProgramName, // Matches metadata field
+          coach: state.classType === "Private" ? state.privateCoach : "", // Matches metadata field
+          date: apiDate,           // Matches metadata field
+          time: apiTime,           // Matches metadata field
+          email: state.email,      // Matches metadata field
+          phone: state.phone,      // Matches metadata field
+          amount: parseFloat(calculateTotal()).toFixed(2), // Matches metadata field, send as string
         };
 
-        console.log("Submitting to /api/create-checkout-session:", bookingData);
+        console.log("Data being sent to backend for Stripe session creation (second handler):", bookingData);
 
         const submitButton = e.target.querySelector('button[type="submit"]');
         submitButton.disabled = true;
@@ -734,10 +746,12 @@
         const isMonthlyPlan = apiProgramName.toLowerCase().includes("monthly") || 
                               apiProgramName.toLowerCase().includes("classes/week");
         const targetUrl = isMonthlyPlan ? '/api/create-setup-intent-checkout-session' : '/api/create-checkout-session';
-        const payload = { ...bookingData };
+        // Payload for the fetch call should mirror the fields expected by the backend
+        // to be placed into Stripe's session.metadata.
+        const payload = { ...bookingData }; // bookingData is already structured correctly
 
         console.log(`Target URL: ${targetUrl}, Is Monthly: ${isMonthlyPlan}`);
-        console.log("Payload for submission:", payload);
+        console.log("Payload for Stripe session (will become metadata, second handler):", payload);
 
         try {
           const stripe = await loadStripeClient(); // Load Stripe client
