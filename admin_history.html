@@ -683,13 +683,12 @@ ul.nav-links-mobile li a {
           <caption>Packages History</caption>
           <thead>
             <tr>
-              <th>ID</th>
               <th>Full Name</th>
               <th>Program</th>
               <th>Package</th>
               <th>Phone</th>
               <th>Date of Purchase</th>
-              <th>Package Ending Date</th>
+              <th>Package Ends</th>
             </tr>
           </thead>
           <tbody>
@@ -2051,19 +2050,19 @@ window.addEventListener('DOMContentLoaded', () => {
         packagesTableBody.innerHTML = ''; // Clear loading message
 
         if (packages.length === 0) {
-          packagesTableBody.innerHTML = '<tr><td colspan="9">No packages found.</td></tr>';
+          packagesTableBody.innerHTML = '<tr><td colspan="6">No packages found.</td></tr>'; // Adjusted colspan
         } else {
           packages.forEach(pkg => {
             const row = packagesTableBody.insertRow();
-            row.insertCell().textContent = pkg.id;
+            // row.insertCell().textContent = pkg.id; // Removed ID
             row.insertCell().textContent = pkg.full_name;
             row.insertCell().textContent = pkg.program;
             row.insertCell().textContent = pkg.package;
-            row.insertCell().textContent = pkg.email;
-            row.insertCell().textContent = pkg.phone;
+            // row.insertCell().textContent = pkg.email; // Removed Email
+            row.insertCell().textContent = pkg.phone || 'N/A'; // Added fallback for potentially null phone
             row.insertCell().textContent = pkg.date_of_purchase ? new Date(pkg.date_of_purchase).toLocaleDateString() : 'N/A';
-            row.insertCell().textContent = pkg.package_ends; // This is the new VARCHAR field
-            row.insertCell().textContent = pkg.package_ending_date ? new Date(pkg.package_ending_date).toLocaleDateString() : 'N/A';
+            row.insertCell().textContent = pkg.package_ends ? new Date(pkg.package_ends).toLocaleDateString() : 'N/A'; // Formatted package_ends
+            // row.insertCell().textContent = pkg.package_ending_date ? new Date(pkg.package_ending_date).toLocaleDateString() : 'N/A'; // Removed package_ending_date
           });
         }
         packagesTablePopulated = true;
