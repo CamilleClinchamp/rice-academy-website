@@ -430,10 +430,14 @@
           currentUser = {
             loggedIn: sessionData.loggedIn,
             firstName: sessionData.firstName,
-            email: sessionData.email, // Assuming server.js returns email
-            phone: sessionData.phone,   // Assuming server.js returns phone
+            // Ensure email and phone are directly assigned from sessionData
+            email: sessionData.email, 
+            phone: sessionData.phone, 
+            // Storing isAdmin and isCoach might be useful for other UI logic, though not directly for this task
+            isAdmin: sessionData.isAdmin,
+            isCoach: sessionData.isCoach
           };
-          // console.log('Current user session:', currentUser); // For debugging
+          console.log('Current user session:', currentUser); // For debugging
         } catch (error) {
           console.error("Error fetching current user session:", error);
           currentUser = { loggedIn: false }; // Default to logged out on error
@@ -543,10 +547,25 @@
             // This isRecurring logic is inspired by booking.html's isMonthlyPlan check
 
             // Use details from `currentUser`
+            // Ensure studentName is currentUser.firstName or a default if not available.
+            // Email and phone are critical and should come from currentUser.
+            const studentNameForPayload = currentUser.firstName || "Valued Customer"; // Fallback name
+            const emailForPayload = currentUser.email;
+            const phoneForPayload = currentUser.phone || ""; // Fallback to empty string if undefined/null
+
+            if (!emailForPayload) {
+              // This should ideally not happen if user is loggedIn and session provides email.
+              // If it does, it indicates an issue with session data population or server response.
+              alert("Your email is missing from your session. Please try logging out and back in, or contact support.");
+              purchaseButton.disabled = false;
+              purchaseButton.textContent = originalButtonText;
+              return; // Stop processing
+            }
+
             const payload = {
-              studentName: currentUser.firstName, // From session
-              email: currentUser.email,           // From session
-              phone: currentUser.phone,           // From session
+              studentName: studentNameForPayload, // From session or fallback
+              email: emailForPayload,             // From session (validated)
+              phone: phoneForPayload,             // From session or fallback
               program                             // From card
             };
             // This payload structure matches booking.html's bookingData for Stripe

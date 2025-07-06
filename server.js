@@ -2357,17 +2357,33 @@ app.post('/api/logout', (req, res) => {
 });
 
 app.get('/api/check-session', (req, res) => {
-  if (req.session.user || req.session.coachId) {
-    const isCoach = !!req.session.coachId;
-    const isAdmin = req.session.user?.isAdmin || false;
-    const firstName = req.session.user?.firstName || (isCoach ? req.session.coachName : null);
+  if (req.session.user) { // Check for general user session
+    const user = req.session.user;
+    // Return more user details for general users
     return res.json({
       loggedIn: true,
-      isCoach,
-      isAdmin,
-      firstName
+      isCoach: false, // Assuming general users are not coaches by default in this context
+      isAdmin: user.isAdmin || false,
+      firstName: user.firstName,
+      // Add other user details from the session as needed
+      email: user.email, // Added email
+      phone: user.phone, // Added phone, ensure 'phone' is stored in session.user upon login
+      // Example: lastName: user.lastName, // if available and needed
+      // Example: userId: user.id // if available and needed
+    });
+  } else if (req.session.coachId) { // Check for coach session specifically
+    // For coaches, you might return a different set of details or structure
+    return res.json({
+      loggedIn: true,
+      isCoach: true,
+      isAdmin: false, // Coaches are typically not admins unless explicitly set
+      firstName: req.session.coachName, // Coach's name from coach session
+      // Coaches might not have email/phone directly in req.session.coachId structure
+      // If needed, fetch from DB or adjust coach login to store more details.
+      // For this task, primary focus is on general user session.
     });
   }
+  // If neither user nor coach session exists
   res.status(401).json({ loggedIn: false });
 });
 
@@ -3612,14 +3628,33 @@ const PROMO_CODE_PRICES = {
 };
 
 app.post('/api/create-checkout-session', async (req, res) => {
-  const { studentName, email, phone, program, promoCode } = req.body;
+  const { studentName, promoCode } = req.body;
+  // Email and phone will be prioritized from request body, then session
+  let { email, phone, program } = req.body;
+
   // Original 'amount' from req.body is kept for metadata, but not for direct charge.
   const originalAmountFromRequest = req.body.amount;
 
+  // Fallback to session for email and phone if not provided in body
+  if (req.session && req.session.user) {
+    if (!email && req.session.user.email) {
+      email = req.session.user.email;
+      console.log(`[create-checkout-session] Using email from session: ${email}`);
+    }
+    if (!phone && req.session.user.phone) {
+      phone = req.session.user.phone;
+      console.log(`[create-checkout-session] Using phone from session: ${phone}`);
+    }
+  }
+
+  // Validate required fields after attempting to populate from session
   if (!studentName || !email || !program) {
-    // Amount check is removed as primary determinant of price.
-    // Price is now determined by priceId.
-    return res.status(400).json({ error: 'Missing required fields: studentName, email, program.' });
+    let missingFields = [];
+    if (!studentName) missingFields.push("studentName");
+    if (!email) missingFields.push("email");
+    if (!program) missingFields.push("program");
+    // Phone is optional for this route based on original logic, but email is critical.
+    return res.status(400).json({ error: `Missing required fields: ${missingFields.join(', ')}.` });
   }
 
   const priceId = PRICE_IDS[program];
@@ -3726,10 +3761,35 @@ app.post('/api/create-checkout-session', async (req, res) => {
 
 // ---- New Route for Stripe Setup Intent Checkout Session ----
 app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
-  const { studentName, email, phone, program } = req.body;
+  const { studentName, program } = req.body;
+  // Email and phone will be prioritized from request body, then session
+  let { email, phone } = req.body;
 
-  if (!email) {
+  // Fallback to session for email and phone if not provided in body
+  if (req.session && req.session.user) {
+    if (!email && req.session.user.email) {
+      email = req.session.user.email;
+      console.log(`[create-setup-intent-checkout-session] Using email from session: ${email}`);
+    }
+    if (!phone && req.session.user.phone) {
+      phone = req.session.user.phone;
+      console.log(`[create-setup-intent-checkout-session] Using phone from session: ${phone}`);
+    }
+  }
+
+  // Validate required fields after attempting to populate from session
+  // Email is critical. StudentName and Program are also important for metadata and price lookup.
+  // Phone is good to have but not strictly blocking if missing.
+  if (!email) { // Email is the most critical piece of information here
     return res.status(400).json({ error: 'Email is required.' });
+  }
+  if (!program) {
+    return res.status(400).json({ error: 'Program selection is required.' });
+  }
+  // studentName is used in customer creation/metadata, good to have.
+  if (!studentName) {
+    console.warn('[create-setup-intent-checkout-session] studentName not provided. Proceeding without it for customer name.');
+    // Not returning an error, but Stripe customer name might be blank if a new customer is created.
   }
 
   if (!stripe) {
