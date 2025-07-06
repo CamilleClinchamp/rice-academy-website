@@ -274,6 +274,7 @@
         adult: [
           {
             title: "High Performance - 2/wk (Monthly)",
+            displayName: "2 Classes / Week",
             price: "$280",
             period: "Per Month",
             features: ["8 Classes / Month", "$35 / Class"],
@@ -282,6 +283,7 @@
           },
           {
             title: "High Performance - 4/wk (Monthly)",
+            displayName: "4 Classes / Week",
             price: "$544",
             period: "Per Month",
             features: ["16 Classes / Month", "$34 / Class"],
@@ -290,6 +292,7 @@
           },
           {
             title: "High Performance - 5/wk (Monthly)",
+            displayName: "5 Classes / Week",
             price: "$600",
             period: "Per Month",
             features: ["20 Classes / Month", "$30 / Class"],
@@ -298,6 +301,7 @@
           },
           {
             title: "High Performance - Day Pass",
+            displayName: "Single Day Drop-in",
             price: "$40",
             period: "Per Class",
             features: ["1 Class", "$40 / Class"],
@@ -308,6 +312,7 @@
         kids: [
           {
             title: "Kids Camp - Monthly (3/wk)",
+            displayName: "Kids Monthly Plan",
             price: "$360",
             period: "Per Month",
             features: ["12 Classes / Month", "$30 / Class"],
@@ -316,6 +321,7 @@
           },
           {
             title: "Kids Camp - Day Pass",
+            displayName: "Kids Daily Rate",
             price: "$30",
             period: "Per Class",
             features: ["Flexible attendance", "$30 / Class"],
@@ -326,6 +332,7 @@
         clinic: [
           {
             title: "Adult Clinic - Day Pass",
+            displayName: "Adult Clinic",
             price: "$25",
             period: "Per Day",
             features: ["1 Class", "$25 / Day"],
@@ -336,6 +343,7 @@
         private: [
           {
             title: "Private Lesson",
+            displayName: "Private Lesson",
             price: "$80",
             period: "Per Hour",
             features: ["1-on-1 Coaching", "Personalized Drills", "Flexible Scheduling"],
@@ -369,9 +377,9 @@
 
             card.innerHTML = `
                 <div class="relative h-36 overflow-hidden">
-                <img src="${plan.image}" alt="${plan.title}" class="w-full h-full object-cover" />
+                <img src="${plan.image}" alt="${plan.displayName}" class="w-full h-full object-cover" />
                 <div class="absolute inset-0 bg-gradient-to-r from-${colorClass}-500 to-${colorClass}-700 opacity-80 flex items-center justify-center">
-                    <h3 class="text-white text-2xl font-bold">${plan.title}</h3>
+                    <h3 class="text-white text-2xl font-bold">${plan.displayName}</h3>
                 </div>
                 </div>
                 <div class="p-10 text-center flex-grow">
@@ -381,7 +389,7 @@
                     ${plan.features.map(f => `<li>${f}</li>`).join('')}
                     <li class="text-xs italic text-gray-500 mt-2">+ 1.03% card fee applies</li>
                 </ul>
-                <button class="bg-${colorClass}-600 text-white px-8 py-4 rounded-full hover:bg-${colorClass}-700 transition-colors text-xl font-semibold w-full">
+                <button class="bg-${colorClass}-600 text-white px-8 py-4 rounded-full hover:bg-${colorClass}-700 transition-colors text-xl font-semibold w-full" data-program-title="${plan.title}">
                     Purchase
                 </button>
                 </div>
@@ -553,14 +561,70 @@
             const cardElement = purchaseButton.closest('.bg-white.rounded-2xl.shadow-2xl');
             if (!cardElement) throw new Error("Could not find plan card details.");
 
-            const planTitleElement = cardElement.querySelector('h3.text-white.text-2xl.font-bold');
-            if (!planTitleElement) throw new Error("Could not extract plan title from the card.");
-            const program = planTitleElement.textContent.trim();
+            // Get the backend-facing program title from the button's data attribute
+            const program = purchaseButton.dataset.programTitle;
+            if (!program) throw new Error("Could not extract program title from the button's data attribute.");
 
-            const periodElement = cardElement.querySelector('p.text-sm.text-gray-500.mb-6');
-            const titleText = planTitleElement.textContent.toLowerCase();
-            const periodText = periodElement ? periodElement.textContent.toLowerCase() : "";
-            const isRecurring = titleText.includes("classes / week") || periodText.includes("per month");
+            // For determining 'isRecurring', we still need to check the plan's characteristics.
+            // The original `titleText` was based on the displayed title.
+            // We should now use the actual `plan.title` (which is `program`) or `plan.period` for this logic.
+            // This requires finding the corresponding plan object, or making the isRecurring check more robust
+            // based on keywords in the `program` (which is `plan.title`) or its associated `plan.period`.
+
+            // Let's refine isRecurring based on the `program` (plan.title) and its associated period
+            // from the `plans` object if possible, or make assumptions based on `program` string.
+            // A simple way is to check keywords in `program` (which is `plan.title`)
+            const programLowerCase = program.toLowerCase();
+            // Keywords for recurring: "monthly", "/wk" (as in "2/wk (Monthly)")
+            // Keywords for one-time: "day pass", "drop-in" (if not also monthly)
+            // This logic might need to be very precise based on the exact `plan.title` strings.
+            
+            // Current `plan.title` examples:
+            // "High Performance - 2/wk (Monthly)" -> recurring
+            // "Kids Camp - Monthly (3/wk)" -> recurring
+            // "High Performance - Day Pass" -> one-time
+            // "Kids Camp - Day Pass" -> one-time
+            // "Adult Clinic - Day Pass" -> one-time
+            // "Private Lesson" -> one-time
+
+            let isRecurring = false;
+            if (programLowerCase.includes("monthly") || programLowerCase.includes("/wk")) {
+                isRecurring = true;
+            }
+            // If a "day pass" or "drop-in" might also contain "monthly" or "/wk" in its full title
+            // (improbable but for robustness), specific one-time keywords should override.
+            if (programLowerCase.includes("day pass") || programLowerCase.includes("drop-in") || programLowerCase.includes("private lesson") || programLowerCase.includes("adult clinic")) {
+                 // Check if "adult clinic" could be monthly - if so, this simple override is not enough.
+                 // Based on current names, "Adult Clinic - Day Pass" is one-time.
+                 // "Private Lesson" is one-time.
+                 // If "Adult Clinic" could also be monthly, the `program` string itself needs to distinguish it.
+                 // For now, assuming "Adult Clinic - Day Pass" is the only form for clinic.
+                 if (programLowerCase.includes("monthly") && (programLowerCase.includes("adult clinic") || programLowerCase.includes("private lesson"))) {
+                    // This case is tricky: e.g. "Adult Clinic Monthly" - would be recurring.
+                    // The current "Adult Clinic - Day Pass" is fine.
+                    // Let's rely on the "monthly" or "/wk" as primary indicators for recurring.
+                    // And if not present, assume one-time.
+                    // The original logic also checked periodText from the card. We don't have that directly here.
+                    // Let's refine:
+                    isRecurring = programLowerCase.includes("monthly") || programLowerCase.includes("/wk");
+                    // Ensure "day pass" or "drop-in" are not considered recurring if they somehow contain those terms.
+                    if (programLowerCase.includes("day pass") || programLowerCase.includes("drop-in")) {
+                        // If a "day pass" title *also* said "monthly" (e.g. "Day Pass - Monthly Access"), it's ambiguous.
+                        // For now, assume "day pass" and "drop-in" are always one-time *unless* "monthly" or "/wk" is also present
+                        // and clearly indicates recurrence.
+                        // The most straightforward: if "monthly" or "/wk" is in title, it's recurring. Otherwise, one-time.
+                        // This covers "High Performance - 2/wk (Monthly)" and "Kids Camp - Monthly (3/wk)".
+                        // "Private Lesson", "Kids Camp - Day Pass", "Adult Clinic - Day Pass", "High Performance - Day Pass" do not contain these.
+                    }
+            }
+
+
+            // const periodElement = cardElement.querySelector('p.text-sm.text-gray-500.mb-6');
+            // const titleText = planTitleElement.textContent.toLowerCase(); // This was using displayName
+            // const periodText = periodElement ? periodElement.textContent.toLowerCase() : "";
+            // const isRecurring = titleText.includes("classes / week") || periodText.includes("per month");
+            // The above original logic for isRecurring was based on displayName and displayed period.
+            // We need to make it work with `program` (which is `plan.title`).
             // This isRecurring logic is inspired by booking.html's isMonthlyPlan check
 
             // Use details from `currentUser`
