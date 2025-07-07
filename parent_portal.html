@@ -286,6 +286,31 @@
                 `).join('')}
               </div>
             </div>
+
+            <!-- User Packages Section -->
+            <div class="bg-white p-6 rounded-lg shadow-md">
+              <h3 class="text-xl font-semibold mb-4">Your Active Packages</h3>
+              ${userPackagesData.length > 0 ? `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+                  ${userPackagesData.map(pkg => {
+                    const purchaseDate = new Date(pkg.date_of_purchase);
+                    const currentDate = new Date();
+                    const millisecondsPerWeek = 1000 * 60 * 60 * 24 * 7;
+                    const weeksPassed = Math.floor((currentDate - purchaseDate) / millisecondsPerWeek);
+                    const remainingLessons = Math.max(0, (pkg.total_lessons || 0) - (weeksPassed * 4)); // Assuming 4 lessons per week deduction, adjust if logic is different
+                    const expiryDate = pkg.package_ending_date ? new Date(pkg.package_ending_date).toLocaleDateString() : 'N/A';
+                    return `
+                    <div class="bg-gray-50 p-4 rounded-lg shadow-inner hover:shadow-md transition-shadow">
+                      <h4 class="text-md font-semibold mb-1">${pkg.program || 'N/A'} (${pkg.package_name || 'Unnamed Package'})</h4>
+                      <p class="text-sm text-gray-700">Total Lessons: <strong>${pkg.total_lessons || 0}</strong></p>
+                      <p class="text-sm text-gray-700">Remaining: <strong>${remainingLessons}</strong></p>
+                      <p class="text-xs text-gray-500 mt-1">Expires: ${expiryDate}</p>
+                    </div>
+                  `;
+                  }).join('')}
+                </div>
+              ` : '<p class="text-gray-600 mt-4">You have no active packages.</p>'}
+            </div>
           </div>`;
         pageContent.innerHTML = html;
         const dynamicWelcomeMessageElement = pageContent.querySelector('h2.text-2xl.font-bold');
