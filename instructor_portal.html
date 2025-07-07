@@ -72,6 +72,28 @@
             <a href="contact.html" class="block px-4 py-2 text-sm text-white hover:bg-[#1252a8]/40">Contacts</a>
           </div>
         </li>
+
+        <li class="relative group">
+          <button class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <!-- Icon for Lessons - e.g., a book or clipboard -->
+              <path d="M4 2h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"></path>
+              <path d="M9 2v20"></path>
+              <path d="M9 7h10"></path>
+              <path d="M9 12h10"></path>
+              <path d="M9 17h10"></path>
+            </svg>
+            <span class="ml-3">Lesson</span>
+            <!-- Dropdown arrow -->
+            <svg class="w-4 h-4 ml-auto transform group-hover:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+            </svg>
+          </button>
+          <div class="absolute left-0 mt-1 w-full bg-[#0c3c78] rounded-md shadow-lg z-50 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none group-hover:pointer-events-auto">
+            <a href="lesson_display.html" class="block px-4 py-2 text-sm text-white hover:bg-[#1252a8]/40">Lesson Display</a>
+            <a href="create_lesson_plan.html" class="block px-4 py-2 text-sm text-white hover:bg-[#1252a8]/40">Create Lesson</a>
+          </div>
+        </li>
       </ul>
     </nav>
   </aside>
