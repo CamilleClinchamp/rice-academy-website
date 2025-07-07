@@ -52,11 +52,26 @@
             <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
           <span class="ml-3">Payments</span></a></li>
 
-        <li><button onclick="setActivePage('students')" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/>
-            <path d="M23 21v-2a4 4 0 00-3-3.87"/><circle cx="16" cy="7" r="4"/></svg>
-          <span class="ml-3">Students</span></button></li>
+        <li class="relative group">
+          <button class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <!-- Using a generic home/app icon, adjust if a specific one is preferred -->
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+              <polyline points="9 22 9 12 15 12 15 22"></polyline>
+            </svg>
+            <span class="ml-3">Home Apps</span>
+            <!-- Dropdown arrow -->
+            <svg class="w-4 h-4 ml-auto transform group-hover:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+            </svg>
+          </button>
+          <div class="absolute left-0 mt-1 w-full bg-[#0c3c78] rounded-md shadow-lg z-50 opacity-0 group-hover:opacity-100 transition-opacity duration-200 transform scale-95 group-hover:scale-100 origin-top-left pointer-events-none group-hover:pointer-events-auto">
+            <a href="Index.html" class="block px-4 py-2 text-sm text-white hover:bg-[#1252a8]/40">Home</a>
+            <a href="programs.html" class="block px-4 py-2 text-sm text-white hover:bg-[#1252a8]/40">Programs</a>
+            <a href="schedule.html" class="block px-4 py-2 text-sm text-white hover:bg-[#1252a8]/40">Schedule</a>
+            <a href="contact.html" class="block px-4 py-2 text-sm text-white hover:bg-[#1252a8]/40">Contacts</a>
+          </div>
+        </li>
       </ul>
     </nav>
   </aside>
