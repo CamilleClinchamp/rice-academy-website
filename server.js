@@ -5251,4 +5251,41 @@ app.post('/api/save-package', async (req, res) => {
   }
 });
 
+// ---- Parent Portal Packages API Endpoint ----
+app.get('/api/parent/my-packages', async (req, res) => {
+  if (!req.session.user || !req.session.user.email) {
+    return res.status(401).json({ message: 'Unauthorized: Please log in to view your packages.' });
+  }
+  // Optional: Add a check to ensure the user is not an admin or coach if this is strictly for parents
+  if (req.session.user.isAdmin || req.session.user.isCoach) {
+    // Depending on requirements, either deny access or return empty array
+    // For now, let's assume admins/coaches shouldn't see this specific parent view.
+    return res.status(403).json({ message: 'Forbidden: This view is for parent users.' });
+  }
+
+  const userEmail = req.session.user.email;
+  const client = await pool.connect();
+  try {
+    const query = `
+      SELECT 
+        id, 
+        program, 
+        package AS package_name, 
+        TO_CHAR(date_of_purchase, 'YYYY-MM-DD HH24:MI:SS') AS date_of_purchase, 
+        TO_CHAR(package_ending_date, 'YYYY-MM-DD') AS package_ending_date,
+        total_lessons
+      FROM packages
+      WHERE email = $1
+      ORDER BY date_of_purchase DESC;
+    `;
+    const { rows } = await client.query(query, [userEmail]);
+    res.status(200).json(rows);
+  } catch (err) {
+    console.error('Error fetching packages for parent portal:', err);
+    res.status(500).json({ message: 'Failed to fetch your packages due to a server error.' });
+  } finally {
+    client.release();
+  }
+});
+
 module.exports = { app, pool, normalizeProgramType };

@@ -2,527 +2,390 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Parent Portal - C2 Tennis Academy</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>C2 Tennis Academy</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com "></script>
   <style>
-    body {
-      font-family: Arial, sans-serif;
-      margin: 0;
-      background-color: #f9f9f9;
+    /* Optional: Smooth transitions */
+    .transition-transform {
+      transition-property: transform;
+      transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+      transition-duration: 300ms;
     }
-    header, footer {
-      background-color: #0c3c78;
-      color: white;
-      text-align: center;
-      padding: 20px;
+    .ease-in-out {
+      transition-timing-function: ease-in-out;
     }
-    nav {
-      background-color: #092e5e;
-      display: flex;
-      justify-content: center;
+    .hover\:shadow-lg:hover {
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
     }
-    nav a {
-      color: white;
-      padding: 14px 20px;
-      text-decoration: none;
+    .duration-300 {
+      transition-duration: 300ms;
     }
-    nav a:hover {
-      background-color: #0f4fa0;
-    }
-    main {
-      max-width: 800px;
-      margin: 30px auto;
-      padding: 20px;
-      background: white;
-      border-radius: 8px;
-      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-    }
-    h2 {
-      color: #0c3c78;
-    }
-    .info-box {
-      background-color: #eef2f7;
-      padding: 15px;
-      border-left: 5px solid #0c3c78;
-      margin-bottom: 20px;
-    }
-
-    nav a.highlighted-nav {
-  background-color: #d8f352; /* Gold */
-  color: black;             /* Dark blue text */
-  font-weight: bold;
-  border-radius: 5px;
-  margin-left: 8px;
-}
-nav a.highlighted-nav:hover {
-  background-color: 4b8f01; /* Slightly darker gold */
-  color: black;
-}
-
-/* === Global Header & Navigation Styles (Finalized Version) === */
-     header {
-       background-color: #0c3c78; 
-       color: white; 
-       padding: 30px 20px; 
-       position: relative; 
-       text-align: center; 
-     }
-     .header-content { 
-       display: flex; justify-content: center; align-items: center; 
-       max-width: 1200px; margin: 0 auto;
-       position: relative; 
-     }
-     .site-title { text-align: center; } 
-     .site-title h1 { 
-       font-size: 2.2em;    
-       margin-top: 0;
-       margin-bottom: 0; /* Adjusted for portal pages with no subtitle */
-       color: white; 
-     } 
-     .site-title p { /* Subtitle, hidden for this portal page */
-       font-size: 1em;    
-       margin-top: 0;
-       margin-bottom: 0;
-       color: #f0f0f0;
-       display: none; 
-     }
-     .mobile-menu-toggle { display: none; background: none; border: none; color: white; font-size: 28px; cursor: pointer; padding: 5px; }
-     nav.main-navigation { background-color: #092e5e; }
-     .nav-wrapper-desktop { 
-         display: flex; justify-content: center; align-items: center;
-         width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 20px; box-sizing: border-box;
-     }
-     ul.nav-links-desktop { list-style: none; margin: 0; padding: 0; display: flex; }
-     ul.nav-links-desktop li a { color: white; padding: 14px 20px; text-decoration: none; display: block; } 
-     ul.nav-links-desktop li a:hover { background-color: #0f4fa0; }
-     ul.nav-links-desktop li a.highlighted-nav, ul.nav-links-desktop li a.current-page { 
-        background-color: #d8f352; color: black; font-weight: bold; border-radius: 5px; 
-     }
-     ul.nav-links-desktop li a.highlighted-nav:hover, ul.nav-links-desktop li a.current-page:hover { background-color: #c1da3b; }
-     
-     .auth-buttons-desktop { 
-       position: absolute;
-       top: 20px; 
-       right: 20px; 
-       display: flex;
-       align-items: center;
-     }
-     .auth-buttons-desktop a button, .auth-buttons-desktop button {
-       background-color: white; color: #0c3c78; border: none; padding: 10px 20px; 
-       margin-left: 10px; border-radius: 5px; font-weight: bold; cursor: pointer;
-       transition: all 0.3s ease; white-space: nowrap;
-     }
-     .auth-buttons-desktop a button:hover, .auth-buttons-desktop button:hover { background-color: #0f4fa0; color: white; }
-     .mobile-menu-container {
-       display: none; background-color: #092e5e; position: fixed;
-       top: 0; left: 0; width: 100%; height: 100%;
-       z-index: 1000; padding-top: 20px;
-       box-sizing: border-box; overflow-y: auto; text-align: center;
-     }
-     nav.main-navigation.mobile-menu--open .mobile-menu-container { display: block; }
-     .mobile-menu-close {
-        display: block; position: absolute; top: 15px; right: 20px;
-        background: none; border: none; color: white; font-size: 28px; cursor: pointer;
-     }
-     ul.nav-links-mobile { list-style: none; padding: 0; margin: 20px 0; }
-     ul.nav-links-mobile li a {
-       color: white; padding: 15px 20px; text-decoration: none; display: block;
-       border-bottom: 1px solid #0c3c78;
-     }
-     ul.nav-links-mobile li:last-child a { border-bottom: none; }
-     ul.nav-links-mobile li a:hover { background-color: #0f4fa0; }
-     .auth-buttons-mobile { padding: 20px; }
-     .auth-buttons-mobile a button, .auth-buttons-mobile button {
-       background-color: #d8f352; color: #0c3c78; border: none; padding: 12px 20px;
-       border-radius: 5px; font-weight: bold; cursor: pointer; display: block;
-       width: 80%; max-width: 250px; margin: 10px auto; box-sizing: border-box;
-     }
-     .auth-buttons-mobile a button:hover, .auth-buttons-mobile button:hover { background-color: #c1da3b; }
-     
-     footer { /* Global footer style */
-        background-color: #0c3c78; color: white; text-align: center; padding: 20px; margin-top:auto; 
-     }
-
-     @media (max-width: 768px) {
-       body { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; } 
-       header { padding: 10px 15px; } 
-       .header-content {
-         justify-content: space-between; 
-         width:100%; 
-       }
-       .site-title { text-align: left; }
-       .site-title h1 { font-size: 1.2em; margin-bottom: 0; }
-       .site-title p { display: none; } 
-       .mobile-menu-toggle { display: block; }
-       .nav-wrapper-desktop { display: none; }
-       .auth-buttons-desktop { display: none; } 
-       nav.main-navigation { padding: 0; background-color: transparent; }
-
-       /* Page-specific responsive for parent_portal.html */
-       main {
-         margin: 20px; 
-         padding: 15px;
-       }
-       main h2 { font-size: 1.5em; }
-       .info-box { padding: 10px; }
-     }
-       /* Override the highlighted “Book” pill to be fully rounded */
-ul.nav-links-desktop li a.highlighted-nav {
-  border-radius: 9999px;
-}
-
-/* If you also want the mobile “Book” link rounded, do: */
-ul.nav-links-mobile li a.highlighted-nav {
-  border-radius: 9999px;
-}
-/* Make desktop nav links more pill-shaped */
-ul.nav-links-desktop li a {
-  border-radius: 9999px;
-}
-
-/* Ensure highlighted tab stays pill-shaped */
-ul.nav-links-desktop li a.highlighted-nav {
-  border-radius: 9999px;
-}
-
-/* Make mobile nav links match */
-ul.nav-links-mobile li a {
-  border-radius: 9999px;
-}
-/* End of Global Header & Navigation Styles */
   </style>
 </head>
-<body>
-
-<header>
-  <div class="header-content">
-    <div class="site-title">
-      <h1>Parent Portal</h1> <!-- Specific title for this page -->
-      <p>Track your child's tennis progress and updates</p> <!-- Specific subtitle -->
+<body class="min-h-screen bg-gray-100 flex">
+  <!-- Sidebar -->
+  <aside id="sidebar" class="fixed inset-y-0 left-0 z-30 w-64 bg-[#0c3c78] text-white transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out">
+    <div class="p-6">
+      <h1 class="text-2xl font-bold">C2 Tennis Academy</h1>
     </div>
-    <button class="mobile-menu-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mainNavigation">
-      &#9776; <!-- Hamburger icon -->
-    </button>
+    <nav class="mt-6 px-4">
+      <ul class="space-y-2">
+        <li><button onclick="setActivePage('dashboard')" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 3v18M3 9h18" /></svg> <span class="ml-3">Dashboard</span></button></li>
+        <li><button onclick="setActivePage('packages')" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.69 4.71L4.71 12.69a2 2 0 000 2.82l7.98 7.98a2 2 0 002.82 0l7.98-7.98a2 2 0 000-2.82L12.69 4.71zM12 16V8" /></svg> <span class="ml-3">My Packages</span></button></li>
+        <li><button onclick="setActivePage('messages')" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h0.5a8.48 8.48 0 018 8v.5z" /></svg> <span class="ml-3">Messages</span></button></li>
+        <li><button onclick="setActivePage('blogs')" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z" /></svg> <span class="ml-3">Blogs</span></button></li>
+
+        <li class="relative group">
+          <button class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <!-- Using a generic home/app icon, adjust if a specific one is preferred -->
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+              <polyline points="9 22 9 12 15 12 15 22"></polyline>
+            </svg>
+            <span class="ml-3">Home Apps</span>
+            <!-- Dropdown arrow -->
+            <svg class="w-4 h-4 ml-auto transform group-hover:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+            </svg>
+          </button>
+          <div class="absolute left-0 mt-0 w-full bg-white rounded-md shadow-lg z-50 opacity-0 group-hover:opacity-100 transition-opacity duration-200 transform scale-95 group-hover:scale-100 origin-top-left pointer-events-none group-hover:pointer-events-auto group-hover:mt-[-1px] pt-1">
+            <a href="index.html" class="block px-4 py-2 text-sm text-black hover:bg-gray-100">Home</a>
+            <a href="programs.html" class="block px-4 py-2 text-sm text-black hover:bg-gray-100">Programs</a>
+            <a href="schedule.html" class="block px-4 py-2 text-sm text-black hover:bg-gray-100">Schedule</a>
+            <a href="contact.html" class="block px-4 py-2 text-sm text-black hover:bg-gray-100">Contacts</a>
+          </div>
+        </li>
+      </ul>
+    </nav>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="flex-1 flex flex-col md:ml-64">
+    <!-- Header -->
+    <header class="bg-white shadow-sm">
+      <div class="flex justify-between items-center px-6 py-4">
+        <button onclick="toggleSidebar()" class="md:hidden text-gray-600">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7" />
+          </svg>
+        </button>
+        <div class="flex items-center space-x-4 ml-auto">
+          <div class="flex items-center space-x-2">
+            <img src="https://picsum.photos/seed/user/100/100 " alt="Profile" class="w-8 h-8 rounded-full" />
+            <span class="hidden md:inline">Hi, Parent!</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <main id="pageContent" class="flex-1 p-6 overflow-auto">
+      <!-- Default Dashboard will load here -->
+    </main>
   </div>
-  <div class="auth-buttons-desktop" id="authContainerDesktop">
-    <!-- Populated by checkSession JS - will show Logout, etc. -->
-  </div>
-</header>
 
-<nav class="main-navigation" id="mainNavigation">
-  <div class="nav-wrapper-desktop"> 
-     <ul class="nav-links-desktop">
-       <li><a href="index.html">Home</a></li>
-       <li><a href="about.html">About</a></li>
-       <li><a href="programs.html">Programs</a></li>
-       <li><a href="schedule.html">Schedule</a></li>
-       <li><a href="contact.html">Contact</a></li>
-       <li><a href="booking.html" class="highlighted-nav">Book</a></li>
-       <!-- Consider if portal pages need different links -->
-     </ul>
-  </div>
-  <div class="mobile-menu-container">
-    <button class="mobile-menu-close" aria-label="Close navigation menu">&times;</button>
-    <ul class="nav-links-mobile">
-      <li><a href="index.html">Home</a></li>
-      <li><a href="about.html">About</a></li>
-      <li><a href="programs.html">Programs</a></li>
-      <li><a href="schedule.html">Schedule</a></li>
-      <li><a href="contact.html">Contact</a></li>
-      <li><a href="booking.html">Book</a></li>
-    </ul>
-    <div class="auth-buttons-mobile" id="authContainerMobile">
-      <!-- Populated by checkSession JS -->
-    </div>
-  </div>
-</nav>
-
-  <main>
-    <h2>Welcome!</h2>
-    <div class="info-box" id="upcoming-lessons-container">
-        <h2>Upcoming Lessons</h2>
-        <p>Loading upcoming lessons...</p>
-    </div>
-    <div class="info-box">
-      <p><strong>Latest Updates:</strong> View your child’s recent lesson summaries, attendance, and coach feedback here.</p>
-    </div>
-
-    <div class="info-box">
-      <p><strong>Video Recordings:</strong> Review video footage of training sessions to monitor progress and technique improvement.</p>
-    </div>
-
-    <div class="info-box">
-      <p><strong>Performance Goals:</strong> Set and track goals with your child’s coach to ensure continued development and increased UTR.</p>
-    </div>
-  </main>
-
-  <footer>
-    <p>&copy; 2025 C2 Tennis Academy. All rights reserved.</p>
-  </footer>
-
+  <!-- JavaScript Logic -->
   <script>
-  document.addEventListener('DOMContentLoaded', () => {
-      // --- Mobile Menu Toggle Script --- 
-      let remainingLessonsIntervalId = null; // Variable to store interval ID for lesson polling
-      let upcomingLessonsIntervalId = null; // Variable to store interval ID for upcoming lessons polling
+    const sidebar = document.getElementById('sidebar');
+    const pageContent = document.getElementById('pageContent');
+    const greetingElement = document.querySelector('header span.hidden.md\\:inline');
+    const welcomeMessageElement = document.querySelector('main#pageContent h2.text-2xl.font-bold');
 
-      async function fetchAndDisplayUpcomingLessons() {
-        const container = document.getElementById('upcoming-lessons-container');
-        if (!container) {
-            console.error('Upcoming lessons container not found.');
-            return;
-        }
 
-        try {
-            const response = await fetch('/api/parent/upcoming-lessons', { credentials: 'include' });
-            if (!response.ok) {
-                let errorMsg = 'Failed to load upcoming lessons.';
-                try {
-                    const errorData = await response.json();
-                    errorMsg = errorData.message || response.statusText || errorMsg;
-                } catch(e) { /* Ignore if response not JSON */ }
-                container.innerHTML = `<h2>Upcoming Lessons</h2><p style="color: red;">Error: ${errorMsg}</p>`;
-                return;
+    let activePage = 'dashboard';
+    let isSidebarOpen = false;
+
+    // This will be populated by API call
+    let userPackagesData = []; 
+    // Mock Data for other sections (can be replaced by API calls too if needed)
+    const messagesData = [
+      {
+        id: 1,
+        title: "Your child is improving!",
+        content: "Great progress in footwork during today's lesson.",
+        date: "April 3, 2025",
+        coach: "Coach Alex"
+      },
+      {
+        id: 2,
+        title: "Upcoming Tournament",
+        content: "Invitation to participate in the junior tournament on April 20.",
+        date: "April 1, 2025",
+        coach: "Coach Samantha"
+      }
+    ];
+    const blogPosts = [
+      {
+        id: 1,
+        title: "How Tennis Builds Discipline in Kids",
+        summary: "Discover how tennis helps develop discipline, focus, and resilience in young athletes.",
+        date: "March 28, 2025"
+      },
+      {
+        id: 2,
+        title: "Top 5 Tips for Supporting Your Child's Tennis Journey",
+        summary: "Practical advice for parents to support their kids effectively on and off the court.",
+        date: "March 25, 2025"
+      },
+      {
+        id: 3,
+        title: "The Importance of Consistency in Training",
+        summary: "Why showing up regularly makes all the difference in your child's development.",
+        date: "March 20, 2025"
+      }
+    ];
+
+    function toggleSidebar() {
+      isSidebarOpen = !isSidebarOpen;
+      sidebar.classList.toggle('translate-x-0');
+      sidebar.classList.toggle('-translate-x-full');
+    }
+
+    function setActivePage(page) {
+      activePage = page;
+      renderPage();
+    }
+
+    function renderPage() {
+      let html = '';
+      if (activePage === 'dashboard') {
+        html = `
+          <div class="space-y-6">
+            <h2 class="text-2xl font-bold">Welcome back, Parent!</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
+                <h3 class="text-sm uppercase tracking-wider text-gray-500">Active Packages</h3>
+                <p class="text-3xl font-bold mt-2">${userPackagesData.length}</p>
+              </div>
+              <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
+                <h3 class="text-sm uppercase tracking-wider text-gray-500">Total Lessons Purchased</h3>
+                <p class="text-3xl font-bold mt-2">${userPackagesData.reduce((sum, p) => sum + (p.total_lessons || 0), 0)}</p>
+              </div>
+              <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
+                <h3 class="text-sm uppercase tracking-wider text-gray-500">Upcoming Expiries (Soon)</h3>
+                <p class="text-3xl font-bold mt-2">N/A</p> {/* Placeholder, logic can be added */}
+              </div>
+              <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
+                <h3 class="text-sm uppercase tracking-wider text-gray-500">Latest Message</h3>
+                <p class="text-3xl font-bold mt-2">${messagesData[0]?.date || "None"}</p>
+              </div>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow-md">
+              <h3 class="text-xl font-semibold mb-4">Latest News</h3>
+              <div class="space-y-4">
+                ${blogPosts.slice(0, 2).map(post => `
+                  <div class="border-l-4 border-blue-500 pl-4 py-2">
+                    <p class="font-medium">${post.title}</p>
+                    <p class="text-sm text-gray-600">${post.summary}</p>
+                    <p class="text-xs text-gray-400 mt-1">Published: ${post.date}</p>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>`;
+      } else if (activePage === 'packages') {
+        html = `
+          <div class="space-y-6">
+            <h2 class="text-2xl font-bold">My Packages</h2>
+            ${userPackagesData.length === 0 ? `
+              <div class="bg-white p-6 rounded-lg shadow-md text-center">
+                <p class="text-gray-600">You currently have no active packages.</p>
+                <a href="booking.html" class="mt-4 inline-block px-6 py-2 text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors">Book a Package</a>
+              </div>
+            ` : `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                ${userPackagesData.map(pkg => `
+                  <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
+                    <h3 class="text-lg font-semibold mb-2">${pkg.program} - ${pkg.package_name}</h3>
+                    <div class="space-y-2">
+                      <p>Total Lessons: <strong>${pkg.total_lessons !== null && pkg.total_lessons !== undefined ? pkg.total_lessons : 'N/A'}</strong></p>
+                      <p class="text-sm text-gray-500">Purchased: ${pkg.date_of_purchase ? new Date(pkg.date_of_purchase).toLocaleDateString() : 'N/A'}</p>
+                      <p class="text-sm text-gray-500">Expires: ${pkg.package_ending_date ? new Date(pkg.package_ending_date).toLocaleDateString() : 'N/A'}</p>
+                      <!-- Add more details if needed, e.g., lessons used -->
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>`;
+      } else if (activePage === 'messages') {
+        html = `
+          <div class="space-y-6">
+            <h2 class="text-2xl font-bold">Messages from Coach</h2>
+            <div class="space-y-4">
+              ${messagesData.map(msg => `
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                  <h3 class="text-lg font-semibold">${msg.title}</h3>
+                  <p class="text-gray-700 mt-2">${msg.content}</p>
+                  <p class="text-sm text-gray-500 mt-3">From: ${msg.coach} | ${msg.date}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>`;
+      } else if (activePage === 'blogs') {
+        html = `
+          <div class="space-y-6">
+            <h2 class="text-2xl font-bold">Blog Posts</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              ${blogPosts.map(post => `
+                <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
+                  <h3 class="text-lg font-semibold mb-2">${post.title}</h3>
+                  <p class="text-gray-600 mb-4">${post.summary}</p>
+                  <p class="text-xs text-gray-400">Published: ${post.date}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>`;
+      }
+      pageContent.innerHTML = html;
+    }
+
+    // Initialize with dashboard
+    window.onload = async () => {
+      let userName = 'Parent'; // Default name
+      try {
+        const sessionResponse = await fetch('/api/check-session');
+        if (sessionResponse.ok) {
+          const userData = await sessionResponse.json();
+          if (userData.loggedIn) {
+            if (userData.firstName) {
+              userName = userData.firstName;
+              if (greetingElement) {
+                greetingElement.textContent = `Hi, ${userName}!`;
+              }
             }
-
-            const lessons = await response.json();
-            container.innerHTML = '<h2>Upcoming Lessons</h2>'; 
-
-            if (lessons.length === 0) {
-                container.innerHTML += '<p>You have no upcoming lessons.</p>';
+            // Fetch packages only if user is logged in and not an admin/coach (handled by API)
+            if (!userData.isAdmin && !userData.isCoach) {
+              try {
+                const packagesResponse = await fetch('/api/parent/my-packages');
+                if (packagesResponse.ok) {
+                  userPackagesData = await packagesResponse.json();
+                } else {
+                  console.warn('Failed to fetch user packages:', packagesResponse.statusText);
+                  const errorData = await packagesResponse.json();
+                  if (errorData.message) alert(errorData.message); // Show message from API if available
+                  userPackagesData = []; // Ensure it's an empty array on failure
+                }
+              } catch (packagesError) {
+                console.error('Error fetching user packages:', packagesError);
+                userPackagesData = []; // Ensure it's an empty array on error
+              }
             } else {
-                lessons.forEach(lesson => {
-                    const lessonDiv = document.createElement('div');
-                    lessonDiv.style.marginBottom = '15px';
-                    lessonDiv.style.paddingBottom = '10px';
-                    lessonDiv.style.borderBottom = '1px solid #eee';
-
-                    // Ensure values are displayed safely, defaulting if null/undefined
-                    const studentName = lesson.student_name || 'N/A';
-                    const programName = lesson.program || 'N/A';
-                    const lessonDate = lesson.date || 'N/A';
-                    const lessonTime = lesson.time || 'N/A';
-
-                    lessonDiv.innerHTML = `
-                        <p><strong>Student:</strong> ${studentName}</p>
-                        <p><strong>Program:</strong> ${programName}</p>
-                        <p><strong>Date:</strong> ${lessonDate}</p>
-                        <p><strong>Time:</strong> ${lessonTime}</p>
-                    `;
-                    container.appendChild(lessonDiv);
-                });
+                 userPackagesData = []; // Admins/coaches don't have "parent" packages
             }
-        } catch (error) {
-            console.error('Error fetching upcoming lessons:', error);
-            container.innerHTML = `<h2>Upcoming Lessons</h2><p style="color: red;">Could not load upcoming lessons due to a network or server error.</p>`;
+          } else {
+             console.warn('User not logged in.');
+             // Redirect to login if not logged in, or handle appropriately
+             // window.location.href = 'login.html'; // Example redirect
+          }
+        } else {
+          console.warn('Failed to fetch session data.');
+        }
+      } catch (error) {
+        console.error('Error during initial data loading:', error);
+      }
+      renderPage(userName); // Pass userName to renderPage
+    };
+
+    // Adjust renderPage to potentially use the fetched user name
+    // The userName parameter is added to renderPage
+    function renderPage() {
+      let html = '';
+      // Try to get the updated name from the header, or default
+      const userName = greetingElement ? greetingElement.textContent.replace('Hi, ', '').replace('!', '') : 'Parent';
+
+      if (activePage === 'dashboard') {
+        html = `
+          <div class="space-y-6">
+            <h2 class="text-2xl font-bold">Welcome back, ${userName}!</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
+                <h3 class="text-sm uppercase tracking-wider text-gray-500">Active Packages</h3>
+                <p class="text-3xl font-bold mt-2">${packagesData.length}</p>
+              </div>
+              <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
+                <h3 class="text-sm uppercase tracking-wider text-gray-500">Total Lessons</h3>
+                <p class="text-3xl font-bold mt-2">${packagesData.reduce((sum, p) => sum + p.lessons, 0)}</p>
+              </div>
+              <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
+                <h3 class="text-sm uppercase tracking-wider text-gray-500">Remaining Lessons</h3>
+                <p class="text-3xl font-bold mt-2">${packagesData.reduce((sum, p) => sum + p.remaining, 0)}</p>
+              </div>
+              <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
+                <h3 class="text-sm uppercase tracking-wider text-gray-500">Next Message</h3>
+                <p class="text-3xl font-bold mt-2">${messagesData[0]?.date || "None"}</p>
+              </div>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow-md">
+              <h3 class="text-xl font-semibold mb-4">Latest News</h3>
+              <div class="space-y-4">
+                ${blogPosts.slice(0, 2).map(post => `
+                  <div class="border-l-4 border-blue-500 pl-4 py-2">
+                    <p class="font-medium">${post.title}</p>
+                    <p class="text-sm text-gray-600">${post.summary}</p>
+                    <p class="text-xs text-gray-400 mt-1">Published: ${post.date}</p>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>`;
+      } else if (activePage === 'packages') {
+        html = `
+          <div class="space-y-6">
+            <h2 class="text-2xl font-bold">My Packages</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              ${packagesData.map(pkg => `
+                <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
+                  <h3 class="text-lg font-semibold mb-2">${pkg.name}</h3>
+                  <div class="space-y-2">
+                    <p>Total Lessons: <strong>${pkg.lessons}</strong></p>
+                    <p>Remaining: <strong>${pkg.remaining}</strong></p>
+                    <p class="text-sm text-gray-500">Expires: ${pkg.expiry}</p>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>`;
+      } else if (activePage === 'messages') {
+        html = `
+          <div class="space-y-6">
+            <h2 class="text-2xl font-bold">Messages from Coach</h2>
+            <div class="space-y-4">
+              ${messagesData.map(msg => `
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                  <h3 class="text-lg font-semibold">${msg.title}</h3>
+                  <p class="text-gray-700 mt-2">${msg.content}</p>
+                  <p class="text-sm text-gray-500 mt-3">From: ${msg.coach} | ${msg.date}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>`;
+      } else if (activePage === 'blogs') {
+        html = `
+          <div class="space-y-6">
+            <h2 class="text-2xl font-bold">Blog Posts</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              ${blogPosts.map(post => `
+                <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
+                  <h3 class="text-lg font-semibold mb-2">${post.title}</h3>
+                  <p class="text-gray-600 mb-4">${post.summary}</p>
+                  <p class="text-xs text-gray-400">Published: ${post.date}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>`;
+      }
+      pageContent.innerHTML = html;
+      // If the dashboard was just rendered, update its h2 specifically if the welcomeMessageElement was not initially available
+      if (activePage === 'dashboard') {
+        const dynamicWelcomeMessageElement = pageContent.querySelector('h2.text-2xl.font-bold');
+        if (dynamicWelcomeMessageElement) {
+            dynamicWelcomeMessageElement.textContent = `Welcome back, ${userName}!`;
         }
       }
-
-      async function fetchAndDisplayRemainingLessons() {
-        const container = document.getElementById('remaining-lessons-container');
-        if (!container) {
-            console.error('Remaining lessons container not found.');
-            return;
-        }
-
-        try {
-            const response = await fetch('/api/parent/remaining-lessons', { credentials: 'include' });
-            if (!response.ok) {
-                let errorMsg = 'Failed to load remaining lessons.';
-                try {
-                    const errorData = await response.json();
-                    errorMsg = errorData.message || response.statusText || errorMsg;
-                } catch(e) { /* Ignore if response not JSON */ }
-                container.innerHTML = `<h2>Your Lesson Packages</h2><p style="color: red;">${errorMsg}</p>`;
-                return;
-            }
-
-            const packages = await response.json();
-            // Clear previous content except the title
-            container.innerHTML = '<h2>Your Lesson Packages</h2>'; 
-
-            if (packages.length === 0) {
-                container.innerHTML += '<p>You have no active lesson packages.</p>';
-            } else {
-                packages.forEach(pkg => {
-                    const packageDiv = document.createElement('div');
-                    packageDiv.style.marginBottom = '15px'; // Add some space between packages
-                    packageDiv.style.paddingBottom = '10px'; // Padding for the hr
-                    packageDiv.style.borderBottom = '1px solid #eee'; // Visual separator
-
-                    // Ensure values are displayed safely, defaulting if null/undefined
-                    const studentName = pkg.student_name || 'N/A';
-                    const packageName = pkg.package_name || 'N/A';
-                    const totalLessons = pkg.total_lessons !== null && pkg.total_lessons !== undefined ? pkg.total_lessons : '-';
-                    const usedLessons = pkg.used_lessons !== null && pkg.used_lessons !== undefined ? pkg.used_lessons : '-';
-                    const remainingLessons = pkg.remaining_lessons !== null && pkg.remaining_lessons !== undefined ? pkg.remaining_lessons : '-';
-
-                    packageDiv.innerHTML = `
-                        <p><strong>Student:</strong> ${studentName}</p>
-                        <p><strong>Package:</strong> ${packageName}</p>
-                        <p><strong>Status:</strong> ${remainingLessons} out of ${totalLessons} lessons remaining (${usedLessons} used).</p>
-                    `;
-                    // Only add <hr> if it's not the last item, or handle styling differently
-                    // For simplicity here, each gets a bottom border via CSS on packageDiv or an <hr>
-                    // container.appendChild(packageDiv); // Appending before adding hr for clarity
-                    // if (packages.indexOf(pkg) < packages.length -1) { // Don't add hr after the last item
-                    //    packageDiv.innerHTML += '<hr>'; // Adding hr inside packageDiv for simpler structure
-                    // }
-                    container.appendChild(packageDiv);
-                });
-            }
-        } catch (error) {
-            console.error('Error fetching remaining lessons:', error);
-            container.innerHTML = `<h2>Your Lesson Packages</h2><p style="color: red;">Could not load remaining lessons due to a network or server error.</p>`;
-        }
-      }
-      const menuToggle = document.querySelector('.mobile-menu-toggle');
-      const mobileMenuClose = document.querySelector('.mobile-menu-close');
-      const mainNav = document.querySelector('nav.main-navigation');
-
-      if (menuToggle && mainNav && mobileMenuClose) {
-          menuToggle.addEventListener('click', () => {
-              const isMenuOpen = mainNav.classList.toggle('mobile-menu--open');
-              menuToggle.setAttribute('aria-expanded', isMenuOpen);
-              if (isMenuOpen) {
-                  menuToggle.innerHTML = '&times;'; 
-                  menuToggle.setAttribute('aria-label', 'Close navigation menu');
-              } else {
-                  menuToggle.innerHTML = '&#9776;'; 
-                  menuToggle.setAttribute('aria-label', 'Open navigation menu');
-              }
-          });
-
-          mobileMenuClose.addEventListener('click', () => {
-              mainNav.classList.remove('mobile-menu--open');
-              if (menuToggle) {
-                 menuToggle.setAttribute('aria-expanded', 'false');
-                 menuToggle.innerHTML = '&#9776;'; 
-                 menuToggle.setAttribute('aria-label', 'Open navigation menu');
-              }
-          });
-      }
-
-      const mobileNavLinks = document.querySelectorAll('.mobile-menu-container a');
-      if (mainNav && mobileNavLinks.length > 0) {
-          mobileNavLinks.forEach(link => {
-              link.addEventListener('click', () => {
-                  if (mainNav.classList.contains('mobile-menu--open')) {
-                      mainNav.classList.remove('mobile-menu--open');
-                      if (menuToggle) {
-                          menuToggle.setAttribute('aria-expanded', 'false');
-                          menuToggle.innerHTML = '&#9776;';
-                          menuToggle.setAttribute('aria-label', 'Open navigation menu');
-                      }
-                  }
-              });
-          });
-      }
-
-      // --- Updated checkSession and logout functions --- 
-      async function checkSession() {
-          const existingGreeting = document.querySelector('.welcome-greeting');
-          if (existingGreeting) existingGreeting.remove();
-
-          try {
-              const res = await fetch('/api/check-session', { credentials: 'include' });
-              const data = await res.json(); // Assuming /api/check-session always returns JSON
-
-              const authContainerDesktop = document.getElementById('authContainerDesktop');
-              const authContainerMobile = document.getElementById('authContainerMobile');
-              
-              let displayLoggedIn = data && data.loggedIn === true;
-              
-              // For parent_portal, ensure user is logged in AND is not an admin or coach
-              if (displayLoggedIn && !data.isAdmin && !data.isCoach) {
-                  const portalLink = 'parent_portal.html'; 
-                  const portalButtonText = data.firstName ? data.firstName + "'s Portal" : 'My Portal';
-
-                  const loggedInHTML = '<a href="' + portalLink + '"><button>' + portalButtonText + '</button></a><button onclick="logout()">Logout</button>';
-                  const loggedInMobileHTML = '<a href="' + portalLink + '"><button>' + portalButtonText + '</button></a><button onclick="logout()">Logout</button>';
-
-                  if (authContainerDesktop) authContainerDesktop.innerHTML = loggedInHTML;
-                  if (authContainerMobile) authContainerMobile.innerHTML = loggedInMobileHTML;
-
-                  if (data.firstName) {
-                      const welcomeMessageText = 'Welcome, ' + data.firstName + '!'; 
-
-                      const greeting = document.createElement('div');
-                      greeting.className = 'welcome-greeting';
-                      greeting.textContent = welcomeMessageText; 
-                      greeting.style.cssText = 'background:#0c3c78;color:white;padding:10px;text-align:center;font-weight:bold;';
-                      
-                      const existingGreeting = document.querySelector('.welcome-greeting');
-                      if (existingGreeting) existingGreeting.remove();
-
-                      // Insert greeting after the main navigation for portal pages
-                      const mainNavigationElement = document.querySelector('nav.main-navigation');
-                      if (mainNavigationElement && mainNavigationElement.parentNode) {
-                           mainNavigationElement.parentNode.insertBefore(greeting, mainNavigationElement);
-                      } else { // Fallback if nav isn't found
-                           document.body.insertBefore(greeting, document.body.firstChild);
-                      }
-                  }
-                  // Initial call to fetch lessons
-                  fetchAndDisplayRemainingLessons();
-                  fetchAndDisplayUpcomingLessons(); // Initial call for upcoming lessons
-
-                  // Clear any existing interval before setting a new one
-                  if (remainingLessonsIntervalId) {
-                      clearInterval(remainingLessonsIntervalId);
-                  }
-                  if (upcomingLessonsIntervalId) { // Clear upcoming lessons interval
-                      clearInterval(upcomingLessonsIntervalId);
-                  }
-                  // Start polling
-                  remainingLessonsIntervalId = setInterval(fetchAndDisplayRemainingLessons, 20000); // 20 seconds
-                  upcomingLessonsIntervalId = setInterval(fetchAndDisplayUpcomingLessons, 30000); // 30 seconds
-              } else {
-                  // Not logged in or not the correct role for this portal
-                  if (remainingLessonsIntervalId) { // Clear interval if redirecting
-                      clearInterval(remainingLessonsIntervalId);
-                  }
-                  if (upcomingLessonsIntervalId) { // Clear upcoming lessons interval if redirecting
-                      clearInterval(upcomingLessonsIntervalId);
-                  }
-                  window.location.href = 'login.html'; // Redirect if not properly authenticated for a portal
-              }
-          } catch (err) {
-              console.error('Session check failed, redirecting to login:', err);
-              if (remainingLessonsIntervalId) { // Clear interval on error too
-                  clearInterval(remainingLessonsIntervalId);
-              }
-              if (upcomingLessonsIntervalId) { // Clear upcoming lessons interval on error too
-                  clearInterval(upcomingLessonsIntervalId);
-              }
-              window.location.href = 'login.html'; // Redirect on error
-              // Fallback for auth buttons if redirect somehow fails
-              const authContainerDesktop = document.getElementById('authContainerDesktop');
-              const authContainerMobile = document.getElementById('authContainerMobile');
-              const loggedOutHTML = `<a href="login.html"><button>Login</button></a>`;
-              if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
-              if (authContainerMobile) authContainerMobile.innerHTML = loggedOutHTML;
-          }
-      }
-
-      function logout() {
-          if (remainingLessonsIntervalId) { // Clear interval on logout
-              clearInterval(remainingLessonsIntervalId);
-          }
-          if (upcomingLessonsIntervalId) { // Clear upcoming lessons interval on logout
-              clearInterval(upcomingLessonsIntervalId);
-          }
-          fetch('/api/logout', { method: 'POST', credentials: 'include' })
-              .then(() => {
-                  const existingGreeting = document.querySelector('.welcome-greeting');
-                  if (existingGreeting) existingGreeting.remove();
-                  document.cookie = "userFirstName=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-                  window.location.href = 'login.html'; // Redirect to login after logout from a portal
-              });
-      }
-
-      checkSession();
-  });
+    }
   </script>
 </body>
 </html>
