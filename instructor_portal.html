@@ -133,6 +133,9 @@
             <img src="https://picsum.photos/seed/user/100/100 " alt="Profile" class="w-8 h-8 rounded-full"/>
             <span class="hidden md:inline">Hi, Coach!</span>
           </div>
+          <button onclick="handleLogout()" class="ml-4 px-3 py-1.5 text-sm text-white bg-red-500 hover:bg-red-600 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-opacity-50 transition-colors">
+            Logout
+          </button>
         </div>
       </div>
     </header>
@@ -1138,6 +1141,12 @@
         console.error('Failed to fetch lessons:', error);
         lessonTable.innerHTML = '<tr><td colspan="4" class="text-center py-4">Failed to load lessons. Check console for details.</td></tr>';
       }
+    }
+
+    function handleLogout() {
+      // Future enhancement: Call a server-side logout endpoint if available.
+      // For now, just redirect to index.html.
+      window.location.href = 'index.html';
     }
 
   </script>
