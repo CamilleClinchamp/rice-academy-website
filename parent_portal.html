@@ -259,19 +259,19 @@
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
                 <h3 class="text-sm uppercase tracking-wider text-gray-500">Active Packages</h3>
-                <p class="text-3xl font-bold mt-2">${activePackagesCount}</p> 
+                <p id="parentActivePackages" class="text-3xl font-bold mt-2">0</p> 
               </div>
               <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
                 <h3 class="text-sm uppercase tracking-wider text-gray-500">Total Lessons</h3>
-                <p class="text-3xl font-bold mt-2">${packagesData.reduce((sum, p) => sum + p.lessons, 0)}</p>
+                <p id="parentTotalLessons" class="text-3xl font-bold mt-2">0</p>
               </div>
               <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
                 <h3 class="text-sm uppercase tracking-wider text-gray-500">Remaining Lessons</h3>
-                <p class="text-3xl font-bold mt-2">${packagesData.reduce((sum, p) => sum + p.remaining, 0)}</p>
+                <p id="parentRemainingLessons" class="text-3xl font-bold mt-2">0</p>
               </div>
               <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
-                <h3 class="text-sm uppercase tracking-wider text-gray-500">Next Message</h3>
-                <p class="text-3xl font-bold mt-2">${messagesData[0]?.date || "None"}</p>
+                <h3 class="text-sm uppercase tracking-wider text-gray-500">Package Expires</h3>
+                <p id="parentPackageExpires" class="text-3xl font-bold mt-2">N/A</p>
               </div>
             </div>
             <div class="bg-white p-6 rounded-lg shadow-md">
@@ -292,6 +292,53 @@
         if (dynamicWelcomeMessageElement) {
             dynamicWelcomeMessageElement.textContent = `Welcome back, ${userName}!`;
         }
+
+        // Calculate and populate parent-specific package data for dashboard
+        if (userPackagesData && userPackagesData.length > 0) {
+          const parentActivePackagesCount = userPackagesData.length;
+          
+          const parentTotalLessonsCount = userPackagesData.reduce((sum, pkg) => sum + (pkg.total_lessons || 0), 0);
+          
+          const parentRemainingLessonsCount = userPackagesData.reduce((totalRemaining, pkg) => {
+            const purchaseDate = new Date(pkg.date_of_purchase);
+            const currentDate = new Date();
+            const millisecondsPerWeek = 1000 * 60 * 60 * 24 * 7;
+            const weeksPassed = Math.floor((currentDate - purchaseDate) / millisecondsPerWeek);
+            // Ensure total_lessons is treated as a number, default to 0 if undefined or null
+            const totalLessonsInPackage = Number(pkg.total_lessons) || 0;
+            const remainingInPackage = Math.max(0, totalLessonsInPackage - (weeksPassed * 4));
+            return totalRemaining + remainingInPackage;
+          }, 0);
+
+          let soonestExpiry = null;
+          userPackagesData.forEach(pkg => {
+            if (pkg.package_ending_date) {
+              const expiry = new Date(pkg.package_ending_date);
+              const currentDate = new Date();
+              currentDate.setHours(0,0,0,0); // Compare dates only, not times
+
+              if (expiry >= currentDate) { // Only consider future or current expiry dates
+                if (!soonestExpiry || expiry < soonestExpiry) {
+                  soonestExpiry = expiry;
+                }
+              }
+            }
+          });
+          const parentSoonestExpiryDateString = soonestExpiry ? soonestExpiry.toLocaleDateString() : "N/A";
+
+          document.getElementById('parentActivePackages').textContent = parentActivePackagesCount;
+          document.getElementById('parentTotalLessons').textContent = parentTotalLessonsCount;
+          document.getElementById('parentRemainingLessons').textContent = parentRemainingLessonsCount;
+          document.getElementById('parentPackageExpires').textContent = parentSoonestExpiryDateString;
+
+        } else {
+          // Default values if no packages or data not loaded
+          document.getElementById('parentActivePackages').textContent = '0';
+          document.getElementById('parentTotalLessons').textContent = '0';
+          document.getElementById('parentRemainingLessons').textContent = '0';
+          document.getElementById('parentPackageExpires').textContent = 'N/A';
+        }
+
       } else if (activePage === 'packages') {
         html = `
           <div class="space-y-6">

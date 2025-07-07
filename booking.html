@@ -826,12 +826,13 @@
       const loginLink = document.getElementById('bookingLoginLink');
       const mobileRegisterLink = document.getElementById('bookingMobileRegisterLink');
       const mobileLoginLink = document.getElementById('bookingMobileLoginLink');
+      let sessionData = { loggedIn: false }; // Default session data
 
       try {
         const response = await fetch('/api/check-session');
-        const session = await response.json();
+        sessionData = await response.json(); // Store session data
 
-        if (session.loggedIn) {
+        if (sessionData.loggedIn) {
           // Update desktop links
           if (loginLink) {
             loginLink.textContent = 'Logout';
@@ -839,11 +840,11 @@
             loginLink.onclick = logout; // Call logout function
           }
           if (registerLink) {
-            registerLink.textContent = session.firstName || 'Profile';
+            registerLink.textContent = sessionData.firstName || 'Profile';
             // Determine profile link based on user type
-            if (session.isAdmin) {
+            if (sessionData.isAdmin) {
               registerLink.href = 'admin_history.html';
-            } else if (session.isCoach) {
+            } else if (sessionData.isCoach) {
               registerLink.href = 'instructor_portal.html';
             } else {
               registerLink.href = 'parent_portal.html';
@@ -857,10 +858,10 @@
             mobileLoginLink.onclick = logout;
           }
           if (mobileRegisterLink) {
-            mobileRegisterLink.textContent = session.firstName || 'Profile';
-            if (session.isAdmin) {
+            mobileRegisterLink.textContent = sessionData.firstName || 'Profile';
+            if (sessionData.isAdmin) {
               mobileRegisterLink.href = 'admin_history.html';
-            } else if (session.isCoach) {
+            } else if (sessionData.isCoach) {
               mobileRegisterLink.href = 'instructor_portal.html';
             } else {
               mobileRegisterLink.href = 'parent_portal.html';
@@ -870,6 +871,7 @@
       } catch (error) {
         console.error('Error checking session status:', error);
       }
+      return sessionData; // Return the session data
     }
 
     async function logout() {
@@ -882,7 +884,52 @@
     }
 
     // Call the function to update nav links when the page loads
-    document.addEventListener('DOMContentLoaded', updateNavLinks);
+    document.addEventListener('DOMContentLoaded', async () => {
+      const session = await updateNavLinks(); // Get session data from updateNavLinks
+
+      // Now, attempt to pre-fill booking form data if user is logged in
+      try {
+        if (session.loggedIn) {
+          // Pre-fill Step 1: Name
+          const nameInput = document.getElementById('name');
+          // Assuming session.firstName holds the first name. 
+          // If a full name is available (e.g., session.fullName), prefer that.
+          // For now, using firstName as per current session structure.
+          // The problem description implies "user information" which could be full name.
+          // If `lastName` is also in session, we could combine: `${session.firstName} ${session.lastName}`
+          let fullName = session.firstName;
+          if (session.lastName) { // Check if lastName is available
+            fullName = `${session.firstName} ${session.lastName}`;
+          }
+
+          if (nameInput && fullName) {
+            nameInput.value = fullName;
+            state.name = fullName; // Update internal state
+          }
+
+          // Pre-fill Step 4: Email and Phone (these are part of state)
+          if (session.email) {
+            state.email = session.email;
+            // The email field in step 4 will be populated by updateStep() when it's reached
+          }
+          if (session.phone) {
+            state.phone = session.phone;
+            // The phone field in step 4 will be populated by updateStep() when it's reached
+          }
+          
+          // Ensure UI reflects changes, especially for step 1 button
+          enableNextButtons(); 
+          
+          // If Step 4 is visible on initial load (unlikely) and needs direct update:
+          // const emailInput = document.getElementById('email');
+          // if (emailInput && state.email) emailInput.value = state.email;
+          // const phoneInput = document.getElementById('phone');
+          // if (phoneInput && state.phone) phoneInput.value = state.phone;
+        }
+      } catch (error) {
+        console.error('Error pre-filling booking form from session data:', error);
+      }
+    });
   </script>
 </body>
 </html>
