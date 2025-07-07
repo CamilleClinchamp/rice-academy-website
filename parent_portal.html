@@ -27,8 +27,16 @@
 <body class="min-h-screen bg-gray-100 flex">
   <!-- Sidebar -->
   <aside id="sidebar" class="fixed inset-y-0 left-0 z-30 w-64 bg-[#0c3c78] text-white transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out">
-    <div class="p-6">
+    <div class="p-6 flex justify-between items-center">
       <a href="index.html" class="portal-title-link"><h1 class="text-2xl font-bold">C2 Tennis Academy</h1></a>
+      <button id="sidebarCloseButton" class="md:hidden focus:outline-none" aria-label="Close menu">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+             stroke-linejoin="round" class="text-gray-300 hover:text-blue-400">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
     </div>
     <nav class="mt-6 px-4">
       <ul class="space-y-2">
@@ -109,6 +117,7 @@
     const pageContent = document.getElementById('pageContent');
     const greetingElement = document.querySelector('header span.hidden.md\\:inline');
     const welcomeMessageElement = document.querySelector('main#pageContent h2.text-2xl.font-bold');
+    const sidebarCloseButton = document.getElementById('sidebarCloseButton'); // Added this line
 
 
     let activePage = 'dashboard';
@@ -160,6 +169,24 @@
       isSidebarOpen = !isSidebarOpen;
       sidebar.classList.toggle('translate-x-0');
       sidebar.classList.toggle('-translate-x-full');
+    }
+
+    // New function to specifically close the sidebar:
+    function closeSidebar() {
+      if (sidebar) {
+        sidebar.classList.remove('translate-x-0');
+        sidebar.classList.add('-translate-x-full');
+        isSidebarOpen = false; // Keep state consistent
+        // Optional: Manage aria-expanded on the hamburger if it needs updating
+        const hamburgerButton = document.querySelector('header button[onclick="toggleSidebar()"]');
+        if (hamburgerButton) {
+          hamburgerButton.setAttribute('aria-expanded', 'false');
+        }
+      }
+    }
+
+    if (sidebarCloseButton) {
+      sidebarCloseButton.addEventListener('click', closeSidebar);
     }
 
     function setActivePage(page) {

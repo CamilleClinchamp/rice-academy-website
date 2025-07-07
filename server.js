@@ -2236,8 +2236,8 @@ app.post('/api/charge-saved-card', async (req, res) => {
       }],
       // For a backend charge like this, success/cancel URLs are placeholders as we don't redirect.
       // The status of the payment will be checked programmatically or via webhooks.
-      success_url: `${process.env.YOUR_DOMAIN || 'http://localhost:3000'}/success_manual_charge.html?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${process.env.YOUR_DOMAIN || 'http://localhost:3000'}/cancel_manual_charge.html`,
+      success_url: `${process.env.YOUR_DOMAIN || 'http://localhost:3000'}/success.html?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${process.env.YOUR_DOMAIN || 'http://localhost:3000'}/cancel.html`,
       metadata: {
         charge_type: 'manual_backend_charge',
         user_id: userId,
@@ -3820,8 +3820,9 @@ app.post('/api/create-checkout-session', async (req, res) => {
           quantity: 1,
         },
       ],
-      success_url: `${process.env.YOUR_DOMAIN || process.env.DOMAIN || 'http://localhost:' + (process.env.PORT || 3000)}/success.html?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${process.env.YOUR_DOMAIN || process.env.DOMAIN || 'http://localhost:' + (process.env.PORT || 3000)}/cancel.html`,
+      // Use relative paths for success and cancel URLs
+      success_url: `${req.protocol}://${req.get('host')}/success.html?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${req.protocol}://${req.get('host')}/cancel.html`,
       metadata: {
         // Pass all relevant fields from req.body (which is the payload from booking.html)
         studentName: req.body.studentName,
@@ -3952,8 +3953,9 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
           quantity: 1,
         },
       ],
-      success_url: `${process.env.YOUR_DOMAIN || process.env.DOMAIN || 'http://localhost:' + (process.env.PORT || 3000)}/success.html?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${process.env.YOUR_DOMAIN || process.env.DOMAIN || 'http://localhost:' + (process.env.PORT || 3000)}/cancel.html`,
+      // Use relative paths for success and cancel URLs
+      success_url: `${req.protocol}://${req.get('host')}/success.html?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${req.protocol}://${req.get('host')}/cancel.html`,
       metadata: {
         // Pass all relevant fields from req.body (payload from booking.html)
         studentName: req.body.studentName || '',
