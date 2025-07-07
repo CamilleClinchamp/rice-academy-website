@@ -546,139 +546,162 @@
           }
 
           // Check login status from `currentUser`
-          // currentUser should be populated by fetchCurrentUserSession on page load
           if (!currentUser.loggedIn) {
-            // alert("Please log in or register to complete your purchase.");
             window.location.href = 'booking.html'; // Redirect to booking.html
             return;
           }
 
           const originalButtonText = purchaseButton.textContent;
           purchaseButton.disabled = true;
-          purchaseButton.textContent = 'Processing...'; // Feedback like in booking.html
+          purchaseButton.textContent = 'Saving your package...'; // Bonus: Loader message
 
           try {
             const cardElement = purchaseButton.closest('.bg-white.rounded-2xl.shadow-2xl');
             if (!cardElement) throw new Error("Could not find plan card details.");
 
-            // Get the backend-facing program title from the button's data attribute
-            const program = purchaseButton.dataset.programTitle;
-            if (!program) throw new Error("Could not extract program title from the button's data attribute.");
+            const programTitle = purchaseButton.dataset.programTitle; // This is plan.title
+            if (!programTitle) throw new Error("Could not extract program title from the button's data attribute.");
 
-            // For determining 'isRecurring', we still need to check the plan's characteristics.
-            // The original `titleText` was based on the displayed title.
-            // We should now use the actual `plan.title` (which is `program`) or `plan.period` for this logic.
-            // This requires finding the corresponding plan object, or making the isRecurring check more robust
-            // based on keywords in the `program` (which is `plan.title`) or its associated `plan.period`.
+            // Extract program and packageName
+            // program will be the main category (e.g., "High Performance", "Kids Camp")
+            // packageName will be the specific option (e.g., "High Performance - 2/wk (Monthly)")
+            // For simplicity, we can use programTitle as packageName for now, and derive program from it.
+            const packageName = programTitle;
+            let programName; // This will be "High Performance", "Kids Camp", "Adult Clinic", or "Private Lesson"
 
-            // Let's refine isRecurring based on the `program` (plan.title) and its associated period
-            // from the `plans` object if possible, or make assumptions based on `program` string.
-            // A simple way is to check keywords in `program` (which is `plan.title`)
-          
-            // Keywords for recurring: "monthly", "/wk" (as in "2/wk (Monthly)")
-            // Keywords for one-time: "day pass", "drop-in" (if not also monthly)
-            // This logic might need to be very precise based on the exact `plan.title` strings.
-            
-            // Current `plan.title` examples:
-            // "High Performance - 2/wk (Monthly)" -> recurring
-            // "Kids Camp - Monthly (3/wk)" -> recurring
-            // "High Performance - Day Pass" -> one-time
-            // "Kids Camp - Day Pass" -> one-time
-            // "Adult Clinic - Day Pass" -> one-time
-            // "Private Lesson" -> one-time
-
-            const programLowerCase = program.toLowerCase();
-            // Simplified and corrected isRecurring logic:
-            let isRecurring = programLowerCase.includes("monthly") || programLowerCase.includes("/wk");
-            // This logic correctly identifies recurring plans based on keywords in their backend-facing titles.
-            // e.g., "High Performance - 2/wk (Monthly)" -> true
-            //       "Kids Camp - Monthly (3/wk)" -> true
-            //       "Private Lesson" -> false
-            //       "Kids Camp - Day Pass" -> false
-            
-            // const periodElement = cardElement.querySelector('p.text-sm.text-gray-500.mb-6');
-            // const titleText = planTitleElement.textContent.toLowerCase(); // This was using displayName
-            // const periodText = periodElement ? periodElement.textContent.toLowerCase() : "";
-            // const isRecurring = titleText.includes("classes / week") || periodText.includes("per month");
-            // The above original logic for isRecurring was based on displayName and displayed period.
-            // We need to make it work with `program` (which is `plan.title`).
-            // This isRecurring logic is inspired by booking.html's isMonthlyPlan check
-
-            // Use details from `currentUser`
-            // Ensure studentName is currentUser.firstName or a default if not available.
-            // Email and phone are critical and should come from currentUser.
-            const studentNameForPayload = currentUser.firstName || "Valued Customer"; // Fallback name
-            const emailForPayload = currentUser.email;
-            const phoneForPayload = currentUser.phone || ""; // Fallback to empty string if undefined/null
-
-            if (!emailForPayload) {
-              // This should ideally not happen if user is loggedIn and session provides email.
-              // If it does, it indicates an issue with session data population or server response.
-              alert("Your email is missing from your session. Please try logging out and back in, or contact support.");
-              purchaseButton.disabled = false;
-              purchaseButton.textContent = originalButtonText;
-              return; // Stop processing
+            if (programTitle.toLowerCase().includes("high performance")) programName = "High Performance";
+            else if (programTitle.toLowerCase().includes("kids camp")) programName = "Kids Camp";
+            else if (programTitle.toLowerCase().includes("adult clinic")) programName = "Adult Clinic";
+            else if (programTitle.toLowerCase().includes("private lesson")) programName = "Private Lesson";
+            else {
+                // Fallback or error if program cannot be determined
+                console.error("Could not determine program type from title:", programTitle);
+                throw new Error("Invalid program type.");
             }
 
-            const payload = {
-              studentName: studentNameForPayload, // From session or fallback
-              email: emailForPayload,             // From session (validated)
-              phone: phoneForPayload,             // From session or fallback
-              program                             // From card
+            // Extract user info
+            const fullName = currentUser.firstName || "N/A"; // `firstName` from session is usually just first name.
+                                                              // `server.js` /api/user-info provides `fullName`.
+                                                              // For now, we'll use firstName as fullName, or fetch if critical.
+                                                              // Let's assume `currentUser.firstName` is acceptable as `fullName` for `/api/save-package`
+            const email = currentUser.email;
+            const phone = currentUser.phone || "";
+
+            if (!email) {
+              alert("Your email is missing from your session. Please log out and back in, or contact support.");
+              purchaseButton.disabled = false;
+              purchaseButton.textContent = originalButtonText;
+              return;
+            }
+            
+            // Determine totalLessons (similar to booking.html logic)
+            let totalLessons = 0;
+            if (programName === "High Performance") {
+                if (packageName.includes("2 classes/week") || packageName.includes("2/wk")) totalLessons = 8;
+                else if (packageName.includes("4 classes/week") || packageName.includes("4/wk")) totalLessons = 16;
+                else if (packageName.includes("5 classes/week") || packageName.includes("5/wk")) totalLessons = 20;
+                else if (packageName.includes("Day Pass") || packageName.includes("Single Day")) totalLessons = 1;
+            } else if (programName === "Kids Camp") {
+                if (packageName.includes("3 classes/week") || packageName.includes("Monthly (3/wk)")) totalLessons = 12;
+                else if (packageName.includes("Day Pass") || packageName.includes("Single Day")) totalLessons = 1;
+            } else if (programName === "Adult Clinic") {
+                totalLessons = 1; // Assuming day pass
+            } else if (programName === "Private Lesson") {
+                totalLessons = 1;
+            }
+
+            const packageData = {
+              fullName: fullName, // Using currentUser.firstName as fullName
+              email: email,
+              phone: phone,
+              program: programName, // The derived program category
+              packageName: packageName, // The specific plan title
+              totalLessons: totalLessons
             };
-            // This payload structure matches booking.html's bookingData for Stripe
 
-            const targetUrl = isRecurring ? '/api/create-setup-intent-checkout-session' : '/api/create-checkout-session';
-            // Endpoint selection matches booking.html
+            console.log("Data being sent to /api/save-package:", packageData);
 
-            console.log(`Attempting to create session for: ${program}, Recurring: ${isRecurring}`);
-            console.log(`Payload for ${targetUrl}:`, payload);
-
-            const response = await fetch(targetUrl, {
+            // Call /api/save-package
+            const savePackageRes = await fetch('/api/save-package', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payload),
+              body: JSON.stringify(packageData)
             });
 
-            if (!response.ok) {
+            if (!savePackageRes.ok) {
+              const errorData = await savePackageRes.json().catch(() => ({ message: 'Error saving package details.' }));
+              throw new Error(errorData.message || 'Error saving package details.');
+            }
+            console.log("Package details saved successfully.");
+            purchaseButton.textContent = 'Processing payment...'; // Update loader
+
+            // Proceed with Stripe payment
+            const programLowerCase = programTitle.toLowerCase();
+            let isRecurring = programLowerCase.includes("monthly") || programLowerCase.includes("/wk");
+
+            const studentNameForStripePayload = currentUser.firstName || "Valued Customer";
+            const emailForStripePayload = currentUser.email;
+            const phoneForStripePayload = currentUser.phone || "";
+
+            const stripePayload = {
+              studentName: studentNameForStripePayload,
+              email: emailForStripePayload,
+              phone: phoneForStripePayload,
+              program: programTitle // Use the original programTitle for Stripe's product lookup
+            };
+
+            const targetStripeUrl = isRecurring ? '/api/create-setup-intent-checkout-session' : '/api/create-checkout-session';
+
+            console.log(`Attempting to create Stripe session for: ${programTitle}, Recurring: ${isRecurring}`);
+            console.log(`Payload for ${targetStripeUrl}:`, stripePayload);
+
+            const stripeBackendRes = await fetch(targetStripeUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(stripePayload),
+            });
+
+            if (!stripeBackendRes.ok) {
               let errorMsg = 'Payment setup failed. Please try again.';
               try {
-                const errorData = await response.json();
+                const errorData = await stripeBackendRes.json();
                 if (errorData && errorData.error) {
                   errorMsg = errorData.error;
                   if (errorData.details) errorMsg += ` Details: ${errorData.details}`;
-                } else if (response.statusText) {
-                  errorMsg = response.statusText;
+                } else if (stripeBackendRes.statusText) {
+                  errorMsg = stripeBackendRes.statusText;
                 }
               } catch (parseErr) { /* ignore parsing error */ }
-              throw new Error(errorMsg); // Error handling similar to booking.html
+              throw new Error(errorMsg);
             }
 
-            const sessionData = await response.json();
+            const stripeSessionData = await stripeBackendRes.json();
 
-            if (sessionData.sessionId) {
+            if (stripeSessionData.sessionId) {
               purchaseButton.textContent = 'Redirecting...';
-              const { error } = await stripe.redirectToCheckout({ sessionId: sessionData.sessionId });
-              // Stripe redirection logic inspired by booking.html
+              const { error } = await stripe.redirectToCheckout({ sessionId: stripeSessionData.sessionId });
               if (error) {
                 throw new Error(`Stripe redirect error: ${error.message}`);
               }
               // Fallback to re-enable button if redirect fails and user is still on page
-              setTimeout(() => { 
-                if (document.contains(purchaseButton)) { // Check if button still in DOM
+              setTimeout(() => {
+                if (document.contains(purchaseButton)) {
                     purchaseButton.disabled = false;
                     purchaseButton.textContent = originalButtonText;
                 }
               }, 3000);
-
-            } else {
-              throw new Error('Failed to get Stripe session ID from the server.');
+            } else if (stripeSessionData.url) { // Fallback for direct URL redirection if needed
+                 purchaseButton.textContent = 'Redirecting...';
+                 window.location.href = stripeSessionData.url;
+            }
+            else {
+              throw new Error('Failed to get Stripe session ID or URL from the server.');
             }
 
           } catch (error) {
-            console.error("Purchase error:", error);
-            alert(`Error: ${error.message}`);
-            if (document.contains(purchaseButton)) { // Check if button still in DOM before re-enabling
+            console.error("Purchase process error:", error);
+            alert(`Error: ${error.message}`); // Bonus: Error message
+            if (document.contains(purchaseButton)) {
                 purchaseButton.disabled = false;
                 purchaseButton.textContent = originalButtonText;
             }
