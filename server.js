@@ -2455,6 +2455,49 @@ app.get('/api/check-session', (req, res) => {
   res.status(401).json({ loggedIn: false });
 });
 
+// ---- API Endpoint for Logged-in User Info ----
+app.get('/api/user-info', async (req, res) => {
+  if (!req.session.user || !req.session.user.id) {
+    return res.status(401).json({ message: 'Unauthorized: User not logged in.' });
+  }
+
+  const userId = req.session.user.id;
+
+  try {
+    const client = await pool.connect();
+    try {
+      const query = `
+        SELECT first_name, last_name, email, phone 
+        FROM users 
+        WHERE id = $1;
+      `;
+      const result = await client.query(query, [userId]);
+
+      if (result.rows.length === 0) {
+        // This case should ideally not happen if session user.id is valid
+        console.error(`/api/user-info: No user found for ID ${userId}, but session exists.`);
+        return res.status(404).json({ message: 'User not found.' });
+      }
+
+      const userInfo = result.rows[0];
+      res.status(200).json({
+        fullName: `${userInfo.first_name || ''} ${userInfo.last_name || ''}`.trim(),
+        email: userInfo.email,
+        phone: userInfo.phone
+      });
+
+    } catch (dbError) {
+      console.error(`Database error in /api/user-info for user ID ${userId}:`, dbError);
+      res.status(500).json({ message: 'Failed to fetch user information due to a server error.' });
+    } finally {
+      client.release();
+    }
+  } catch (err) {
+    console.error(`Error in /api/user-info endpoint for user ID ${userId}:`, err);
+    res.status(500).json({ message: 'Failed to fetch user information due to a server error.' });
+  }
+});
+
 app.get('/api/coach/financials', async (req, res) => {
   if (!req.session.coachId || !req.session.coachName) {
     return res.status(401).json({ message: "Unauthorized: Coach not logged in." });
