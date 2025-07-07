@@ -1053,8 +1053,17 @@
 
     // Override setActivePage to include form initialization for 'create' page and lesson loading for 'lessons' page
     const originalSetActivePage = setActivePage;
-    setActivePage = function(page) {
-        originalSetActivePage(page); // Call original function
+    setActivePage = function(page, buttonElement) { // Added buttonElement parameter to match original
+        originalSetActivePage(page, buttonElement); // Call original function, passing buttonElement
+
+        // Mobile sidebar auto-close logic
+        const sidebar = document.getElementById('sidebar');
+        // The hamburger button is in the header, used to open the sidebar on mobile
+        const hamburgerButton = document.querySelector('header button[onclick="toggleSidebar()"]');
+        if (sidebar && hamburgerButton && !sidebar.classList.contains('-translate-x-full') && hamburgerButton.offsetParent !== null) {
+          // Check if sidebar is open (no -translate-x-full) and hamburger is visible (offsetParent is not null)
+          toggleSidebar();
+        }
 
         if (page === 'create') {
             // Ensure the form is ready and users are fetched when navigating to 'create'
@@ -1085,7 +1094,23 @@
              }
              renderFormElements(); // Ensure form elements are rendered
         }
+
+        // Add event listeners to <a> tags in the sidebar for mobile nav close
+        const sidebarNavLinks = document.querySelectorAll('#sidebar nav a.nav-button, #sidebar nav .group div a');
+        sidebarNavLinks.forEach(link => {
+            link.addEventListener('click', handleMobileAnchorNav);
+        });
     });
+
+    function handleMobileAnchorNav() {
+        const sidebar = document.getElementById('sidebar');
+        const hamburgerButton = document.querySelector('header button[onclick="toggleSidebar()"]'); // Hamburger in header
+        if (sidebar && hamburgerButton && !sidebar.classList.contains('-translate-x-full') && hamburgerButton.offsetParent !== null) {
+            // Check if sidebar is open (no -translate-x-full) and hamburger is visible
+            toggleSidebar();
+        }
+        // Allow default link behavior to proceed
+    }
 
     // --- End of JS from admin.html ---
 
