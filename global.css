@@ -256,6 +256,24 @@ footer.site-footer {
 }
 
 /* Responsive tweaks */
+
+/* Styling for portal title link */
+.portal-title-link {
+  text-decoration: none; /* Removes underline from link */
+  color: inherit; /* Inherits color from parent, which should be white */
+  transition: color 0.3s ease-in-out; /* Smooth transition for color change */
+}
+
+.portal-title-link:hover {
+  color: black !important; /* Changes color to black on hover, !important to override Tailwind if necessary */
+}
+
+.portal-title-link h1 {
+  /* Ensures h1 inside the link doesn't have conflicting styles if any were added directly to h1 */
+  display: inline; /* Or block, depending on desired layout with other elements if any */
+}
+
+
 @media (max-width: 768px) {
   header {
     padding: 10px 15px;
