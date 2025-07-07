@@ -544,6 +544,23 @@
         packageName: packageName
       };
 
+      // Calculate totalLessons
+      let totalLessons = 0;
+      if (program === "High Performance") {
+        if (packageName === "2 classes/week (8/month)") totalLessons = 8;
+        else if (packageName === "4 classes/week (16/month)") totalLessons = 16;
+        else if (packageName === "5 classes/week (20/month)") totalLessons = 20;
+        else if (packageName === "Single day") totalLessons = 1;
+      } else if (program === "Kids Camp") {
+        if (packageName === "3 classes/week (12/month)") totalLessons = 12;
+        else if (packageName === "Single day") totalLessons = 1;
+      } else if (program === "Adult Clinic") {
+        totalLessons = 1;
+      } else if (program === "Private") {
+        totalLessons = 1;
+      }
+      packageData.totalLessons = totalLessons;
+
       console.log("Data being sent to /api/save-package:", packageData);
 
       try {

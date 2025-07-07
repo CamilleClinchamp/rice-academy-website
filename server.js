@@ -5141,6 +5141,22 @@ async function ensurePackagesTable() {
       console.log('"package_ends" column already exists in "packages" table.');
     }
 
+    // Check if 'total_lessons' column exists
+    const checkTotalLessonsColumnQuery = `
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name='packages' AND column_name='total_lessons';
+    `;
+    const { rows: totalLessonsRows } = await client.query(checkTotalLessonsColumnQuery);
+
+    if (totalLessonsRows.length === 0) {
+      console.log('"total_lessons" column not found in "packages" table. Attempting to add it...');
+      await client.query('ALTER TABLE packages ADD COLUMN total_lessons INTEGER;');
+      console.log('"total_lessons" column (INTEGER) added successfully to "packages" table.');
+    } else {
+      console.log('"total_lessons" column already exists in "packages" table.');
+    }
+
   } catch (err) {
     console.error('Error during schema check/modification for "packages" table:', err.stack);
   } finally {
@@ -5191,10 +5207,16 @@ app.get('/api/packages', async (req, res) => {
 
 // API endpoint to save package details
 app.post('/api/save-package', async (req, res) => {
-  const { fullName, email, phone, program, packageName } = req.body;
+  const { fullName, email, phone, program, packageName, totalLessons } = req.body;
 
   if (!fullName || !program || !packageName) {
     return res.status(400).json({ message: 'Missing required fields: fullName, program, packageName.' });
+  }
+
+  // Validate totalLessons (optional, but good practice)
+  const totalLessonsInt = totalLessons !== undefined ? parseInt(totalLessons, 10) : null;
+  if (totalLessons !== undefined && (isNaN(totalLessonsInt) || totalLessonsInt < 0)) {
+    return res.status(400).json({ message: 'Invalid totalLessons value. Must be a non-negative integer.' });
   }
 
   const client = await pool.connect();
@@ -5204,8 +5226,8 @@ app.post('/api/save-package', async (req, res) => {
     packageEndingDate.setMonth(currentDate.getMonth() + 1);
 
     const insertQuery = `
-      INSERT INTO packages (full_name, program, package, email, phone, package_ending_date)
-      VALUES ($1, $2, $3, $4, $5, $6)
+      INSERT INTO packages (full_name, program, package, email, phone, package_ending_date, total_lessons)
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
       RETURNING id;
     `;
     // date_of_purchase will be set by DEFAULT CURRENT_TIMESTAMP
@@ -5215,10 +5237,11 @@ app.post('/api/save-package', async (req, res) => {
       packageName,
       email || null,
       phone || null,
-      packageEndingDate
+      packageEndingDate,
+      totalLessonsInt // Save the integer or null
     ]);
 
-    console.log(`Package saved with ID: ${result.rows[0].id} for ${fullName}`);
+    console.log(`Package saved with ID: ${result.rows[0].id} for ${fullName}, Total Lessons: ${totalLessonsInt}`);
     res.status(200).json({ message: 'Package saved', packageId: result.rows[0].id });
   } catch (err) {
     console.error('Error saving package to database:', err);
