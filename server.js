@@ -549,6 +549,54 @@ const transporter = nodemailer.createTransport({
   }
 });
 
+// ---- Parent Portal Settings API Endpoint ----
+app.get('/api/parent/settings', async (req, res) => {
+  if (!req.session.user || !req.session.user.email) {
+    // User is not logged in or session email is missing
+    return res.status(401).json({ message: 'Unauthorized: Please log in.' });
+  }
+
+  // Ensure this endpoint is for parent users, not admins or coaches
+  if (req.session.user.isAdmin || req.session.user.isCoach) {
+    return res.status(403).json({ message: 'Forbidden: This endpoint is for parent users only.' });
+  }
+
+  const userEmail = req.session.user.email;
+
+  try {
+    const client = await pool.connect();
+    try {
+      // Query the users table for the email, phone, and username
+      // Assuming 'users' table has 'email', 'phone', and 'username' columns
+      const query = `
+        SELECT email, phone, username
+        FROM users
+        WHERE email = $1;
+      `;
+      const result = await client.query(query, [userEmail]);
+
+      if (result.rows.length === 0) {
+        // This case should ideally not happen if the session email is valid and from a logged-in user
+        console.error(`/api/parent/settings: No user found for email ${userEmail}, but session exists.`);
+        return res.status(404).json({ message: 'User settings not found.' });
+      }
+
+      const userSettings = result.rows[0];
+      res.status(200).json(userSettings);
+
+    } catch (dbError) {
+      console.error(`Database error in /api/parent/settings for email ${userEmail}:`, dbError);
+      res.status(500).json({ message: 'Failed to fetch user settings due to a server error.' });
+    } finally {
+      client.release();
+    }
+  } catch (err) {
+    // Catch connection errors or other errors outside the try/finally for client.query
+    console.error(`Error in /api/parent/settings endpoint for email ${userEmail}:`, err);
+    res.status(500).json({ message: 'Failed to fetch user settings due to a server error.' });
+  }
+});
+
 // API endpoint for fetching active packages count for a coach
 app.get('/api/coach/active-packages-count', async (req, res) => {
   if (!req.session.coachName) {
