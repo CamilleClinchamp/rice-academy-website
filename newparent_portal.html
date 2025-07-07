@@ -90,6 +90,9 @@
   <script>
     const sidebar = document.getElementById('sidebar');
     const pageContent = document.getElementById('pageContent');
+    const greetingElement = document.querySelector('header span.hidden.md\\:inline');
+    const welcomeMessageElement = document.querySelector('main#pageContent h2.text-2xl.font-bold');
+
 
     let activePage = 'dashboard';
     let isSidebarOpen = false;
@@ -234,9 +237,124 @@
     }
 
     // Initialize with dashboard
-    window.onload = () => {
-      renderPage();
+    window.onload = async () => {
+      try {
+        const response = await fetch('/api/check-session');
+        if (response.ok) {
+          const userData = await response.json();
+          if (userData.loggedIn && userData.firstName) {
+            if (greetingElement) {
+              greetingElement.textContent = `Hi, ${userData.firstName}!`;
+            }
+            // The welcome message in the dashboard is rendered dynamically by renderPage()
+            // We'll pass the name to it or update it after render.
+          }
+        } else {
+          console.warn('Failed to fetch session data or user not logged in.');
+          // Optionally redirect to login or show a generic message
+        }
+      } catch (error) {
+        console.error('Error fetching session data:', error);
+      }
+      renderPage(); // Call renderPage after attempting to fetch user data
     };
+
+    // Adjust renderPage to potentially use the fetched user name
+    function renderPage() {
+      let html = '';
+      // Try to get the updated name from the header, or default
+      const userName = greetingElement ? greetingElement.textContent.replace('Hi, ', '').replace('!', '') : 'Parent';
+
+      if (activePage === 'dashboard') {
+        html = `
+          <div class="space-y-6">
+            <h2 class="text-2xl font-bold">Welcome back, ${userName}!</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
+                <h3 class="text-sm uppercase tracking-wider text-gray-500">Active Packages</h3>
+                <p class="text-3xl font-bold mt-2">${packagesData.length}</p>
+              </div>
+              <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
+                <h3 class="text-sm uppercase tracking-wider text-gray-500">Total Lessons</h3>
+                <p class="text-3xl font-bold mt-2">${packagesData.reduce((sum, p) => sum + p.lessons, 0)}</p>
+              </div>
+              <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
+                <h3 class="text-sm uppercase tracking-wider text-gray-500">Remaining Lessons</h3>
+                <p class="text-3xl font-bold mt-2">${packagesData.reduce((sum, p) => sum + p.remaining, 0)}</p>
+              </div>
+              <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
+                <h3 class="text-sm uppercase tracking-wider text-gray-500">Next Message</h3>
+                <p class="text-3xl font-bold mt-2">${messagesData[0]?.date || "None"}</p>
+              </div>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow-md">
+              <h3 class="text-xl font-semibold mb-4">Latest News</h3>
+              <div class="space-y-4">
+                ${blogPosts.slice(0, 2).map(post => `
+                  <div class="border-l-4 border-blue-500 pl-4 py-2">
+                    <p class="font-medium">${post.title}</p>
+                    <p class="text-sm text-gray-600">${post.summary}</p>
+                    <p class="text-xs text-gray-400 mt-1">Published: ${post.date}</p>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>`;
+      } else if (activePage === 'packages') {
+        html = `
+          <div class="space-y-6">
+            <h2 class="text-2xl font-bold">My Packages</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              ${packagesData.map(pkg => `
+                <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
+                  <h3 class="text-lg font-semibold mb-2">${pkg.name}</h3>
+                  <div class="space-y-2">
+                    <p>Total Lessons: <strong>${pkg.lessons}</strong></p>
+                    <p>Remaining: <strong>${pkg.remaining}</strong></p>
+                    <p class="text-sm text-gray-500">Expires: ${pkg.expiry}</p>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>`;
+      } else if (activePage === 'messages') {
+        html = `
+          <div class="space-y-6">
+            <h2 class="text-2xl font-bold">Messages from Coach</h2>
+            <div class="space-y-4">
+              ${messagesData.map(msg => `
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                  <h3 class="text-lg font-semibold">${msg.title}</h3>
+                  <p class="text-gray-700 mt-2">${msg.content}</p>
+                  <p class="text-sm text-gray-500 mt-3">From: ${msg.coach} | ${msg.date}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>`;
+      } else if (activePage === 'blogs') {
+        html = `
+          <div class="space-y-6">
+            <h2 class="text-2xl font-bold">Blog Posts</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              ${blogPosts.map(post => `
+                <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
+                  <h3 class="text-lg font-semibold mb-2">${post.title}</h3>
+                  <p class="text-gray-600 mb-4">${post.summary}</p>
+                  <p class="text-xs text-gray-400">Published: ${post.date}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>`;
+      }
+      pageContent.innerHTML = html;
+      // If the dashboard was just rendered, update its h2 specifically if the welcomeMessageElement was not initially available
+      if (activePage === 'dashboard') {
+        const dynamicWelcomeMessageElement = pageContent.querySelector('h2.text-2xl.font-bold');
+        if (dynamicWelcomeMessageElement) {
+            dynamicWelcomeMessageElement.textContent = `Welcome back, ${userName}!`;
+        }
+      }
+    }
   </script>
 </body>
 </html>
