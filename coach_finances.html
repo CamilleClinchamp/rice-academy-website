@@ -11,122 +11,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Coach Portal - C2 Tennis Academy</title>
   <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css" rel="stylesheet" />
-  <style type="text/css">
-/* === Global Header & Navigation Styles (Revised for Desktop) === */
-header {
-  background-color: #0c3c78; 
-  color: white; 
-  padding: 30px 20px; /* MODIFIED */
-  position: relative; 
-  text-align: center; 
-}
-.header-content { /* Wraps site-title and mobile-menu-toggle */
-  display: flex; justify-content: center; align-items: center; /* Centered title for desktop */
-  max-width: 1200px; 
-  margin: 0 auto;
-  position: relative; /* For mobile, allows toggle to be on the side */
-}
-.site-title { text-align: center; } /* Title centered */
-.site-title h1 { 
-  font-size: 2.2em;    /* MODIFIED */
-  margin-top: 0;
-  margin-bottom: 0.25em; 
-  color: white; 
-} 
-.site-title p { 
-  font-size: 1em;    
-  margin-top: 0;
-  margin-bottom: 0;
-  color: #f0f0f0;
-}
-
-.mobile-menu-toggle { display: none; background: none; border: none; color: white; font-size: 28px; cursor: pointer; padding: 5px; }
-
-nav.main-navigation { background-color: #092e5e; }
-.nav-wrapper-desktop { /* Contains only the navigation links for desktop */
-    display: flex; justify-content: center; align-items: center;
-    width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 20px; box-sizing: border-box;
-}
-ul.nav-links-desktop { list-style: none; margin: 0; padding: 0; display: flex; }
-ul.nav-links-desktop li a { color: white; padding: 14px 20px; text-decoration: none; display: block; border-radius: 9999px; } /* MODIFIED, added border-radius from later rule */
-ul.nav-links-desktop li a:hover { background-color: #0f4fa0; }
-ul.nav-links-desktop li a.highlighted-nav { background-color: #d8f352; color: black; font-weight: bold; border-radius: 9999px; } /* MODIFIED, ensured border-radius from later rule */
-ul.nav-links-desktop li a.highlighted-nav:hover { background-color: #c1da3b; }
-
-.auth-buttons-desktop { /* Now absolutely positioned within header */
-  position: absolute;
-  top: 20px; 
-  right: 20px; 
-  display: flex;
-  align-items: center;
-}
-.auth-buttons-desktop a button, .auth-buttons-desktop button {
-  background-color: white; color: #0c3c78; border: none; padding: 10px 20px; /* MODIFIED */
-  margin-left: 10px; border-radius: 5px; font-weight: bold; cursor: pointer;
-  transition: all 0.3s ease; white-space: nowrap;
-}
-.auth-buttons-desktop a button:hover, .auth-buttons-desktop button:hover { background-color: #0f4fa0; color: white; }
-
-/* Mobile menu container and its contents' base styles remain mostly unchanged */
-.mobile-menu-container {
-  display: none; background-color: #092e5e; position: fixed;
-  top: 0; left: 0; width: 100%; height: 100%;
-  z-index: 1000; 
-  padding-top: 20px; 
-  box-sizing: border-box; overflow-y: auto; text-align: center;
-}
-nav.main-navigation.mobile-menu--open .mobile-menu-container { display: block; }
-.mobile-menu-close {
-   display: block; 
-   position: absolute;
-   top: 15px;
-   right: 20px;
-   background: none;
-   border: none;
-   color: white;
-   font-size: 28px;
-   cursor: pointer;
-}
-ul.nav-links-mobile { list-style: none; padding: 0; margin: 20px 0; }
-ul.nav-links-mobile li a {
-  color: white; padding: 15px 20px; text-decoration: none; display: block;
-  border-bottom: 1px solid #0c3c78;
-  border-radius: 9999px; /* Added from later rule */
-}
-ul.nav-links-mobile li:last-child a { border-bottom: none; }
-ul.nav-links-mobile li a:hover { background-color: #0f4fa0; }
-/* Added rule for highlighted mobile link based on desktop highlighted link style */
-ul.nav-links-mobile li a.highlighted-nav { background-color: #d8f352; color: black; font-weight: bold; border-radius: 9999px; }
-ul.nav-links-mobile li a.highlighted-nav:hover { background-color: #c1da3b; }
-
-
-.auth-buttons-mobile { padding: 20px; }
-.auth-buttons-mobile a button, .auth-buttons-mobile button {
-  background-color: #d8f352; color: #0c3c78; border: none; padding: 12px 20px;
-  border-radius: 5px; font-weight: bold; cursor: pointer; display: block;
-  width: 80%; max-width: 250px; margin: 10px auto; box-sizing: border-box;
-}
-.auth-buttons-mobile a button:hover, .auth-buttons-mobile button:hover { background-color: #c1da3b; }
-     
-
-@media (max-width: 768px) {
-  header { padding: 10px 15px; } 
-  .header-content {
-    justify-content: space-between; /* Title left, toggle right for mobile */
-    width:100%; 
-  }
-  .site-title { text-align: left; } /* Title to the left on mobile */
-  .site-title h1 { font-size: 1.2em; margin-bottom: 0; }
-  .site-title p { display: none; } 
-
-  .mobile-menu-toggle { display: block; } /* Show hamburger */
-  
-  .nav-wrapper-desktop { display: none; } /* Hide desktop nav links */
-  .auth-buttons-desktop { display: none; } /* Hide desktop (absolute) auth buttons */
-
-  nav.main-navigation { padding: 0; background-color: transparent; } /* Nav becomes container for mobile menu only */
-}
-  </style>
   <style>
   .animate-fadeIn {
     animation: fadeIn 0.5s ease-out;
@@ -138,171 +22,186 @@ ul.nav-links-mobile li a.highlighted-nav:hover { background-color: #c1da3b; }
   </style>
   <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
 </head>
-<body>
-  <!-- NEW RESPONSIVE HEADER -->
-  <header>
-    <div class="header-content">
-      <div class="site-title">
-        <h1 class="text-[2.2em] mt-0 mb-0 text-white">C2 Tennis Academy</h1>
-        <p class="text-[1em] mt-0 mb-0 text-gray-100">Coach Portal</p> <!-- Subtitle for portal pages -->
-      </div>
-      <button class="mobile-menu-toggle" aria-label="Open navigation menu" aria-expanded="false">&#9776;</button>
+<body class="bg-gray-100 flex">
+  <!-- Sidebar -->
+  <aside id="sidebar" class="fixed inset-y-0 left-0 z-30 w-64 bg-[#0c3c78] text-white transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out">
+    <div class="p-6">
+      <h1 class="text-2xl font-bold">C2 Instructor Portal</h1>
     </div>
-    <div id="authContainerDesktop" class="auth-buttons-desktop">
-      <!-- Desktop Auth buttons will be injected here by JS -->
-    </div>
-  </header>
+    <nav class="mt-6 px-4">
+      <ul class="space-y-2">
+        <li><button onclick="setActivePage('dashboard')" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M3 9h18"/></svg>
+          <span class="ml-3">Dashboard</span></button></li>
 
-  <!-- NEW RESPONSIVE NAVIGATION -->
-  <nav class="main-navigation" id="mainNavigation">
-    <div class="nav-wrapper-desktop">
-      <ul class="nav-links-desktop">
-        <li><a href="index.html">Home</a></li>
-       <li><a href="about.html">About</a></li>
-       <li><a href="programs.html">Programs</a></li>
-       <li><a href="schedule.html">Schedule</a></li>
-       <li><a href="contact.html">Contact</a></li>
-        <!-- Other desktop links as needed -->
+        <li><button onclick="setActivePage('lessons')" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+          <span class="ml-3">My Lessons</span></button></li>
+
+        <li><button onclick="setActivePage('create')" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 6v12M6 12h12"/></svg>
+          <span class="ml-3">Create Lesson</span></button></li>
+
+        <li><button onclick="setActivePage('drills')" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 4V2M12 22v-2M4 12H2M22 12h-2M12 4a8 8 0 100 16 8 8 0 000-16z"/></svg>
+          <span class="ml-3">Saved Drills</span></button></li>
+
+        <li><a href="coach_finances.html" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+          <span class="ml-3">Payments</span></a></li>
+
+        <li><button onclick="setActivePage('students')" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 00-3-3.87"/><circle cx="16" cy="7" r="4"/></svg>
+          <span class="ml-3">Students</span></button></li>
       </ul>
-    </div>
-
-    <div class="mobile-menu-container">
-      <button class="mobile-menu-close" aria-label="Close navigation menu">&times;</button>
-      <div id="authContainerMobile" class="auth-buttons-mobile">
-        <!-- Mobile Auth buttons will be injected here by JS -->
+    </nav>
+  </aside>
+  <div class="flex-1 flex flex-col md:ml-64">
+    <!-- Header -->
+    <header class="bg-white shadow-sm">
+      <div class="flex justify-between items-center px-6 py-4">
+        <button onclick="toggleSidebar()" class="md:hidden text-gray-600">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"/>
+          </svg>
+        </button>
+        <div class="flex items-center space-x-4">
+          <div class="flex items-center space-x-2">
+            <img src="https://picsum.photos/seed/user/100/100 " alt="Profile" class="w-8 h-8 rounded-full"/>
+            <span class="hidden md:inline">Hi, Coach!</span>
+          </div>
+        </div>
       </div>
-      <ul class="nav-links-mobile">
-        <li><a href="index.html">Home</a></li>
-        <li><a href="instructor_portal.html">Instructor Portal</a></li>
-        <li><a href="booking.html">Book a Session</a></li>
-        <!-- Other mobile links as needed -->
-      </ul>
-    </div>
-  </nav>
+    </header>
+    <!-- Main content of the portal - REMAINS UNTOUCHED -->
+   
+    <!-- End of main content -->
+    <main id="content" class="flex-1 p-6 overflow-auto">
+      <section class="py-10">
+        <div class="max-w-7xl mx-auto px-6 py-4">
+          <div class="flex flex-col sm:flex-row justify-between items-center mb-4">
+            <div class="flex flex-wrap gap-3 mb-6">
+            <button onclick="setFilter('day')" class="filter-btn day px-4 py-2 rounded-full text-sm font-medium capitalize transition-colors duration-200 bg-blue-600 text-white">Day</button>
+            <button onclick="setFilter('week')" class="filter-btn week px-4 py-2 rounded-full text-sm font-medium capitalize transition-colors duration-200 bg-gray-200 text-gray-700 hover:bg-gray-300">Week</button>
+            <button onclick="setFilter('month')" class="filter-btn month px-4 py-2 rounded-full text-sm font-medium capitalize transition-colors duration-200 bg-gray-200 text-gray-700 hover:bg-gray-300">Month</button>
+            <button onclick="setFilter('custom')" class="filter-btn custom px-4 py-2 rounded-full text-sm font-medium capitalize transition-colors duration-200 bg-gray-200 text-gray-700 hover:bg-gray-300">Custom</button>
+          </div>
+          <span id="selectedFilter" class="text-gray-600">Displaying data for: Today</span>
+        </div>
+        <form id="custom-date-form" class="hidden mt-4 sm:flex sm:space-x-2 items-end">
+          <div>
+            <label for="startDate" class="block text-sm font-medium text-gray-700">Start Date:</label>
+            <input type="date" id="startDate" name="startDate" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+          </div>
+          <div>
+            <label for="endDate" class="block text-sm font-medium text-gray-700">End Date:</label>
+            <input type="date" id="endDate" name="endDate" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+          </div>
+          <button type="submit" class="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded">Apply Custom</button>
+        </form>
+      </div>
+      <main class="max-w-7xl mx-auto px-6 mt-8">
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+          <!-- Total Earnings -->
+          <div class="bg-white rounded-xl shadow-md overflow-hidden transition-transform hover:scale-105 duration-300">
+            <div class="w-full h-2 bg-blue-500"></div>
+            <div class="p-6">
+              <h3 class="text-sm uppercase tracking-wider text-gray-500 font-medium">Total Earnings</h3>
+              <p class="mt-2 text-3xl font-bold text-gray-800">$<span id="totalEarnings">0.00</span></p>
+            </div>
+          </div>
 
-  <!-- Main content of the portal - REMAINS UNTOUCHED -->
- 
-  <!-- End of main content -->
-<section class="py-10">
-<div class="max-w-7xl mx-auto px-6 py-4">
-  <div class="flex flex-col sm:flex-row justify-between items-center mb-4">
-    <div class="flex flex-wrap gap-3 mb-6">
-      <button onclick="setFilter('day')" class="filter-btn day px-4 py-2 rounded-full text-sm font-medium capitalize transition-colors duration-200 bg-blue-600 text-white">Day</button>
-      <button onclick="setFilter('week')" class="filter-btn week px-4 py-2 rounded-full text-sm font-medium capitalize transition-colors duration-200 bg-gray-200 text-gray-700 hover:bg-gray-300">Week</button>
-      <button onclick="setFilter('month')" class="filter-btn month px-4 py-2 rounded-full text-sm font-medium capitalize transition-colors duration-200 bg-gray-200 text-gray-700 hover:bg-gray-300">Month</button>
-      <button onclick="setFilter('custom')" class="filter-btn custom px-4 py-2 rounded-full text-sm font-medium capitalize transition-colors duration-200 bg-gray-200 text-gray-700 hover:bg-gray-300">Custom</button>
-    </div>
-    <span id="selectedFilter" class="text-gray-600">Displaying data for: Today</span>
+          <!-- Private Hours -->
+          <div class="bg-white rounded-xl shadow-md overflow-hidden transition-transform hover:scale-105 duration-300">
+            <div class="w-full h-2 bg-green-500"></div>
+            <div class="p-6">
+              <h3 class="text-sm uppercase tracking-wider text-gray-500 font-medium">Private Hours</h3>
+              <p class="mt-2 text-3xl font-bold text-gray-800"><span id="privateHours">0</span> hrs</p>
+            </div>
+          </div>
+
+          <!-- Camp Hours -->
+          <div class="bg-white rounded-xl shadow-md overflow-hidden transition-transform hover:scale-105 duration-300">
+            <div class="w-full h-2 bg-purple-500"></div>
+            <div class="p-6">
+              <h3 class="text-sm uppercase tracking-wider text-gray-500 font-medium">Camp Hours</h3>
+              <p class="mt-2 text-3xl font-bold text-gray-800"><span id="campHours">0</span> hrs</p>
+            </div>
+          </div>
+
+          <!-- Clinic Hours -->
+          <div class="bg-white rounded-xl shadow-md overflow-hidden transition-transform hover:scale-105 duration-300">
+            <div class="w-full h-2 bg-pink-500"></div>
+            <div class="p-6">
+              <h3 class="text-sm uppercase tracking-wider text-gray-500 font-medium">Clinic Hours</h3>
+              <p class="mt-2 text-3xl font-bold text-gray-800"><span id="clinicHours">0</span> hrs</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Earnings Breakdown -->
+        <section class="bg-white rounded-xl shadow-md p-6 mb-8">
+          <h2 class="text-xl font-semibold text-gray-800 mb-6">Earnings Breakdown</h2>
+
+          <!-- Private Lessons -->
+          <div class="p-4 border-l-4 border-l-blue-500 bg-gray-50 rounded-r-lg mb-4">
+            <div class="flex justify-between items-start">
+              <div>
+                <h3 class="text-lg font-medium text-gray-800">Private Lessons</h3>
+                <p class="text-sm text-gray-600 mt-1">
+                  <span id="privateHoursRate">0</span> hours
+                </p>
+              </div>
+              <span class="font-bold text-gray-900">$<span id="privateEarnings">0.00</span></span>
+            </div>
+          </div>
+
+          <!-- Camps -->
+          <div class="p-4 border-l-4 border-l-green-500 bg-gray-50 rounded-r-lg mb-4">
+            <div class="flex justify-between items-start">
+              <div>
+                <h3 class="text-lg font-medium text-gray-800">Camps</h3>
+                <p class="text-sm text-gray-600 mt-1">
+                  <span id="campHoursRate">0</span> hours
+                </p>
+              </div>
+              <span class="font-bold text-gray-900">$<span id="campEarnings">0.00</span></span>
+            </div>
+          </div>
+
+          <!-- Adult Clinics -->
+          <div class="p-4 border-l-4 border-l-purple-500 bg-gray-50 rounded-r-lg mb-4">
+            <div class="flex justify-between items-start">
+              <div>
+                <h3 class="text-lg font-medium text-gray-800">Adult Clinics</h3>
+                <p class="text-sm text-gray-600 mt-1">
+                  <span id="clinicHoursRate">0</span> hours
+                </p>
+              </div>
+              <span class="font-bold text-gray-900">$<span id="clinicEarnings">0.00</span></span>
+            </div>
+          </div>
+
+          <!-- Total Section -->
+          <div class="mt-8 p-4 bg-blue-50 rounded-lg">
+            <div class="flex justify-between items-center">
+              <h3 class="text-lg font-semibold text-gray-800">Total Pay</h3>
+              <span class="text-2xl font-bold text-blue-700">$<span id="totalPay">0.00</span></span>
+            </div>
+          </div>
+        </section>
+      </main>
+      </section>
+    </main>
   </div>
-  <form id="custom-date-form" class="hidden mt-4 sm:flex sm:space-x-2 items-end">
-    <div>
-      <label for="startDate" class="block text-sm font-medium text-gray-700">Start Date:</label>
-      <input type="date" id="startDate" name="startDate" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
-    </div>
-    <div>
-      <label for="endDate" class="block text-sm font-medium text-gray-700">End Date:</label>
-      <input type="date" id="endDate" name="endDate" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
-    </div>
-    <button type="submit" class="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded">Apply Custom</button>
-  </form>
-</div>
-  <main class="max-w-7xl mx-auto px-6 mt-8">
-    <!-- Summary Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-      <!-- Total Earnings -->
-      <div class="bg-white rounded-xl shadow-md overflow-hidden transition-transform hover:scale-105 duration-300">
-        <div class="w-full h-2 bg-blue-500"></div>
-        <div class="p-6">
-          <h3 class="text-sm uppercase tracking-wider text-gray-500 font-medium">Total Earnings</h3>
-          <p class="mt-2 text-3xl font-bold text-gray-800">$<span id="totalEarnings">0.00</span></p>
-        </div>
-      </div>
-
-      <!-- Private Hours -->
-      <div class="bg-white rounded-xl shadow-md overflow-hidden transition-transform hover:scale-105 duration-300">
-        <div class="w-full h-2 bg-green-500"></div>
-        <div class="p-6">
-          <h3 class="text-sm uppercase tracking-wider text-gray-500 font-medium">Private Hours</h3>
-          <p class="mt-2 text-3xl font-bold text-gray-800"><span id="privateHours">0</span> hrs</p>
-        </div>
-      </div>
-
-      <!-- Camp Hours -->
-      <div class="bg-white rounded-xl shadow-md overflow-hidden transition-transform hover:scale-105 duration-300">
-        <div class="w-full h-2 bg-purple-500"></div>
-        <div class="p-6">
-          <h3 class="text-sm uppercase tracking-wider text-gray-500 font-medium">Camp Hours</h3>
-          <p class="mt-2 text-3xl font-bold text-gray-800"><span id="campHours">0</span> hrs</p>
-        </div>
-      </div>
-
-      <!-- Clinic Hours -->
-      <div class="bg-white rounded-xl shadow-md overflow-hidden transition-transform hover:scale-105 duration-300">
-        <div class="w-full h-2 bg-pink-500"></div>
-        <div class="p-6">
-          <h3 class="text-sm uppercase tracking-wider text-gray-500 font-medium">Clinic Hours</h3>
-          <p class="mt-2 text-3xl font-bold text-gray-800"><span id="clinicHours">0</span> hrs</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- Earnings Breakdown -->
-    <section class="bg-white rounded-xl shadow-md p-6 mb-8">
-      <h2 class="text-xl font-semibold text-gray-800 mb-6">Earnings Breakdown</h2>
-
-      <!-- Private Lessons -->
-      <div class="p-4 border-l-4 border-l-blue-500 bg-gray-50 rounded-r-lg mb-4">
-        <div class="flex justify-between items-start">
-          <div>
-            <h3 class="text-lg font-medium text-gray-800">Private Lessons</h3>
-            <p class="text-sm text-gray-600 mt-1">
-              <span id="privateHoursRate">0</span> hours
-            </p>
-          </div>
-          <span class="font-bold text-gray-900">$<span id="privateEarnings">0.00</span></span>
-        </div>
-      </div>
-
-      <!-- Camps -->
-      <div class="p-4 border-l-4 border-l-green-500 bg-gray-50 rounded-r-lg mb-4">
-        <div class="flex justify-between items-start">
-          <div>
-            <h3 class="text-lg font-medium text-gray-800">Camps</h3>
-            <p class="text-sm text-gray-600 mt-1">
-              <span id="campHoursRate">0</span> hours
-            </p>
-          </div>
-          <span class="font-bold text-gray-900">$<span id="campEarnings">0.00</span></span>
-        </div>
-      </div>
-
-      <!-- Adult Clinics -->
-      <div class="p-4 border-l-4 border-l-purple-500 bg-gray-50 rounded-r-lg mb-4">
-        <div class="flex justify-between items-start">
-          <div>
-            <h3 class="text-lg font-medium text-gray-800">Adult Clinics</h3>
-            <p class="text-sm text-gray-600 mt-1">
-              <span id="clinicHoursRate">0</span> hours
-            </p>
-          </div>
-          <span class="font-bold text-gray-900">$<span id="clinicEarnings">0.00</span></span>
-        </div>
-      </div>
-
-      <!-- Total Section -->
-      <div class="mt-8 p-4 bg-blue-50 rounded-lg">
-        <div class="flex justify-between items-center">
-          <h3 class="text-lg font-semibold text-gray-800">Total Pay</h3>
-          <span class="text-2xl font-bold text-blue-700">$<span id="totalPay">0.00</span></span>
-        </div>
-      </div>
-    </section>
-  </main>
-</section>
-  <footer class="bg-[#0c3c78] text-white text-center py-[20px] mt-auto">
-    <p>&copy; 2025 C2 Tennis Academy. All rights reserved.</p>
-  </footer>
-  
   <!-- Scripts for portal functionality - REMAINS UNTOUCHED (except for the global header/nav JS at the end) -->
   <script>
     // --------- Lessons & Progress Submission (untouched) ----------
@@ -732,169 +631,6 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 
-  <!-- SCRIPT FOR MOBILE MENU TOGGLE, CHECK SESSION, LOGOUT - REMAINS UNTOUCHED -->
-  <script>
-  // This entire block to be added as a new script, or integrated if a single DOMContentLoaded is preferred.
-  let loggedInCoachName = ''; // Store coach's name globally
-
-  document.addEventListener('DOMContentLoaded', () => {
-      // --- Mobile Menu Toggle Script --- 
-      const menuToggle = document.querySelector('.mobile-menu-toggle');
-      const mobileMenuClose = document.querySelector('.mobile-menu-close');
-      const mainNav = document.querySelector('nav.main-navigation'); // Targets the main <nav>
-
-      if (menuToggle && mainNav && mobileMenuClose) {
-          menuToggle.addEventListener('click', () => {
-              const isMenuOpen = mainNav.classList.toggle('mobile-menu--open'); // Toggles on main <nav>
-              menuToggle.setAttribute('aria-expanded', isMenuOpen);
-              if (isMenuOpen) {
-                  menuToggle.innerHTML = '&times;'; 
-                  menuToggle.setAttribute('aria-label', 'Close navigation menu');
-              } else {
-                  menuToggle.innerHTML = '&#9776;'; 
-                  menuToggle.setAttribute('aria-label', 'Open navigation menu');
-              }
-          });
-
-          mobileMenuClose.addEventListener('click', () => {
-              mainNav.classList.remove('mobile-menu--open'); // Removes from main <nav>
-              if (menuToggle) {
-                 menuToggle.setAttribute('aria-expanded', 'false');
-                 menuToggle.innerHTML = '&#9776;'; 
-                 menuToggle.setAttribute('aria-label', 'Open navigation menu');
-              }
-          });
-      }
-
-      const mobileNavLinks = document.querySelectorAll('.mobile-menu-container a');
-      if (mainNav && mobileNavLinks.length > 0) { // mainNav check is important
-          mobileNavLinks.forEach(link => {
-              link.addEventListener('click', () => {
-                  if (mainNav.classList.contains('mobile-menu--open')) {
-                      mainNav.classList.remove('mobile-menu--open');
-                      if (menuToggle) {
-                          menuToggle.setAttribute('aria-expanded', 'false');
-                          menuToggle.innerHTML = '&#9776;';
-                          menuToggle.setAttribute('aria-label', 'Open navigation menu');
-                      }
-                  }
-              });
-          });
-      }
-
-      // --- checkSession and logout functions for Instructor Portal --- 
-      async function checkSession() {
-          const existingGreeting = document.querySelector('.welcome-greeting');
-          if (existingGreeting) existingGreeting.remove();
-           // The original instructor_portal.html has a <span id="coach-name"></span> in the header.
-           // The new global header doesn't have this specific span.
-           // The greeting banner will serve as the welcome.
-
-          try {
-              const res = await fetch('/api/check-session', { credentials: 'include' });
-              const data = await res.json(); 
-
-              const authContainerDesktop = document.getElementById('authContainerDesktop');
-              const authContainerMobile = document.getElementById('authContainerMobile');
-              
-              let displayLoggedIn = data && data.loggedIn === true;
-              
-              // For instructor_portal, ensure user is logged in AND is a coach
-              if (displayLoggedIn && data.isCoach === true) { // Check for isCoach
-                  loggedInCoachName = data.firstName || ''; // Store coach's name
-                  const portalButtonText = data.firstName ? data.firstName + "'s Portal" : 'Coach Portal';
-                  
-                  const loggedInHTMLDesktop = '<button onclick="logout()">Logout</button>';
-                  
-                  const loggedInHTMLMobile = '<a href="instructor_portal.html"><button>' + portalButtonText + '</button></a><button onclick="logout()">Logout</button>';
-
-                  if (authContainerDesktop) authContainerDesktop.innerHTML = loggedInHTMLDesktop;
-                  if (authContainerMobile) authContainerMobile.innerHTML = loggedInHTMLMobile;
-
-                  // Populate Session Owner Dropdown
-                  const sessionOwnerSelectElement = document.getElementById('session-owner-select');
-                  if (sessionOwnerSelectElement) {
-                    sessionOwnerSelectElement.innerHTML = ''; // Clear existing options
-
-                    const defaultOption = document.createElement('option');
-                    defaultOption.value = "";
-                    defaultOption.textContent = "Choose session owner";
-                    defaultOption.disabled = true;
-                    defaultOption.selected = true;
-                    sessionOwnerSelectElement.appendChild(defaultOption);
-
-                    if (loggedInCoachName) {
-                      const coachOption = document.createElement('option');
-                      coachOption.value = loggedInCoachName;
-                      coachOption.textContent = loggedInCoachName + "'s Own";
-                      sessionOwnerSelectElement.appendChild(coachOption);
-                    }
-
-                    const ricardoOption = document.createElement('option');
-                    ricardoOption.value = "RicardoReference";
-                    ricardoOption.textContent = "Ricardo's Reference";
-                    sessionOwnerSelectElement.appendChild(ricardoOption);
-                  }
-
-
-                  if (data.firstName) { 
-                      const welcomeMessageText = 'Welcome, ' + data.firstName + '!';
-
-                      const greeting = document.createElement('div');
-                      greeting.className = 'welcome-greeting';
-                      greeting.textContent = welcomeMessageText; 
-                      greeting.style.cssText = 'background:#0c3c78;color:white;padding:10px;text-align:center;font-weight:bold;';
-                      
-                      const existingGreeting = document.querySelector('.welcome-greeting');
-                      if (existingGreeting) existingGreeting.remove();
-
-                      // Insert greeting before the <nav class="main-navigation"> element
-                      const mainNavigationElement = document.querySelector('nav.main-navigation');
-                      if (mainNavigationElement && mainNavigationElement.parentNode) {
-                           mainNavigationElement.parentNode.insertBefore(greeting, mainNavigationElement);
-                      } else { 
-                           // Fallback if main-navigation is not found (should not happen with new structure)
-                           const headerElement = document.querySelector('header');
-                           if (headerElement && headerElement.parentNode) {
-                               headerElement.parentNode.insertBefore(greeting, headerElement.nextSibling);
-                           } else {
-                               document.body.insertBefore(greeting, document.body.firstChild);
-                           }
-                      }
-                  }
-              } else {
-                  // Not logged in as a coach (or is parent/admin)
-                  window.location.href = 'login.html'; 
-                  // Fallback for auth buttons if redirect doesn't happen immediately:
-                  const loggedOutHTML = `<a href="login.html"><button>Login</button></a> <a href="register.html"><button>Register</button></a>`;
-                  if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
-                  if (authContainerMobile) authContainerMobile.innerHTML = loggedOutHTML;
-              }
-          } catch (err) {
-              console.error('Session check failed, redirecting to login:', err);
-              window.location.href = 'login.html'; 
-              const authContainerDesktop = document.getElementById('authContainerDesktop');
-              const authContainerMobile = document.getElementById('authContainerMobile');
-              const loggedOutHTML = `<a href="login.html"><button>Login</button></a> <a href="register.html"><button>Register</button></a>`;
-              if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
-              if (authContainerMobile) authContainerMobile.innerHTML = loggedOutHTML;
-          }
-      }
-
-      window.logout = function() { // Make logout globally accessible
-          fetch('/api/logout', { method: 'POST', credentials: 'include' })
-              .then(() => {
-                  const existingGreeting = document.querySelector('.welcome-greeting');
-                  if (existingGreeting) existingGreeting.remove();
-                  document.cookie = "userFirstName=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;"; 
-                  window.location.href = 'login.html'; 
-              });
-      }
-
-      checkSession(); // Call checkSession when DOM is ready
-  });
-  </script>
-
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const viewFinancesBtn = document.getElementById('viewFinancesBtn');
@@ -1221,6 +957,38 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
   // Removed the DOMContentLoaded for setFilter('day') from here as it's now in the previous script block.
+</script>
+<script>
+  const pages = ['dashboard', 'lessons', 'create', 'drills', 'payments', 'students'];
+  let activePage = 'payments'; // Set 'payments' as active for this page
+
+  function setActivePage(page) {
+    // On this page, we don't hide/show sections like in instructor_portal.html
+    // This function is primarily here for completeness if other sidebar items were to become active sections on this page later.
+    // For now, it mainly ensures 'activePage' variable is correctly set.
+    if (!pages.includes(page)) return;
+    activePage = page;
+    // We will manually add active styles to the 'Payments' link in the HTML.
+    // If other items were buttons that changed content on *this* page, you'd update their styles here.
+  }
+
+  function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    if (sidebar) {
+      sidebar.classList.toggle('-translate-x-full');
+    }
+  }
+
+  // Ensure the "Payments" link is styled as active on load
+  document.addEventListener('DOMContentLoaded', () => {
+    const paymentsLink = document.querySelector('aside#sidebar nav ul li a[href="coach_finances.html"]');
+    if (paymentsLink) {
+      paymentsLink.classList.add('bg-[#1252a8]'); // Active background color
+      paymentsLink.classList.add('text-white'); // Ensure text is white, or contrasting
+    }
+    // Call setActivePage for 'payments' to initialize the activePage variable, though it doesn't change visuals here.
+    setActivePage('payments');
+  });
 </script>
 </body>
 </html>
