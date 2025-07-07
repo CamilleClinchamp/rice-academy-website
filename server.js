@@ -549,6 +549,36 @@ const transporter = nodemailer.createTransport({
   }
 });
 
+// API endpoint for fetching active packages count for a coach
+app.get('/api/coach/active-packages-count', async (req, res) => {
+  if (!req.session.coachName) {
+    // If no coach is logged in, return 0 or an appropriate error
+    return res.status(401).json({ active_package_count: 0, message: 'Coach not logged in.' });
+  }
+
+  const coachFullName = req.session.coachName;
+
+  try {
+    const client = await pool.connect();
+    try {
+      const query = `
+        SELECT COUNT(*) AS active_package_count 
+        FROM packages 
+        WHERE full_name = $1 
+        AND (package_ending_date IS NULL OR package_ending_date >= CURRENT_DATE);
+      `;
+      const result = await client.query(query, [coachFullName]);
+      const count = result.rows[0] ? parseInt(result.rows[0].active_package_count, 10) : 0;
+      res.status(200).json({ active_package_count: count });
+    } finally {
+      client.release();
+    }
+  } catch (err) {
+    console.error('Error fetching active packages count for coach:', err);
+    res.status(500).json({ message: 'Failed to fetch active packages count due to a server error.' });
+  }
+});
+
 // ---- API Endpoint for Deleting a Lesson Plan ----
 app.delete('/api/lesson-plans/:id', async (req, res) => {
   console.log(`[Backend Logging] DELETE /api/lesson-plans/${req.params.id} HIT`);
