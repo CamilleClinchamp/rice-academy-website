@@ -253,16 +253,25 @@
           <div class="space-y-6">
             <h2 class="text-2xl font-bold">My Packages</h2>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-              ${packagesData.map(pkg => `
+              ${userPackagesData.length > 0 ? userPackagesData.map(pkg => {
+                const purchaseDate = new Date(pkg.date_of_purchase);
+                const currentDate = new Date();
+                const millisecondsPerWeek = 1000 * 60 * 60 * 24 * 7;
+                const weeksPassed = Math.floor((currentDate - purchaseDate) / millisecondsPerWeek);
+                const remainingLessons = Math.max(0, (pkg.total_lessons || 0) - (weeksPassed * 4));
+                const expiryDate = pkg.package_ending_date ? new Date(pkg.package_ending_date).toLocaleDateString() : 'N/A';
+
+                return `
                 <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
-                  <h3 class="text-lg font-semibold mb-2">${pkg.name}</h3>
+                  <h3 class="text-lg font-semibold mb-2">${pkg.program || 'N/A'} (${pkg.package_name || 'Unnamed Package'})</h3>
                   <div class="space-y-2">
-                    <p>Total Lessons: <strong>${pkg.lessons}</strong></p>
-                    <p>Remaining: <strong>${pkg.remaining}</strong></p>
-                    <p class="text-sm text-gray-500">Expires: ${pkg.expiry}</p>
+                    <p>Total Lessons: <strong>${pkg.total_lessons || 0}</strong></p>
+                    <p>Remaining: <strong>${remainingLessons}</strong></p>
+                    <p class="text-sm text-gray-500">Expires: ${expiryDate}</p>
                   </div>
                 </div>
-              `).join('')}
+              `;
+              }).join('') : '<p class="text-gray-600">No packages found.</p>'}
             </div>
           </div>`;
       } else if (activePage === 'messages') {
