@@ -9,9 +9,17 @@ const PDFKit = require('pdfkit');
 const nodemailer = require('nodemailer');
 const session = require('express-session');
 const pgSession = require('connect-pg-simple')(session);
+const multer = require('multer');
+const fs = require('fs');
 
 const app = express();
 app.set('trust proxy', 1); // Early middleware
+
+// Ensure uploads directory for blogs exists
+const blogsUploadDir = path.join(__dirname, 'uploads/blogs');
+if (!fs.existsSync(blogsUploadDir)) {
+  fs.mkdirSync(blogsUploadDir, { recursive: true });
+}
 
 // PostgreSQL Pool Initialization
 const pool = new Pool({
@@ -396,6 +404,60 @@ ensureUserStripeInfoSchema().catch(err => {
 });
 // END: ensureUserStripeInfoSchema function
 
+// Function to ensure 'blogs' table exists
+async function ensureBlogsTableExists() {
+  const client = await pool.connect();
+  try {
+    const createBlogsTableQuery = `
+      CREATE TABLE IF NOT EXISTS blogs (
+          id SERIAL PRIMARY KEY,
+          title TEXT NOT NULL,
+          author TEXT,
+          content TEXT NOT NULL,
+          tags TEXT, -- Storing comma-separated tags as a single TEXT field
+          image_url TEXT,
+          status VARCHAR(20) NOT NULL DEFAULT 'draft',
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+    `;
+    await client.query(createBlogsTableQuery);
+    console.log('Table "blogs" is ready (created if it did not exist).');
+
+    // Optional: Add a trigger to automatically update updated_at timestamp
+    const triggerFunctionQuery = `
+      CREATE OR REPLACE FUNCTION update_updated_at_column()
+      RETURNS TRIGGER AS $$
+      BEGIN
+         NEW.updated_at = NOW();
+         RETURN NEW;
+      END;
+      $$ language 'plpgsql';
+    `;
+    await client.query(triggerFunctionQuery);
+
+    const triggerQuery = `
+      DROP TRIGGER IF EXISTS update_blogs_updated_at ON blogs;
+      CREATE TRIGGER update_blogs_updated_at
+      BEFORE UPDATE ON blogs
+      FOR EACH ROW
+      EXECUTE FUNCTION update_updated_at_column();
+    `;
+    await client.query(triggerQuery);
+    console.log('Trigger "update_blogs_updated_at" for "blogs" table is ready.');
+
+  } catch (err) {
+    console.error('Error creating "blogs" table or trigger:', err.stack);
+  } finally {
+    client.release();
+  }
+}
+
+// Call this function at startup
+ensureBlogsTableExists().catch(err => {
+  console.error('Failed to ensure blogs schema:', err.stack);
+  // process.exit(1); // Optionally exit if schema setup is critical
+});
 
 // Ensure 'expenses' table exists
 (async () => {
@@ -5221,6 +5283,61 @@ app.get('/api/stripe-config', (req, res) => {
   }
   res.json({ publishableKey });
 });
+
+// ---- Blog Post Save Route ----
+const blogStorage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    cb(null, blogsUploadDir); // blogsUploadDir is defined near the top
+  },
+  filename: function (req, file, cb) {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
+  }
+});
+
+const blogUpload = multer({ storage: blogStorage });
+
+app.post('/api/save-blog', blogUpload.single('file-upload'), async (req, res) => {
+  const { title, author, content, tags, status } = req.body;
+  let imageUrl = null;
+
+  if (!title || !content || !status) {
+    return res.status(400).json({ success: false, message: 'Title, content, and status are required.' });
+  }
+
+  if (req.file) {
+    // Construct URL relative to the server root.
+    // Example: if file is saved in 'uploads/blogs/image.jpg', URL is '/uploads/blogs/image.jpg'
+    imageUrl = path.join('/uploads/blogs', req.file.filename).replace(/\\/g, '/'); // Ensure forward slashes for URL
+  }
+
+  const client = await pool.connect();
+  try {
+    const query = `
+      INSERT INTO blogs (title, author, content, tags, image_url, status)
+      VALUES ($1, $2, $3, $4, $5, $6)
+      RETURNING id, title, author, content, tags, image_url, status, created_at, updated_at;
+    `;
+    const values = [
+      title,
+      author || null, // Handle optional author
+      content,
+      tags || null,   // Handle optional tags
+      imageUrl,
+      status
+    ];
+    const result = await client.query(query, values);
+    const newBlog = result.rows[0];
+
+    res.status(201).json({ success: true, message: 'Blog post saved successfully!', blog: newBlog });
+  } catch (err) {
+    console.error('Error saving blog post:', err);
+    res.status(500).json({ success: false, message: 'Failed to save blog post due to a server error.' });
+  } finally {
+    client.release();
+  }
+});
+
 
 // module.exports should remain accessible.
 // If app.listen is conditional (as it is here with require.main === module),
