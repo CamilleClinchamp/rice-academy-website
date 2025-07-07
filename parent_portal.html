@@ -88,6 +88,8 @@
 
   <!-- JavaScript Logic -->
   <script>
+    let packagesData = []; // Declare packagesData globally
+
     const sidebar = document.getElementById('sidebar');
     const pageContent = document.getElementById('pageContent');
     const greetingElement = document.querySelector('header span.hidden.md\\:inline');
@@ -148,104 +150,11 @@
       renderPage();
     }
 
-    function renderPage() {
-      let html = '';
-      if (activePage === 'dashboard') {
-        html = `
-          <div class="space-y-6">
-            <h2 class="text-2xl font-bold">Welcome back, Parent!</h2>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
-                <h3 class="text-sm uppercase tracking-wider text-gray-500">Active Packages</h3>
-                <p class="text-3xl font-bold mt-2">${userPackagesData.length}</p>
-              </div>
-              <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
-                <h3 class="text-sm uppercase tracking-wider text-gray-500">Total Lessons Purchased</h3>
-                <p class="text-3xl font-bold mt-2">${userPackagesData.reduce((sum, p) => sum + (p.total_lessons || 0), 0)}</p>
-              </div>
-              <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
-                <h3 class="text-sm uppercase tracking-wider text-gray-500">Upcoming Expiries (Soon)</h3>
-                <p class="text-3xl font-bold mt-2">N/A</p> {/* Placeholder, logic can be added */}
-              </div>
-              <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
-                <h3 class="text-sm uppercase tracking-wider text-gray-500">Latest Message</h3>
-                <p class="text-3xl font-bold mt-2">${messagesData[0]?.date || "None"}</p>
-              </div>
-            </div>
-            <div class="bg-white p-6 rounded-lg shadow-md">
-              <h3 class="text-xl font-semibold mb-4">Latest News</h3>
-              <div class="space-y-4">
-                ${blogPosts.slice(0, 2).map(post => `
-                  <div class="border-l-4 border-blue-500 pl-4 py-2">
-                    <p class="font-medium">${post.title}</p>
-                    <p class="text-sm text-gray-600">${post.summary}</p>
-                    <p class="text-xs text-gray-400 mt-1">Published: ${post.date}</p>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-          </div>`;
-      } else if (activePage === 'packages') {
-        html = `
-          <div class="space-y-6">
-            <h2 class="text-2xl font-bold">My Packages</h2>
-            ${userPackagesData.length === 0 ? `
-              <div class="bg-white p-6 rounded-lg shadow-md text-center">
-                <p class="text-gray-600">You currently have no active packages.</p>
-                <a href="booking.html" class="mt-4 inline-block px-6 py-2 text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors">Book a Package</a>
-              </div>
-            ` : `
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                ${userPackagesData.map(pkg => `
-                  <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
-                    <h3 class="text-lg font-semibold mb-2">${pkg.program} - ${pkg.package_name}</h3>
-                    <div class="space-y-2">
-                      <p>Total Lessons: <strong>${pkg.total_lessons !== null && pkg.total_lessons !== undefined ? pkg.total_lessons : 'N/A'}</strong></p>
-                      <p class="text-sm text-gray-500">Purchased: ${pkg.date_of_purchase ? new Date(pkg.date_of_purchase).toLocaleDateString() : 'N/A'}</p>
-                      <p class="text-sm text-gray-500">Expires: ${pkg.package_ending_date ? new Date(pkg.package_ending_date).toLocaleDateString() : 'N/A'}</p>
-                      <!-- Add more details if needed, e.g., lessons used -->
-                    </div>
-                  </div>
-                `).join('')}
-              </div>
-            `}
-          </div>`;
-      } else if (activePage === 'messages') {
-        html = `
-          <div class="space-y-6">
-            <h2 class="text-2xl font-bold">Messages from Coach</h2>
-            <div class="space-y-4">
-              ${messagesData.map(msg => `
-                <div class="bg-white p-6 rounded-lg shadow-md">
-                  <h3 class="text-lg font-semibold">${msg.title}</h3>
-                  <p class="text-gray-700 mt-2">${msg.content}</p>
-                  <p class="text-sm text-gray-500 mt-3">From: ${msg.coach} | ${msg.date}</p>
-                </div>
-              `).join('')}
-            </div>
-          </div>`;
-      } else if (activePage === 'blogs') {
-        html = `
-          <div class="space-y-6">
-            <h2 class="text-2xl font-bold">Blog Posts</h2>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              ${blogPosts.map(post => `
-                <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
-                  <h3 class="text-lg font-semibold mb-2">${post.title}</h3>
-                  <p class="text-gray-600 mb-4">${post.summary}</p>
-                  <p class="text-xs text-gray-400">Published: ${post.date}</p>
-                </div>
-              `).join('')}
-            </div>
-          </div>`;
-      }
-      pageContent.innerHTML = html;
-    }
-
     // Initialize with dashboard
     window.onload = async () => {
       let userName = 'Parent'; // Default name
       try {
+        // Fetch session data
         const sessionResponse = await fetch('/api/check-session');
         if (sessionResponse.ok) {
           const userData = await sessionResponse.json();
@@ -256,44 +165,52 @@
                 greetingElement.textContent = `Hi, ${userName}!`;
               }
             }
-            // Fetch packages only if user is logged in and not an admin/coach (handled by API)
+            // Fetch user-specific packages if logged in and not admin/coach
             if (!userData.isAdmin && !userData.isCoach) {
               try {
-                const packagesResponse = await fetch('/api/parent/my-packages');
-                if (packagesResponse.ok) {
-                  userPackagesData = await packagesResponse.json();
+                const userPackagesResponse = await fetch('/api/parent/my-packages');
+                if (userPackagesResponse.ok) {
+                  userPackagesData = await userPackagesResponse.json();
                 } else {
-                  console.warn('Failed to fetch user packages:', packagesResponse.statusText);
-                  const errorData = await packagesResponse.json();
-                  if (errorData.message) alert(errorData.message); // Show message from API if available
-                  userPackagesData = []; // Ensure it's an empty array on failure
+                  console.warn('Failed to fetch user packages:', userPackagesResponse.statusText);
+                  const errorData = await userPackagesResponse.json();
+                  if (errorData.message) alert(errorData.message);
+                  userPackagesData = [];
                 }
               } catch (packagesError) {
                 console.error('Error fetching user packages:', packagesError);
-                userPackagesData = []; // Ensure it's an empty array on error
+                userPackagesData = [];
               }
             } else {
-                 userPackagesData = []; // Admins/coaches don't have "parent" packages
+              userPackagesData = []; // Admins/coaches don't have "parent" packages
             }
           } else {
-             console.warn('User not logged in.');
-             // Redirect to login if not logged in, or handle appropriately
-             // window.location.href = 'login.html'; // Example redirect
+            console.warn('User not logged in.');
+            // Potentially redirect to login: window.location.href = 'login.html';
           }
         } else {
           console.warn('Failed to fetch session data.');
         }
+
+        // Fetch general packages data
+        try {
+          const res = await fetch('/api/packages');
+          packagesData = await res.json();
+        } catch (err) {
+          console.error("Failed to load packages data:", err);
+          // packagesData remains [] if fetch fails, which is acceptable
+        }
+
       } catch (error) {
         console.error('Error during initial data loading:', error);
       }
-      renderPage(userName); // Pass userName to renderPage
+      renderPage(); // Call renderPage without arguments
     };
 
-    // Adjust renderPage to potentially use the fetched user name
-    // The userName parameter is added to renderPage
+    // Consolidated renderPage function. It will use global packagesData and userPackagesData.
+    // It also derives userName internally.
     function renderPage() {
       let html = '';
-      // Try to get the updated name from the header, or default
       const userName = greetingElement ? greetingElement.textContent.replace('Hi, ', '').replace('!', '') : 'Parent';
 
       if (activePage === 'dashboard') {
