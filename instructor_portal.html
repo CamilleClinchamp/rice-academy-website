@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>C2 Instructor Portal</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com "></script>
+  <style>
+    .transition-transform {
+      transition: transform 0.3s ease-in-out;
+    }
+    .hover\:shadow-lg:hover {
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    }
+    .transition-colors {
+      transition: background-color 0.3s, color 0.3s;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gray-100 flex">
+
+  <!-- Sidebar -->
+  <aside id="sidebar" class="fixed inset-y-0 left-0 z-30 w-64 bg-[#0c3c78] text-white transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out">
+    <div class="p-6">
+      <h1 class="text-2xl font-bold">C2 Instructor Portal</h1>
+    </div>
+    <nav class="mt-6 px-4">
+      <ul class="space-y-2">
+        <li><button onclick="setActivePage('dashboard')" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M3 9h18"/></svg>
+          <span class="ml-3">Dashboard</span></button></li>
+
+        <li><button onclick="setActivePage('lessons')" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+          <span class="ml-3">My Lessons</span></button></li>
+
+        <li><button onclick="setActivePage('create')" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 6v12M6 12h12"/></svg>
+          <span class="ml-3">Create Lesson</span></button></li>
+
+        <li><button onclick="setActivePage('drills')" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 4V2M12 22v-2M4 12H2M22 12h-2M12 4a8 8 0 100 16 8 8 0 000-16z"/></svg>
+          <span class="ml-3">Saved Drills</span></button></li>
+
+        <li><button onclick="setActivePage('payments')" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+          <span class="ml-3">Payments</span></button></li>
+
+        <li><button onclick="setActivePage('students')" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 00-3-3.87"/><circle cx="16" cy="7" r="4"/></svg>
+          <span class="ml-3">Students</span></button></li>
+      </ul>
+    </nav>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="flex-1 flex flex-col md:ml-64">
+    <!-- Header -->
+    <header class="bg-white shadow-sm">
+      <div class="flex justify-between items-center px-6 py-4">
+        <button onclick="toggleSidebar()" class="md:hidden text-gray-600">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"/>
+          </svg>
+        </button>
+        <div class="flex items-center space-x-4">
+          <div class="flex items-center space-x-2">
+            <img src="https://picsum.photos/seed/user/100/100 " alt="Profile" class="w-8 h-8 rounded-full"/>
+            <span class="hidden md:inline">Hi, Coach!</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <main id="content" class="flex-1 p-6 overflow-auto">
+      <div id="dashboard" class="space-y-6">
+        <h2 class="text-2xl font-bold">Welcome back, Coach!</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
+            <h3 class="text-sm uppercase tracking-wider text-gray-500">Upcoming Lessons</h3>
+            <p class="text-3xl font-bold mt-2">2</p>
+          </div>
+          <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
+            <h3 class="text-sm uppercase tracking-wider text-gray-500">Total Students</h3>
+            <p class="text-3xl font-bold mt-2">15</p>
+          </div>
+          <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
+            <h3 class="text-sm uppercase tracking-wider text-gray-500">Last Payment</h3>
+            <p class="text-3xl font-bold mt-2">Mar 15, 2025</p>
+          </div>
+          <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
+            <h3 class="text-sm uppercase tracking-wider text-gray-500">Active Packages</h3>
+            <p class="text-3xl font-bold mt-2">8</p>
+          </div>
+        </div>
+        <div class="bg-white p-6 rounded-lg shadow-md">
+          <h3 class="text-xl font-semibold mb-4">Recent Activity</h3>
+          <div class="space-y-4">
+            <div class="border-l-4 border-blue-500 pl-4 py-2">
+              <p class="font-medium">Alex Johnson</p>
+              <p class="text-sm text-gray-600">Completed on 2025-04-05 at 10:00 AM</p>
+            </div>
+            <div class="border-l-4 border-blue-500 pl-4 py-2">
+              <p class="font-medium">Samantha Lee</p>
+              <p class="text-sm text-gray-600">Upcoming on 2025-04-06 at 11:30 AM</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="lessons" class="hidden space-y-6">
+        <h2 class="text-2xl font-bold">My Lessons</h2>
+        <div class="bg-white p-6 rounded-lg shadow-md">
+          <div class="mb-6">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Filter by Student</label>
+            <input type="text" placeholder="Student name" id="filterStudent" oninput="filterLessons()" class="w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" />
+          </div>
+          <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Student</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                </tr>
+              </thead>
+              <tbody id="lessonTable" class="bg-white divide-y divide-gray-200">
+                <tr id="lesson-Alex">
+                  <td class="px-6 py-4 whitespace-nowrap">Alex Johnson</td>
+                  <td class="px-6 py-4 whitespace-nowrap">2025-04-05</td>
+                  <td class="px-6 py-4 whitespace-nowrap">10:00 AM</td>
+                  <td class="px-6 py-4 whitespace-nowrap">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">Completed</span>
+                  </td>
+                </tr>
+                <tr id="lesson-Samantha">
+                  <td class="px-6 py-4 whitespace-nowrap">Samantha Lee</td>
+                  <td class="px-6 py-4 whitespace-nowrap">2025-04-06</td>
+                  <td class="px-6 py-4 whitespace-nowrap">11:30 AM</td>
+                  <td class="px-6 py-4 whitespace-nowrap">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">Upcoming</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="create" class="hidden max-w-2xl mx-auto bg-white p-8 rounded-lg shadow-md">
+        <h2 class="text-2xl font-bold mb-6">Create New Lesson</h2>
+        <form onsubmit="handleCreateLesson(event)" class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700">Student Name</label>
+            <input required class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" />
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700">Date</label>
+              <input type="date" required class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700">Time</label>
+              <input type="time" required class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700">Notes</label>
+            <textarea rows="3" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"></textarea>
+          </div>
+          <button type="submit" class="w-full bg-[#1252a8] hover:bg-[#0c3c78] text-white py-2 px-4 rounded-lg transition-colors">
+            Schedule Lesson
+          </button>
+        </form>
+      </div>
+
+      <div id="drills" class="hidden space-y-6">
+        <h2 class="text-2xl font-bold">Saved Drills</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
+            <h3 class="text-lg font-semibold mb-2">Drill 1: Forehand Cross-Court</h3>
+            <p class="text-gray-600 mb-4">A dynamic drill focusing on consistency and footwork during cross-court forehands.</p>
+            <button class="text-blue-600 hover:text-blue-800 text-sm font-medium">View Details →</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="payments" class="hidden space-y-6">
+        <h2 class="text-2xl font-bold">Payments</h2>
+        <div class="bg-white p-6 rounded-lg shadow-md">
+          <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                </tr>
+              </thead>
+              <tbody class="bg-white divide-y divide-gray-200">
+                <tr class="hover:bg-gray-50">
+                  <td class="px-6 py-4 whitespace-nowrap">$150</td>
+                  <td class="px-6 py-4 whitespace-nowrap">Apr 10, 2025</td>
+                  <td class="px-6 py-4 whitespace-nowrap">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">Paid</span>
+                  </td>
+                </tr>
+                <tr class="hover:bg-gray-50">
+                  <td class="px-6 py-4 whitespace-nowrap">$120</td>
+                  <td class="px-6 py-4 whitespace-nowrap">Apr 15, 2025</td>
+                  <td class="px-6 py-4 whitespace-nowrap">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">Pending</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="students" class="hidden space-y-6">
+        <h2 class="text-2xl font-bold">Students</h2>
+        <div class="bg-white p-6 rounded-lg shadow-md">
+          <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Progress</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Lessons Completed</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Next Lesson</th>
+                </tr>
+              </thead>
+              <tbody class="bg-white divide-y divide-gray-200">
+                <tr class="hover:bg-gray-50">
+                  <td class="px-6 py-4 whitespace-nowrap">Alex Johnson</td>
+                  <td class="px-6 py-4 whitespace-nowrap">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">Advanced</span>
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap">12</td>
+                  <td class="px-6 py-4 whitespace-nowrap">Apr 10, 2025</td>
+                </tr>
+                <tr class="hover:bg-gray-50">
+                  <td class="px-6 py-4 whitespace-nowrap">Samantha Lee</td>
+                  <td class="px-6 py-4 whitespace-nowrap">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">Intermediate</span>
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap">8</td>
+                  <td class="px-6 py-4 whitespace-nowrap">Apr 12, 2025</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Script -->
+  <script>
+    const pages = ['dashboard', 'lessons', 'create', 'drills', 'payments', 'students'];
+    let activePage = 'dashboard';
+
+    function setActivePage(page) {
+      if (!pages.includes(page)) return;
+
+      document.getElementById(activePage).classList.add('hidden');
+      document.getElementById(page).classList.remove('hidden');
+      activePage = page;
+    }
+
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      sidebar.classList.toggle('-translate-x-full');
+    }
+
+    function filterLessons() {
+      const input = document.getElementById('filterStudent').value.toLowerCase();
+      const lessons = {
+        "lesson-Alex": "Alex Johnson",
+        "lesson-Samantha": "Samantha Lee"
+      };
+
+      for (const id in lessons) {
+        const row = document.getElementById(id);
+        if (lessons[id].toLowerCase().includes(input)) {
+          row.style.display = '';
+        } else {
+          row.style.display = 'none';
+        }
+      }
+    }
+
+    function handleCreateLesson(e) {
+      e.preventDefault();
+      alert("Lesson created successfully!");
+    }
+  </script>
+</body>
+</html>
