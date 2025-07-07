@@ -350,17 +350,22 @@
 
     function filterLessons() {
       const input = document.getElementById('filterStudent').value.toLowerCase();
-      const lessons = {
-        "lesson-Alex": "Alex Johnson",
-        "lesson-Samantha": "Samantha Lee"
-      };
+      const lessonTable = document.getElementById('lessonTable');
+      if (!lessonTable) return;
 
-      for (const id in lessons) {
-        const row = document.getElementById(id);
-        if (lessons[id].toLowerCase().includes(input)) {
-          row.style.display = '';
-        } else {
-          row.style.display = 'none';
+      const rows = lessonTable.getElementsByTagName('tr');
+
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        // Assuming student name is in the first cell (index 0)
+        const studentCell = row.cells[0]; 
+        if (studentCell) {
+          const studentName = studentCell.textContent || studentCell.innerText;
+          if (studentName.toLowerCase().includes(input)) {
+            row.style.display = '';
+          } else {
+            row.style.display = 'none';
+          }
         }
       }
     }
@@ -977,25 +982,23 @@
         }
     }
 
-    // Override setActivePage to include form initialization for 'create' page
+    // Override setActivePage to include form initialization for 'create' page and lesson loading for 'lessons' page
     const originalSetActivePage = setActivePage;
     setActivePage = function(page) {
         originalSetActivePage(page); // Call original function
 
         if (page === 'create') {
             // Ensure the form is ready and users are fetched when navigating to 'create'
-            // Check if elements exist before trying to initialize, as DOM might not be ready on initial load
             if (document.getElementById('lesson-form')) {
-                initializeLessonForm(); // This will call renderFormElements and fetchUsers
-            } else {
-                // If form isn't in DOM yet, wait for DOMContentLoaded or use a MutationObserver (complex)
-                // For simplicity, we'll rely on DOMContentLoaded to call initializeLessonForm once.
-                // And setActivePage will call it again if 'create' is selected later.
+                initializeLessonForm(); 
             }
-        } else {
-            // If navigating away from 'create', optionally reset the form
-            // resetForm(); // Or handle this based on desired UX
+        } else if (page === 'lessons') {
+            loadMyLessons(); // Load lessons when 'My Lessons' page is activated
         }
+        // Optionally, handle other pages or cleanup from 'create' page
+        // if (activePage !== 'create' && page !== 'create') { // Example: if leaving 'create'
+        // resetForm(); 
+        // }
     }
 
     // Ensure form initialization runs once DOM is loaded,
@@ -1014,6 +1017,66 @@
     });
 
     // --- End of JS from admin.html ---
+
+    async function loadMyLessons() {
+      const lessonTable = document.getElementById('lessonTable');
+      if (!lessonTable) {
+        console.error('Lesson table not found');
+        return;
+      }
+      lessonTable.innerHTML = ''; // Clear existing static rows
+
+      try {
+        const response = await fetch('/api/my-lessons');
+        if (!response.ok) {
+          if (response.status === 401) {
+            lessonTable.innerHTML = '<tr><td colspan="4" class="text-center py-4">Unauthorized. Please log in as a coach.</td></tr>';
+          } else {
+            lessonTable.innerHTML = `<tr><td colspan="4" class="text-center py-4">Error loading lessons: ${response.statusText}</td></tr>`;
+          }
+          console.error('Error fetching lessons:', response.statusText);
+          return;
+        }
+        const lessons = await response.json();
+
+        if (lessons.length === 0) {
+          lessonTable.innerHTML = '<tr><td colspan="4" class="text-center py-4">No upcoming lessons found.</td></tr>';
+          return;
+        }
+
+        lessons.forEach(lesson => {
+          const row = lessonTable.insertRow();
+          row.id = `lesson-${lesson.id}`; // Assign an ID for potential future use (e.g., filtering)
+
+          const studentCell = row.insertCell();
+          studentCell.className = 'px-6 py-4 whitespace-nowrap';
+          studentCell.textContent = lesson.student || 'N/A';
+
+          const dateCell = row.insertCell();
+          dateCell.className = 'px-6 py-4 whitespace-nowrap';
+          // Format date as YYYY-MM-DD. Assuming lesson.date is already in a compatible format or a full ISO string.
+          // If it's a full ISO string, slice it. Otherwise, ensure it's correctly formatted.
+          const lessonDate = new Date(lesson.date);
+          dateCell.textContent = lessonDate.toISOString().split('T')[0];
+
+
+          const timeCell = row.insertCell();
+          timeCell.className = 'px-6 py-4 whitespace-nowrap';
+          timeCell.textContent = lesson.time || 'N/A';
+
+          const statusCell = row.insertCell();
+          statusCell.className = 'px-6 py-4 whitespace-nowrap';
+          const statusSpan = document.createElement('span');
+          statusSpan.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800';
+          statusSpan.textContent = 'Upcoming'; // Since API now filters for upcoming
+          statusCell.appendChild(statusSpan);
+        });
+
+      } catch (error) {
+        console.error('Failed to fetch lessons:', error);
+        lessonTable.innerHTML = '<tr><td colspan="4" class="text-center py-4">Failed to load lessons. Check console for details.</td></tr>';
+      }
+    }
 
   </script>
 </body>

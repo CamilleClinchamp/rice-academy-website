@@ -3473,13 +3473,13 @@ app.get('/api/my-lessons', async (req, res) => {
     const { rows } = await pool.query(
       `SELECT id, program, coach, date, time, student, phone
        FROM bookings
-       WHERE LOWER(coach) = LOWER($1)
+       WHERE LOWER(coach) = LOWER($1) AND date >= CURRENT_DATE
        ORDER BY date ASC, time ASC`,
       [coachName]
     );
     res.json(rows);
   } catch (err) {
-    console.error('Error fetching lessons for coach:', err);
+    console.error('Error fetching upcoming lessons for coach:', err);
     res.status(500).send('Failed to fetch lessons.');
   }
 });
