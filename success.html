@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Payment Successful</title>
+  <script src="https://cdn.tailwindcss.com "></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-green-50 to-white flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8">
+  <div class="max-w-md w-full space-y-8 text-center">
+    <!-- Success Icon -->
+    <div class="flex justify-center">
+      <div class="h-16 w-16 rounded-full bg-green-100 flex items-center justify-center">
+        <svg
+          class="h-10 w-10 text-green-600"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M5 13l4 4L19 7"
+          ></path>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Title -->
+    <h2 class="text-3xl font-extrabold text-gray-900">Thank you!</h2>
+    <p class="mt-2 text-lg text-gray-600">
+      Your payment was successful.
+    </p>
+
+    <!-- Program Info -->
+    <div class="mt-6 p-4 bg-white shadow rounded-lg border border-gray-200 text-left">
+      <p class="text-sm text-gray-500">Program</p>
+      <p class="text-lg font-medium text-gray-900">{{program}}</p>
+    </div>
+
+    <!-- CTA Button -->
+    <div class="mt-6">
+      <a
+        href="parent_portal.html"
+        class="inline-flex items-center justify-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition duration-150 ease-in-out"
+      >
+        Go to Parent Portal
+      </a>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="mt-12 text-sm text-gray-500">
+    &copy; <script>document.write(new Date().getFullYear())</script> C2 Tennis Academy.
+  </footer>
+</body>
+</html>
