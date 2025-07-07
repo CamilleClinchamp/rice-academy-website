@@ -360,29 +360,23 @@
     // --- Settings Page Functions START ---
 
     async function fetchUserSettings() {
-      // Simulate API call
       console.log("Fetching user settings...");
       try {
-        // Replace with actual fetch call to GET /api/parent/settings
-        // const response = await fetch('/api/parent/settings');
-        // if (!response.ok) {
-        //   throw new Error(`HTTP error! status: ${response.status}`);
-        // }
-        // const data = await response.json();
-        // return data;
-
-        // Mock data for now:
-        await new Promise(resolve => setTimeout(resolve, 500)); // Simulate network delay
-        const mockUserData = {
-          username: "ParentUser123",
-          email: "parent@example.com",
-          phone: "123-456-7890"
-        };
-        console.log("Fetched mock user settings:", mockUserData);
-        return mockUserData;
+        const response = await fetch('/api/parent/settings');
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({ message: 'Failed to load user settings. Server returned: ' + response.status }));
+          throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+        }
+        const data = await response.json();
+        console.log("Fetched user settings:", data);
+        return data;
       } catch (error) {
         console.error("Failed to fetch user settings:", error);
-        // Return null or throw error to be handled by the caller (renderPage)
+        // Display a user-friendly message in the settings area
+        // The renderSettingsPage function will handle the null return if needed,
+        // or we can directly manipulate pageContent here, but it's better to centralize error display.
+        // For now, propagating null is fine as renderSettingsPage checks for it.
+        pageContent.innerHTML = `<p class="text-red-500 p-6">Error loading settings: ${error.message}. Please try refreshing the page.</p>`;
         return null;
       }
     }
@@ -551,75 +545,87 @@
 
     async function handleUpdateUserDetails(field, value) {
       console.log(`Updating ${field} to: ${value}`);
-      // Simulate API Call to PUT /api/parent/settings
+      const originalButtonText = document.querySelector(`#edit-${field} + .mt-3 button:first-child`)?.textContent;
+      if (document.querySelector(`#edit-${field} + .mt-3 button:first-child`)) {
+        document.querySelector(`#edit-${field} + .mt-3 button:first-child`).textContent = 'Saving...';
+        document.querySelector(`#edit-${field} + .mt-3 button:first-child`).disabled = true;
+      }
+
       try {
-        // Show some loading indicator if desired
-        // For example: pageContent.innerHTML = '<p>Saving...</p>';
-        await new Promise(resolve => setTimeout(resolve, 700)); // Simulate network delay
+        const response = await fetch('/api/parent/settings', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ [field]: value })
+        });
 
-        // const response = await fetch('/api/parent/settings', {
-        //   method: 'PUT',
-        //   headers: { 'Content-Type': 'application/json' },
-        //   body: JSON.stringify({ [field]: value })
-        // });
-        // if (!response.ok) {
-        //   const errorData = await response.json().catch(() => ({ message: 'Update failed with status: ' + response.status }));
-        //   throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
-        // }
-        // const updatedUserData = await response.json();
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({ message: 'Update failed with status: ' + response.status }));
+          throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+        }
 
-        // --- MOCK SUCCESS ---
-        console.log(`Successfully updated ${field} to ${value} (mocked).`);
-        alert(`${field.charAt(0).toUpperCase() + fieldName.slice(1)} updated successfully (mocked)!`);
+        const updatedUserData = await response.json(); // Assuming the backend returns the full updated user object
+        console.log(`Successfully updated ${field} to ${value}. Response:`, updatedUserData);
+        alert(`${field.charAt(0).toUpperCase() + field.slice(1)} updated successfully!`);
+        
         editingField = null; // Exit editing mode
-        // To reflect changes, re-fetch and re-render.
-        // This assumes the mock fetchUserSettings will somehow know about this change,
-        // or we update a local state that fetchUserSettings uses.
-        // For a real API, this would fetch fresh data.
-        // For now, we can "mock" the update in the data used by fetchUserSettings if it's a global mock object,
-        // or just rely on re-render using the same mock data for demo.
-        // Let's simulate updating the mock data if we had a global mock object (we don't currently)
-        // For simplicity, we'll just re-render. The mock data won't change unless fetchUserSettings is more complex.
-        renderPage(); // Re-fetches (mock) data and re-renders the page.
-        // return updatedUserData; 
-        // --- END MOCK SUCCESS ---
-
+        // Update greeting if username changed
+        if (field === 'username' && greetingElement) {
+            greetingElement.textContent = `Hi, ${value}!`;
+        }
+        renderPage(); // Re-fetches data (which should include the update) and re-renders the page.
+        
       } catch (error) {
         console.error(`Failed to update ${field}:`, error);
         alert(`Error updating ${field}: ${error.message}. Please try again.`);
-        // Optionally, restore editingField or keep it as is for user to retry
-        // editingField = field; // Keep editing mode
-        renderPage(); // Re-render to show current state (possibly still in edit mode if we reset editingField)
+        // Keep editing mode so user can retry or cancel
+        // editingField = field; // This is implicitly handled as we don't set it to null on error
+        if (document.querySelector(`#edit-${field} + .mt-3 button:first-child`)) {
+            document.querySelector(`#edit-${field} + .mt-3 button:first-child`).textContent = originalButtonText || 'Save';
+            document.querySelector(`#edit-${field} + .mt-3 button:first-child`).disabled = false;
+        }
+        // No full renderPage() here to keep the input field active with the user's attempted value.
+        // The user can then choose to cancel or try saving again.
       }
     }
 
     async function handleChangePassword(currentPassword, newPassword) {
       console.log(`Attempting to change password.`);
-      // Simulate API Call to PUT /api/parent/password
+      const form = document.getElementById('changePasswordForm');
+      const submitButton = form.querySelector('button[type="submit"]');
+      const originalButtonText = submitButton.textContent;
+      submitButton.textContent = 'Changing...';
+      submitButton.disabled = true;
+
       try {
-        await new Promise(resolve => setTimeout(resolve, 700)); // Simulate network delay
+        const response = await fetch('/api/parent/password', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ currentPassword, newPassword })
+        });
 
-        // const response = await fetch('/api/parent/password', {
-        //   method: 'PUT',
-        //   headers: { 'Content-Type': 'application/json' },
-        //   body: JSON.stringify({ currentPassword, newPassword })
-        // });
-        // if (!response.ok) {
-        //   const errorData = await response.json().catch(() => ({ message: 'Password change failed with status: ' + response.status }));
-        //   throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
-        // }
+        if (!response.ok) {
+          // Try to parse error message from backend, otherwise use default
+          const errorData = await response.json().catch(() => ({ message: 'Password change failed. Please check your current password and try again.' }));
+          throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+        }
 
-        // --- MOCK SUCCESS ---
-        // Assuming currentPassword was "correct" for mock
-        console.log("Password changed successfully (mocked).");
-        alert("Password changed successfully (mocked)!");
-        // return true; 
-        // --- END MOCK SUCCESS ---
-      
+        // Assuming backend returns a success message or just a 200 OK
+        // const result = await response.json(); // If backend sends a JSON response
+        console.log("Password changed successfully.");
+        alert("Password changed successfully!");
+        // Form fields are reset by handleChangePasswordSubmit already
+        
       } catch (error) {
         console.error("Failed to change password:", error);
-        alert(`Error changing password: ${error.message}. Please try again.`);
-        // return false;
+        alert(`Error changing password: ${error.message}`);
+      } finally {
+        // Reset button text and enable it, regardless of success or failure
+        if (submitButton) {
+            submitButton.textContent = originalButtonText;
+            submitButton.disabled = false;
+        }
+        // Form fields are reset by the calling function `handleChangePasswordSubmit`
+        // so no need to clear them here again.
       }
     }
 

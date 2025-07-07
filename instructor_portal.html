@@ -16,6 +16,18 @@
     .transition-colors {
       transition: background-color 0.3s, color 0.3s;
     }
+    .active-nav-link {
+      background-color: #0a2f5a !important; /* Dark blue background */
+      color: white !important; /* White text */
+    }
+    /* Ensure the hover effect on active link doesn't change background */
+    .active-nav-link:hover {
+      background-color: #0a2f5a !important; 
+    }
+    /* If SVGs are used and need to change color, they might need specific rules */
+    .active-nav-link svg {
+      stroke: white !important; /* Example: Make SVG stroke white */
+    }
   </style>
 </head>
 <body class="min-h-screen bg-gray-100 flex">
@@ -35,33 +47,33 @@
     </div>
     <nav class="mt-2 px-4">
       <ul class="space-y-2">
-        <li><button onclick="setActivePage('dashboard')" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+        <li><button onclick="setActivePage('dashboard', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M3 9h18"/></svg>
           <span class="ml-3">Dashboard</span></button></li>
 
-        <li><button onclick="setActivePage('lessons')" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+        <li><button onclick="setActivePage('lessons', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
           <span class="ml-3">My Lessons</span></button></li>
 
-        <li><button onclick="setActivePage('create')" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+        <li><button onclick="setActivePage('create', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 6v12M6 12h12"/></svg>
           <span class="ml-3">Create Lesson</span></button></li>
 
-        <li><button onclick="setActivePage('drills')" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+        <li><button onclick="setActivePage('drills', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 4V2M12 22v-2M4 12H2M22 12h-2M12 4a8 8 0 100 16 8 8 0 000-16z"/></svg>
           <span class="ml-3">Saved Drills</span></button></li>
 
-        <li><a href="coach_finances.html" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+        <li><a href="coach_finances.html" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
           <span class="ml-3">Payments</span></a></li>
 
         <li class="relative group">
-          <button class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+          <button class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <!-- Using a generic home/app icon, adjust if a specific one is preferred -->
               <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
@@ -341,15 +353,57 @@
   <!-- Script -->
   <script>
     const pages = ['dashboard', 'lessons', 'create', 'drills', 'payments', 'students'];
-    let activePage = 'dashboard';
+    let activePage = 'dashboard'; // Keep track of the content div
+    let currentActiveButton = null; // Keep track of the active button
 
-    function setActivePage(page) {
+    function setActivePage(page, buttonElement) {
       if (!pages.includes(page)) return;
 
-      document.getElementById(activePage).classList.add('hidden');
-      document.getElementById(page).classList.remove('hidden');
+      // Hide current active page content
+      if (document.getElementById(activePage)) {
+        document.getElementById(activePage).classList.add('hidden');
+      }
+      
+      // Show new page content
+      if (document.getElementById(page)) {
+        document.getElementById(page).classList.remove('hidden');
+      }
       activePage = page;
+
+      // Update active state for navigation buttons
+      const navButtons = document.querySelectorAll('.nav-button');
+      navButtons.forEach(btn => {
+        btn.classList.remove('active-nav-link');
+        // If the button has an icon, reset its stroke color if needed,
+        // or rely on CSS to handle default and active states.
+      });
+
+      if (buttonElement) {
+        buttonElement.classList.add('active-nav-link');
+        currentActiveButton = buttonElement;
+        // If the button has an icon, you might want to change its color too,
+        // e.g., buttonElement.querySelector('svg').style.stroke = 'white';
+      }
     }
+    
+    // Initialize the first active button on page load
+    document.addEventListener('DOMContentLoaded', () => {
+        // Find the button corresponding to the initial activePage (dashboard)
+        const initialActiveButton = document.querySelector(`.nav-button[onclick*="setActivePage('${activePage}'"]`);
+        if (initialActiveButton) {
+            setActivePage(activePage, initialActiveButton); // Set initial state
+        }
+        initializeLessonForm(); 
+        if (activePage === 'create' && document.getElementById('lesson-form')) {
+             if (!userList || userList.length === 0) { 
+                fetchUsers();
+             }
+             renderFormElements(); 
+        } else if (activePage === 'lessons') {
+            // This was added later, ensure it's called if 'lessons' is the initial page
+            // For now, 'dashboard' is initial, so loadMyLessons is called by the overridden setActivePage.
+        }
+    });
 
     function toggleSidebar() {
       const sidebar = document.getElementById('sidebar');
