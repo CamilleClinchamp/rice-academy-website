@@ -6,6 +6,18 @@
   <title>C2 Tennis Acadamy</title>
   <script src="https://cdn.tailwindcss.com "></script>
   <style>
+    @font-face {
+      font-family: 'Bank Gothic';
+      src: url('fonts/BankGothic.woff2') format('woff2'), /* Adjust path as needed */
+           url('fonts/BankGothic.woff') format('woff'); /* Add other formats if available */
+      font-weight: normal;
+      font-style: normal;
+    }
+
+    .font-bank-gothic {
+      font-family: 'Bank Gothic', sans-serif; /* Fallback to sans-serif */
+    }
+
     @keyframes fadeInUp {
       from {
         opacity: 0;
@@ -188,7 +200,7 @@
       <div class="absolute inset-0 bg-black opacity-50"></div>
     </div>
     <div class="z-10 text-center text-white px-6 animate-fadeInUp">
-     <h1 class="text-5xl md:text-6xl font-serif font-bold text-white text-center px-6 leading-tight">
+     <h1 class="text-5xl md:text-6xl font-bank-gothic font-bold text-white text-center px-6 leading-tight">
   Welcome to C2 Tennis Academy
 </h1>
       <p class="text-lg md:text-xl max-w-2xl mx-auto mb-8">
