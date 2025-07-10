@@ -145,17 +145,23 @@
       <!-- Action Buttons -->
       <div class="flex space-x-4 pt-4">
         <button
+          id="publish-button"
           type="button"
           class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg shadow-md transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
           Publish
         </button>
         <button
+          id="draft-button"
           type="button"
           class="px-6 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium rounded-lg shadow-md transition-colors focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2">
           Save Draft
         </button>
       </div>
     </form>
+
+    <!-- Message Area -->
+    <div id="message-area" class="mt-6"></div>
+
   </div>
 
   <!-- JavaScript -->
@@ -166,6 +172,18 @@
     const previewContent = document.getElementById("previewContent");
     const livePreview = document.getElementById("livePreview");
     const previewButtonText = document.getElementById("previewButtonText");
+
+    // Form elements
+    const blogForm = document.querySelector("form"); // Assuming there's only one form
+    const titleInput = document.getElementById("title");
+    const authorInput = document.getElementById("author");
+    // contentInput is already defined
+    const tagsInput = document.getElementById("tags");
+    const fileUploadInput = document.getElementById("file-upload");
+    const publishButton = document.getElementById("publish-button");
+    const draftButton = document.getElementById("draft-button");
+    const messageArea = document.getElementById("message-area");
+
 
     function updateCharCount() {
       charCountEl.textContent = contentInput.value.length;
@@ -201,6 +219,60 @@
         reader.readAsDataURL(file);
       }
     }
+
+    async function handleFormSubmit(event, status) {
+      event.preventDefault();
+      messageArea.innerHTML = ""; // Clear previous messages
+
+      const title = titleInput.value;
+      const content = contentInput.value;
+
+      if (!title.trim() || !content.trim()) {
+        messageArea.innerHTML = `<div class="p-4 mb-4 text-sm text-red-700 bg-red-100 rounded-lg" role="alert">Title and Content are required.</div>`;
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("title", title);
+      formData.append("author", authorInput.value);
+      formData.append("content", content);
+      formData.append("tags", tagsInput.value);
+      formData.append("status", status);
+
+      if (fileUploadInput.files[0]) {
+        formData.append("file-upload", fileUploadInput.files[0]);
+      }
+
+      try {
+        messageArea.innerHTML = `<div class="p-4 mb-4 text-sm text-blue-700 bg-blue-100 rounded-lg" role="alert">Saving...</div>`;
+        const response = await fetch("/api/save-blog", {
+          method: "POST",
+          body: formData,
+        });
+
+        const result = await response.json();
+
+        if (response.ok && result.success) {
+          messageArea.innerHTML = `<div class="p-4 mb-4 text-sm text-green-700 bg-green-100 rounded-lg" role="alert">${result.message} (Blog ID: ${result.blog.id})</div>`;
+          blogForm.reset(); // Clear the form
+          // Reset image preview
+          document.getElementById("imagePreview").classList.add("hidden");
+          document.getElementById("imagePreview").src = "";
+          document.getElementById("uploadIcon").style.display = "block";
+          document.getElementById("uploadText").textContent = "Upload an image";
+          updateCharCount(); // Reset char count and preview
+        } else {
+          messageArea.innerHTML = `<div class="p-4 mb-4 text-sm text-red-700 bg-red-100 rounded-lg" role="alert">Error: ${result.message || 'Failed to save blog post.'}</div>`;
+        }
+      } catch (error) {
+        console.error("Error submitting blog post:", error);
+        messageArea.innerHTML = `<div class="p-4 mb-4 text-sm text-red-700 bg-red-100 rounded-lg" role="alert">An unexpected error occurred. Please try again.</div>`;
+      }
+    }
+
+    publishButton.addEventListener("click", (event) => handleFormSubmit(event, "published"));
+    draftButton.addEventListener("click", (event) => handleFormSubmit(event, "draft"));
+
   </script>
 </body>
 </html>

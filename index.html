@@ -63,6 +63,9 @@
     .animate-bounce {
       animation: bounce 2s infinite;
     }
+    #logoImage {
+      transition: opacity 0.3s ease-in-out;
+    }
   </style>
 </head>
 <body class="font-sans text-gray-800">
@@ -70,7 +73,9 @@
   <!-- Navigation -->
   <nav id="navbar" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 bg-transparent">
     <div class="container mx-auto px-4 py-3 flex justify-between items-center">
-      <a href="index.html" id="logoText" class="text-xl font-bold text-white transition-colors duration-300 hover:text-[#3b82f6]" style="text-decoration: none;">C2 Tennis Academy</a>
+      <a href="index.html" id="logoText" class="text-xl font-bold text-white transition-colors duration-300 hover:text-[#3b82f6]" style="text-decoration: none;">
+        <img id="logoImage" src="images/pngwhite.png" alt="C2 Tennis Academy Logo" class="h-10 w-auto" />
+      </a>
       
       <!-- Hamburger Icon for Mobile -->
       <button id="mobileMenuOpenButton" class="md:hidden focus:outline-none" aria-label="Open menu" aria-controls="mobileMenu" aria-expanded="false">
@@ -416,7 +421,8 @@ At C2, tennis is more than a game — it’s a journey of discipline, growth, an
   <script>
     // Keep existing navbar, logoText, menuIcon, body, setNavbarScrolledStyle, setNavbarTransparentStyle, handleScroll (for desktop)
     const navbar = document.getElementById('navbar');
-    const logoText = document.getElementById('logoText'); // This is an 'a' tag now, but ID is the same
+    const logoText = document.getElementById('logoText'); // This is an 'a' tag now, an ID for the link itself
+    const logoImage = document.getElementById('logoImage'); // Our new image
     const menuIcon = document.getElementById('menuIcon'); // Hamburger/X icon in the navbar
     const body = document.body;
 
@@ -429,8 +435,9 @@ At C2, tennis is more than a game — it’s a journey of discipline, growth, an
     function setNavbarScrolledStyle() {
       navbar.classList.add('bg-white', 'shadow-md');
       navbar.classList.remove('bg-transparent');
-      logoText.classList.remove('text-white');
-      logoText.classList.add('text-black');
+      if (logoImage) logoImage.src = 'images/C2tennis.png'; // Change logo to dark version
+      // logoText.classList.remove('text-white'); // No longer needed for logoText color
+      // logoText.classList.add('text-black');    // No longer needed for logoText color
       // Ensure menuIcon is black when navbar is scrolled (and mobile menu is closed)
       if (mobileMenuOpenButton.getAttribute('aria-expanded') === 'false') {
         menuIcon.setAttribute('stroke', 'black');
@@ -447,8 +454,9 @@ At C2, tennis is more than a game — it’s a journey of discipline, growth, an
     function setNavbarTransparentStyle() {
       navbar.classList.remove('bg-white', 'shadow-md');
       navbar.classList.add('bg-transparent');
-      logoText.classList.remove('text-black');
-      logoText.classList.add('text-white');
+      if (logoImage) logoImage.src = 'images/pngwhite.png'; // Change logo to white version
+      // logoText.classList.remove('text-black'); // No longer needed for logoText color
+      // logoText.classList.add('text-white');    // No longer needed for logoText color
        // Ensure menuIcon is white when navbar is transparent (and mobile menu is closed)
       if (mobileMenuOpenButton.getAttribute('aria-expanded') === 'false') {
         menuIcon.setAttribute('stroke', 'white');
