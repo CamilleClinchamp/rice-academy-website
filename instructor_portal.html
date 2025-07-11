@@ -476,7 +476,7 @@
                 const hasParticipants = participantsByDate[day]?.length > 0;
 
                 const button = document.createElement("button");
-                button.className = `flex flex-col items-center justify-center w-12 h-12 rounded-full transition-colors bg-white text-gray-700 hover:bg-gray-100 shadow-sm`;
+                button.className = `flex flex-col items-center justify-center w-12 h-12 rounded-full transition-colors bg-white text-gray-700 hover:bg-blue-500 shadow-sm`;
                 button.innerHTML = `
                   <span class="text-base font-semibold">${day}</span>
                   <div class="mt-1 flex space-x-1">
@@ -488,7 +488,7 @@
                   selectedDate = day;
                   updateSelectedDay();
                   document.querySelectorAll("#day-buttons button").forEach(btn => {
-                    btn.className = `flex flex-col items-center justify-center w-12 h-12 rounded-full transition-colors bg-white text-gray-700 hover:bg-gray-100 shadow-sm`;
+                    btn.className = `flex flex-col items-center justify-center w-12 h-12 rounded-full transition-colors bg-white text-gray-700 hover:bg-blue-500 shadow-sm`;
                   });
                   button.classList.add("bg-blue-600", "text-white", "shadow-md");
                 });
