@@ -129,8 +129,8 @@
     const sidebar = document.getElementById('sidebar');
     const pageContent = document.getElementById('pageContent');
     const greetingElement = document.querySelector('header span.hidden.md\\:inline');
-    const welcomeMessageElement = document.querySelector('main#pageContent h2.text-2xl.font-bold');
-    const sidebarCloseButton = document.getElementById('sidebarCloseButton'); // Added this line
+    // const welcomeMessageElement = document.querySelector('main#pageContent h2.text-2xl.font-bold'); // Welcome message is now dynamic within renderPage
+    const sidebarCloseButton = document.getElementById('sidebarCloseButton'); 
 
 
     let activePage = 'dashboard';
@@ -138,8 +138,11 @@
 
     // This will be populated by API call
     let userPackagesData = []; 
-    let parentStudentsData = []; // To store students of the logged-in parent
-    let activePackagesCount = 0; // Variable to store the count
+    let activeParentStudents = []; // Stores students with active packages for the filter buttons
+    let studentSchedulesState = {}; // Stores selected days for each student: { studentId: ['YYYY-MM-DD', ...], ... }
+    let currentActiveStudentId = null; // ID of the currently selected student filter, null for "All" or default
+
+    let activePackagesCount = 0; // Variable to store the count, might need to be student-specific
 
     // Mock Data for other sections (can be replaced by API calls too if needed)
     const messagesData = [
@@ -240,27 +243,38 @@
                 userPackagesData = [];
               }
 
-              // Fetch students for the parent
+              // Fetch userPackagesData (already exists)
+
+              // Fetch active students for the parent (for filter buttons)
               try {
-                const parentPlayersResponse = await fetch('/api/parent-players');
-                if (parentPlayersResponse.ok) {
-                  const allParentPlayers = await parentPlayersResponse.json();
-                  // Find the current parent's students
-                  const currentParentEntry = allParentPlayers.find(p => p.user_id === userData.id);
-                  if (currentParentEntry && currentParentEntry.students) {
-                    parentStudentsData = currentParentEntry.students.filter(s => s.id !== null && s.name !== null); // Filter out invalid students
-                    console.log("Parent's students loaded:", parentStudentsData);
-                  } else {
-                    parentStudentsData = [];
-                    console.log("No students found for this parent or parent entry missing.");
+                const activeStudentsResponse = await fetch('/api/parent-active-students');
+                if (activeStudentsResponse.ok) {
+                  activeParentStudents = await activeStudentsResponse.json();
+                  console.log("Active parent's students with active packages loaded:", activeParentStudents);
+                  // Initialize studentSchedulesState for each active student
+                  activeParentStudents.forEach(student => {
+                    if (!studentSchedulesState[student.id]) {
+                      studentSchedulesState[student.id] = {
+                        selectedDays: [],
+                        previouslySavedDates: [], 
+                        activePackageId: null,    
+                        remainingLessons: 0,    
+                        expirationDate: null    
+                      };
+                    }
+                  });
+                  // Default to the first student if available and no student is currently active
+                  if (activeParentStudents.length > 0 && currentActiveStudentId === null) {
+                    // currentActiveStudentId = activeParentStudents[0].id; // Or keep null for an "Overall" view initially
+                    // console.log("Default active student ID potentially set to:", currentActiveStudentId);
                   }
                 } else {
-                  console.warn('Failed to fetch parent-players:', parentPlayersResponse.statusText);
-                  parentStudentsData = [];
+                  console.warn('Failed to fetch active parent students:', activeStudentsResponse.statusText);
+                  activeParentStudents = [];
                 }
               } catch (studentsError) {
-                console.error('Error fetching parent-players:', studentsError);
-                parentStudentsData = [];
+                console.error('Error fetching active parent students:', studentsError);
+                activeParentStudents = [];
               }
 
               // Fetch active packages count if the user is a coach
@@ -449,87 +463,80 @@
             dynamicWelcomeMessageElement.textContent = `Welcome back, ${userName}!`;
         }
 
-        // Populate Student Filter Buttons
+        // Populate Student Filter Buttons for Tennis Class Scheduler
         const studentFilterButtonsContainer = document.getElementById('studentFilterButtonsContainer');
-        if (studentFilterButtonsContainer && parentStudentsData && parentStudentsData.length > 0) {
-          let studentButtonsHTML = '<span class="mr-2 font-semibold text-gray-700">Filter by Student:</span>';
-          // "All Students" button
-          studentButtonsHTML += `
-            <button 
-              onclick="handleStudentFilterClick(null)" 
-              class="px-4 py-2 mr-2 mb-2 text-sm font-medium rounded-lg transition-colors shadow-sm
-                     ${selectedStudentFilter === null ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}">
-              All Students
-            </button>`;
-          parentStudentsData.forEach(student => {
-            // Ensure student and student.id are valid before creating a button
+        if (studentFilterButtonsContainer && activeParentStudents && activeParentStudents.length > 0) {
+          let studentButtonsHTML = '<span class="mr-2 font-semibold text-gray-700">View Schedule For:</span>';
+          // "All Students" / Overview button - behavior TBD, for now, it means no specific student selected
+          // studentButtonsHTML += `
+          //   <button 
+          //     onclick="handleStudentFilterClick(null)" 
+          //     class="px-3 py-1.5 mr-2 mb-2 text-xs font-medium rounded-full transition-colors shadow-sm
+          //            ${currentActiveStudentId === null ? 'bg-blue-600 text-white hover:bg-blue-700 ring-2 ring-blue-300' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}">
+          //     Parent Overview
+          //   </button>`;
+          activeParentStudents.forEach(student => {
             if (student && student.id !== null && student.name !== null) {
               studentButtonsHTML += `
                 <button 
                   onclick="handleStudentFilterClick(${student.id})" 
-                  class="px-4 py-2 mr-2 mb-2 text-sm font-medium rounded-lg transition-colors shadow-sm
-                         ${selectedStudentFilter === student.id ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}">
+                  class="px-3 py-1.5 mr-2 mb-2 text-xs font-medium rounded-full transition-colors shadow-sm
+                         ${currentActiveStudentId === student.id ? 'bg-blue-600 text-white hover:bg-blue-700 ring-2 ring-blue-300' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}">
                   ${student.name}
                 </button>`;
             }
           });
           studentFilterButtonsContainer.innerHTML = studentButtonsHTML;
         } else if (studentFilterButtonsContainer) {
-          studentFilterButtonsContainer.innerHTML = '<p class="text-sm text-gray-500">No students found for this account to filter by.</p>'; // Clear if no students or provide a message
+          studentFilterButtonsContainer.innerHTML = '<p class="text-sm text-gray-500">No students with active packages found for scheduling.</p>';
         }
 
         // Calculate and populate parent-specific package data for dashboard
-        // This section will be updated to consider the selectedStudentFilter
-        // For now, it shows aggregate data. The actual filtering of data will happen
-        // once the backend supports student_id in packages and calendar data.
-
-        // Filter userPackagesData based on selectedStudentFilter (placeholder for when student_id is in package data)
-        const filteredUserPackages = userPackagesData.filter(pkg => {
-            if (selectedStudentFilter === null) return true; // Show all if "All Students" is selected
-            // TODO: Add condition here once pkg.student_id exists: return pkg.student_id === selectedStudentFilter;
-            return true; // For now, show all packages as student_id is not yet in package data
-        });
-
-        if (filteredUserPackages && filteredUserPackages.length > 0) {
-          const parentActivePackagesCount = filteredUserPackages.length;
+        // This needs to be adapted if dashboard stats should reflect the currentActiveStudentId
+        // For now, it shows aggregate data for the parent.
+        if (userPackagesData && userPackagesData.length > 0) {
+          const parentActivePackagesCount = userPackagesData.filter(pkg => {
+            const endDate = pkg.package_ending_date ? new Date(pkg.package_ending_date) : null;
+            return !endDate || endDate >= new Date(); // Active if no end date or end date is in the future
+          }).length;
           
-          const parentTotalLessonsCount = filteredUserPackages.reduce((sum, pkg) => sum + (pkg.total_lessons || 0), 0);
+          const parentTotalLessonsCount = userPackagesData.reduce((sum, pkg) => sum + (pkg.total_lessons || 0), 0);
           
-          const parentRemainingLessonsCount = filteredUserPackages.reduce((totalRemaining, pkg) => {
-            // This calculation for remaining lessons based on weeks passed is a placeholder
-            // and should ideally come directly from a backend calculation or be more sophisticated.
-            // For now, keeping the existing logic but applying it to filteredUserPackages.
-            const purchaseDate = new Date(pkg.date_of_purchase);
-            const currentDate = new Date();
-            const millisecondsPerWeek = 1000 * 60 * 60 * 24 * 7;
-            const weeksPassed = Math.floor((currentDate - purchaseDate) / millisecondsPerWeek);
-            const totalLessonsInPackage = Number(pkg.total_lessons) || 0;
-            // This weekly deduction logic might not be accurate.
-            // A more accurate way would be to count used lessons from user_package_dates.
-            // For now, this is a visual placeholder based on original logic.
-            const remainingInPackage = Math.max(0, totalLessonsInPackage - (weeksPassed * 4)); 
-            return totalRemaining + remainingInPackage;
-          }, 0);
-
+          // Remaining lessons and expiry would ideally be fetched from a student-specific package if currentActiveStudentId is set.
+          // For now, this is still parent aggregate.
+          // This logic for remaining lessons is a placeholder.
+          let parentRemainingLessonsCount = 0; // Placeholder
           let soonestExpiry = null;
-          filteredUserPackages.forEach(pkg => {
-            if (pkg.package_ending_date) {
-              const expiry = new Date(pkg.package_ending_date);
-              const currentDate = new Date();
-              currentDate.setHours(0,0,0,0); 
+          // This calculation will be more accurate once calendar data per student is integrated
+          // For now, sum up from userPackagesData or use data from studentSchedulesState if available for currentActiveStudentId
 
-              if (expiry >= currentDate) { 
-                if (!soonestExpiry || expiry < soonestExpiry) {
-                  soonestExpiry = expiry;
-                }
-              }
+          if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId]) {
+            parentRemainingLessonsCount = studentSchedulesState[currentActiveStudentId].remainingLessons;
+            if (studentSchedulesState[currentActiveStudentId].expirationDate) {
+                soonestExpiry = new Date(studentSchedulesState[currentActiveStudentId].expirationDate);
             }
-          });
+          } else { // Fallback to less accurate parent-level aggregate if no student selected or state not ready
+             userPackagesData.forEach(pkg => {
+                const purchaseDate = new Date(pkg.date_of_purchase);
+                const currentDate = new Date();
+                const millisecondsPerWeek = 1000 * 60 * 60 * 24 * 7;
+                const weeksPassed = Math.floor((currentDate - purchaseDate) / millisecondsPerWeek);
+                const totalLessonsInPackage = Number(pkg.total_lessons) || 0;
+                parentRemainingLessonsCount += Math.max(0, totalLessonsInPackage - (weeksPassed * 4)); // Example placeholder
+
+                if (pkg.package_ending_date) {
+                    const expiry = new Date(pkg.package_ending_date);
+                    if (expiry >= currentDate && (!soonestExpiry || expiry < soonestExpiry)) {
+                        soonestExpiry = expiry;
+                    }
+                }
+            });
+          }
           const parentSoonestExpiryDateString = soonestExpiry ? soonestExpiry.toLocaleDateString() : "N/A";
 
           document.getElementById('parentActivePackages').textContent = parentActivePackagesCount;
           document.getElementById('parentTotalLessons').textContent = parentTotalLessonsCount;
-          document.getElementById('parentRemainingLessons').textContent = parentRemainingLessonsCount; // This will be more accurate after calendar integration
+          document.getElementById('parentRemainingLessons').textContent = parentRemainingLessonsCount;
           document.getElementById('parentPackageExpires').textContent = parentSoonestExpiryDateString;
 
         } else {
@@ -538,71 +545,79 @@
           document.getElementById('parentRemainingLessons').textContent = '0';
           document.getElementById('parentPackageExpires').textContent = 'N/A';
         }
-        // Initialize or re-initialize calendar data, potentially filtered by student
-        await initializeCalendarData(); // This will use selectedStudentFilter internally
+        
+        // Initialize or re-initialize calendar data, filtered by currentActiveStudentId
+        await initializeCalendarData(currentActiveStudentId); 
 
       } else if (activePage === 'packages') {
-        // Filter packages displayed on "My Packages" page based on selectedStudentFilter
+        // Filter packages displayed on "My Packages" page based on currentActiveStudentId
         const studentFilteredPackages = userPackagesData.filter(pkg => {
-            if (selectedStudentFilter === null) return true;
-            // TODO: Add condition here once pkg.student_id exists: return pkg.student_id === selectedStudentFilter;
-            return true; // Placeholder: show all packages until student_id is available in package data
+            if (currentActiveStudentId === null) return true; // Show all if "Parent Overview" or no specific student selected
+            return pkg.student_id === currentActiveStudentId; // Assumes userPackagesData contains student_id for each package
         });
+
+        const currentStudentName = currentActiveStudentId && activeParentStudents.find(s => s.id === currentActiveStudentId)
+                                 ? activeParentStudents.find(s => s.id === currentActiveStudentId).name
+                                 : null;
 
         html = `
           <div class="space-y-6">
-            <h2 class="text-2xl font-bold">My Packages ${selectedStudentFilter !== null && parentStudentsData.find(s => s.id === selectedStudentFilter) ? `for ${parentStudentsData.find(s => s.id === selectedStudentFilter).name}` : ''}</h2>
+            <h2 class="text-2xl font-bold">My Packages ${currentStudentName ? `for ${currentStudentName}` : '(All Students)'}</h2>
             <!-- Student Filter Buttons for Packages Page -->
-            <div id="studentFilterButtonsContainerPackagesPage" class="mb-4">
+            <div id="studentFilterButtonsContainerPackagesPage" class="mb-4 flex flex-wrap items-center">
               <!-- Buttons will be injected here -->
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
               ${studentFilteredPackages.length > 0 ? studentFilteredPackages.map(pkg => {
                 const purchaseDate = new Date(pkg.date_of_purchase);
-                const currentDate = new Date();
-                const millisecondsPerWeek = 1000 * 60 * 60 * 24 * 7;
-                const weeksPassed = Math.floor((currentDate - purchaseDate) / millisecondsPerWeek);
-                // Placeholder for remaining lessons, similar to dashboard
-                const remainingLessons = Math.max(0, (pkg.total_lessons || 0) - (weeksPassed * 4)); 
+                // Placeholder for remaining lessons - this should ideally come from studentSchedulesState or a more accurate backend calculation per student
+                let remainingLessons = pkg.total_lessons || 0; // Default to total if no specific calculation
+                if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId] && pkg.id === studentSchedulesState[currentActiveStudentId].activePackageId) {
+                    remainingLessons = studentSchedulesState[currentActiveStudentId].remainingLessons;
+                } else if (currentActiveStudentId === null) { // Generic calculation for "All Students" view
+                    const weeksPassed = Math.floor((new Date() - purchaseDate) / (1000 * 60 * 60 * 24 * 7));
+                    remainingLessons = Math.max(0, (pkg.total_lessons || 0) - (weeksPassed * 4)); // Example placeholder
+                }
+
                 const expiryDate = pkg.package_ending_date ? new Date(pkg.package_ending_date).toLocaleDateString() : 'N/A';
-                // TODO: Add student name to package display if pkg.student_id and student name mapping is available
-                // const studentNameForPackage = parentStudentsData.find(s => s.id === pkg.student_id)?.name || 'N/A';
+                const studentNameForPackage = activeParentStudents.find(s => s.id === pkg.student_id)?.name || 'N/A (or Parent)';
 
                 return `
                 <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
                   <h3 class="text-lg font-semibold mb-2">${pkg.program || 'N/A'} (${pkg.package_name || 'Unnamed Package'})</h3>
-                  <!-- <p class="text-sm text-gray-600 mb-1">For: ${studentNameForPackage}</p> -->
+                  <p class="text-sm text-gray-600 mb-1">For: ${studentNameForPackage}</p>
                   <div class="space-y-2">
                     <p>Total Lessons: <strong>${pkg.total_lessons || 0}</strong></p>
-                    <p>Remaining: <strong>${remainingLessons}</strong></p> <!-- This will be more accurate with calendar integration -->
+                    <p>Remaining: <strong>${remainingLessons}</strong></p>
                     <p class="text-sm text-gray-500">Purchased: ${purchaseDate.toLocaleDateString()}</p>
                     <p class="text-sm text-gray-500">Expires: ${expiryDate}</p>
                   </div>
                 </div>
               `;
-              }).join('') : `<p class="text-gray-600">No packages found ${selectedStudentFilter !== null && parentStudentsData.find(s => s.id === selectedStudentFilter) ? `for ${parentStudentsData.find(s => s.id === selectedStudentFilter).name}` : 'for the current filter'}.</p>`}
+              }).join('') : `<p class="text-gray-600">No packages found ${currentStudentName ? `for ${currentStudentName}` : 'for the current filter'}.</p>`}
             </div>
           </div>`;
         pageContent.innerHTML = html;
 
         // Populate Student Filter Buttons on the Packages page as well
         const pkgsPageFilterContainer = document.getElementById('studentFilterButtonsContainerPackagesPage');
-        if (pkgsPageFilterContainer && parentStudentsData && parentStudentsData.length > 0) {
+        if (pkgsPageFilterContainer && activeParentStudents && activeParentStudents.length > 0) {
           let studentButtonsHTMLPkgs = '<span class="mr-2 font-semibold text-gray-700">Show packages for:</span>';
+          // "All Students" button for packages page
           studentButtonsHTMLPkgs += `
             <button 
               onclick="handleStudentFilterClick(null)" 
-              class="px-4 py-2 mr-2 mb-2 text-sm font-medium rounded-lg transition-colors shadow-sm
-                     ${selectedStudentFilter === null ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}">
+              class="px-3 py-1.5 mr-2 mb-2 text-xs font-medium rounded-full transition-colors shadow-sm
+                     ${currentActiveStudentId === null ? 'bg-blue-600 text-white hover:bg-blue-700 ring-2 ring-blue-300' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}">
               All Students
             </button>`;
-          parentStudentsData.forEach(student => {
+          activeParentStudents.forEach(student => {
              if (student && student.id !== null && student.name !== null) {
                 studentButtonsHTMLPkgs += `
                 <button 
                     onclick="handleStudentFilterClick(${student.id})" 
-                    class="px-4 py-2 mr-2 mb-2 text-sm font-medium rounded-lg transition-colors shadow-sm
-                           ${selectedStudentFilter === student.id ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}">
+                    class="px-3 py-1.5 mr-2 mb-2 text-xs font-medium rounded-full transition-colors shadow-sm
+                           ${currentActiveStudentId === student.id ? 'bg-blue-600 text-white hover:bg-blue-700 ring-2 ring-blue-300' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}">
                     ${student.name}
                 </button>`;
              }
@@ -940,107 +955,123 @@
     // --- Settings Page Functions END ---
 
     // --- NEW Calendar Scheduler START ---
-    let newCalendarSelectedDates = [];
-    let newCalendarCurrentMonthDate = new Date(); // Renamed from currentMonth in example
+    // let newCalendarSelectedDates = []; // This will now be managed within studentSchedulesState
+    let newCalendarCurrentMonthDate = new Date(); 
     let newCalendarReminderEnabled = false;
-    let initialRemainingLessonsForCalendar = 0; // To store initially calculated remaining lessons
-    let previouslySavedDatesFromServer = []; // To store dates loaded from server
-    let currentPackageId = null; // Variable to store the active package ID
-    let selectedStudentFilter = null; // null for All, or student_id
+    // let initialRemainingLessonsForCalendar = 0; // Will be part of studentSchedulesState
+    // let previouslySavedDatesFromServer = []; // Will be part of studentSchedulesState
+    // let currentPackageId = null; // Will be part of studentSchedulesState
 
-    function handleStudentFilterClick(studentId) {
-      selectedStudentFilter = studentId;
-      console.log("Student filter changed to:", studentId);
-      // Re-render the page to reflect the filter change.
-      // This will also update the active state of buttons.
-      renderPage(); 
-      // Future: This should ideally only re-render the calendar or parts affected by the filter
-      // and also trigger filtering of displayed package info / calendar availability.
+    async function handleStudentFilterClick(studentId) { // studentId can be null for "All" or parent overview
+      console.log("Student filter clicked. Attempting to set active student to:", studentId);
+      currentActiveStudentId = studentId;
+      
+      // Re-render the entire page content to update button styles and trigger calendar re-initialization
+      await renderPage(); 
+      // The initializeCalendarData called by renderPage will use the new currentActiveStudentId
     }
 
-    async function fetchActivePackageId() {
+    async function fetchActivePackageIdForStudent(studentId) { // Renamed to be more specific
+      // If no studentId is provided (e.g. parent overview), this might return null or parent's general package.
+      // For now, it requires a studentId to fetch a specific package.
+      if (studentId === null) { // If currentActiveStudentId is null (e.g. "All Students" or no selection)
+        console.log("fetchActivePackageIdForStudent: No specific student selected, cannot fetch specific package ID.");
+        return null; // Or handle as per requirements for an "all students" view
+      }
       try {
-        let apiUrl = '/api/get-active-package-id';
-        if (selectedStudentFilter !== null) {
-          apiUrl += `?studentId=${selectedStudentFilter}`;
-        }
-        const response = await fetch(apiUrl);
+        const response = await fetch(`/api/get-active-package-id?studentId=${studentId}`);
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({}));
-          console.warn(`Failed to fetch active package ID (student: ${selectedStudentFilter}):`, errorData.message || response.statusText);
+          console.warn(`Failed to fetch active package ID for student ${studentId}:`, errorData.message || response.statusText);
           return null;
         }
         const data = await response.json();
         return data.packageId;
       } catch (error) {
-        console.error(`Error fetching active package ID (student: ${selectedStudentFilter}):`, error);
+        console.error(`Error fetching active package ID for student ${studentId}:`, error);
         return null;
       }
     }
 
-    async function initializeCalendarData() {
-      console.log("Initializing calendar data. Selected student filter:", selectedStudentFilter);
-      currentPackageId = await fetchActivePackageId(); // fetchActivePackageId now uses selectedStudentFilter
-      if (!currentPackageId) {
-        console.warn(`Calendar data initialization: Active package ID not found for student filter "${selectedStudentFilter}". Save functionality might be impaired.`);
-        const saveButtonEl = document.getElementById("save-button");
+    async function initializeCalendarData(forStudentId) { // Accepts studentId, can be null
+      console.log("Initializing calendar data for student ID:", forStudentId);
+
+      let studentState = studentSchedulesState[forStudentId];
+      if (forStudentId && !studentState) { // Ensure state object exists for the student
+          studentSchedulesState[forStudentId] = { selectedDays: [], previouslySavedDates: [], activePackageId: null, remainingLessons: 0, expirationDate: null };
+          studentState = studentSchedulesState[forStudentId];
+      } else if (!forStudentId) { // Handling for "All Students" or no specific student selected
+          // Reset UI elements to default/summary state if needed, or show a message
+          if (document.getElementById("remaining-classes")) document.getElementById("remaining-classes").textContent = '--';
+          if (document.getElementById("expiration-date")) document.getElementById("expiration-date").textContent = '--/--/----';
+          if (document.getElementById("expiring-soon")) document.getElementById("expiring-soon").classList.add("hidden");
+          if (document.getElementById("save-button")) document.getElementById("save-button").disabled = true;
+          
+          // Clear selections from the calendar grid if it's a general view without save functionality
+          // newCalendarSelectedDates = []; // This global var is being phased out
+          renderNewCalendar(); // Render an empty or default state calendar
+          return; // Exit if no specific student to load data for
+      }
+
+      studentState.activePackageId = await fetchActivePackageIdForStudent(forStudentId);
+      
+      const saveButtonEl = document.getElementById("save-button");
+      if (!studentState.activePackageId) {
+        console.warn(`Calendar init: Active package ID not found for student ${forStudentId}. Save functionality disabled.`);
         if (saveButtonEl) {
             saveButtonEl.disabled = true;
-            saveButtonEl.title = "Cannot save schedule: No active package found for the current filter.";
+            saveButtonEl.title = "Cannot save: No active package for this student.";
             saveButtonEl.classList.add("bg-gray-300", "cursor-not-allowed");
             saveButtonEl.classList.remove("bg-indigo-600", "hover:bg-indigo-700");
         }
+      } else {
+         if (saveButtonEl) { // Re-enable if a package ID is found, actual savability depends on selections
+            // saveButtonEl.disabled = studentState.selectedDays.length === 0; // Disabled if no selections
+            // updateNewCalendarUI will handle this more comprehensively
+         }
       }
 
       try {
-        let calendarApiUrl = '/api/calendar-data';
-        if (selectedStudentFilter !== null) {
-          calendarApiUrl += `?studentId=${selectedStudentFilter}`;
-        }
-        console.log(`Fetching calendar data from: ${calendarApiUrl}`); // Log the URL
+        const calendarApiUrl = `/api/calendar-data?studentId=${forStudentId}`;
+        console.log(`Fetching student-specific calendar data from: ${calendarApiUrl}`);
         const response = await fetch(calendarApiUrl); 
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({}));
-          throw new Error(errorData.message || `Failed to load calendar data (student: ${selectedStudentFilter}): ${response.statusText}`);
+          throw new Error(errorData.message || `Failed to load calendar data for student ${forStudentId}: ${response.statusText}`);
         }
         const data = await response.json();
-        console.log("Calendar data from server (currently not student-filtered):", data);
+        console.log(`Calendar data for student ${forStudentId}:`, data);
 
-        // TODO: These values should be student-specific once backend is updated.
-        initialRemainingLessonsForCalendar = data.total_remaining_lessons || 0;
+        studentState.remainingLessons = data.total_remaining_lessons || 0;
+        studentState.expirationDate = data.expiration_date || null;
+        studentState.previouslySavedDates = data.previously_selected_dates || [];
+        studentState.selectedDays = [...new Set(studentState.previouslySavedDates)]; // Initialize current selections with saved ones
+
+        if (document.getElementById("remaining-classes")) document.getElementById("remaining-classes").textContent = studentState.remainingLessons;
         
-        const remainingClassesEl = document.getElementById("remaining-classes");
-        if (remainingClassesEl) remainingClassesEl.textContent = initialRemainingLessonsForCalendar;
-
         const expirationDateEl = document.getElementById("expiration-date");
         const expiringSoonEl = document.getElementById("expiring-soon");
-
-        if (data.expiration_date && expirationDateEl && expiringSoonEl) {
-          expirationDateEl.textContent = new Date(data.expiration_date).toLocaleDateString();
-          const expiryDate = new Date(data.expiration_date);
-          const today = new Date();
-          today.setHours(0,0,0,0);
-          const diffTime = expiryDate - today;
-          const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        if (studentState.expirationDate && expirationDateEl && expiringSoonEl) {
+          expirationDateEl.textContent = new Date(studentState.expirationDate).toLocaleDateString();
+          const expiry = new Date(studentState.expirationDate);
+          const today = new Date(); today.setHours(0,0,0,0);
+          const diffDays = Math.ceil((expiry - today) / (1000 * 60 * 60 * 24));
           expiringSoonEl.classList.toggle("hidden", !(diffDays >= 0 && diffDays <= 7));
         } else if (expirationDateEl) {
           expirationDateEl.textContent = '--/--/----';
           if (expiringSoonEl) expiringSoonEl.classList.add("hidden");
         }
         
-        // TODO: previouslySavedDatesFromServer should also be student-specific from the backend.
-        previouslySavedDatesFromServer = data.previously_selected_dates || [];
-        newCalendarSelectedDates = [...new Set(previouslySavedDatesFromServer)]; 
-
-        renderNewCalendar();
+        renderNewCalendar(); // This will use studentSchedulesState[currentActiveStudentId]
 
       } catch (error) {
-        console.error("Error initializing calendar data:", error);
-        alert(`Error loading calendar data: ${error.message}`);
+        console.error(`Error initializing calendar data for student ${forStudentId}:`, error);
+        alert(`Error loading calendar data for student: ${error.message}`);
         if (document.getElementById("remaining-classes")) document.getElementById("remaining-classes").textContent = 'Error';
         if (document.getElementById("expiration-date")) document.getElementById("expiration-date").textContent = 'Error';
-        initialRemainingLessonsForCalendar = 0;
-        newCalendarSelectedDates = [];
+        studentState.remainingLessons = 0;
+        studentState.selectedDays = [];
+        studentState.previouslySavedDates = [];
         renderNewCalendar(); 
       }
     }
@@ -1049,15 +1080,21 @@
       return newCalendarCurrentMonthDate.toLocaleString("default", { month: "long", year: "numeric" });
     }
 
-    function generateCalendarDays() { // Uses newCalendarCurrentMonthDate, newCalendarSelectedDates
+    function generateCalendarDays() {
       const year = newCalendarCurrentMonthDate.getFullYear();
       const month = newCalendarCurrentMonthDate.getMonth();
       const firstDay = new Date(year, month, 1);
       const lastDay = new Date(year, month + 1, 0);
       const daysInMonth = lastDay.getDate();
       const startDay = firstDay.getDay(); // 0 (Sun) - 6 (Sat)
-
       const days = [];
+
+      // Get current student's schedule state, or defaults if no student selected / no state
+      const studentState = currentActiveStudentId ? studentSchedulesState[currentActiveStudentId] : null;
+      const currentSelectedDays = studentState ? studentState.selectedDays : [];
+      const currentSavedDates = studentState ? studentState.previouslySavedDates : [];
+      const currentRemainingLessons = studentState ? studentState.remainingLessons : 0;
+
 
       for (let i = 0; i < startDay; i++) {
         days.push({ date: null });
@@ -1067,73 +1104,71 @@
         const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(i).padStart(2, "0")}`;
         const currentDayObj = new Date(year, month, i);
         const dayOfWeek = currentDayObj.getDay();
-        const isWeekend = dayOfWeek === 0 || dayOfWeek === 6; // Sunday or Saturday
-        const isSelected = newCalendarSelectedDates.includes(dateStr);
+        const isWeekend = dayOfWeek === 0 || dayOfWeek === 6; 
+        const isSelected = currentSelectedDays.includes(dateStr);
         const isPast = new Date(dateStr) < new Date().setHours(0, 0, 0, 0);
-        const isSaved = previouslySavedDatesFromServer.includes(dateStr); // Check if the date is saved
+        const isSaved = currentSavedDates.includes(dateStr);
         
-        // Disable if past, weekend, or if no more classes can be selected (and not already selected/saved)
-        // or if the date is already saved.
-        const noMoreClassesCanBeSelected = initialRemainingLessonsForCalendar - newCalendarSelectedDates.length <= 0;
-        
-        // A date is disabled if it's saved, or past, or weekend.
-        // Or if no more classes can be selected AND it's not already part of current selection.
-        const isDisabled = isSaved || isPast || isWeekend || (noMoreClassesCanBeSelected && !isSelected);
+        const noMoreClassesCanBeSelected = currentRemainingLessons > 0 ? (currentSelectedDays.length >= currentRemainingLessons) : true;
+        // If currentRemainingLessons is 0 (or package doesn't allow selection), then noMoreClassesCanBeSelected is true.
 
+        const isDisabled = !currentActiveStudentId || isSaved || isPast || isWeekend || (noMoreClassesCanBeSelected && !isSelected);
 
         days.push({
-          date: i,
-          dateStr,
-          isSelected,
-          isDisabled,
-          isWeekend,
-          isSaved, // Add isSaved flag to the day object
+          date: i, dateStr, isSelected, isDisabled, isWeekend, isSaved,
         });
       }
       return days;
     }
 
-    function renderNewCalendar() { // Renamed from renderCalendar
+    function renderNewCalendar() { 
       const monthNameEl = document.getElementById("month-name");
       const calendarGridEl = document.getElementById("calendar-grid");
 
       if (!monthNameEl || !calendarGridEl) {
-        console.warn("New calendar elements (month-name or calendar-grid) not found.");
+        console.warn("Calendar UI elements not found.");
+        if(calendarGridEl) calendarGridEl.innerHTML = '<p class="col-span-7 text-center text-gray-500 pt-10">Error: Calendar grid not found.</p>';
         return;
       }
+      if (!currentActiveStudentId && activeParentStudents.length > 0) {
+         calendarGridEl.innerHTML = `<p class="col-span-7 text-center text-gray-500 pt-10">Please select a student to view or edit their schedule.</p>`;
+         monthNameEl.textContent = "Select a Student";
+         updateNewCalendarUI(); // Update buttons etc. to a disabled state
+         return;
+      }
+       if (activeParentStudents.length === 0) {
+        calendarGridEl.innerHTML = `<p class="col-span-7 text-center text-gray-500 pt-10">No students with active packages available for scheduling.</p>`;
+        monthNameEl.textContent = "No Students";
+        updateNewCalendarUI();
+        return;
+      }
+
+
       monthNameEl.textContent = getMonthName();
       const days = generateCalendarDays();
-      calendarGridEl.innerHTML = "";
+      calendarGridEl.innerHTML = ""; // Clear previous grid
 
       days.forEach((day) => {
         const dayEl = document.createElement("div");
-        
         let dayClasses = `aspect-square flex items-center justify-center rounded-lg text-sm font-medium transition-all duration-200 transform`;
 
         if (!day.date) {
-          dayClasses += " invisible"; // Empty slot
+          dayClasses += " invisible"; 
         } else if (day.isSaved) {
-          // Apply 'date-saved' class and ensure it's not clickable, remove hover effects
-          dayClasses += " date-saved cursor-not-allowed"; // 'date-saved' will be defined in CSS
+          dayClasses += " date-saved cursor-not-allowed"; 
         } else if (day.isDisabled && !day.isSelected) { 
-          // Disabled for other reasons (past, weekend, no more selections) and not currently selected
           dayClasses += " text-gray-300 bg-gray-50 cursor-not-allowed";
         } else if (day.isSelected) {
-          // Currently selected (but not yet saved)
-          dayClasses += " bg-indigo-600 text-white shadow-md cursor-pointer hover:scale-105";
+          dayClasses += " bg-blue-600 text-white shadow-md cursor-pointer hover:scale-105";
         } else if (day.isWeekend) { 
-          // Available but is a weekend (should already be caught by isDisabled if weekends are non-selectable)
-          // This case might be redundant if isWeekend implies isDisabled, but kept for clarity if logic changes
           dayClasses += " text-gray-400 bg-gray-100 cursor-not-allowed"; 
         } else {
-          // Available day
-          dayClasses += " hover:bg-indigo-100 text-gray-700 cursor-pointer hover:scale-105";
+          dayClasses += " hover:bg-blue-100 text-gray-700 cursor-pointer hover:scale-105";
         }
         
         dayEl.className = dayClasses.trim();
         dayEl.textContent = day.date;
 
-        // Only add click listener if the day is clickable (not saved, not otherwise disabled)
         if (day.date && !day.isSaved && !(day.isDisabled && !day.isSelected)) {
           dayEl.addEventListener("click", () => handleNewCalendarDateClick(day));
         }
@@ -1143,23 +1178,26 @@
     }
 
     function handleNewCalendarDateClick(day) {
-  // If the day is already saved, or it's disabled (and not currently selected for modification), do nothing.
-  // The (day.isDisabled && !day.isSelected) check handles general disabled states (past, weekend, limit reached).
-  // The day.isSaved check specifically handles permanently saved dates.
-  if (day.isSaved || !day.date || (day.isDisabled && !day.isSelected)) return;
+      if (!currentActiveStudentId || !studentSchedulesState[currentActiveStudentId]) {
+          console.warn("No active student selected or state missing. Cannot modify calendar.");
+          return;
+      }
+      // Disabled check is already part of generateCalendarDays and renderNewCalendar click attachment
+      if (day.isSaved || !day.date || (day.isDisabled && !day.isSelected)) return;
 
-      const index = newCalendarSelectedDates.indexOf(day.dateStr);
-      if (index > -1) { // Already selected, so deselect
-        newCalendarSelectedDates.splice(index, 1);
-      } else { // Not selected, try to select
-        // Prevent selecting more dates than total remaining lessons
-        if (newCalendarSelectedDates.length >= initialRemainingLessonsForCalendar) {
-          alert("You cannot select more dates than your remaining lessons.");
+      const studentState = studentSchedulesState[currentActiveStudentId];
+      const index = studentState.selectedDays.indexOf(day.dateStr);
+
+      if (index > -1) { 
+        studentState.selectedDays.splice(index, 1);
+      } else { 
+        if (studentState.remainingLessons > 0 && studentState.selectedDays.length >= studentState.remainingLessons) {
+          alert("You cannot select more dates than your remaining lessons for this student.");
           return;
         }
-        newCalendarSelectedDates.push(day.dateStr);
+        studentState.selectedDays.push(day.dateStr);
       }
-      renderNewCalendar(); // Re-render to update styles and UI, including remaining lessons display
+      renderNewCalendar(); 
     }
 
     function newCalendarNextMonth() {
@@ -1172,7 +1210,7 @@
       renderNewCalendar();
     }
 
-    function updateNewCalendarUI() { // Renamed from updateUI and adapted for real data
+    function updateNewCalendarUI() { 
       const remainingClassesEl = document.getElementById("remaining-classes");
       const expirationDateEl = document.getElementById("expiration-date");
       const expiringSoonEl = document.getElementById("expiring-soon");
@@ -1180,61 +1218,43 @@
       const reminderToggleEl = document.getElementById("reminder-toggle");
 
       if (!remainingClassesEl || !expirationDateEl || !expiringSoonEl || !saveButtonEl || !reminderToggleEl) {
-        console.warn("One or more new calendar UI elements not found for update.");
+        console.warn("One or more calendar UI elements for update not found.");
         return;
       }
 
-      // TODO: Backend Change Needed: The 'initialRemainingLessonsForCalendar' and 'parentPackageExpiresText'
-      // should be dynamically updated based on 'selectedStudentFilter' once the backend supports
-      // student-specific package data and calendar data.
-      // For now, these display parent-level aggregate data.
+      const studentState = currentActiveStudentId ? studentSchedulesState[currentActiveStudentId] : null;
 
-      // Calculate current remaining based on initial and selected (currently parent-level)
-      const currentDisplayableRemaining = Math.max(0, initialRemainingLessonsForCalendar - newCalendarSelectedDates.length);
-      remainingClassesEl.textContent = (userPackagesData && userPackagesData.length > 0) ? currentDisplayableRemaining : '--';
-
-      // Use parentPackageExpires (string like "N/A" or "MM/DD/YYYY") (currently parent-level)
-      const parentPackageExpiresText = document.getElementById('parentPackageExpires')?.textContent || "N/A";
-      if (parentPackageExpiresText !== "N/A") {
-        expirationDateEl.textContent = parentPackageExpiresText;
-        const expiryDateParts = parentPackageExpiresText.split('/');
-        // Ensure parts are valid before creating a new Date
-        if (expiryDateParts.length === 3) {
-            const year = parseInt(expiryDateParts[2], 10);
-            const month = parseInt(expiryDateParts[0], 10) - 1; // Month is 0-indexed
-            const day = parseInt(expiryDateParts[1], 10);
-            if (!isNaN(year) && !isNaN(month) && !isNaN(day)) {
-                const soonestExpiryDate = new Date(year, month, day);
-                const today = new Date();
-                today.setHours(0,0,0,0);
-                const diffTime = soonestExpiryDate - today;
-                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-                expiringSoonEl.classList.toggle("hidden", !(diffDays >= 0 && diffDays <= 7) );
-            } else {
-                 expirationDateEl.textContent = '--/--/----'; // Fallback if date parts invalid
-                 expiringSoonEl.classList.add("hidden");
-            }
+      if (studentState) {
+        const currentDisplayableRemaining = Math.max(0, studentState.remainingLessons - studentState.selectedDays.length);
+        remainingClassesEl.textContent = studentState.remainingLessons > 0 || studentState.selectedDays.length > 0 ? currentDisplayableRemaining : '--';
+        
+        if (studentState.expirationDate) {
+            expirationDateEl.textContent = new Date(studentState.expirationDate).toLocaleDateString();
+            const expiry = new Date(studentState.expirationDate);
+            const today = new Date(); today.setHours(0,0,0,0);
+            const diffDays = Math.ceil((expiry - today) / (1000 * 60 * 60 * 24));
+            expiringSoonEl.classList.toggle("hidden", !(diffDays >= 0 && diffDays <= 7));
         } else {
-            expirationDateEl.textContent = '--/--/----'; // Fallback if format incorrect
+            expirationDateEl.textContent = '--/--/----';
             expiringSoonEl.classList.add("hidden");
         }
-      } else {
+        
+        const hasNewSelections = studentState.selectedDays.some(d => !studentState.previouslySavedDates.includes(d));
+        const hasSelectionsToRemove = studentState.previouslySavedDates.some(d => !studentState.selectedDays.includes(d));
+        const isScheduleChanged = hasNewSelections || hasSelectionsToRemove || (studentState.selectedDays.length !== studentState.previouslySavedDates.length);
+
+        saveButtonEl.disabled = !studentState.activePackageId || !isScheduleChanged;
+        saveButtonEl.className = `px-4 py-2 rounded-md text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors ${
+            (!saveButtonEl.disabled) ? "bg-blue-600 hover:bg-blue-700" : "bg-gray-300 cursor-not-allowed"
+        }`;
+      } else { // No student selected or no state
+        remainingClassesEl.textContent = '--';
         expirationDateEl.textContent = '--/--/----';
         expiringSoonEl.classList.add("hidden");
+        saveButtonEl.disabled = true;
+        saveButtonEl.className = `px-4 py-2 rounded-md text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors bg-gray-300 cursor-not-allowed`;
       }
-      
-      // Enable save button if there are dates selected AND a package is active (currentPackageId is not null)
-      // AND (no student filter is selected OR a student is selected - implying student-specific saving is intended)
-      // The actual filtering of what can be saved for a student will be a backend responsibility.
-      const classesUsed = newCalendarSelectedDates.length;
-      saveButtonEl.disabled = classesUsed === 0 || !currentPackageId; 
-      saveButtonEl.className = `px-4 py-2 rounded-md text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors ${
-        classesUsed > 0
-          ? "bg-indigo-600 hover:bg-indigo-700"
-          : "bg-gray-300 cursor-not-allowed"
-      }`;
-
-      reminderToggleEl.checked = newCalendarReminderEnabled;
+      reminderToggleEl.checked = newCalendarReminderEnabled; // Reminder is global for now
     }
     // --- NEW Calendar Scheduler END ---
     // Initialize with dashboard
@@ -1531,79 +1551,57 @@
         const saveButton = document.getElementById('save-button');
         if (saveButton) {
             saveButton.onclick = async () => {
-                if (!currentPackageId) {
-                    alert('Cannot save schedule: No active package ID found. Please reload or contact support.');
+                if (!currentActiveStudentId || !studentSchedulesState[currentActiveStudentId] || !studentSchedulesState[currentActiveStudentId].activePackageId) {
+                    alert('Cannot save schedule: No active student selected or no active package found for this student. Please select a student and ensure they have an active package.');
                     return;
                 }
-                if (newCalendarSelectedDates.length === 0) {
-                    alert('No dates selected to save.');
-                    return;
-                }
-
-                // Filter out dates that were already saved and haven't been deselected.
-                // This means we only send dates that are newly selected by the user in this session.
-                // Or, if a previously saved date was deselected and then reselected, it's treated as new.
-                // The backend will ultimately handle true duplicacy against DB state.
-                const datesToSave = newCalendarSelectedDates.filter(d => !previouslySavedDatesFromServer.includes(d));
                 
-                // Also include dates that were previously saved but are still in newCalendarSelectedDates,
-                // effectively re-confirming them. The backend handles true duplicates.
-                // A simpler approach is to send all newCalendarSelectedDates and let backend sort it out.
-                // For this implementation, let's send all currently selected dates.
-                // The backend is designed to only insert if it doesn't exist for that packageId.
+                const studentState = studentSchedulesState[currentActiveStudentId];
+                if (studentState.selectedDays.length === 0) { // Check if there are any days selected for the current student
+                    alert('No dates selected to save for this student.');
+                    return;
+                }
 
-                console.log('Saving schedule with packageId:', currentPackageId, 'and dates:', newCalendarSelectedDates);
+                console.log(`Saving schedule for student ${currentActiveStudentId}, package ${studentState.activePackageId}, dates:`, studentState.selectedDays);
                 saveButton.disabled = true;
                 saveButton.textContent = 'Saving...';
 
                 try {
-                    const response = await fetch('/api/save-selected-dates', {
+                    // Use the new /api/student-schedule endpoint
+                    const response = await fetch('/api/student-schedule', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
-                            packageId: currentPackageId,
-                            selectedDates: newCalendarSelectedDates, // Send all currently selected dates
-                            studentId: selectedStudentFilter // Pass the selected student ID (can be null)
+                            student_id: currentActiveStudentId,
+                            selected_days: studentState.selectedDays 
                         })
                     });
                     
-                    saveButton.textContent = 'Save Schedule'; // Reset button text first
+                    saveButton.textContent = 'Save Schedule';
 
                     if (!response.ok) {
-                        const errorData = await response.json().catch(() => ({ message: 'Failed to save schedule. Server returned: ' + response.status }));
+                        const errorData = await response.json().catch(() => ({ message: 'Failed to save student schedule. Server returned: ' + response.status }));
                         throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
                     }
 
                     const result = await response.json();
-                    alert(`Schedule saved! ${result.datesSaved} new dates saved. ${result.datesSkippedDuplicate} were already saved. ${result.datesSkippedLimitReached} skipped due to lesson limit.`);
+                    alert(`Schedule saved for ${activeParentStudents.find(s=>s.id === currentActiveStudentId)?.name || 'student'}! ${result.datesSaved} new dates saved. ${result.datesSkippedLimitReached} skipped due to lesson limit.`);
                     
-                    // Update previouslySavedDatesFromServer with all dates now confirmed saved
-                    // This includes newly saved ones and ones that were already there.
-                    previouslySavedDatesFromServer = [...new Set([...previouslySavedDatesFromServer, ...newCalendarSelectedDates.slice(0, result.datesSaved + result.datesSkippedDuplicate)])];
-
-
-                    // Re-fetch calendar data to get the latest state, including remaining lessons
-                    await initializeCalendarData(); 
-                    // renderNewCalendar(); // initializeCalendarData calls renderNewCalendar
+                    // Update the student's state with the newly saved dates
+                    // The backend now handles clearing and re-inserting, so previouslySavedDates should become the current selectedDays
+                    studentState.previouslySavedDates = [...studentState.selectedDays];
+                    
+                    // Re-fetch calendar data to get the latest state, including remaining lessons for this student
+                    await initializeCalendarData(currentActiveStudentId); 
+                    // renderNewCalendar() is called by initializeCalendarData
 
                 } catch (error) {
-                    console.error('Error saving schedule:', error);
+                    console.error('Error saving student schedule:', error);
                     alert(`Error saving schedule: ${error.message}`);
-                    saveButton.textContent = 'Save Schedule'; // Reset button text on error
-                    // Save button's disabled state will be updated by renderNewCalendar/updateNewCalendarUI
+                    saveButton.textContent = 'Save Schedule';
                 } finally {
-                    // Ensure UI (like save button state) is updated based on current selections
-                    // renderNewCalendar calls updateNewCalendarUI which handles button state
-                    if(!document.getElementById("save-button").disabled) { // only re-enable if no other condition disables it
-                        // Check if there are any "new" selections that would make save button active
-                        const hasNewSelections = newCalendarSelectedDates.some(d => !previouslySavedDatesFromServer.includes(d));
-                        if(newCalendarSelectedDates.length > 0 && hasNewSelections){
-                             saveButton.disabled = false;
-                        } else {
-                             saveButton.disabled = true; // Disable if all selected dates are already saved or no dates selected
-                        }
-                    }
-                     updateNewCalendarUI(); // Explicitly call to refresh button state
+                    // updateNewCalendarUI will be called by renderNewCalendar, which is called by initializeCalendarData
+                    // This will correctly set the save button's state.
                 }
             };
         }

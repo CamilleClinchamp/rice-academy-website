@@ -5842,6 +5842,139 @@ app.delete('/api/packages/:id', async (req, res) => {
 });
 
 
+// ---- API Endpoint for Parent's Active Students ----
+app.get('/api/parent-active-students', async (req, res) => {
+  if (!req.session.user || !req.session.user.id) {
+    return res.status(401).json({ message: 'Unauthorized: User not logged in.' });
+  }
+  // Ensure this endpoint is for parent users, not admins or coaches
+  if (req.session.user.isAdmin || req.session.user.isCoach) {
+    return res.status(403).json({ message: 'Forbidden: This endpoint is for parent users only.' });
+  }
+
+  const parentUserId = req.session.user.id;
+  const client = await pool.connect();
+
+  try {
+    // Fetch students linked to the parent who have active packages
+    // An active package means its package_ending_date is in the future or NULL (ongoing)
+    // and the student_id in the packages table links back to a student under this parent.
+    const query = `
+      SELECT DISTINCT s.id, s.name
+      FROM students s
+      JOIN packages p ON s.id = p.student_id
+      WHERE s.user_id = $1
+        AND (p.package_ending_date >= CURRENT_DATE OR p.package_ending_date IS NULL)
+      ORDER BY s.name ASC;
+    `;
+    // Note: If a student has multiple active packages, DISTINCT ensures they appear only once.
+    // We also need to ensure that `packages.student_id` correctly links to `students.id`.
+    // The `packages` table schema was updated to include `student_id` FK to `students.id`.
+
+    const result = await client.query(query, [parentUserId]);
+    res.status(200).json(result.rows);
+
+  } catch (err) {
+    console.error(`Error fetching active students for parent ID ${parentUserId}:`, err);
+    res.status(500).json({ message: 'Failed to fetch active students due to a server error.' });
+  } finally {
+    client.release();
+  }
+});
+
+// ---- API Endpoint to save student-specific schedule ----
+app.post('/api/student-schedule', async (req, res) => {
+  if (!req.session.user || !req.session.user.id) {
+    return res.status(401).json({ message: 'Unauthorized: Please log in.' });
+  }
+  if (req.session.user.isAdmin || req.session.user.isCoach) {
+    return res.status(403).json({ message: 'Forbidden: This endpoint is for parent users only.' });
+  }
+
+  const parentUserId = req.session.user.id;
+  const { student_id, selected_days } = req.body; // selected_days is an array of 'YYYY-MM-DD'
+
+  if (!student_id || !Number.isInteger(student_id) || student_id <= 0) {
+    return res.status(400).json({ message: 'Invalid student_id provided.' });
+  }
+  if (!Array.isArray(selected_days) || selected_days.some(d => !/^\d{4}-\d{2}-\d{2}$/.test(d))) {
+    return res.status(400).json({ message: 'Invalid input: selected_days must be an array of YYYY-MM-DD strings.' });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // 1. Verify student_id belongs to the logged-in parent
+    const studentCheckQuery = 'SELECT id FROM students WHERE id = $1 AND user_id = $2;';
+    const studentCheckResult = await client.query(studentCheckQuery, [student_id, parentUserId]);
+    if (studentCheckResult.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ message: 'Forbidden: Student does not belong to the logged-in parent.' });
+    }
+
+    // 2. Find an active package for this student
+    //    An active package is one that hasn't ended yet.
+    //    If multiple active packages, prefer the one ending latest or purchased latest.
+    const activePackageQuery = `
+      SELECT id, total_lessons
+      FROM packages
+      WHERE student_id = $1
+        AND (package_ending_date >= CURRENT_DATE OR package_ending_date IS NULL)
+      ORDER BY package_ending_date DESC NULLS LAST, date_of_purchase DESC, id DESC
+      LIMIT 1;
+    `;
+    const activePackageResult = await client.query(activePackageQuery, [student_id]);
+
+    if (activePackageResult.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ message: 'No active package found for this student to save schedule against.' });
+    }
+    const packageId = activePackageResult.rows[0].id;
+    const totalLessonsInPackage = activePackageResult.rows[0].total_lessons || 0;
+
+    // 3. Clear existing schedule for this student and package
+    //    This simplifies logic: always delete then insert.
+    await client.query('DELETE FROM user_package_dates WHERE package_id = $1', [packageId]);
+
+    let datesSuccessfullySaved = 0;
+    let datesSkippedLimitReached = 0;
+    let currentBookedCount = 0; // After clearing, count starts from 0 for this save operation
+
+    // 4. Insert new selected dates, respecting total_lessons limit
+    if (selected_days.length > 0) {
+      for (const dateStr of selected_days) {
+        if (totalLessonsInPackage > 0 && currentBookedCount >= totalLessonsInPackage) {
+          datesSkippedLimitReached++;
+          console.log(`Skipping date ${dateStr} for student ${student_id}, package ${packageId}: lesson limit reached.`);
+          continue;
+        }
+        const insertQuery = 'INSERT INTO user_package_dates (package_id, selected_date) VALUES ($1, $2);';
+        await client.query(insertQuery, [packageId, dateStr]);
+        datesSuccessfullySaved++;
+        currentBookedCount++;
+      }
+    }
+
+    await client.query('COMMIT');
+    res.status(200).json({
+      message: 'Student schedule saved successfully.',
+      datesSaved: datesSuccessfullySaved,
+      datesSkippedLimitReached: datesSkippedLimitReached,
+      totalAttempted: selected_days.length,
+      packageIdUsed: packageId
+    });
+
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error(`Error saving schedule for student ${student_id}:`, err);
+    res.status(500).json({ message: 'Failed to save student schedule due to a server error.' });
+  } finally {
+    client.release();
+  }
+});
+
+
 module.exports = { app, pool, normalizeProgramType };
 
 // ---- Instructor Portal Attendance Endpoint ----
@@ -5893,35 +6026,37 @@ app.get('/api/calendar-data', async (req, res) => {
   const userEmail = req.session.user.email;
   const { studentId: studentIdQuery } = req.query; // Get studentId from query parameters
   const client = await pool.connect();
-
   try {
+    // Base query to find active packages for the parent
     let packagesQuery = `
-      SELECT id, total_lessons, package_ending_date 
+      SELECT id, total_lessons, package_ending_date, student_id
       FROM packages 
-      WHERE email = $1 AND (package_ending_date IS NULL OR package_ending_date >= CURRENT_DATE)
+      WHERE email = $1 
+        AND (package_ending_date IS NULL OR package_ending_date >= CURRENT_DATE)
     `;
     const queryParams = [userEmail];
+    let targetStudentId = null;
 
-    if (studentIdQuery) {
-      const studentId = parseInt(studentIdQuery, 10);
-      if (!isNaN(studentId) && studentId > 0) {
+    if (studentIdQuery && studentIdQuery !== 'null' && studentIdQuery !== '') {
+      const studentIdNum = parseInt(studentIdQuery, 10);
+      if (!isNaN(studentIdNum) && studentIdNum > 0) {
+        // Filter packages for this specific student
         packagesQuery += ` AND student_id = $2`;
-        queryParams.push(studentId);
-      } else if (studentIdQuery !== 'null' && studentIdQuery !== '') { // Allow 'null' string or empty for "All"
-        // Invalid studentId format if it's not a number, not 'null', and not empty
-        await client.release();
+        queryParams.push(studentIdNum);
+        targetStudentId = studentIdNum; // Keep track for fetching specific student's dates
+      } else {
+        client.release();
         return res.status(400).json({ message: 'Invalid studentId format.' });
       }
-      // If studentIdQuery is 'null' or empty, it means "All Students" for this parent,
-      // so we don't add the student_id filter, query remains filtered by parent's email only.
     }
+    // If studentIdQuery is null or empty, we consider all students of the parent for package details,
+    // but previously_selected_dates will be for all their packages.
 
     packagesQuery += ` ORDER BY package_ending_date ASC;`;
-    
     const packagesResult = await client.query(packagesQuery, queryParams);
-    
+
     if (packagesResult.rows.length === 0) {
-      // client.release(); // Release client before returning // Removed: Covered by finally
+      client.release();
       return res.json({
         total_remaining_lessons: 0,
         expiration_date: null,
@@ -5931,9 +6066,11 @@ app.get('/api/calendar-data', async (req, res) => {
 
     let overallTotalRemainingLessons = 0;
     let overallExpirationDate = null;
-    const allUserPackageIds = packagesResult.rows.map(p => p.id);
+    const packageIdsToFetchDatesFor = [];
 
     for (const pkg of packagesResult.rows) {
+      packageIdsToFetchDatesFor.push(pkg.id); // Collect all relevant package IDs
+
       const bookedLessonsQuery = 'SELECT COUNT(*) AS booked_count FROM user_package_dates WHERE package_id = $1;';
       const bookedLessonsResult = await client.query(bookedLessonsQuery, [pkg.id]);
       const bookedCount = parseInt(bookedLessonsResult.rows[0].booked_count, 10);
@@ -5950,14 +6087,18 @@ app.get('/api/calendar-data', async (req, res) => {
       }
     }
     
-    // Fetch all previously selected dates for this user's packages
-    const selectedDatesQuery = `
-      SELECT TO_CHAR(selected_date, 'YYYY-MM-DD') AS selected_date 
-      FROM user_package_dates 
-      WHERE package_id = ANY($1::int[]);
-    `;
-    const selectedDatesResult = await client.query(selectedDatesQuery, [allUserPackageIds]);
-    const previouslySelectedDates = selectedDatesResult.rows.map(r => r.selected_date);
+    let previouslySelectedDates = [];
+    if (packageIdsToFetchDatesFor.length > 0) {
+      // Fetch all previously selected dates for the relevant packages
+      // The package_ids are already filtered by student if targetStudentId was set.
+      const selectedDatesQuery = `
+        SELECT TO_CHAR(selected_date, 'YYYY-MM-DD') AS selected_date 
+        FROM user_package_dates 
+        WHERE package_id = ANY($1::int[]);
+      `;
+      const selectedDatesResult = await client.query(selectedDatesQuery, [packageIdsToFetchDatesFor]);
+      previouslySelectedDates = selectedDatesResult.rows.map(r => r.selected_date);
+    }
 
     res.json({
       total_remaining_lessons: overallTotalRemainingLessons,
@@ -5973,7 +6114,7 @@ app.get('/api/calendar-data', async (req, res) => {
   }
 });
 
-// ---- API Endpoint to get active package ID for the logged-in parent ----
+// ---- API Endpoint to get active package ID for the logged-in parent (and optionally student) ----
 app.get('/api/get-active-package-id', async (req, res) => {
   if (!req.session.user || !req.session.user.email) {
     return res.status(401).json({ message: 'Unauthorized: Please log in.' });
@@ -5982,49 +6123,53 @@ app.get('/api/get-active-package-id', async (req, res) => {
     return res.status(403).json({ message: 'Forbidden: This endpoint is for parent users only.' });
   }
 
-  const userEmail = req.session.user.email;
-  const { studentId: studentIdQuery } = req.query; // Get studentId from query parameters
+  const userEmail = req.session.user.email; // Parent's email
+  const { studentId: studentIdQuery } = req.query;
   const client = await pool.connect();
 
   try {
     let packageQuery = `
       SELECT id
       FROM packages
-      WHERE email = $1 
+      WHERE email = $1 -- Filter by parent's email
         AND (package_ending_date IS NULL OR package_ending_date >= CURRENT_DATE)
     `;
     const queryParams = [userEmail];
 
-    if (studentIdQuery) {
-      const studentId = parseInt(studentIdQuery, 10);
-      if (!isNaN(studentId) && studentId > 0) {
+    if (studentIdQuery && studentIdQuery !== 'null' && studentIdQuery !== '') {
+      const studentIdNum = parseInt(studentIdQuery, 10);
+      if (!isNaN(studentIdNum) && studentIdNum > 0) {
+        // If a specific studentId is provided, further filter by that student_id
         packageQuery += ` AND student_id = $2`;
-        queryParams.push(studentId);
-      } else if (studentIdQuery !== 'null' && studentIdQuery !== '') {
-          // await client.release(); // Removed: Covered by finally
+        queryParams.push(studentIdNum);
+      } else {
+        client.release();
         return res.status(400).json({ message: 'Invalid studentId format.' });
       }
-      // If 'null' or empty, query remains filtered by parent's email only.
     }
+    // If studentIdQuery is null or empty, the query defaults to finding any active package for the parent,
+    // which might not be specific enough if the parent has multiple students with packages.
+    // The frontend logic will need to handle cases where a parent has multiple students and
+    // "All Students" might not have a single "active package ID".
+    // For now, this finds the most recently purchased active package matching the criteria.
 
     packageQuery += ` ORDER BY date_of_purchase DESC, id DESC LIMIT 1;`;
     
     const packageResult = await client.query(packageQuery, queryParams);
 
     if (packageResult.rows.length === 0) {
-      let message = 'No active package found for this user';
+      let message = 'No active package found for this parent';
       if (studentIdQuery && studentIdQuery !== 'null' && studentIdQuery !== '') {
         message += ` and specified student.`;
+      } else {
+        message += ` (or for the "All Students" view if applicable).`;
       }
-      message += '.';
-      // await client.release(); // Removed: Covered by finally
+      client.release();
       return res.status(404).json({ message });
     }
     res.json({ packageId: packageResult.rows[0].id });
   } catch (err) {
     console.error('Error fetching active package ID:', err);
-    // Ensure client is released on error if not already
-    if (client && !client.released) client.release();
     res.status(500).json({ message: 'Failed to fetch active package ID due to a server error.' });
   } finally {
     client.release();
