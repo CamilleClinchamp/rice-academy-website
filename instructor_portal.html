@@ -400,6 +400,14 @@
       <p class="text-gray-600 text-sm sm:text-base">Select a day to view participants</p>
               </header>
 
+              <!-- Filter Buttons -->
+              <div id="attendance-filter-buttons" class="mb-4 flex flex-wrap gap-2">
+                <button id="filter-all" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-blue-600 text-white">All Packages</button>
+                <button id="filter-hp" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">High Performance</button>
+                <button id="filter-kc" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">Kids Camp</button>
+                <button id="filter-ac" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">Adult Clinic</button>
+              </div>
+
               <!-- Scrollable Day Strip -->
     <div class="relative mb-8 overflow-x-auto pb-2 scrollbar-hide w-full">
                 <div id="day-buttons" class="flex space-x-3 min-w-max"></div>
@@ -439,6 +447,39 @@
               const monthTitle = document.getElementById("month-title");
               
               let selectedFullDate = null; // Will store YYYY-MM-DD
+              let currentPackageFilter = 'All'; // 'All', 'High Performance', 'Kids Camp', 'Adult Clinic'
+
+              // Filter buttons
+              const filterAllButton = document.getElementById('filter-all');
+              const filterHpButton = document.getElementById('filter-hp');
+              const filterKcButton = document.getElementById('filter-kc');
+              const filterAcButton = document.getElementById('filter-ac');
+              const filterButtons = [filterAllButton, filterHpButton, filterKcButton, filterAcButton];
+
+              function setActiveFilter(packageType) {
+                currentPackageFilter = packageType;
+                filterButtons.forEach(button => {
+                  const buttonPackageType = button.id.replace('filter-', ''); // e.g., 'all', 'hp'
+                  let filterValue = 'All';
+                  if (buttonPackageType === 'hp') filterValue = 'High Performance';
+                  else if (buttonPackageType === 'kc') filterValue = 'Kids Camp';
+                  else if (buttonPackageType === 'ac') filterValue = 'Adult Clinic';
+                  
+                  if (currentPackageFilter === filterValue) {
+                    button.classList.remove('bg-white', 'text-gray-700', 'hover:bg-gray-50');
+                    button.classList.add('bg-blue-600', 'text-white');
+                  } else {
+                    button.classList.remove('bg-blue-600', 'text-white');
+                    button.classList.add('bg-white', 'text-gray-700', 'hover:bg-gray-50');
+                  }
+                });
+                updateSelectedDayParticipants(); // Refresh list with new filter
+              }
+
+              filterAllButton.addEventListener('click', () => setActiveFilter('All'));
+              filterHpButton.addEventListener('click', () => setActiveFilter('High Performance'));
+              filterKcButton.addEventListener('click', () => setActiveFilter('Kids Camp'));
+              filterAcButton.addEventListener('click', () => setActiveFilter('Adult Clinic'));
 
               function renderCalendarDays() {
                 dayButtonsContainer.innerHTML = ""; // Clear existing buttons
@@ -497,39 +538,15 @@
               }
 
               function scrollToSelectedDay() {
-                if (selectedFullDate && dayButtonsContainer && dayButtonsContainer.parentElement) { // Ensure parentElement exists
+                if (selectedFullDate && dayButtonsContainer) {
                   const selectedButton = Array.from(dayButtonsContainer.children).find(btn => btn.dataset.fulldate === selectedFullDate);
-                  
                   if (selectedButton) {
-                    const dayButtonsContainerStyles = getComputedStyle(dayButtonsContainer);
-                    // This is padding of the #day-buttons div itself.
-                    const dayButtonsContainerPaddingLeft = parseInt(dayButtonsContainerStyles.paddingLeft) || 0;
-                    
-                    // scrollAmount is the distance from the #day-buttons' left border to the selected button's left border.
-                    const scrollAmount = selectedButton.offsetLeft - dayButtonsContainerPaddingLeft;
-
-                    // The element that actually scrolls is the parent of dayButtonsContainer
-                    const scrollWrapper = dayButtonsContainer.parentElement;
-
-                    // Logging (updated for clarity)
-                    console.log("[Attendance Scrolling] Target Date:", selectedFullDate);
-                    console.log("[Attendance Scrolling] Selected Button Element:", selectedButton);
-                    console.log("[Attendance Scrolling] Selected Button offsetLeft (relative to #day-buttons padding edge):", selectedButton.offsetLeft);
-                    console.log("[Attendance Scrolling] #day-buttons paddingLeft (parsed):", dayButtonsContainerPaddingLeft);
-                    console.log("[Attendance Scrolling] Calculated scrollAmount (to align button with #day-buttons border):", scrollAmount);
-                    console.log("[Attendance Scrolling] Applying scrollLeft to:", scrollWrapper);
-
-                    scrollWrapper.scrollLeft = scrollAmount;
-                    
-                  } else {
-                    console.warn("[Attendance Scrolling] Selected button not found for date:", selectedFullDate);
+                    // Scroll the container so that the selected button is on the left
+                    // selectedButton.offsetLeft gives the distance from the container's left border.
+                    // Subtract paddingLeft of the container to align the button's left edge with the content area.
+                    const paddingLeft = parseInt(getComputedStyle(dayButtonsContainer).paddingLeft) || 0;
+                    dayButtonsContainer.scrollLeft = selectedButton.offsetLeft - paddingLeft;
                   }
-                } else {
-                  let reason = "";
-                  if (!selectedFullDate) reason += "selectedFullDate is missing. ";
-                  if (!dayButtonsContainer) reason += "dayButtonsContainer is missing. ";
-                  if (dayButtonsContainer && !dayButtonsContainer.parentElement) reason += "dayButtonsContainer.parentElement is missing.";
-                  console.log("[Attendance Scrolling] scrollToSelectedDay prerequisites not met. ", reason.trim());
                 }
               }
 
@@ -553,11 +570,20 @@
                     throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
                   }
                   const participants = await response.json();
-
                   participantList.innerHTML = ""; // Clear loading message
 
-                  if (participants.length > 0) {
-                    participants.forEach(participant => {
+                  const filteredParticipants = participants.filter(participant => {
+                    if (currentPackageFilter === 'All') {
+                      return true;
+                    }
+                    // Assuming the filter values "High Performance", "Kids Camp", "Adult Clinic"
+                    // directly match participant.package_name.
+                    // If they match program_name instead, change participant.package_name to participant.program_name
+                    return participant.package_name === currentPackageFilter;
+                  });
+
+                  if (filteredParticipants.length > 0) {
+                    filteredParticipants.forEach(participant => {
                       const li = document.createElement("li");
                       li.className = "px-6 py-4 flex items-center hover:bg-gray-50 transition-colors";
                       // Display participant name and their package/program
@@ -590,10 +616,15 @@
                 if (typeof renderCalendarDays === 'function') {
                   renderCalendarDays();
                 }
+                if (typeof setActiveFilter === 'function') { // Ensure filter buttons are styled correctly
+                    setActiveFilter('All');
+                }
               }
 
               // Initial render
               renderCalendarDays();
+              // setActiveFilter('All'); // Call here if attendance is visible by default and not lazy-loaded.
+                                      // Otherwise, it's better in initializeAttendanceView or when the tab becomes active.
 
             </script>
           </body>
