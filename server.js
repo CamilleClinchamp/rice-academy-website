@@ -53,8 +53,9 @@ pool.on('connect', (client) => {
 
 // Function to check and add 'period' column to 'expenses' table
 async function ensureExpensesSchema() {
-  const client = await pool.connect();
+  let client;
   try {
+    client = await pool.connect();
     // Check if 'period' column exists
     const checkColumnQuery = `
       SELECT column_name 
@@ -82,7 +83,9 @@ async function ensureExpensesSchema() {
     // Depending on the error, you might want to throw it to stop the app,
     // or log and continue if the app can function without this specific alteration.
   } finally {
-    client.release();
+    if (client) {
+      client.release();
+    }
   }
 }
 
@@ -94,8 +97,9 @@ ensureExpensesSchema().catch(err => {
 
 // Function to check and add 'coach2' and 'coach3' columns to 'bookings' table
 async function ensureBookingsSchema() {
-  const client = await pool.connect();
+  let client;
   try {
+    client = await pool.connect();
     await client.query('ALTER TABLE bookings ADD COLUMN IF NOT EXISTS coach2 TEXT;');
     console.log('Executed: ALTER TABLE bookings ADD COLUMN IF NOT EXISTS coach2 TEXT;');
     await client.query('ALTER TABLE bookings ADD COLUMN IF NOT EXISTS coach3 TEXT;');
@@ -104,7 +108,9 @@ async function ensureBookingsSchema() {
   } catch (err) {
     console.error('Error during schema check/modification for "bookings" table (coach2, coach3 columns):', err.stack);
   } finally {
-    client.release();
+    if (client) {
+      client.release();
+    }
   }
 }
 
@@ -116,8 +122,9 @@ ensureBookingsSchema().catch(err => {
 
 // Function to ensure 'newsletter_subscribers' table exists
 async function ensureNewsletterTable() {
-  const client = await pool.connect();
+  let client;
   try {
+    client = await pool.connect();
     const createNewsletterTableQuery = `
       CREATE TABLE IF NOT EXISTS newsletter_subscribers (
           id SERIAL PRIMARY KEY,
@@ -131,7 +138,9 @@ async function ensureNewsletterTable() {
     console.error('Error creating "newsletter_subscribers" table:', err.stack);
     // Decide if the application should exit or continue if table creation fails
   } finally {
-    client.release();
+    if (client) {
+      client.release();
+    }
   }
 }
 
@@ -143,8 +152,9 @@ ensureNewsletterTable().catch(err => {
 
 // Function to ensure 'general_schedule' table exists
 async function ensureGeneralScheduleTable() {
-  const client = await pool.connect();
+  let client;
   try {
+    client = await pool.connect();
     const createGeneralScheduleTableQuery = `
       CREATE TABLE IF NOT EXISTS general_schedule (
           id SERIAL PRIMARY KEY,
@@ -161,7 +171,9 @@ async function ensureGeneralScheduleTable() {
     // Decide if the application should exit or continue if table creation fails
     // For now, just log the error. In production, you might want to process.exit(1)
   } finally {
-    client.release();
+    if (client) {
+      client.release();
+    }
   }
 }
 
@@ -173,8 +185,9 @@ ensureGeneralScheduleTable().catch(err => {
 
 // Function to ensure 'drills' table exists
 async function ensureDrillsTable() {
-  const client = await pool.connect();
+  let client;
   try {
+    client = await pool.connect();
     const createDrillsTableQuery = `
       CREATE TABLE IF NOT EXISTS drills (
           id SERIAL PRIMARY KEY,
@@ -189,7 +202,9 @@ async function ensureDrillsTable() {
   } catch (err) {
     console.error('Error creating "drills" table:', err.stack);
   } finally {
-    client.release();
+    if (client) {
+      client.release();
+    }
   }
 }
 
@@ -201,8 +216,9 @@ ensureDrillsTable().catch(err => {
 
 // Function to ensure 'student_id' column and FK exist in 'bookings' table
 async function ensureBookingsStudentIdSchema() {
-  const client = await pool.connect();
+  let client;
   try {
+    client = await pool.connect();
     // Check if 'student_id' column exists
     const checkColumnQuery = `
       SELECT column_name 
@@ -244,7 +260,9 @@ async function ensureBookingsStudentIdSchema() {
     console.error('Error during schema check/modification for "bookings.student_id" column and FK:', err.stack);
     // In a production app, you might want to throw the error to stop the server if this setup is critical
   } finally {
-    client.release();
+    if (client) {
+      client.release();
+    }
   }
 }
 
@@ -256,8 +274,9 @@ ensureBookingsStudentIdSchema().catch(err => {
 
 // START: ensureBookingsLinkedStudentParentIdSchema function
 async function ensureBookingsLinkedStudentParentIdSchema() {
-  const client = await pool.connect();
+  let client;
   try {
+    client = await pool.connect();
     // 1. Check and add 'linked_student_id' column
     const checkLinkedStudentIdColQuery = `
       SELECT column_name 
@@ -341,7 +360,9 @@ async function ensureBookingsLinkedStudentParentIdSchema() {
     console.error('Schema Update Error: Error during schema check/modification for "bookings" linked student/parent IDs and FKs:', err.stack);
     // In a production app, you might want to throw the error to stop the server if this setup is critical
   } finally {
-    client.release();
+    if (client) {
+      client.release();
+    }
   }
 }
 
@@ -354,8 +375,9 @@ ensureBookingsLinkedStudentParentIdSchema().catch(err => {
 
 // START: ensureUserStripeInfoSchema function
 async function ensureUserStripeInfoSchema() {
-  const client = await pool.connect();
+  let client;
   try {
+    client = await pool.connect();
     // Check and add 'stripe_customer_id' column
     const checkCustomerIdColQuery = `
       SELECT column_name 
@@ -393,7 +415,9 @@ async function ensureUserStripeInfoSchema() {
   } catch (err) {
     console.error('Schema Update Error: Error during schema check/modification for "users" Stripe columns:', err.stack);
   } finally {
-    client.release();
+    if (client) {
+      client.release();
+    }
   }
 }
 
@@ -406,8 +430,9 @@ ensureUserStripeInfoSchema().catch(err => {
 
 // Function to ensure 'blogs' table exists
 async function ensureBlogsTableExists() {
-  const client = await pool.connect();
+  let client;
   try {
+    client = await pool.connect();
     const createBlogsTableQuery = `
       CREATE TABLE IF NOT EXISTS blogs (
           id SERIAL PRIMARY KEY,
@@ -449,7 +474,9 @@ async function ensureBlogsTableExists() {
   } catch (err) {
     console.error('Error creating "blogs" table or trigger:', err.stack);
   } finally {
-    client.release();
+    if (client) {
+      client.release();
+    }
   }
 }
 
@@ -472,15 +499,19 @@ ensureBlogsTableExists().catch(err => {
         period DATE
     );
   `;
+  let client; // Define client outside try to access in finally
   try {
-    const client = await pool.connect();
+    client = await pool.connect();
     await client.query(createExpensesTableQuery);
     console.log('Table "expenses" is ready (created if it did not exist).');
-    client.release();
   } catch (err) {
     console.error('Error creating "expenses" table:', err.stack);
     // Decide if the application should exit or continue if table creation fails
     // For now, just log the error. In production, you might want to process.exit(1)
+  } finally {
+    if (client) {
+      client.release();
+    }
   }
 })();
 
@@ -667,9 +698,9 @@ app.get('/api/coach/active-packages-count', async (req, res) => {
   }
 
   const coachFullName = req.session.coachName;
-
+  let client;
   try {
-    const client = await pool.connect();
+    client = await pool.connect();
     try {
       const query = `
         SELECT COUNT(*) AS active_package_count 
@@ -681,9 +712,14 @@ app.get('/api/coach/active-packages-count', async (req, res) => {
       const count = result.rows[0] ? parseInt(result.rows[0].active_package_count, 10) : 0;
       res.status(200).json({ active_package_count: count });
     } finally {
-      client.release();
+      // This inner finally will always execute if the try block is entered.
+      // client will be defined if pool.connect() succeeded.
+      // If pool.connect() failed, this inner block is not reached.
+      if (client) client.release();
     }
   } catch (err) {
+    // If pool.connect() itself failed, client might be undefined here.
+    // The if(client) in finally handles this.
     console.error('Error fetching active packages count for coach:', err);
     res.status(500).json({ message: 'Failed to fetch active packages count due to a server error.' });
   }
@@ -700,8 +736,9 @@ app.delete('/api/lesson-plans/:id', async (req, res) => {
     return res.status(400).json({ success: false, message: 'Invalid lesson ID.' });
   }
 
-  const client = await pool.connect();
+  let client;
   try {
+    client = await pool.connect();
     await client.query('BEGIN');
 
     // First, delete associated activities from lesson_activities
@@ -728,7 +765,9 @@ app.delete('/api/lesson-plans/:id', async (req, res) => {
     console.error(`[Backend Logging] Error deleting lesson plan ID ${lessonId}:`, err);
     res.status(500).json({ success: false, message: 'Failed to delete lesson plan due to a server error.', error: err.message });
   } finally {
-    client.release();
+    if (client) {
+      client.release();
+    }
   }
 });
 
@@ -3184,7 +3223,7 @@ app.post('/api/admin/lessons', async (req, res) => {
         const tertiaryCoach = coachName3 && coachName3.trim() !== '' ? coachName3.trim() : null;
 
         if (!primaryCoach) {
-          // Throwing an error here will propagate to the main catch block 
+          // Throwing an error here will propagate to the main catch block
           // which handles rollback and client release.
           // This assumes that camp-like programs require at least a primary coach.
           // If not, this check should be removed and primaryCoach can be null in the DB.
@@ -3217,7 +3256,7 @@ app.post('/api/admin/lessons', async (req, res) => {
       } else { // Not isCampLikeProgram (e.g., Private Lesson)
         if (!coachName || coachName.trim() === '') {
            await client.query('ROLLBACK');
-           client.release();
+           // client.release(); // Removed: Covered by finally block
            return res.status(400).json({ message: `Primary coach name (coachName) is required for program type '${program}' for student ${studentNameForDb}.` }); // Corrected variable
         }
         const insertQuery = `
@@ -5747,7 +5786,7 @@ app.get('/api/calendar-data', async (req, res) => {
     const packagesResult = await client.query(packagesQuery, queryParams);
     
     if (packagesResult.rows.length === 0) {
-      client.release(); // Release client before returning
+      // client.release(); // Release client before returning // Removed: Covered by finally
       return res.json({
         total_remaining_lessons: 0,
         expiration_date: null,
@@ -5827,7 +5866,7 @@ app.get('/api/get-active-package-id', async (req, res) => {
         packageQuery += ` AND student_id = $2`;
         queryParams.push(studentId);
       } else if (studentIdQuery !== 'null' && studentIdQuery !== '') {
-        await client.release();
+          // await client.release(); // Removed: Covered by finally
         return res.status(400).json({ message: 'Invalid studentId format.' });
       }
       // If 'null' or empty, query remains filtered by parent's email only.
@@ -5843,7 +5882,7 @@ app.get('/api/get-active-package-id', async (req, res) => {
         message += ` and specified student.`;
       }
       message += '.';
-      await client.release();
+      // await client.release(); // Removed: Covered by finally
       return res.status(404).json({ message });
     }
     res.json({ packageId: packageResult.rows[0].id });
