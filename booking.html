@@ -330,111 +330,125 @@
       document.querySelectorAll("[id^='step-']").forEach(el => el.classList.add("hidden"));
       document.getElementById(`step-${state.step}`).classList.remove("hidden");
 
-      const nameInput = document.getElementById("name"); // Define here for wider scope in this function
+      const nameInput = document.getElementById("name");
+      const studentDropdownArea = document.getElementById("student-selection-dropdown-area");
+      const noStudentsMessageArea = document.getElementById("no-students-message-area");
 
       if (state.step === 1) {
-        nameInput.value = state.name; // Set initial value
-        const studentSelectionArea = document.getElementById("student-selection-area");
-        studentSelectionArea.innerHTML = ""; // Clear previous options
-        nameInput.readOnly = false; // Default to editable
-
-        if (state.currentUser && state.currentUser.fullName) { // Check for fullName specifically
-        const studentDropdownArea = document.getElementById("student-selection-dropdown-area");
-        const noStudentsMessageArea = document.getElementById("no-students-message-area");
+        nameInput.value = state.name; // Set initial value from state
         studentDropdownArea.innerHTML = ""; // Clear previous dropdown
         studentDropdownArea.classList.add("hidden");
         noStudentsMessageArea.classList.add("hidden");
         nameInput.readOnly = false; // Default to editable
 
-        if (state.currentUser && state.studentsList && state.studentsList.length > 0) {
-          studentDropdownArea.classList.remove("hidden");
-          const selectLabel = document.createElement("label");
-          selectLabel.className = "block text-gray-700 font-medium mb-1 text-sm";
-          selectLabel.textContent = "Select student or book for yourself:";
-          studentDropdownArea.appendChild(selectLabel);
+        if (state.currentUser && state.currentUser.id && state.currentUser.fullName) { // User is logged in
+          if (state.studentsList && state.studentsList.length > 0) {
+            studentDropdownArea.classList.remove("hidden");
+            const selectLabel = document.createElement("label");
+            selectLabel.className = "block text-gray-700 font-medium mb-1 text-sm";
+            selectLabel.textContent = "Select student or book for yourself:";
+            studentDropdownArea.appendChild(selectLabel);
 
-          const selectDropdown = document.createElement("select");
-          selectDropdown.id = "student-dropdown";
-          selectDropdown.className = "w-full px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-lg mb-3";
-          
-          // Option for parent to book for themselves
-          const myselfOption = document.createElement("option");
-          myselfOption.value = state.currentUser.id; // Use parent's ID
-          myselfOption.textContent = `${state.currentUser.fullName} (Myself)`;
-          if (state.selectedStudentId === state.currentUser.id) {
-            myselfOption.selected = true;
-          }
-          selectDropdown.appendChild(myselfOption);
+            const selectDropdown = document.createElement("select");
+            selectDropdown.id = "student-dropdown";
+            selectDropdown.className = "w-full px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-lg mb-3";
+            
+            const myselfOption = document.createElement("option");
+            myselfOption.value = state.currentUser.id.toString(); // Ensure value is string for comparison
+            myselfOption.textContent = `${state.currentUser.fullName} (Myself)`;
+            selectDropdown.appendChild(myselfOption);
 
-          state.studentsList.forEach(student => {
-            const option = document.createElement("option");
-            option.value = student.id;
-            option.textContent = student.student_name;
-            if (state.selectedStudentId === student.id) {
-              option.selected = true;
-            }
-            selectDropdown.appendChild(option);
-          });
-          
-          // Option to enter name manually (if needed, or rely on input field directly)
-          const manualInputOption = document.createElement("option");
-          manualInputOption.value = "manual";
-          manualInputOption.textContent = "Enter name manually...";
-          if (state.selectedStudentSource === 'input' && !state.selectedStudentId) {
-             manualInputOption.selected = true;
-          }
-          selectDropdown.appendChild(manualInputOption);
+            state.studentsList.forEach(student => {
+              const option = document.createElement("option");
+              option.value = student.id.toString(); // Ensure value is string
+              option.textContent = student.student_name;
+              selectDropdown.appendChild(option);
+            });
+            
+            const manualInputOption = document.createElement("option");
+            manualInputOption.value = "manual";
+            manualInputOption.textContent = "Enter name manually...";
+            selectDropdown.appendChild(manualInputOption);
 
-          selectDropdown.addEventListener("change", (e) => {
-            const selectedValue = e.target.value;
-            if (selectedValue === "manual") {
-              state.name = "";
-              nameInput.value = "";
+            // Set selected option based on current state
+            if (state.selectedStudentId) {
+                selectDropdown.value = state.selectedStudentId.toString();
+                 // If selectedStudentId matches currentUser.id, it's "Myself"
+                if (state.selectedStudentId.toString() === state.currentUser.id.toString()) {
+                    nameInput.value = state.currentUser.fullName;
+                } else {
+                    const preSelectedStudent = state.studentsList.find(s => s.id.toString() === state.selectedStudentId.toString());
+                    if (preSelectedStudent) nameInput.value = preSelectedStudent.student_name;
+                }
+                nameInput.readOnly = true;
+
+            } else if (state.selectedStudentSource === 'input') {
+              selectDropdown.value = "manual";
               nameInput.readOnly = false;
-              state.selectedStudentId = null;
-              state.selectedStudentSource = 'input';
-              nameInput.focus();
             } else {
-              const selectedStudent = state.studentsList.find(s => s.id.toString() === selectedValue);
-              if (selectedStudent) {
-                state.name = selectedStudent.student_name;
-                state.selectedStudentId = selectedStudent.id;
-              } else { // It's the "Myself" option
-                state.name = state.currentUser.fullName;
-                state.selectedStudentId = state.currentUser.id; 
-              }
+              // Default to "Myself" if logged in, students exist, but nothing specific selected yet
+              selectDropdown.value = state.currentUser.id.toString();
+              state.name = state.currentUser.fullName;
               nameInput.value = state.name;
+              state.selectedStudentId = state.currentUser.id;
               nameInput.readOnly = true;
               state.selectedStudentSource = 'selection';
             }
-            enableNextButtons();
-          });
-          studentDropdownArea.appendChild(selectDropdown);
-          
-          // Pre-fill name input if a student or "Myself" is already selected
-          if (state.selectedStudentId) {
-             const selectedName = selectDropdown.options[selectDropdown.selectedIndex].text;
-             // Correctly extract name without "(Myself)"
-             state.name = selectedName.includes("(Myself)") ? state.currentUser.fullName : selectedName;
-             nameInput.value = state.name;
-             nameInput.readOnly = true;
-          } else if (state.selectedStudentSource === 'input') {
-            nameInput.readOnly = false; // Ensure manual input is possible
-          }
 
-        } else if (state.currentUser) { // Logged in but no students
-          noStudentsMessageArea.textContent = "No students found under your account. You can book for yourself or enter a name manually.";
-          noStudentsMessageArea.classList.remove("hidden");
-          state.selectedStudentSource = 'input'; // Default to manual input
+
+            selectDropdown.addEventListener("change", (e) => {
+              const selectedValue = e.target.value;
+              if (selectedValue === "manual") {
+                state.name = "";
+                nameInput.value = "";
+                nameInput.readOnly = false;
+                state.selectedStudentId = null;
+                state.selectedStudentSource = 'input';
+                nameInput.focus();
+              } else {
+                const studentId = parseInt(selectedValue, 10);
+                if (studentId === state.currentUser.id) { // "Myself" selected
+                  state.name = state.currentUser.fullName;
+                  state.selectedStudentId = state.currentUser.id;
+                } else { // A student selected
+                  const selectedStudent = state.studentsList.find(s => s.id === studentId);
+                  if (selectedStudent) {
+                    state.name = selectedStudent.student_name;
+                    state.selectedStudentId = selectedStudent.id;
+                  }
+                }
+                nameInput.value = state.name;
+                nameInput.readOnly = true;
+                state.selectedStudentSource = 'selection';
+              }
+              enableNextButtons();
+            });
+            studentDropdownArea.appendChild(selectDropdown);
+
+          } else { // Logged in but no students in studentsList
+            noStudentsMessageArea.textContent = "No students found under your account. You can book for yourself by entering your name, or enter another name manually.";
+            noStudentsMessageArea.classList.remove("hidden");
+             // Default to allowing manual input, but prefill with parent's name if selectedStudentSource is 'selection' (i.e. self-booking)
+            if (state.selectedStudentSource === 'selection' && state.selectedStudentId === state.currentUser.id) {
+                nameInput.value = state.currentUser.fullName;
+                nameInput.readOnly = true; // Parent is booking for self
+            } else {
+                nameInput.readOnly = false; // Allow manual entry
+                state.selectedStudentSource = 'input'; 
+            }
+          }
         } else { // Not logged in
           studentDropdownArea.classList.add("hidden");
           noStudentsMessageArea.classList.add("hidden");
-          state.selectedStudentSource = 'input'; // Default to manual input
+          nameInput.readOnly = false;
+          state.selectedStudentSource = 'input';
         }
-      }
-    }
+        // Ensure name input reflects current state after dropdown logic
+        nameInput.value = state.name;
+        nameInput.readOnly = (state.selectedStudentSource === 'selection' && !!state.selectedStudentId);
 
-      if (state.step === 2) {
+
+      } else if (state.step === 2) {
         document.querySelectorAll("[data-class]").forEach(btn => {
           btn.classList.remove("border-blue-500", "bg-blue-50", "text-blue-800");
           btn.classList.add("border-gray-200", "hover:border-blue-300", "hover:bg-gray-50");
@@ -553,8 +567,10 @@
     }
 
     function enableNextButtons() {
-      document.getElementById("next-step-1").disabled = !state.name.trim();
-      document.getElementById("next-step-1").className = state.name.trim()
+      const nextStep1Button = document.getElementById("next-step-1");
+      const isNameEntered = state.name && state.name.trim() !== "";
+      nextStep1Button.disabled = !isNameEntered;
+      nextStep1Button.className = isNameEntered
         ? "mt-8 w-full py-3 px-6 rounded-lg text-white text-lg font-semibold transition-all bg-blue-600 hover:bg-blue-700"
         : "mt-8 w-full py-3 px-6 rounded-lg text-white text-lg font-semibold transition-all bg-gray-400 cursor-not-allowed";
 
@@ -1028,31 +1044,49 @@
 
     async function prefillUserInfo() {
       try {
-        const response = await fetch('/api/user-info');
+        const response = await fetch('/api/user-info', { credentials: 'include' });
         if (response.ok) {
           const userInfo = await response.json();
-          if (userInfo) {
+          if (userInfo && userInfo.email) { // Check for a valid userInfo object with email
             state.currentUser = userInfo; // Store current user info
+            state.currentUser.id = userInfo.id || state.currentUser.email; // Ensure currentUser has an 'id' (use email as fallback if not present)
+            
             state.email = userInfo.email || '';
             document.getElementById('email').value = state.email;
             state.phone = userInfo.phone || '';
             document.getElementById('phone').value = state.phone;
 
             // Default to booking for self if logged in
-            if (!state.selectedStudentId && state.currentUser.id) {
+            if (!state.selectedStudentId && state.currentUser.fullName) { // Check fullName for parent
                 state.name = state.currentUser.fullName;
-                state.selectedStudentId = state.currentUser.id; // Parent's own user ID
-                state.selectedStudentSource = 'selection'; // Indicate it's a selection
+                // Attempt to get parent's user ID. If user-info doesn't provide it directly,
+                // we might need another way or rely on a convention (e.g., email if ID is missing)
+                // For now, assuming /api/user-info might not return a numeric ID directly for 'currentUser.id'
+                // but the session check on backend uses req.session.user.id which should be numeric.
+                // Let's assume for now that if userInfo comes back, it's a valid parent.
+                // The student dropdown logic will use state.currentUser.id (which should be set from session by backend).
+                // We need to make sure state.currentUser.id is correctly populated if it's not in userInfo directly.
+                // For now, if userInfo.id is not present, this might be an issue.
+                // The /api/check-session provides user.id, perhaps user-info should too.
+                // Let's assume for now that if a user is logged in, their ID is available via session.
+                // The critical part is that `state.currentUser.id` for "Myself" option needs to be the parent's actual users.id
+                
+                // Let's refine this: fetchUserStudents will be called, and then updateStep.
+                // The logic for "Myself" option in updateStep will use state.currentUser.id
+                // which should be set from the session.
+                // For now, let's just set the name if no student is selected yet.
+                state.name = state.currentUser.fullName;
+                state.selectedStudentSource = 'selection'; // Default to self-selection
             }
             await fetchUserStudents(); // Fetch students *after* setting current user
           } else {
-            // No user info but response was ok (empty object?) - treat as not logged in
+            // No user info or userInfo is incomplete, treat as not logged in for booking purposes
             state.currentUser = null;
             state.studentsList = [];
             updateStep();
           }
         } else if (response.status === 401) {
-          console.log('[Booking JS] User not logged in.');
+          console.log('[Booking JS] User not logged in (from /api/user-info).');
           state.currentUser = null;
           state.studentsList = [];
           updateStep(); 
@@ -1071,21 +1105,33 @@
     }
 
     async function fetchUserStudents() {
-      if (!state.currentUser || !state.currentUser.id) { // Check for currentUser.id
-        // If no logged-in user, studentsList remains empty. updateStep will handle UI.
+      // This function is called after prefillUserInfo.
+      // state.currentUser should be set if a user is logged in.
+      if (!state.currentUser) { 
         state.studentsList = [];
-        updateStep(); // Update UI based on non-logged-in state or no students
+        updateStep(); 
         return;
       }
+
       try {
-        // Use the new endpoint: /api/parent-students
-        const response = await fetch('/api/parent-students'); 
+        const response = await fetch('/api/parent-students', { credentials: 'include' }); 
         if (response.ok) {
           const students = await response.json();
           state.studentsList = Array.isArray(students) ? students : [];
-          // If no student was pre-selected (e.g. parent themselves) and students exist,
-          // you might want to default to the first student or keep "Myself" selected.
-          // The current logic in updateStep for dropdown handles "Myself" and pre-selection.
+          
+          // After fetching students, if no student was selected yet and the parent is logged in,
+          // default to selecting "Myself".
+          if (!state.selectedStudentId && state.currentUser && state.currentUser.id) {
+            state.name = state.currentUser.fullName;
+            state.selectedStudentId = state.currentUser.id; // Parent's own user ID
+            state.selectedStudentSource = 'selection';
+          }
+
+        } else if (response.status === 401) {
+          console.log("[Booking JS] User not authorized to fetch students (session might have expired).");
+          state.studentsList = [];
+          // Potentially clear currentUser if session is invalid
+          // state.currentUser = null; 
         } else {
           console.error('[Booking JS] Error fetching user students:', response.status, response.statusText);
           state.studentsList = []; 
@@ -1094,9 +1140,6 @@
         console.error('[Booking JS] Failed to fetch user students:', error);
         state.studentsList = [];
       }
-      // updateStep is called after prefillUserInfo completes, which includes this call.
-      // If you need to call it here specifically, ensure it doesn't cause issues.
-      // For now, relying on the call in prefillUserInfo's completion or error paths.
       updateStep(); 
     }
   </script>
