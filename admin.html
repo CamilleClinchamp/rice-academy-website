@@ -99,6 +99,11 @@
             <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
           <span class="ml-3">Finances</span></button></li>
 
+        <li><button onclick="setActivePage('users', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+          <span class="ml-3">Users</span></button></li>
+
         <li class="relative group">
           <button class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -362,12 +367,51 @@
           </div>
         </div>
       </div>
+
+      <div id="users" class="hidden space-y-6">
+        <h2 class="text-2xl font-bold">Users</h2>
+        <div class="bg-white p-6 rounded-lg shadow-md">
+          <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Role</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="bg-white divide-y divide-gray-200">
+                <!-- User rows will be dynamically inserted here -->
+                <tr class="hover:bg-gray-50">
+                  <td class="px-6 py-4 whitespace-nowrap">John Doe</td>
+                  <td class="px-6 py-4 whitespace-nowrap">john.doe@example.com</td>
+                  <td class="px-6 py-4 whitespace-nowrap">Admin</td>
+                  <td class="px-6 py-4 whitespace-nowrap">
+                    <button class="text-indigo-600 hover:text-indigo-900">Edit</button>
+                    <button class="text-red-600 hover:text-red-900 ml-4">Delete</button>
+                  </td>
+                </tr>
+                <tr class="hover:bg-gray-50">
+                  <td class="px-6 py-4 whitespace-nowrap">Jane Smith</td>
+                  <td class="px-6 py-4 whitespace-nowrap">jane.smith@example.com</td>
+                  <td class="px-6 py-4 whitespace-nowrap">Instructor</td>
+                  <td class="px-6 py-4 whitespace-nowrap">
+                    <button class="text-indigo-600 hover:text-indigo-900">Edit</button>
+                    <button class="text-red-600 hover:text-red-900 ml-4">Delete</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </main>
   </div>
 
   <!-- Script -->
   <script>
-    const pages = ['dashboard', 'lessons', 'create', 'create-drill', 'drills', 'finances', 'students'];
+    const pages = ['dashboard', 'lessons', 'create', 'create-drill', 'drills', 'finances', 'students', 'users'];
     let activePage = 'dashboard'; // Keep track of the content div
     let currentActiveButton = null; // Keep track of the active button
     let isReactAppInitialized = false; // Flag for lesson planner app
