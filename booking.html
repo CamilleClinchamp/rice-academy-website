@@ -199,10 +199,16 @@
       <div id="step-1" class="animate-fadeIn">
         <label class="block text-gray-700 font-medium mb-3">Student's Full Name</label>
         <input type="text" id="name" placeholder="John Doe"
-               class="w-full px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-lg"
+               class="w-full px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-lg mb-2"
                required/>
+        <div id="student-selection-dropdown-area" class="mt-1 mb-4 hidden">
+          <!-- Student dropdown will be populated here -->
+        </div>
+        <div id="no-students-message-area" class="mt-1 mb-4 text-gray-600 hidden">
+          <!-- "No students found" message will appear here -->
+        </div>
         <div id="student-selection-area" class="mt-4 hidden space-y-2">
-          <!-- Student selection options will be populated here by JavaScript -->
+          <!-- Student selection radio/buttons were here, might be removed or repurposed -->
         </div>
         <button id="next-step-1"
                 disabled
@@ -302,6 +308,8 @@
       selectedOption: "",
       currentUser: null, // Added to store logged-in user's info
       studentsList: [], // Added to store list of students for the user
+      selectedStudentId: null, // Added to store the ID of the selected student
+      // selectedStudentName: "", // We can use state.name for this
       selectedStudentSource: 'input', // Added to track if name is from input or selection
       privatePrice: 80,
       adultDailyPrice: 25,
@@ -331,134 +339,100 @@
         nameInput.readOnly = false; // Default to editable
 
         if (state.currentUser && state.currentUser.fullName) { // Check for fullName specifically
-          studentSelectionArea.classList.remove("hidden");
-          studentSelectionArea.innerHTML = ''; // Clear previous student options
+        const studentDropdownArea = document.getElementById("student-selection-dropdown-area");
+        const noStudentsMessageArea = document.getElementById("no-students-message-area");
+        studentDropdownArea.innerHTML = ""; // Clear previous dropdown
+        studentDropdownArea.classList.add("hidden");
+        noStudentsMessageArea.classList.add("hidden");
+        nameInput.readOnly = false; // Default to editable
 
-          // Styling for the new buttons to match "Select Class Type" buttons
-          const nameButtonClasses = "px-5 py-4 rounded-lg border-2 border-gray-200 hover:border-blue-300 hover:bg-gray-50 text-left w-full sm:w-auto";
-          const selectedButtonClasses = "px-5 py-4 rounded-lg border-2 border-blue-500 bg-blue-50 text-blue-800 text-left w-full sm:w-auto"; // Example selected style
+        if (state.currentUser && state.studentsList && state.studentsList.length > 0) {
+          studentDropdownArea.classList.remove("hidden");
+          const selectLabel = document.createElement("label");
+          selectLabel.className = "block text-gray-700 font-medium mb-1 text-sm";
+          selectLabel.textContent = "Select student or book for yourself:";
+          studentDropdownArea.appendChild(selectLabel);
 
-          const nameButtonsContainer = document.createElement('div');
-          // Using grid similar to class type buttons for consistency if multiple students appear
-          nameButtonsContainer.className = "grid grid-cols-1 sm:grid-cols-2 gap-4 mb-3";
+          const selectDropdown = document.createElement("select");
+          selectDropdown.id = "student-dropdown";
+          selectDropdown.className = "w-full px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-lg mb-3";
+          
+          // Option for parent to book for themselves
+          const myselfOption = document.createElement("option");
+          myselfOption.value = state.currentUser.id; // Use parent's ID
+          myselfOption.textContent = `${state.currentUser.fullName} (Myself)`;
+          if (state.selectedStudentId === state.currentUser.id) {
+            myselfOption.selected = true;
+          }
+          selectDropdown.appendChild(myselfOption);
 
-          // Function to create a name button
-          const createNameButton = (name, isCurrentUser) => {
-            const button = document.createElement("button");
-            button.type = "button"; // Important for buttons not in a form
-            
-            const span = document.createElement("span");
-            span.className = "font-medium";
-            span.textContent = name + (isCurrentUser ? " (Myself)" : "");
-            button.appendChild(span);
-            
-            // Apply base styling, check if this button should be styled as 'selected'
-            if (state.selectedStudentSource === 'selection' && state.name === name) {
-              button.className = selectedButtonClasses;
-            } else {
-              button.className = nameButtonClasses;
+          state.studentsList.forEach(student => {
+            const option = document.createElement("option");
+            option.value = student.id;
+            option.textContent = student.student_name;
+            if (state.selectedStudentId === student.id) {
+              option.selected = true;
             }
+            selectDropdown.appendChild(option);
+          });
+          
+          // Option to enter name manually (if needed, or rely on input field directly)
+          const manualInputOption = document.createElement("option");
+          manualInputOption.value = "manual";
+          manualInputOption.textContent = "Enter name manually...";
+          if (state.selectedStudentSource === 'input' && !state.selectedStudentId) {
+             manualInputOption.selected = true;
+          }
+          selectDropdown.appendChild(manualInputOption);
 
-            button.addEventListener("click", () => {
-              state.name = name;
-              nameInput.value = name;
+          selectDropdown.addEventListener("change", (e) => {
+            const selectedValue = e.target.value;
+            if (selectedValue === "manual") {
+              state.name = "";
+              nameInput.value = "";
+              nameInput.readOnly = false;
+              state.selectedStudentId = null;
+              state.selectedStudentSource = 'input';
+              nameInput.focus();
+            } else {
+              const selectedStudent = state.studentsList.find(s => s.id.toString() === selectedValue);
+              if (selectedStudent) {
+                state.name = selectedStudent.student_name;
+                state.selectedStudentId = selectedStudent.id;
+              } else { // It's the "Myself" option
+                state.name = state.currentUser.fullName;
+                state.selectedStudentId = state.currentUser.id; 
+              }
+              nameInput.value = state.name;
               nameInput.readOnly = true;
               state.selectedStudentSource = 'selection';
-              enableNextButtons();
-              // Visually update which button is selected
-              document.querySelectorAll('#student-selection-area button').forEach(btn => {
-                // Reset other buttons to the non-selected style
-                const originalSpan = btn.querySelector('span');
-                btn.className = nameButtonClasses; 
-                // Re-ensure span is preserved if btn.className assignment removed it.
-                // This might not be necessary if className doesn't clear children, but good for safety.
-                if (originalSpan && !btn.querySelector('span')) btn.appendChild(originalSpan);
-              });
-              // Apply selected style to the clicked button
-              button.className = selectedButtonClasses;
-              // Re-ensure span is preserved after className change
-              if (!button.querySelector('span')) button.appendChild(span);
-
-
-              // Uncheck the "Enter student's name directly" radio if it exists
-              const directInputRadio = document.getElementById("student-direct-input");
-              if (directInputRadio) directInputRadio.checked = false;
-            });
-            nameButtonsContainer.appendChild(button);
-          };
-
-          // Create button for the current user
-          if (state.currentUser && state.currentUser.fullName) {
-            createNameButton(state.currentUser.fullName, true);
-          }
-
-          // Create buttons for students, avoiding duplicates with current user if their name matches
-          const displayedStudentNames = new Set();
-          if (state.currentUser && state.currentUser.fullName) {
-            displayedStudentNames.add(state.currentUser.fullName);
-          }
-
-          if (state.studentsList && state.studentsList.length > 0) {
-            state.studentsList.forEach(student => {
-              if (student && student.name && !displayedStudentNames.has(student.name)) {
-                createNameButton(student.name, false);
-                displayedStudentNames.add(student.name);
-              }
-            });
-          }
-          
-          studentSelectionArea.appendChild(nameButtonsContainer);
-
-
-          // Option: Enter name directly (remains as a radio for now, or could be a button too)
-          const directInputRadioId = "student-direct-input";
-          const directInputLabel = document.createElement("label");
-          directInputLabel.className = "flex items-center space-x-2 cursor-pointer p-2 rounded-md hover:bg-gray-100 text-sm"; // Adjusted spacing and text size
-          const directInputRadio = document.createElement("input");
-          directInputRadio.type = "radio";
-          directInputRadio.name = "studentSelectionMethod"; // Changed name to avoid conflict if buttons were radios
-          directInputRadio.id = directInputRadioId;
-          directInputRadio.value = "direct";
-          directInputRadio.className = "form-radio h-4 w-4 text-blue-600"; // Adjusted size
-          // Check this radio if no name button is selected OR if user explicitly chose direct input
-          directInputRadio.checked = state.selectedStudentSource === 'input'; 
-                                    
-          directInputRadio.addEventListener("change", () => {
-            if (directInputRadio.checked) {
-              state.selectedStudentSource = 'input';
-              nameInput.value = ""; 
-              state.name = "";
-              nameInput.readOnly = false;
-              nameInput.focus();
-              enableNextButtons();
-              // Visually deselect name buttons
-              document.querySelectorAll('#student-selection-area button').forEach(btn => {
-                 btn.className = nameButtonClasses; // Reset to default non-selected style
-              });
             }
+            enableNextButtons();
           });
-          directInputLabel.appendChild(directInputRadio);
-          directInputLabel.appendChild(document.createTextNode(" Or, enter student's name directly"));
-          studentSelectionArea.appendChild(directInputLabel);
+          studentDropdownArea.appendChild(selectDropdown);
           
-          // If state.name is already set (e.g. by prefill and it matches a selection), make input readonly
-          // And ensure the correct button is highlighted / radio is checked
-          if (state.selectedStudentSource === 'selection' && state.name) {
-            nameInput.readOnly = true;
-            // The button highlighting is handled by createNameButton's initial styling
-            if (directInputRadio) directInputRadio.checked = false;
+          // Pre-fill name input if a student or "Myself" is already selected
+          if (state.selectedStudentId) {
+             const selectedName = selectDropdown.options[selectDropdown.selectedIndex].text;
+             // Correctly extract name without "(Myself)"
+             state.name = selectedName.includes("(Myself)") ? state.currentUser.fullName : selectedName;
+             nameInput.value = state.name;
+             nameInput.readOnly = true;
           } else if (state.selectedStudentSource === 'input') {
-            nameInput.readOnly = false;
-             if (directInputRadio) directInputRadio.checked = true;
+            nameInput.readOnly = false; // Ensure manual input is possible
           }
 
-
-        } else { // User not logged in or no currentUser info
-          studentSelectionArea.classList.add("hidden");
-          studentSelectionArea.innerHTML = ''; // Clear the area
-          state.selectedStudentSource = 'input'; // Default to input if not logged in
+        } else if (state.currentUser) { // Logged in but no students
+          noStudentsMessageArea.textContent = "No students found under your account. You can book for yourself or enter a name manually.";
+          noStudentsMessageArea.classList.remove("hidden");
+          state.selectedStudentSource = 'input'; // Default to manual input
+        } else { // Not logged in
+          studentDropdownArea.classList.add("hidden");
+          noStudentsMessageArea.classList.add("hidden");
+          state.selectedStudentSource = 'input'; // Default to manual input
         }
       }
+    }
 
       if (state.step === 2) {
         document.querySelectorAll("[data-class]").forEach(btn => {
@@ -690,11 +664,12 @@
       }
 
       const packageData = {
-        fullName: fullName,
+        fullName: fullName, // This should be the name of the person being booked for
         email: email,
         phone: phone,
         program: program,
-        packageName: packageName
+        packageName: packageName,
+        studentId: state.selectedStudentId // Add selectedStudentId here
       };
 
       // Calculate totalLessons
@@ -789,18 +764,28 @@
           email: state.email,
           phone: state.phone,
           amount: parseFloat(calculateTotal()).toFixed(2),
+          // Add selectedStudentId and actualStudentName to Stripe metadata
+          selectedStudentId: state.selectedStudentId ? state.selectedStudentId.toString() : null, 
+          actualStudentName: state.name // state.name should reflect the actual person being booked
         };
+        
+        // Clean up metadata: ensure selectedStudentId is string or null
+        if (bookingDataForStripe.selectedStudentId !== null && typeof bookingDataForStripe.selectedStudentId !== 'string') {
+            bookingDataForStripe.selectedStudentId = String(bookingDataForStripe.selectedStudentId);
+        }
 
-        console.log("Data being sent to backend for Stripe session creation:", bookingDataForStripe);
+
+        console.log("Data being sent to backend for Stripe session creation (metadata):", bookingDataForStripe);
 
         const isMonthlyPlan = apiProgramName.toLowerCase().includes("monthly") ||
                               apiProgramName.toLowerCase().includes("classes/week");
         const targetStripeUrl = isMonthlyPlan ? '/api/create-setup-intent-checkout-session' : '/api/create-checkout-session';
         
-        const stripePayload = { ...bookingDataForStripe };
+        // The entire bookingDataForStripe object is passed as payload, which then becomes metadata
+        const stripePayload = { ...bookingDataForStripe }; 
 
         console.log(`Target Stripe URL: ${targetStripeUrl}, Is Monthly: ${isMonthlyPlan}`);
-        console.log("Payload for Stripe session (will become metadata):", stripePayload);
+        // console.log("Payload for Stripe session (will become metadata):", stripePayload); // Redundant with earlier log
 
         // Fetch the publishable key from the server
         const stripeConfigRes = await fetch('/api/stripe-config');
@@ -1048,66 +1033,71 @@
           const userInfo = await response.json();
           if (userInfo) {
             state.currentUser = userInfo; // Store current user info
-            // Do not set state.name here directly, let student selection logic handle it
-            // state.name = userInfo.fullName || ''; 
-            
-            const emailInput = document.getElementById('email');
-            const phoneInput = document.getElementById('phone');
-            if (emailInput) {
-              emailInput.value = userInfo.email || '';
-              state.email = userInfo.email || '';
+            state.email = userInfo.email || '';
+            document.getElementById('email').value = state.email;
+            state.phone = userInfo.phone || '';
+            document.getElementById('phone').value = state.phone;
+
+            // Default to booking for self if logged in
+            if (!state.selectedStudentId && state.currentUser.id) {
+                state.name = state.currentUser.fullName;
+                state.selectedStudentId = state.currentUser.id; // Parent's own user ID
+                state.selectedStudentSource = 'selection'; // Indicate it's a selection
             }
-            if (phoneInput) {
-              phoneInput.value = userInfo.phone || '';
-              state.phone = userInfo.phone || '';
-            }
-            // Now fetch students for this logged-in user
-            await fetchUserStudents();
+            await fetchUserStudents(); // Fetch students *after* setting current user
+          } else {
+            // No user info but response was ok (empty object?) - treat as not logged in
+            state.currentUser = null;
+            state.studentsList = [];
+            updateStep();
           }
         } else if (response.status === 401) {
-          console.log('[Booking JS] User not logged in, booking form fields will not be prefilled. Student selection skipped.');
+          console.log('[Booking JS] User not logged in.');
           state.currentUser = null;
           state.studentsList = [];
-          updateStep(); // Update UI based on non-logged-in state
+          updateStep(); 
         } else {
           console.error('[Booking JS] Error fetching user info:', response.statusText);
-          updateStep(); // Still update UI
+          state.currentUser = null;
+          state.studentsList = [];
+          updateStep();
         }
       } catch (error) {
         console.error('[Booking JS] Failed to fetch or prefill user info:', error);
         state.currentUser = null;
         state.studentsList = [];
-        updateStep(); // Update UI on error
+        updateStep();
       }
     }
 
     async function fetchUserStudents() {
-      if (!state.currentUser) {
-        // updateStep() will be called by prefillUserInfo's catch or non-ok blocks
+      if (!state.currentUser || !state.currentUser.id) { // Check for currentUser.id
+        // If no logged-in user, studentsList remains empty. updateStep will handle UI.
+        state.studentsList = [];
+        updateStep(); // Update UI based on non-logged-in state or no students
         return;
       }
       try {
-        const response = await fetch('/api/user-students'); // Assuming this is the endpoint
+        // Use the new endpoint: /api/parent-students
+        const response = await fetch('/api/parent-students'); 
         if (response.ok) {
           const students = await response.json();
-          // Ensure students is an array, even if empty
           state.studentsList = Array.isArray(students) ? students : [];
+          // If no student was pre-selected (e.g. parent themselves) and students exist,
+          // you might want to default to the first student or keep "Myself" selected.
+          // The current logic in updateStep for dropdown handles "Myself" and pre-selection.
         } else {
-          console.error('[Booking JS] Error fetching user students:', response.statusText);
-          state.studentsList = []; // Default to empty list on error
+          console.error('[Booking JS] Error fetching user students:', response.status, response.statusText);
+          state.studentsList = []; 
         }
       } catch (error) {
         console.error('[Booking JS] Failed to fetch user students:', error);
-        state.studentsList = []; // Default to empty list on error
+        state.studentsList = [];
       }
-
-      // Default to current user's name if logged in, no name yet, and selection area will be shown
-      if (state.currentUser && state.currentUser.fullName && !state.name && state.selectedStudentSource === 'input') {
-        state.name = state.currentUser.fullName;
-        state.selectedStudentSource = 'selection'; // Mark as a selection
-        // Corresponding radio will be checked in updateStep
-      }
-      updateStep(); // Update UI now that student info is (or isn't) fetched
+      // updateStep is called after prefillUserInfo completes, which includes this call.
+      // If you need to call it here specifically, ensure it doesn't cause issues.
+      // For now, relying on the call in prefillUserInfo's completion or error paths.
+      updateStep(); 
     }
   </script>
 </body>

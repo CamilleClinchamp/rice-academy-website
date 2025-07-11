@@ -2071,7 +2071,10 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
       time: lessonTime,
       email: metadataEmail, // Email from metadata
       phone: metadataPhone,
-      amount: metadataAmount // Amount from metadata (as string)
+      amount: metadataAmount, // Amount from metadata (as string)
+      // New metadata fields
+      selectedStudentId: metadataSelectedStudentId,
+      actualStudentName: metadataActualStudentName
     } = session.metadata || {};
 
     // Determine the primary email for user lookup and invoice
@@ -2124,8 +2127,28 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
                     `;
                     // Note: For linked_student_id, more sophisticated logic would be needed if studentName could be a child's name.
                     // Assuming studentName from metadata is the primary user/payer for now.
+                    // For self-booking, metadataActualStudentName is parent's name, metadataSelectedStudentId is parent's users.id
+                    // For child booking, metadataActualStudentName is child's name, metadataSelectedStudentId is child's students.id
+
+                    let studentNameToStore = metadataActualStudentName || studentName || customerEmail;
+                    let parentUserIdToStore = null;
+                    let linkedStudentIdToStore = null;
+
+                    if (dbUserId) { // Parent is found in users table
+                        parentUserIdToStore = dbUserId;
+                        if (metadataSelectedStudentId && metadataSelectedStudentId !== dbUserId.toString()) {
+                            // If selectedStudentId is present and different from parent's ID, it's a child's students.id
+                            linkedStudentIdToStore = parseInt(metadataSelectedStudentId, 10);
+                            // studentNameToStore is already metadataActualStudentName (child's name)
+                        } else {
+                            // Booking for parent themselves, or selectedStudentId was parent's id
+                            // studentNameToStore is already metadataActualStudentName (parent's name)
+                        }
+                    }
+
+
                     const bookingInsertResult = await client.query(insertBookingQuery, [
-                        studentName || customerEmail, // student
+                        studentNameToStore,           // student
                         program,                      // program
                         coach || null,                // coach
                         lessonDate || new Date().toISOString().split('T')[0], // date (fallback to today)
@@ -2134,11 +2157,11 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
                         metadataPhone || null,        // phone
                         lessonCostForDb,              // lesson_cost
                         session.id,                   // session_id (Stripe session ID)
-                        dbUserId,                     // student_id (legacy parent user ID)
-                        dbUserId,                     // parent_user_id
-                        null                          // linked_student_id (needs more info to populate accurately)
+                        parentUserIdToStore,          // student_id (legacy parent user ID column)
+                        parentUserIdToStore,          // parent_user_id
+                        linkedStudentIdToStore        // linked_student_id
                     ]);
-                    console.log(`Webhook (Setup Mode): Created initial booking ID ${bookingInsertResult.rows[0].id} for recurring program "${program}".`);
+                    console.log(`Webhook (Setup Mode): Created initial booking ID ${bookingInsertResult.rows[0].id} for recurring program "${program}". Student: ${studentNameToStore}, Parent User ID: ${parentUserIdToStore}, Linked Student ID: ${linkedStudentIdToStore}`);
                     
                     // Send invoice email for this initial "setup" that might also be the first payment
                     if (customerEmail) {
@@ -2194,18 +2217,37 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
             return;
           }
 
-          let dbUserId = null;
-          let linkedStudentId = null; // Placeholder for actual student ID if applicable
+          let dbUserId = null; // This will be the parent's users.id
+          let studentNameToStore = metadataActualStudentName || studentName || customerEmail; // Default to actual name, fallback
+          let parentUserIdToStore = null;
+          let linkedStudentIdToStore = null;
 
-          // Try to find user by email to link the booking
+          // Try to find user (parent) by email to link the booking
           const userResult = await client.query('SELECT id FROM users WHERE email = $1 LIMIT 1', [customerEmail]);
           if (userResult.rows.length > 0) {
             dbUserId = userResult.rows[0].id;
-            console.log(`Webhook: Found user ID ${dbUserId} for email ${customerEmail}.`);
-            // Future: If studentName is different from parent, try to find/link student from 'students' table
-            // For now, parent_user_id and student_id (legacy) will be the user's ID.
+            parentUserIdToStore = dbUserId;
+            console.log(`Webhook: Found parent user ID ${dbUserId} for email ${customerEmail}.`);
+
+            if (metadataSelectedStudentId && metadataSelectedStudentId !== dbUserId.toString()) {
+              // A specific student was selected, and it's not the parent booking for themselves
+              const parsedStudentId = parseInt(metadataSelectedStudentId, 10);
+              if (!isNaN(parsedStudentId)) {
+                linkedStudentIdToStore = parsedStudentId;
+                // studentNameToStore is already metadataActualStudentName (child's name)
+                 console.log(`Webhook: Booking for linked student. Student Name: ${studentNameToStore}, Linked Student ID: ${linkedStudentIdToStore}, Parent User ID: ${parentUserIdToStore}`);
+              } else {
+                console.warn(`Webhook: metadataSelectedStudentId '${metadataSelectedStudentId}' is not a valid integer. Proceeding as if booking for parent or manually entered name.`);
+                 // studentNameToStore remains as metadataActualStudentName or fallback
+              }
+            } else {
+              // Booking for parent themselves, or selectedStudentId was parent's id, or not provided/invalid
+              // studentNameToStore is already metadataActualStudentName (parent's name) or fallback
+              console.log(`Webhook: Booking for parent or manually entered name. Student Name: ${studentNameToStore}, Parent User ID: ${parentUserIdToStore}`);
+            }
           } else {
-            console.log(`Webhook: No user found for email ${customerEmail}. Booking will not be linked to a user initially.`);
+            console.log(`Webhook: No user found for email ${customerEmail}. Booking will not be linked to a parent_user_id initially. Student Name: ${studentNameToStore}`);
+            // studentNameToStore is metadataActualStudentName or fallback
           }
           
           // Determine lesson_cost from Stripe session (amount_total) or fallback to metadata if necessary
@@ -2217,7 +2259,7 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
             RETURNING id;
           `;
           const insertValues = [
-            studentName,
+            studentNameToStore,
             program,
             coach || null,
             lessonDate,
@@ -2225,14 +2267,14 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
             customerEmail,
             metadataPhone || null,
             lessonCostForDb,
-            session.id,
-            dbUserId, // student_id (legacy parent user id)
-            dbUserId, // parent_user_id
-            linkedStudentId // linked_student_id
+            session.id, // Stripe session ID
+            parentUserIdToStore, // student_id (legacy parent user id column)
+            parentUserIdToStore, // parent_user_id (newly emphasized parent user id column)
+            linkedStudentIdToStore // linked_student_id (actual student's ID from students table)
           ];
           const newBookingResult = await client.query(insertQuery, insertValues);
           bookingId = newBookingResult.rows[0].id;
-          console.log(`Webhook: Created new booking ID ${bookingId} for session ${session.id}.`);
+          console.log(`Webhook: Created new booking ID ${bookingId} for session ${session.id}. Student: ${studentNameToStore}, ParentUID: ${parentUserIdToStore}, LinkedStudentUID: ${linkedStudentIdToStore}`);
         }
 
         // Save Stripe customer and payment method details if available (especially for new customers or new payment methods)
@@ -2610,6 +2652,47 @@ app.get('/api/user-info', async (req, res) => {
   } catch (err) {
     console.error(`Error in /api/user-info endpoint for user ID ${userId}:`, err);
     res.status(500).json({ message: 'Failed to fetch user information due to a server error.' });
+  }
+});
+
+// ---- API Endpoint for Parent's Students ----
+app.get('/api/parent-students', async (req, res) => {
+  if (!req.session.user || !req.session.user.id) {
+    return res.status(401).json({ message: 'Unauthorized: User not logged in.' });
+  }
+  // Ensure this endpoint is for parent users, not admins or coaches
+  if (req.session.user.isAdmin || req.session.user.isCoach) {
+    // For now, coaches or admins trying to access this might not be an error,
+    // but they wouldn't typically have linked students in the same way a parent does.
+    // Depending on use case, could return empty array or a specific message.
+    // Let's return empty for now if they hit this.
+    return res.status(200).json([]);
+  }
+
+  const parentUserId = req.session.user.id;
+
+  try {
+    const client = await pool.connect();
+    try {
+      // Assuming 'students' table has 'id' (student's PK), 'name' (student's name),
+      // and 'user_id' (FK to users.id, representing the parent_user_id)
+      const query = `
+        SELECT id, name AS student_name 
+        FROM students 
+        WHERE user_id = $1 
+        ORDER BY name ASC;
+      `;
+      const result = await client.query(query, [parentUserId]);
+      res.status(200).json(result.rows);
+    } catch (dbError) {
+      console.error(`Database error in /api/parent-students for parent user ID ${parentUserId}:`, dbError);
+      res.status(500).json({ message: 'Failed to fetch student data due to a server error.' });
+    } finally {
+      client.release();
+    }
+  } catch (err) {
+    console.error(`Error in /api/parent-students endpoint for parent user ID ${parentUserId}:`, err);
+    res.status(500).json({ message: 'Failed to fetch student data due to a server error.' });
   }
 });
 
@@ -5554,8 +5637,8 @@ app.get('/api/packages', async (req, res) => {
 
 // API endpoint to save package details
 app.post('/api/save-package', async (req, res) => {
-  // Added student_id to destructuring
-  const { fullName, email, phone, program, packageName, totalLessons, student_id } = req.body;
+  // Renamed student_id from req.body to receivedStudentId to avoid conflict with studentIdInt
+  const { fullName, email, phone, program, packageName, totalLessons, studentId: receivedStudentId } = req.body;
 
   if (!fullName || !program || !packageName) {
     return res.status(400).json({ message: 'Missing required fields: fullName, program, packageName.' });
@@ -5566,10 +5649,62 @@ app.post('/api/save-package', async (req, res) => {
     return res.status(400).json({ message: 'Invalid totalLessons value. Must be a non-negative integer.' });
   }
 
-  // Validate student_id if provided
-  const studentIdInt = student_id !== undefined && student_id !== null ? parseInt(student_id, 10) : null;
-  if (student_id !== undefined && student_id !== null && (isNaN(studentIdInt) || studentIdInt <= 0)) {
-    return res.status(400).json({ message: 'Invalid student_id. Must be a positive integer or null.' });
+  // Validate receivedStudentId if provided
+  const studentIdInt = receivedStudentId !== undefined && receivedStudentId !== null ? parseInt(receivedStudentId, 10) : null;
+  if (receivedStudentId !== undefined && receivedStudentId !== null && (isNaN(studentIdInt) || studentIdInt <= 0)) {
+    // Allow parent's own ID to be passed if it's a self-booking, which might also be positive integer.
+    // The key is that if it's not null, it should be a valid ID.
+    // The previous check was fine, ensuring it's a positive integer if not null.
+    // Let's refine the message slightly if needed, but the logic is okay.
+    console.warn(`[save-package] Received studentId: ${receivedStudentId} which parsed to: ${studentIdInt}. Ensure this is a valid user ID (parent) or student ID.`);
+    // No immediate error return here, as it could be the parent's user ID.
+    // The foreign key constraint on packages.student_id (if it points to students.id)
+    // will catch invalid student IDs. If it can also be a user ID, schema/logic needs to allow.
+    // For now, assume studentIdInt can be a user ID (parent) or a student ID.
+    // The FK 'fk_student_package' points to 'students.id'. So, if studentIdInt is a parent's ID,
+    // and not a student's ID, this will fail unless studentIdInt is NULL for parent bookings.
+    // The frontend sends state.selectedStudentId, which can be parent's user.id or student's students.id
+    // This means packages.student_id needs to handle this.
+    // If a parent books for themselves, receivedStudentId will be parent's users.id.
+    // If fk_student_package expects students.id, then for self-booking, studentIdInt should be null here.
+    // This needs careful handling based on table relations.
+    // Let's assume for now if receivedStudentId is parent's users.id, we store NULL in packages.student_id.
+    // This implies `packages.student_id` is strictly for `students.id`.
+
+    // Re-evaluation: The `packages` table has `student_id` which is FK to `students.id`.
+    // If the booking is for the parent themselves, `studentId` from frontend will be parent's `users.id`.
+    // In this case, `packages.student_id` should be NULL.
+    // If `studentId` from frontend is a student's `students.id`, then that should be stored.
+    // We need a way to differentiate. The current `studentIdInt` is just a parse.
+    // The frontend sends `state.selectedStudentId`. If this ID is found in `students` table, it's a student.
+    // If not, and it matches `req.session.user.id`, it's the parent.
+    // This logic is better handled in the webhook where we have access to session and can check.
+    // For /api/save-package, it should just save what's passed if it's a valid integer.
+    // The problem arises if `packages.student_id` is strictly FK to `students.id`.
+    // Let's assume `studentIdInt` passed here *should* be an actual `students.id` or `null`.
+    // If frontend sends parent's `users.id` as `studentId` for self-booking, then this endpoint
+    // needs to know to set `packages.student_id` to NULL.
+    // For now, the existing validation is mostly fine, but the FK constraint is the main concern.
+    // Let's proceed with saving studentIdInt, assuming frontend sends correct student.id or null.
+    // The frontend logic seems to send parent's user.id if "myself" is selected.
+    // So, if studentIdInt is the parent's ID, we should make it null for packages.student_id.
+    // This requires fetching the parent's ID from session here.
+    
+    let dbStudentId = null; // This will be the value stored in packages.student_id
+    if (studentIdInt !== null) { // If a studentId was provided and parsed
+        if (req.session.user && req.session.user.id === studentIdInt) {
+            // It's a self-booking by parent, packages.student_id should be NULL
+            console.log(`[save-package] Self-booking detected for user ${req.session.user.id}. packages.student_id will be set to NULL.`);
+            dbStudentId = null;
+        } else {
+            // It's a student's ID, use it. Validate if it's a positive integer.
+            if (isNaN(studentIdInt) || studentIdInt <= 0) {
+                return res.status(400).json({ message: 'Invalid studentId. Must be a positive integer if provided for a student.' });
+            }
+            dbStudentId = studentIdInt;
+        }
+    }
+    // If studentIdInt was null initially (e.g., not provided from frontend), dbStudentId remains null.
   }
 
   const client = await pool.connect();
@@ -5591,10 +5726,10 @@ app.post('/api/save-package', async (req, res) => {
       phone || null,
       packageEndingDate,
       totalLessonsInt,
-      studentIdInt // Save the integer student_id or null
+      dbStudentId // Use the processed dbStudentId here
     ]);
 
-    console.log(`Package saved with ID: ${result.rows[0].id} for ${fullName}, Student ID: ${studentIdInt}, Total Lessons: ${totalLessonsInt}`);
+    console.log(`Package saved with ID: ${result.rows[0].id} for ${fullName}, Student ID (in DB): ${dbStudentId}, Total Lessons: ${totalLessonsInt}`);
     res.status(200).json({ message: 'Package saved', packageId: result.rows[0].id });
   } catch (err) {
     console.error('Error saving package to database:', err);
