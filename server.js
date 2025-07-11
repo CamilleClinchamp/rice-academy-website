@@ -5565,6 +5565,67 @@ app.get('/api/parent/my-packages', async (req, res) => {
   }
 });
 
+// ---- API Endpoint to Delete a Package ----
+app.delete('/api/packages/:id', async (req, res) => {
+  // Ensure user is admin
+  if (!req.session?.user?.isAdmin) {
+    return res.status(403).json({ message: 'Forbidden: Admin access required.' });
+  }
+
+  const { id } = req.params;
+  const packageId = parseInt(id, 10);
+
+  if (isNaN(packageId) || packageId <= 0) {
+    return res.status(400).json({ message: 'Invalid package ID.' });
+  }
+
+  const client = await pool.connect();
+  try {
+    // Before deleting from 'packages', you might need to handle related records
+    // in 'user_package_dates' if there's a foreign key constraint.
+    // Option 1: Delete related records first (if cascading delete is not set up)
+    // await client.query('DELETE FROM user_package_dates WHERE package_id = $1', [packageId]);
+
+    // Option 2: Rely on `ON DELETE CASCADE` if the FK in `user_package_dates` is set up that way.
+    // If `user_package_dates.package_id` references `packages.id` with `ON DELETE CASCADE`,
+    // then deleting from `packages` will automatically delete corresponding rows in `user_package_dates`.
+    // Assuming ON DELETE CASCADE is NOT set up, and we need to manually delete from user_package_dates first.
+    
+    // Check if 'user_package_dates' table exists before trying to delete from it
+    const checkTableQuery = "SELECT to_regclass('public.user_package_dates');";
+    const tableExistsResult = await client.query(checkTableQuery);
+
+    if (tableExistsResult.rows.length > 0 && tableExistsResult.rows[0].to_regclass !== null) {
+        // Table exists, so delete related records
+        const deleteRelatedQuery = 'DELETE FROM user_package_dates WHERE package_id = $1';
+        const deleteRelatedResult = await client.query(deleteRelatedQuery, [packageId]);
+        console.log(`Deleted ${deleteRelatedResult.rowCount} related entries from user_package_dates for package ID ${packageId}.`);
+    } else {
+        console.log('Table user_package_dates does not exist, skipping deletion of related records.');
+    }
+
+
+    const deletePackageQuery = 'DELETE FROM packages WHERE id = $1';
+    const result = await client.query(deletePackageQuery, [packageId]);
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ message: 'Package not found.' });
+    }
+
+    res.status(200).json({ message: 'Package deleted successfully.' });
+  } catch (err) {
+    console.error(`Error deleting package with ID ${packageId}:`, err);
+    // Check for foreign key violation if related records were not handled
+    if (err.code === '23503') { // Foreign key violation error code in PostgreSQL
+        return res.status(409).json({ message: 'Cannot delete package. It may have related records (e.g., selected dates) that need to be removed first or database constraints prevent deletion.' });
+    }
+    res.status(500).json({ message: 'Failed to delete package due to a server error.' });
+  } finally {
+    client.release();
+  }
+});
+
+
 module.exports = { app, pool, normalizeProgramType };
 
 // ---- Calendar Data Endpoint ----
