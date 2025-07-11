@@ -3069,8 +3069,9 @@ app.get('/api/parent/upcoming-lessons', async (req, res) => {
 
 // ---- Admin Lesson Management Routes ----
 app.post('/api/admin/lessons', async (req, res) => {
-  if (!req.session?.user?.isAdmin) {
-    return res.status(403).json({ message: 'Forbidden' });
+  // Allow if user is admin OR a coach is logged in
+  if (!(req.session?.user?.isAdmin || req.session.coachId)) {
+    return res.status(403).json({ message: 'Forbidden: Admin or Coach access required.' });
   }
   
   let { program, coachName, coachName2, coachName3, date, time, students, referral_source, lesson_cost } = req.body;
