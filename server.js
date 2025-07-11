@@ -5606,8 +5606,8 @@ app.get('/api/calendar-data', async (req, res) => {
   }
 });
 
-// ---- Save Schedule Endpoint ----
-app.post('/api/save-schedule', async (req, res) => {
+// ---- API Endpoint to get active package ID for the logged-in parent ----
+app.get('/api/get-active-package-id', async (req, res) => {
   if (!req.session.user || !req.session.user.email) {
     return res.status(401).json({ message: 'Unauthorized: Please log in.' });
   }
@@ -5616,100 +5616,122 @@ app.post('/api/save-schedule', async (req, res) => {
   }
 
   const userEmail = req.session.user.email;
-  const { selectedDates } = req.body; // Expects an array of date strings 'YYYY-MM-DD'
+  const client = await pool.connect();
+  try {
+    // Find the most recent active package for the user.
+    // Active means package_ending_date is in the future or null.
+    // Most recent is determined by date_of_purchase.
+    // We also want a package that potentially has lessons (total_lessons > 0 or null)
+    const packageQuery = `
+      SELECT id
+      FROM packages
+      WHERE email = $1
+        AND (package_ending_date IS NULL OR package_ending_date >= CURRENT_DATE)
+      ORDER BY date_of_purchase DESC, id DESC
+      LIMIT 1;
+    `;
+    const packageResult = await client.query(packageQuery, [userEmail]);
 
+    if (packageResult.rows.length === 0) {
+      return res.status(404).json({ message: 'No active package found for this user.' });
+    }
+    res.json({ packageId: packageResult.rows[0].id });
+  } catch (err) {
+    console.error('Error fetching active package ID:', err);
+    res.status(500).json({ message: 'Failed to fetch active package ID due to a server error.' });
+  } finally {
+    client.release();
+  }
+});
+
+// ---- API Endpoint to save selected dates for a package ----
+app.post('/api/save-selected-dates', async (req, res) => {
+  if (!req.session.user || !req.session.user.email) {
+    return res.status(401).json({ message: 'Unauthorized: Please log in.' });
+  }
+  if (req.session.user.isAdmin || req.session.user.isCoach) {
+    return res.status(403).json({ message: 'Forbidden: This endpoint is for parent users only.' });
+  }
+
+  const { packageId, selectedDates } = req.body;
+
+  if (!packageId || !Number.isInteger(packageId) || packageId <= 0) {
+    return res.status(400).json({ message: 'Invalid packageId provided.' });
+  }
   if (!Array.isArray(selectedDates) || selectedDates.some(d => !/^\d{4}-\d{2}-\d{2}$/.test(d))) {
     return res.status(400).json({ message: 'Invalid input: selectedDates must be an array of YYYY-MM-DD strings.' });
   }
 
   if (selectedDates.length === 0) {
-    return res.status(200).json({ message: 'No dates selected to save.', datesSaved: 0 });
+    // It's not an error to save an empty list, but good to acknowledge.
+    return res.status(200).json({ message: 'No dates provided to save.', datesSaved: 0, datesSkipped: 0 });
   }
 
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
 
-    // Fetch user's active packages, ordered by soonest expiry, then by most remaining lessons
-    const packagesQuery = `
-      SELECT p.id, p.total_lessons, p.package_ending_date, 
-             (p.total_lessons - (SELECT COUNT(*) FROM user_package_dates upd WHERE upd.package_id = p.id)) AS current_remaining_in_package
-      FROM packages p
-      WHERE p.email = $1 
-        AND (p.package_ending_date IS NULL OR p.package_ending_date >= CURRENT_DATE)
-        AND (p.total_lessons - (SELECT COUNT(*) FROM user_package_dates upd WHERE upd.package_id = p.id)) > 0
-      ORDER BY p.package_ending_date ASC, current_remaining_in_package DESC;
+    // Verify the packageId belongs to the logged-in user and is active
+    const verifyPackageQuery = `
+      SELECT id, total_lessons 
+      FROM packages 
+      WHERE id = $1 AND email = $2 AND (package_ending_date IS NULL OR package_ending_date >= CURRENT_DATE);
     `;
-    const packagesResult = await client.query(packagesQuery, [userEmail]);
-
-    if (packagesResult.rows.length === 0) {
+    const verifyResult = await client.query(verifyPackageQuery, [packageId, req.session.user.email]);
+    if (verifyResult.rows.length === 0) {
       await client.query('ROLLBACK');
-      return res.status(400).json({ message: 'No active packages with remaining lessons found for this user.' });
+      return res.status(403).json({ message: 'Package not found, does not belong to user, or is inactive.' });
     }
     
-    // Get all existing selected dates for the user to avoid duplicates across all their packages
-    const allUserPackageIds = packagesResult.rows.map(p => p.id);
-    const existingDatesQuery = `
-        SELECT TO_CHAR(selected_date, 'YYYY-MM-DD') AS date_str 
-        FROM user_package_dates 
-        WHERE package_id = ANY($1::int[]);
-    `;
-    const existingDatesResult = await client.query(existingDatesQuery, [allUserPackageIds]);
-    const existingDatesSet = new Set(existingDatesResult.rows.map(r => r.date_str));
+    const packageDetails = verifyResult.rows[0];
+    const totalLessonsInPackage = packageDetails.total_lessons || 0;
 
-    let datesAttemptedToSave = 0;
+
+    // Get count of already booked lessons for this package
+    const bookedCountQuery = 'SELECT COUNT(*) AS count FROM user_package_dates WHERE package_id = $1;';
+    const bookedCountResult = await client.query(bookedCountQuery, [packageId]);
+    let currentBookedCount = parseInt(bookedCountResult.rows[0].count, 10);
+
     let datesSuccessfullySaved = 0;
     let datesSkippedAsDuplicate = 0;
-    let datesSkippedNoLessons = 0;
+    let datesSkippedLimitReached = 0;
 
-    const packagesWithDetails = packagesResult.rows.map(pkg => ({
-        id: pkg.id,
-        total_lessons: pkg.total_lessons || 0,
-        booked_lessons: (pkg.total_lessons || 0) - (pkg.current_remaining_in_package || 0), // Calculate initial booked
-        get remaining() { return this.total_lessons - this.booked_lessons; }
-    }));
+    for (const dateStr of selectedDates) {
+      if (totalLessonsInPackage > 0 && currentBookedCount >= totalLessonsInPackage) {
+        datesSkippedLimitReached++;
+        console.log(`Skipping date ${dateStr} for package ${packageId}: lesson limit reached.`);
+        continue; // Skip if lesson limit is reached
+      }
 
+      // Check if this date already exists for this package_id
+      const checkExistingQuery = 'SELECT 1 FROM user_package_dates WHERE package_id = $1 AND selected_date = $2;';
+      const checkResult = await client.query(checkExistingQuery, [packageId, dateStr]);
 
-    for (const dateToSave of selectedDates) {
-      datesAttemptedToSave++;
-      if (existingDatesSet.has(dateToSave)) {
+      if (checkResult.rows.length > 0) {
         datesSkippedAsDuplicate++;
-        console.log(`Date ${dateToSave} already exists for user ${userEmail}. Skipping.`);
-        continue; // Skip if date already saved for this user (across any of their packages)
-      }
-
-      let savedForThisDate = false;
-      for (const pkg of packagesWithDetails) {
-        if (pkg.remaining > 0) {
-          const insertQuery = 'INSERT INTO user_package_dates (package_id, selected_date) VALUES ($1, $2);';
-          await client.query(insertQuery, [pkg.id, dateToSave]);
-          pkg.booked_lessons++; // Increment booked lessons for this package instance
-          existingDatesSet.add(dateToSave); // Add to set to prevent re-saving if it appears again in selectedDates
-          datesSuccessfullySaved++;
-          savedForThisDate = true;
-          console.log(`Saved date ${dateToSave} to package ${pkg.id} for user ${userEmail}.`);
-          break; // Move to the next dateToSave
-        }
-      }
-      if (!savedForThisDate) {
-        datesSkippedNoLessons++;
-        console.log(`Could not save date ${dateToSave} for user ${userEmail}, no package with remaining lessons.`);
+        console.log(`Date ${dateStr} already exists for package ${packageId}. Skipping.`);
+      } else {
+        const insertQuery = 'INSERT INTO user_package_dates (package_id, selected_date) VALUES ($1, $2);';
+        await client.query(insertQuery, [packageId, dateStr]);
+        datesSuccessfullySaved++;
+        currentBookedCount++; // Increment booked count after successful save
+        console.log(`Saved date ${dateStr} for package ${packageId}.`);
       }
     }
 
     await client.query('COMMIT');
-    res.status(200).json({ 
-        message: 'Schedule saved successfully.', 
-        datesSaved: datesSuccessfullySaved,
-        datesAttempted: datesAttemptedToSave,
-        datesSkippedDuplicate: datesSkippedAsDuplicate,
-        datesSkippedNoLessons: datesSkippedNoLessons
+    res.status(200).json({
+      message: 'Selected dates processed.',
+      datesSaved: datesSuccessfullySaved,
+      datesSkippedDuplicate: datesSkippedAsDuplicate,
+      datesSkippedLimitReached: datesSkippedLimitReached,
+      totalAttempted: selectedDates.length
     });
 
   } catch (err) {
     await client.query('ROLLBACK');
-    console.error('Error saving schedule for parent portal:', err);
-    res.status(500).json({ message: 'Failed to save schedule due to a server error.' });
+    console.error('Error saving selected dates:', err);
+    res.status(500).json({ message: 'Failed to save selected dates due to a server error.' });
   } finally {
     client.release();
   }

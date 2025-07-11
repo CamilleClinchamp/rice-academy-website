@@ -814,11 +814,43 @@
     let newCalendarReminderEnabled = false;
     let initialRemainingLessonsForCalendar = 0; // To store initially calculated remaining lessons
     let previouslySavedDatesFromServer = []; // To store dates loaded from server
+    let currentPackageId = null; // Variable to store the active package ID
+
+    async function fetchActivePackageId() {
+      try {
+        const response = await fetch('/api/get-active-package-id');
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          console.warn('Failed to fetch active package ID:', errorData.message || response.statusText);
+          // alert('Could not fetch active package ID. Saving schedule may not work.');
+          return null;
+        }
+        const data = await response.json();
+        return data.packageId;
+      } catch (error) {
+        console.error('Error fetching active package ID:', error);
+        // alert('Error fetching package ID. Saving schedule may not work.');
+        return null;
+      }
+    }
 
     async function initializeCalendarData() {
       console.log("Initializing calendar data...");
+      currentPackageId = await fetchActivePackageId(); // Fetch and store package ID
+      if (!currentPackageId) {
+        console.warn("Calendar data initialization: Active package ID not found. Save functionality might be impaired.");
+        // Optionally, disable the save button or show a message
+        const saveButtonEl = document.getElementById("save-button");
+        if (saveButtonEl) {
+            saveButtonEl.disabled = true;
+            saveButtonEl.title = "Cannot save schedule: No active package found.";
+            saveButtonEl.classList.add("bg-gray-300", "cursor-not-allowed");
+            saveButtonEl.classList.remove("bg-indigo-600", "hover:bg-indigo-700");
+        }
+      }
+
       try {
-        const response = await fetch('/api/calendar-data');
+        const response = await fetch('/api/calendar-data'); // This existing endpoint fetches lesson counts, expiry, and previously selected dates
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({}));
           throw new Error(errorData.message || `Failed to load calendar data: ${response.statusText}`);
@@ -848,7 +880,9 @@
         }
         
         previouslySavedDatesFromServer = data.previously_selected_dates || [];
-        newCalendarSelectedDates = [...previouslySavedDatesFromServer]; // Initialize current selection with saved dates
+        // Initialize newCalendarSelectedDates with previously saved dates.
+        // Make sure these are unique if data.previously_selected_dates could have duplicates (though backend should handle this).
+        newCalendarSelectedDates = [...new Set(previouslySavedDatesFromServer)]; 
 
         renderNewCalendar(); // This will use the updated newCalendarSelectedDates and initialRemainingLessonsForCalendar
 
@@ -1306,14 +1340,89 @@
         if (clearButton) {
             clearButton.onclick = () => {
                 newCalendarSelectedDates = []; // Clear current selections
-                // initialRemainingLessonsForCalendar is based on package, not selections, so it doesn't change here.
+                previouslySavedDatesFromServer = []; // Also clear server-saved dates from local cache on clear
                 renderNewCalendar(); // Re-render to clear visual selections and update UI counts
             };
         }
         
-        // Save button onclick is already defined within the HTML structure for the dashboard page,
-        // and its functionality (calling the API) is now implemented above.
-        // No need to redefine it here unless moving that logic.
+        const saveButton = document.getElementById('save-button');
+        if (saveButton) {
+            saveButton.onclick = async () => {
+                if (!currentPackageId) {
+                    alert('Cannot save schedule: No active package ID found. Please reload or contact support.');
+                    return;
+                }
+                if (newCalendarSelectedDates.length === 0) {
+                    alert('No dates selected to save.');
+                    return;
+                }
+
+                // Filter out dates that were already saved and haven't been deselected.
+                // This means we only send dates that are newly selected by the user in this session.
+                // Or, if a previously saved date was deselected and then reselected, it's treated as new.
+                // The backend will ultimately handle true duplicacy against DB state.
+                const datesToSave = newCalendarSelectedDates.filter(d => !previouslySavedDatesFromServer.includes(d));
+                
+                // Also include dates that were previously saved but are still in newCalendarSelectedDates,
+                // effectively re-confirming them. The backend handles true duplicates.
+                // A simpler approach is to send all newCalendarSelectedDates and let backend sort it out.
+                // For this implementation, let's send all currently selected dates.
+                // The backend is designed to only insert if it doesn't exist for that packageId.
+
+                console.log('Saving schedule with packageId:', currentPackageId, 'and dates:', newCalendarSelectedDates);
+                saveButton.disabled = true;
+                saveButton.textContent = 'Saving...';
+
+                try {
+                    const response = await fetch('/api/save-selected-dates', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            packageId: currentPackageId,
+                            selectedDates: newCalendarSelectedDates // Send all currently selected dates
+                        })
+                    });
+                    
+                    saveButton.textContent = 'Save Schedule'; // Reset button text first
+
+                    if (!response.ok) {
+                        const errorData = await response.json().catch(() => ({ message: 'Failed to save schedule. Server returned: ' + response.status }));
+                        throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    alert(`Schedule saved! ${result.datesSaved} new dates saved. ${result.datesSkippedDuplicate} were already saved. ${result.datesSkippedLimitReached} skipped due to lesson limit.`);
+                    
+                    // Update previouslySavedDatesFromServer with all dates now confirmed saved
+                    // This includes newly saved ones and ones that were already there.
+                    previouslySavedDatesFromServer = [...new Set([...previouslySavedDatesFromServer, ...newCalendarSelectedDates.slice(0, result.datesSaved + result.datesSkippedDuplicate)])];
+
+
+                    // Re-fetch calendar data to get the latest state, including remaining lessons
+                    await initializeCalendarData(); 
+                    // renderNewCalendar(); // initializeCalendarData calls renderNewCalendar
+
+                } catch (error) {
+                    console.error('Error saving schedule:', error);
+                    alert(`Error saving schedule: ${error.message}`);
+                    saveButton.textContent = 'Save Schedule'; // Reset button text on error
+                    // Save button's disabled state will be updated by renderNewCalendar/updateNewCalendarUI
+                } finally {
+                    // Ensure UI (like save button state) is updated based on current selections
+                    // renderNewCalendar calls updateNewCalendarUI which handles button state
+                    if(!document.getElementById("save-button").disabled) { // only re-enable if no other condition disables it
+                        // Check if there are any "new" selections that would make save button active
+                        const hasNewSelections = newCalendarSelectedDates.some(d => !previouslySavedDatesFromServer.includes(d));
+                        if(newCalendarSelectedDates.length > 0 && hasNewSelections){
+                             saveButton.disabled = false;
+                        } else {
+                             saveButton.disabled = true; // Disable if all selected dates are already saved or no dates selected
+                        }
+                    }
+                     updateNewCalendarUI(); // Explicitly call to refresh button state
+                }
+            };
+        }
 
         const reminderToggle = document.getElementById("reminder-toggle");
         if (reminderToggle) {
