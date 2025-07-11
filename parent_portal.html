@@ -138,6 +138,7 @@
 
     // This will be populated by API call
     let userPackagesData = []; 
+    let parentStudentsData = []; // To store students of the logged-in parent
     let activePackagesCount = 0; // Variable to store the count
 
     // Mock Data for other sections (can be replaced by API calls too if needed)
@@ -239,6 +240,29 @@
                 userPackagesData = [];
               }
 
+              // Fetch students for the parent
+              try {
+                const parentPlayersResponse = await fetch('/api/parent-players');
+                if (parentPlayersResponse.ok) {
+                  const allParentPlayers = await parentPlayersResponse.json();
+                  // Find the current parent's students
+                  const currentParentEntry = allParentPlayers.find(p => p.user_id === userData.id);
+                  if (currentParentEntry && currentParentEntry.students) {
+                    parentStudentsData = currentParentEntry.students.filter(s => s.id !== null && s.name !== null); // Filter out invalid students
+                    console.log("Parent's students loaded:", parentStudentsData);
+                  } else {
+                    parentStudentsData = [];
+                    console.log("No students found for this parent or parent entry missing.");
+                  }
+                } else {
+                  console.warn('Failed to fetch parent-players:', parentPlayersResponse.statusText);
+                  parentStudentsData = [];
+                }
+              } catch (studentsError) {
+                console.error('Error fetching parent-players:', studentsError);
+                parentStudentsData = [];
+              }
+
               // Fetch active packages count if the user is a coach
               if (userData.isCoach || userData.isAdmin) { // Assuming admins might also see this, or adjust as needed
                 try {
@@ -313,6 +337,10 @@
                 <h3 class="text-sm uppercase tracking-wider text-gray-500">Package Expires</h3>
                 <p id="parentPackageExpires" class="text-3xl font-bold mt-2">N/A</p>
               </div>
+            </div>
+            <!-- Student Filter Buttons -->
+            <div id="studentFilterButtonsContainer" class="mb-4">
+              <!-- Buttons will be injected here by renderPage -->
             </div>
             <!-- NEW Tennis Class Scheduler Start (based on standalone example) -->
             <div class="bg-white p-6 rounded-lg shadow-md mb-6">
@@ -421,31 +449,58 @@
             dynamicWelcomeMessageElement.textContent = `Welcome back, ${userName}!`;
         }
 
+        // Populate Student Filter Buttons
+        const studentFilterButtonsContainer = document.getElementById('studentFilterButtonsContainer');
+        if (studentFilterButtonsContainer && parentStudentsData.length > 0) {
+          let studentButtonsHTML = '<span class="mr-2 font-semibold">Filter by Student:</span>';
+          // "All Students" button
+          studentButtonsHTML += `
+            <button 
+              onclick="handleStudentFilterClick(null)" 
+              class="px-4 py-2 mr-2 text-sm font-medium rounded-md transition-colors
+                     ${selectedStudentFilter === null ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}">
+              All Students
+            </button>`;
+          parentStudentsData.forEach(student => {
+            studentButtonsHTML += `
+              <button 
+                onclick="handleStudentFilterClick(${student.id})" 
+                class="px-4 py-2 mr-2 text-sm font-medium rounded-md transition-colors
+                       ${selectedStudentFilter === student.id ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}">
+                ${student.name}
+              </button>`;
+          });
+          studentFilterButtonsContainer.innerHTML = studentButtonsHTML;
+        } else if (studentFilterButtonsContainer) {
+            studentFilterButtonsContainer.innerHTML = ''; // Clear if no students
+        }
+
+
         // Calculate and populate parent-specific package data for dashboard
+        // TODO: This section will need to be updated to consider the selectedStudentFilter
         if (userPackagesData && userPackagesData.length > 0) {
-          const parentActivePackagesCount = userPackagesData.length;
+          const parentActivePackagesCount = userPackagesData.length; // This might change based on filter
           
-          const parentTotalLessonsCount = userPackagesData.reduce((sum, pkg) => sum + (pkg.total_lessons || 0), 0);
+          const parentTotalLessonsCount = userPackagesData.reduce((sum, pkg) => sum + (pkg.total_lessons || 0), 0); // This might change
           
           const parentRemainingLessonsCount = userPackagesData.reduce((totalRemaining, pkg) => {
             const purchaseDate = new Date(pkg.date_of_purchase);
             const currentDate = new Date();
             const millisecondsPerWeek = 1000 * 60 * 60 * 24 * 7;
             const weeksPassed = Math.floor((currentDate - purchaseDate) / millisecondsPerWeek);
-            // Ensure total_lessons is treated as a number, default to 0 if undefined or null
             const totalLessonsInPackage = Number(pkg.total_lessons) || 0;
             const remainingInPackage = Math.max(0, totalLessonsInPackage - (weeksPassed * 4));
             return totalRemaining + remainingInPackage;
-          }, 0);
+          }, 0); // This might change
 
           let soonestExpiry = null;
-          userPackagesData.forEach(pkg => {
+          userPackagesData.forEach(pkg => { // This might change
             if (pkg.package_ending_date) {
               const expiry = new Date(pkg.package_ending_date);
               const currentDate = new Date();
-              currentDate.setHours(0,0,0,0); // Compare dates only, not times
+              currentDate.setHours(0,0,0,0); 
 
-              if (expiry >= currentDate) { // Only consider future or current expiry dates
+              if (expiry >= currentDate) { 
                 if (!soonestExpiry || expiry < soonestExpiry) {
                   soonestExpiry = expiry;
                 }
@@ -460,7 +515,6 @@
           document.getElementById('parentPackageExpires').textContent = parentSoonestExpiryDateString;
 
         } else {
-          // Default values if no packages or data not loaded
           document.getElementById('parentActivePackages').textContent = '0';
           document.getElementById('parentTotalLessons').textContent = '0';
           document.getElementById('parentRemainingLessons').textContent = '0';
@@ -828,6 +882,17 @@
     let initialRemainingLessonsForCalendar = 0; // To store initially calculated remaining lessons
     let previouslySavedDatesFromServer = []; // To store dates loaded from server
     let currentPackageId = null; // Variable to store the active package ID
+    let selectedStudentFilter = null; // null for All, or student_id
+
+    function handleStudentFilterClick(studentId) {
+      selectedStudentFilter = studentId;
+      console.log("Student filter changed to:", studentId);
+      // Re-render the page to reflect the filter change.
+      // This will also update the active state of buttons.
+      renderPage(); 
+      // Future: This should ideally only re-render the calendar or parts affected by the filter
+      // and also trigger filtering of displayed package info / calendar availability.
+    }
 
     async function fetchActivePackageId() {
       try {
@@ -848,29 +913,37 @@
     }
 
     async function initializeCalendarData() {
-      console.log("Initializing calendar data...");
-      currentPackageId = await fetchActivePackageId(); // Fetch and store package ID
+      console.log("Initializing calendar data. Selected student filter:", selectedStudentFilter);
+      // TODO: When backend supports it, currentPackageId should also be fetched based on selectedStudentFilter if packages are student-specific.
+      currentPackageId = await fetchActivePackageId(); 
       if (!currentPackageId) {
-        console.warn("Calendar data initialization: Active package ID not found. Save functionality might be impaired.");
-        // Optionally, disable the save button or show a message
+        console.warn("Calendar data initialization: Active package ID not found (or not applicable to current filter). Save functionality might be impaired.");
         const saveButtonEl = document.getElementById("save-button");
         if (saveButtonEl) {
             saveButtonEl.disabled = true;
-            saveButtonEl.title = "Cannot save schedule: No active package found.";
+            saveButtonEl.title = "Cannot save schedule: No active package found for the current filter.";
             saveButtonEl.classList.add("bg-gray-300", "cursor-not-allowed");
             saveButtonEl.classList.remove("bg-indigo-600", "hover:bg-indigo-700");
         }
       }
 
       try {
-        const response = await fetch('/api/calendar-data'); // This existing endpoint fetches lesson counts, expiry, and previously selected dates
+        // TODO: Backend Change Needed: '/api/calendar-data' should accept 'studentId' parameter
+        // and return data specific to that student (or all if studentId is null).
+        // For now, it fetches global parent data.
+        let calendarApiUrl = '/api/calendar-data';
+        // if (selectedStudentFilter) { // Example of how it might be appended
+        //   calendarApiUrl += `?studentId=${selectedStudentFilter}`;
+        // }
+        const response = await fetch(calendarApiUrl); 
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({}));
           throw new Error(errorData.message || `Failed to load calendar data: ${response.statusText}`);
         }
         const data = await response.json();
-        console.log("Calendar data from server:", data);
+        console.log("Calendar data from server (currently not student-filtered):", data);
 
+        // TODO: These values should be student-specific once backend is updated.
         initialRemainingLessonsForCalendar = data.total_remaining_lessons || 0;
         
         const remainingClassesEl = document.getElementById("remaining-classes");
@@ -880,38 +953,36 @@
         const expiringSoonEl = document.getElementById("expiring-soon");
 
         if (data.expiration_date && expirationDateEl && expiringSoonEl) {
-          expirationDateEl.textContent = new Date(data.expiration_date).toLocaleDateString(); // Format date nicely
+          expirationDateEl.textContent = new Date(data.expiration_date).toLocaleDateString();
           const expiryDate = new Date(data.expiration_date);
           const today = new Date();
           today.setHours(0,0,0,0);
           const diffTime = expiryDate - today;
           const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-          expiringSoonEl.classList.toggle("hidden", !(diffDays >= 0 && diffDays <= 7)); // Changed 30 to 7
+          expiringSoonEl.classList.toggle("hidden", !(diffDays >= 0 && diffDays <= 7));
         } else if (expirationDateEl) {
           expirationDateEl.textContent = '--/--/----';
           if (expiringSoonEl) expiringSoonEl.classList.add("hidden");
         }
         
+        // TODO: previouslySavedDatesFromServer should also be student-specific from the backend.
         previouslySavedDatesFromServer = data.previously_selected_dates || [];
-        // Initialize newCalendarSelectedDates with previously saved dates.
-        // Make sure these are unique if data.previously_selected_dates could have duplicates (though backend should handle this).
         newCalendarSelectedDates = [...new Set(previouslySavedDatesFromServer)]; 
 
-        renderNewCalendar(); // This will use the updated newCalendarSelectedDates and initialRemainingLessonsForCalendar
+        renderNewCalendar();
 
       } catch (error) {
         console.error("Error initializing calendar data:", error);
         alert(`Error loading calendar data: ${error.message}`);
-        // Set defaults if loading fails
         if (document.getElementById("remaining-classes")) document.getElementById("remaining-classes").textContent = 'Error';
         if (document.getElementById("expiration-date")) document.getElementById("expiration-date").textContent = 'Error';
         initialRemainingLessonsForCalendar = 0;
         newCalendarSelectedDates = [];
-        renderNewCalendar(); // Render with empty/error state
+        renderNewCalendar(); 
       }
     }
 
-    function getMonthName() { // Uses newCalendarCurrentMonthDate
+    function getMonthName() {
       return newCalendarCurrentMonthDate.toLocaleString("default", { month: "long", year: "numeric" });
     }
 
@@ -1050,32 +1121,50 @@
         return;
       }
 
-      // Calculate current remaining based on initial and selected
+      // TODO: Backend Change Needed: The 'initialRemainingLessonsForCalendar' and 'parentPackageExpiresText'
+      // should be dynamically updated based on 'selectedStudentFilter' once the backend supports
+      // student-specific package data and calendar data.
+      // For now, these display parent-level aggregate data.
+
+      // Calculate current remaining based on initial and selected (currently parent-level)
       const currentDisplayableRemaining = Math.max(0, initialRemainingLessonsForCalendar - newCalendarSelectedDates.length);
       remainingClassesEl.textContent = (userPackagesData && userPackagesData.length > 0) ? currentDisplayableRemaining : '--';
 
-
-      // Use parentPackageExpires (string like "N/A" or "MM/DD/YYYY")
-      // This is already calculated in renderPage for the top cards.
+      // Use parentPackageExpires (string like "N/A" or "MM/DD/YYYY") (currently parent-level)
       const parentPackageExpiresText = document.getElementById('parentPackageExpires')?.textContent || "N/A";
       if (parentPackageExpiresText !== "N/A") {
         expirationDateEl.textContent = parentPackageExpiresText;
         const expiryDateParts = parentPackageExpiresText.split('/');
-        const soonestExpiryDate = new Date(expiryDateParts[2], expiryDateParts[0] - 1, expiryDateParts[1]);
-        
-        const today = new Date();
-        today.setHours(0,0,0,0);
-        const diffTime = soonestExpiryDate - today;
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-        expiringSoonEl.classList.toggle("hidden", !(diffDays >= 0 && diffDays <= 7) ); // Changed 30 to 7: Show if expiring within 7 days
+        // Ensure parts are valid before creating a new Date
+        if (expiryDateParts.length === 3) {
+            const year = parseInt(expiryDateParts[2], 10);
+            const month = parseInt(expiryDateParts[0], 10) - 1; // Month is 0-indexed
+            const day = parseInt(expiryDateParts[1], 10);
+            if (!isNaN(year) && !isNaN(month) && !isNaN(day)) {
+                const soonestExpiryDate = new Date(year, month, day);
+                const today = new Date();
+                today.setHours(0,0,0,0);
+                const diffTime = soonestExpiryDate - today;
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                expiringSoonEl.classList.toggle("hidden", !(diffDays >= 0 && diffDays <= 7) );
+            } else {
+                 expirationDateEl.textContent = '--/--/----'; // Fallback if date parts invalid
+                 expiringSoonEl.classList.add("hidden");
+            }
+        } else {
+            expirationDateEl.textContent = '--/--/----'; // Fallback if format incorrect
+            expiringSoonEl.classList.add("hidden");
+        }
       } else {
         expirationDateEl.textContent = '--/--/----';
         expiringSoonEl.classList.add("hidden");
       }
       
+      // Enable save button if there are dates selected AND a package is active (currentPackageId is not null)
+      // AND (no student filter is selected OR a student is selected - implying student-specific saving is intended)
+      // The actual filtering of what can be saved for a student will be a backend responsibility.
       const classesUsed = newCalendarSelectedDates.length;
-      saveButtonEl.disabled = classesUsed === 0;
+      saveButtonEl.disabled = classesUsed === 0 || !currentPackageId; 
       saveButtonEl.className = `px-4 py-2 rounded-md text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors ${
         classesUsed > 0
           ? "bg-indigo-600 hover:bg-indigo-700"
@@ -1410,7 +1499,8 @@
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                             packageId: currentPackageId,
-                            selectedDates: newCalendarSelectedDates // Send all currently selected dates
+                            selectedDates: newCalendarSelectedDates, // Send all currently selected dates
+                            studentId: selectedStudentFilter // Pass the selected student ID (can be null)
                         })
                     });
                     
