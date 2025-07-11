@@ -2486,6 +2486,20 @@ app.post('/api/logout', (req, res) => {
   });
 });
 
+// New GET /logout route
+app.get('/logout', (req, res) => {
+  req.session.destroy((err) => {
+    if (err) {
+      console.error('Failed to destroy session during logout:', err);
+      // Optionally, redirect to an error page or send an error status
+      // For now, still redirect to home, but log the error.
+      res.redirect('/');
+    } else {
+      res.redirect('/');
+    }
+  });
+});
+
 app.get('/api/check-session', (req, res) => {
   if (req.session.user) { // Check for general user session
     const user = req.session.user;
