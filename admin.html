@@ -359,7 +359,7 @@
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Program</th>
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time</th>
-                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                 </tr>
               </thead>
               <tbody id="lessonTable" class="bg-white divide-y divide-gray-200">
@@ -1703,36 +1703,26 @@
           timeCell.className = 'px-6 py-4 whitespace-nowrap';
           timeCell.textContent = lesson.time || 'N/A';
 
-          const statusCell = row.insertCell();
-          statusCell.className = 'px-6 py-4 whitespace-nowrap';
-          const statusSpan = document.createElement('span');
-          statusSpan.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium';
+          const actionsCell = row.insertCell();
+          actionsCell.className = 'px-6 py-4 whitespace-nowrap text-sm font-medium';
           
-          // Determine status based on date and paid status
-          // Since we are already filtering for upcoming lessons, the "Past Due" condition might not be hit here often,
-          // but it's good to keep the logic consistent if a lesson for today was unpaid.
-          const currentLessonDate = new Date(lesson.date); // Use a new variable for the specific lesson's date for status
-          currentLessonDate.setHours(0,0,0,0); // Normalize for comparison if needed, though lessonDate from loop is already Date object
-
-          if (lesson.paid) {
-            statusSpan.classList.add('bg-green-100', 'text-green-800');
-            statusSpan.textContent = 'Paid';
-          } else if (currentLessonDate < today && !lesson.paid) { // This condition should ideally not be met if filtering works
-            statusSpan.classList.add('bg-red-100', 'text-red-800');
-            statusSpan.textContent = 'Past Due';
-          } else if (currentLessonDate >= today && !lesson.paid) {
-            statusSpan.classList.add('bg-yellow-100', 'text-yellow-800');
-            statusSpan.textContent = 'Upcoming (Unpaid)';
-          } else { 
-            statusSpan.classList.add('bg-gray-100', 'text-gray-800');
-            statusSpan.textContent = 'Unknown'; // Or 'Upcoming (Paid)' if paid and upcoming
-          }
-          statusCell.appendChild(statusSpan);
+          const editButton = document.createElement('button');
+          editButton.textContent = 'Edit';
+          editButton.className = 'text-indigo-600 hover:text-indigo-900 mr-3';
+          // editButton.onclick = () => editLesson(lesson.id); // Placeholder for edit functionality
+          
+          const deleteButton = document.createElement('button');
+          deleteButton.textContent = 'Delete';
+          deleteButton.className = 'text-red-600 hover:text-red-900';
+          // deleteButton.onclick = () => deleteLesson(lesson.id); // Placeholder for delete functionality
+          
+          actionsCell.appendChild(editButton);
+          actionsCell.appendChild(deleteButton);
         });
 
       } catch (error) {
         console.error('Failed to fetch upcoming lessons:', error);
-        lessonTableBody.innerHTML = '<tr><td colspan="6" class="text-center py-4">Failed to load lessons. Check console for details.</td></tr>'; // Updated colspan
+        lessonTableBody.innerHTML = '<tr><td colspan="6" class="text-center py-4">Failed to load lessons. Check console for details.</td></tr>'; // Ensure colspan matches new number of columns
       }
     }
 
