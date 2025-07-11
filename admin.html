@@ -1665,13 +1665,20 @@
           return;
         }
         const lessons = await response.json();
+        const today = new Date();
+        today.setHours(0, 0, 0, 0); // Normalize today's date to compare with lesson dates
 
-        if (lessons.length === 0) {
-          lessonTableBody.innerHTML = '<tr><td colspan="6" class="text-center py-4">No lessons found.</td></tr>'; // Updated colspan to 6
+        const upcomingLessons = lessons.filter(lesson => {
+          const lessonDate = new Date(lesson.date);
+          return lessonDate >= today;
+        });
+
+        if (upcomingLessons.length === 0) {
+          lessonTableBody.innerHTML = '<tr><td colspan="6" class="text-center py-4">No upcoming lessons found.</td></tr>'; // Updated colspan to 6
           return;
         }
 
-        lessons.forEach(lesson => {
+        upcomingLessons.forEach(lesson => {
           const row = lessonTableBody.insertRow();
           row.id = `lesson-${lesson.id}`; 
 
@@ -1689,7 +1696,7 @@
 
           const dateCell = row.insertCell();
           dateCell.className = 'px-6 py-4 whitespace-nowrap';
-          const lessonDate = new Date(lesson.date);
+          const lessonDate = new Date(lesson.date); // lessonDate is already defined in the filter, re-declare for clarity within loop scope
           dateCell.textContent = lessonDate.toISOString().split('T')[0];
 
           const timeCell = row.insertCell();
@@ -1702,27 +1709,29 @@
           statusSpan.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium';
           
           // Determine status based on date and paid status
-          const today = new Date();
-          today.setHours(0,0,0,0); // Compare dates only
-          
+          // Since we are already filtering for upcoming lessons, the "Past Due" condition might not be hit here often,
+          // but it's good to keep the logic consistent if a lesson for today was unpaid.
+          const currentLessonDate = new Date(lesson.date); // Use a new variable for the specific lesson's date for status
+          currentLessonDate.setHours(0,0,0,0); // Normalize for comparison if needed, though lessonDate from loop is already Date object
+
           if (lesson.paid) {
             statusSpan.classList.add('bg-green-100', 'text-green-800');
             statusSpan.textContent = 'Paid';
-          } else if (lessonDate < today && !lesson.paid) {
+          } else if (currentLessonDate < today && !lesson.paid) { // This condition should ideally not be met if filtering works
             statusSpan.classList.add('bg-red-100', 'text-red-800');
             statusSpan.textContent = 'Past Due';
-          } else if (lessonDate >= today && !lesson.paid) {
+          } else if (currentLessonDate >= today && !lesson.paid) {
             statusSpan.classList.add('bg-yellow-100', 'text-yellow-800');
             statusSpan.textContent = 'Upcoming (Unpaid)';
-          } else { // Should not happen if logic above is complete
+          } else { 
             statusSpan.classList.add('bg-gray-100', 'text-gray-800');
-            statusSpan.textContent = 'Unknown';
+            statusSpan.textContent = 'Unknown'; // Or 'Upcoming (Paid)' if paid and upcoming
           }
           statusCell.appendChild(statusSpan);
         });
 
       } catch (error) {
-        console.error('Failed to fetch all lessons:', error);
+        console.error('Failed to fetch upcoming lessons:', error);
         lessonTableBody.innerHTML = '<tr><td colspan="6" class="text-center py-4">Failed to load lessons. Check console for details.</td></tr>'; // Updated colspan
       }
     }
