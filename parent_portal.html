@@ -301,101 +301,88 @@
                 <p id="parentPackageExpires" class="text-3xl font-bold mt-2">N/A</p>
               </div>
             </div>
-            <!-- Tennis Class Scheduler Start -->
-            <div class="bg-white p-6 rounded-lg shadow-md mb-6"> <!-- Added mb-6 for spacing -->
-              <h2 class="text-xl font-semibold mb-4">Tennis Class Scheduler</h2>
-              <p class="text-sm text-gray-600 mb-4">Select the days your child will attend tennis class.</p>
-
-              <!-- Package Info -->
-              <div class="p-6 border-b border-gray-200">
-                <div class="flex flex-col md:flex-row justify-between gap-4">
-                  <div class="bg-indigo-50 p-4 rounded-lg flex-1"> <!-- Added flex-1 for equal width -->
-                    <h3 class="text-sm font-medium text-indigo-700 uppercase tracking-wide">
-                      Classes Remaining
-                    </h3>
-                    <p id="remaining-classes" class="mt-2 text-3xl font-semibold text-indigo-900">--</p> <!-- Default value -->
-                  </div>
-
-                  <div class="bg-purple-50 p-4 rounded-lg flex-1"> <!-- Added flex-1 for equal width -->
-                    <h3 class="text-sm font-medium text-purple-700 uppercase tracking-wide">
-                      Expiration Date
-                    </h3>
-                    <p id="expiration-date" class="mt-2 text-xl font-semibold text-purple-900">--/--/----</p> <!-- Default value -->
-                    <p id="expiring-soon" class="hidden mt-1 text-xs text-amber-600">
-                      Your package is expiring soon!
+            <!-- NEW Tennis Class Scheduler Start (based on standalone example) -->
+            <div class="bg-white p-6 rounded-lg shadow-md mb-6">
+                <!-- Header from standalone (adjusted for context) -->
+                <div class="pb-6 text-gray-700"> <!-- Adjusted header style -->
+                    <h1 class="text-xl font-bold">Tennis Class Scheduler</h1> <!-- Size adjusted -->
+                    <p class="opacity-90 text-sm"> 
+                        Select the days your child will attend tennis class
                     </p>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Calendar Controls -->
-              <div class="p-6 border-b border-gray-200">
-                <div class="flex items-center justify-between mb-4">
-                  <button
-                    id="prev-month"
-                    class="p-2 rounded-full hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    aria-label="Previous month"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-                    </svg>
-                  </button>
-
-                  <h2 id="month-name" class="text-xl font-semibold">Month Year</h2> <!-- Default value -->
-
-                  <button
-                    id="next-month"
-                    class="p-2 rounded-full hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    aria-label="Next month"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                    </svg>
-                  </button>
                 </div>
 
-                <!-- Calendar Grid -->
-                <div>
-                  <div class="grid grid-cols-7 gap-1 text-center text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
-                    <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
-                  </div>
-                  <div id="calendar-grid" class="grid grid-cols-7 gap-2 min-h-[240px]"> <!-- Added min-h for consistent height -->
-                    <!-- Calendar days will be populated by JavaScript -->
-                    <p class="col-span-7 text-center text-gray-500 pt-10">Loading calendar...</p>
-                  </div>
+                <!-- Package Info from standalone -->
+                <div class="p-6 border-b border-gray-200">
+                    <div class="flex flex-col md:flex-row justify-between gap-4">
+                        <div class="bg-indigo-50 p-4 rounded-lg flex-1"> <!-- Added flex-1 for equal width from old portal -->
+                            <h3 class="text-sm font-medium text-indigo-700 uppercase tracking-wide">
+                                Classes Remaining
+                            </h3>
+                            <p id="remaining-classes" class="mt-2 text-3xl font-semibold text-indigo-900">--</p>
+                        </div>
+                        <div class="bg-purple-50 p-4 rounded-lg flex-1"> <!-- Added flex-1 for equal width from old portal -->
+                            <h3 class="text-sm font-medium text-purple-700 uppercase tracking-wide">
+                                Expiration Date
+                            </h3>
+                            <p id="expiration-date" class="mt-2 text-xl font-semibold text-purple-900">--/--/----</p>
+                            <p id="expiring-soon" class="hidden mt-1 text-xs text-amber-600">
+                                Your package is expiring soon!
+                            </p>
+                        </div>
+                    </div>
                 </div>
-              </div>
 
-              <!-- Reminder Toggle -->
-              <div class="p-6 border-b border-gray-200">
-                <div class="flex items-center">
-                  <label class="inline-flex items-center cursor-pointer">
-                    <input type="checkbox" id="reminder-toggle" class="sr-only peer" />
-                    <div class="relative w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-indigo-600"></div>
-                    <span class="ml-3 text-sm font-medium text-gray-700">Enable weekly reminder emails</span>
-                  </label>
+                <!-- Calendar Controls from standalone -->
+                <div class="p-6 border-b border-gray-200">
+                    <div class="flex items-center justify-between mb-4">
+                        <button id="prev-month" class="p-2 rounded-full hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" aria-label="Previous month">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                            </svg>
+                        </button>
+                        <h2 id="month-name" class="text-xl font-semibold">Month Year</h2>
+                        <button id="next-month" class="p-2 rounded-full hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" aria-label="Next month">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Calendar Grid from standalone -->
+                    <div>
+                        <div class="grid grid-cols-7 gap-1 text-center text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
+                            <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+                        </div>
+                        <div id="calendar-grid" class="grid grid-cols-7 gap-2 min-h-[260px]"> <!-- min-h from example, adjusted slightly -->
+                           <!-- Days will be populated by new JS -->
+                            <p class="col-span-7 text-center text-gray-500 pt-10">Loading calendar...</p> 
+                        </div>
+                    </div>
                 </div>
-              </div>
 
-              <!-- Action Buttons -->
-              <div class="p-6 flex justify-end space-x-3">
-                <button
-                  id="clear-button"
-                  class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors"
-                >
-                  Clear All
-                </button>
-                <button
-                  id="save-button"
-                  disabled
-                  class="px-4 py-2 rounded-md text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors bg-gray-300 cursor-not-allowed"
-                >
-                  Save Schedule
-                </button>
-              </div>
-              <p class="text-xs text-gray-500 px-6 pb-6 text-right">Class schedules are updated in real-time for coaches and staff.</p>
+                <!-- Reminder Toggle from standalone -->
+                <div class="p-6 border-b border-gray-200">
+                    <div class="flex items-center">
+                        <label class="inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="reminder-toggle" class="sr-only peer" />
+                            <div class="relative w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-indigo-600"></div>
+                            <span class="ml-3 text-sm font-medium text-gray-700">Enable weekly reminder emails</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Action Buttons from standalone -->
+                <div class="p-6 flex justify-end space-x-3">
+                    <button id="clear-button" class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors">
+                        Clear All
+                    </button>
+                    <button id="save-button" disabled class="px-4 py-2 rounded-md text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors bg-gray-300 cursor-not-allowed">
+                        Save Schedule
+                    </button>
+                </div>
+                 <p class="text-xs text-gray-500 px-6 pb-6 text-right">Class schedules are updated in real-time for coaches and staff.</p>
             </div>
-            <!-- Tennis Class Scheduler End -->
+            <!-- NEW Tennis Class Scheduler End -->
 
             <div class="bg-white p-6 rounded-lg shadow-md">
               <h3 class="text-xl font-semibold mb-4">Latest News</h3>
@@ -821,272 +808,168 @@
 
     // --- Settings Page Functions END ---
 
-    // --- Calendar Scheduler START ---
-    let selectedDates = []; // To store dates selected by the user
-    let currentCalendarDate = new Date(); // To keep track of the month/year being viewed
+    // --- NEW Calendar Scheduler START ---
+    let newCalendarSelectedDates = [];
+    let newCalendarCurrentMonthDate = new Date(); // Renamed from currentMonth in example
+    let newCalendarReminderEnabled = false;
+    let initialRemainingLessonsForCalendar = 0; // To store initially calculated remaining lessons
 
-    function updateCalendarDisplay() {
-      const calendarGrid = document.getElementById('calendar-grid');
-      const monthNameEl = document.getElementById('month-name');
-      const saveButton = document.getElementById('save-button');
-
-      if (!calendarGrid || !monthNameEl) {
-        console.warn('Calendar elements not found in the DOM yet.');
-        return; // Elements not ready
-      }
-
-      calendarGrid.innerHTML = ''; // Clear previous days
-
-      const year = currentCalendarDate.getFullYear();
-      const month = currentCalendarDate.getMonth(); // 0-indexed
-
-      monthNameEl.textContent = `${currentCalendarDate.toLocaleString('default', { month: 'long' })} ${year}`;
-
-      const firstDayOfMonth = new Date(year, month, 1).getDay(); // 0 (Sun) - 6 (Sat)
-      const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-      // Add empty cells for days before the first of the month
-      for (let i = 0; i < firstDayOfMonth; i++) {
-        const emptyCell = document.createElement('div');
-        calendarGrid.appendChild(emptyCell);
-      }
-
-      // Add day cells
-      for (let day = 1; day <= daysInMonth; day++) {
-        const dayCell = document.createElement('button');
-        dayCell.textContent = day;
-        dayCell.classList.add(
-          'py-2', 'rounded-full', 'text-sm', 'w-full', 'h-10', // Size and shape
-          'flex', 'items-center', 'justify-center', // Centering text
-          'focus:outline-none', 'transition-colors', 'duration-150'
-        );
-
-        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        const isSelected = selectedDates.includes(dateStr);
-        // TODO: Add logic for available/unavailable days based on package, coach schedule, etc.
-        // For now, all days are clickable.
-
-        if (isSelected) {
-          dayCell.classList.add('bg-indigo-600', 'text-white', 'hover:bg-indigo-700', 'font-semibold');
-          dayCell.setAttribute('aria-pressed', 'true');
-        } else {
-          dayCell.classList.add('bg-gray-50', 'text-gray-700', 'hover:bg-indigo-100');
-          dayCell.setAttribute('aria-pressed', 'false');
-        }
-        
-        // Disable past dates (basic example)
-        const today = new Date();
-        today.setHours(0,0,0,0);
-        const cellDate = new Date(year, month, day);
-        if (cellDate < today) {
-            dayCell.classList.add('text-gray-400', 'cursor-not-allowed', 'bg-gray-100', 'hover:bg-gray-100');
-            dayCell.disabled = true;
-        }
-
-
-        dayCell.addEventListener('click', () => {
-          toggleDateSelection(dateStr, dayCell);
-          if (saveButton) {
-            saveButton.disabled = selectedDates.length === 0;
-            if (selectedDates.length > 0) {
-                saveButton.classList.remove('bg-gray-300', 'cursor-not-allowed');
-                saveButton.classList.add('bg-indigo-600', 'hover:bg-indigo-700');
-            } else {
-                saveButton.classList.add('bg-gray-300', 'cursor-not-allowed');
-                saveButton.classList.remove('bg-indigo-600', 'hover:bg-indigo-700');
-            }
-          }
-        });
-        calendarGrid.appendChild(dayCell);
-      }
+    function getMonthName() { // Uses newCalendarCurrentMonthDate
+      return newCalendarCurrentMonthDate.toLocaleString("default", { month: "long", year: "numeric" });
     }
 
-    function toggleDateSelection(dateStr, cellElement) {
-      const index = selectedDates.indexOf(dateStr);
-      const remainingClassesEl = document.getElementById('remaining-classes');
-      let remainingClasses = parseInt(remainingClassesEl.textContent) || 0; // Get current remaining classes
+    function generateCalendarDays() { // Uses newCalendarCurrentMonthDate, newCalendarSelectedDates
+      const year = newCalendarCurrentMonthDate.getFullYear();
+      const month = newCalendarCurrentMonthDate.getMonth();
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0);
+      const daysInMonth = lastDay.getDate();
+      const startDay = firstDay.getDay(); // 0 (Sun) - 6 (Sat)
 
-      if (index > -1) {
-        selectedDates.splice(index, 1); // Deselect
-        cellElement.classList.remove('bg-indigo-600', 'text-white', 'hover:bg-indigo-700', 'font-semibold');
-        cellElement.classList.add('bg-gray-50', 'text-gray-700', 'hover:bg-indigo-100');
-        cellElement.setAttribute('aria-pressed', 'false');
-        remainingClasses++; // Increment remaining classes on deselect
-      } else {
-        // Prevent selecting more dates than remaining classes
-        if (remainingClasses <= 0 && userPackagesData.length > 0) { // Check if there are packages
-            alert("You have no remaining classes to schedule.");
+      const days = [];
+
+      for (let i = 0; i < startDay; i++) {
+        days.push({ date: null });
+      }
+
+      for (let i = 1; i <= daysInMonth; i++) {
+        const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(i).padStart(2, "0")}`;
+        const currentDayObj = new Date(year, month, i);
+        const dayOfWeek = currentDayObj.getDay();
+        const isWeekend = dayOfWeek === 0 || dayOfWeek === 6; // Sunday or Saturday
+        const isSelected = newCalendarSelectedDates.includes(dateStr);
+        const isPast = new Date(dateStr) < new Date().setHours(0, 0, 0, 0);
+        
+        // Disable if past, weekend, or if no more classes can be selected
+        // (initialRemainingLessonsForCalendar - selectedDates.length <= 0 means no more selections allowed)
+        const noMoreClassesCanBeSelected = initialRemainingLessonsForCalendar - newCalendarSelectedDates.length <= 0;
+        const isDisabled = isPast || isWeekend || (noMoreClassesCanBeSelected && !isSelected);
+
+
+        days.push({
+          date: i,
+          dateStr,
+          isSelected,
+          isDisabled,
+          isWeekend,
+        });
+      }
+      return days;
+    }
+
+    function renderNewCalendar() { // Renamed from renderCalendar
+      const monthNameEl = document.getElementById("month-name");
+      const calendarGridEl = document.getElementById("calendar-grid");
+
+      if (!monthNameEl || !calendarGridEl) {
+        console.warn("New calendar elements (month-name or calendar-grid) not found.");
+        return;
+      }
+      monthNameEl.textContent = getMonthName();
+      const days = generateCalendarDays();
+      calendarGridEl.innerHTML = "";
+
+      days.forEach((day) => {
+        const dayEl = document.createElement("div");
+        // Tailwind classes from the example
+        dayEl.className = `
+          aspect-square flex items-center justify-center rounded-lg text-sm font-medium cursor-pointer
+          transition-all duration-200 transform hover:scale-105
+          ${
+            !day.date
+              ? "invisible" // Empty slot
+              : day.isDisabled && !day.isSelected // Keep selected days styled even if they become disabled for new selections
+              ? "text-gray-300 bg-gray-50 cursor-not-allowed"
+              : day.isSelected
+              ? "bg-indigo-600 text-white shadow-md"
+              : day.isWeekend // Non-selected weekend, but not disabled for other reasons
+              ? "text-gray-400 bg-gray-100 cursor-not-allowed" // Style for non-selectable weekend
+              : "hover:bg-indigo-100 text-gray-700" // Available day
+          }
+        `;
+        dayEl.textContent = day.date;
+        if (day.date && !(day.isDisabled && !day.isSelected)) { // Clickable if it has a date and is not disabled (unless it's already selected)
+          dayEl.addEventListener("click", () => handleNewCalendarDateClick(day));
+        }
+        calendarGridEl.appendChild(dayEl);
+      });
+      updateNewCalendarUI();
+    }
+
+    function handleNewCalendarDateClick(day) { // Renamed
+      if (!day.date || (day.isDisabled && !day.isSelected)) return;
+
+      const index = newCalendarSelectedDates.indexOf(day.dateStr);
+      if (index > -1) { // Already selected, so deselect
+        newCalendarSelectedDates.splice(index, 1);
+      } else { // Not selected, so select
+         // Check if trying to select more than available initial remaining lessons
+        if (initialRemainingLessonsForCalendar - newCalendarSelectedDates.length <= 0) {
+            alert("You don't have enough remaining classes to schedule more days.");
             return;
         }
-        selectedDates.push(dateStr); // Select
-        cellElement.classList.add('bg-indigo-600', 'text-white', 'hover:bg-indigo-700', 'font-semibold');
-        cellElement.classList.remove('bg-gray-50', 'text-gray-700', 'hover:bg-indigo-100');
-        cellElement.setAttribute('aria-pressed', 'true');
-        if (userPackagesData.length > 0) { // Only decrement if there are packages
-            remainingClasses--; // Decrement remaining classes on select
-        }
+        newCalendarSelectedDates.push(day.dateStr);
       }
-      if (userPackagesData.length > 0 && remainingClassesEl) { // Update only if packages exist
-        remainingClassesEl.textContent = remainingClasses;
-      }
-      console.log("Selected dates:", selectedDates);
-    }
-    
-    function setupCalendarInteractions() {
-        const prevMonthButton = document.getElementById('prev-month');
-        const nextMonthButton = document.getElementById('next-month');
-        const clearButton = document.getElementById('clear-button');
-        const saveButton = document.getElementById('save-button');
-
-        if (prevMonthButton) {
-            prevMonthButton.addEventListener('click', () => {
-                currentCalendarDate.setMonth(currentCalendarDate.getMonth() - 1);
-                updateCalendarDisplay();
-            });
-        }
-        if (nextMonthButton) {
-            nextMonthButton.addEventListener('click', () => {
-                currentCalendarDate.setMonth(currentCalendarDate.getMonth() + 1);
-                updateCalendarDisplay();
-            });
-        }
-        if (clearButton) {
-            clearButton.addEventListener('click', () => {
-                const remainingClassesEl = document.getElementById('remaining-classes');
-                if (userPackagesData.length > 0 && remainingClassesEl) { // Only adjust if packages exist
-                    const initialRemaining = userPackagesData.reduce((totalRemaining, pkg) => {
-                        const purchaseDate = new Date(pkg.date_of_purchase);
-                        const currentDate = new Date();
-                        const millisecondsPerWeek = 1000 * 60 * 60 * 24 * 7;
-                        const weeksPassed = Math.floor((currentDate - purchaseDate) / millisecondsPerWeek);
-                        const totalLessonsInPackage = Number(pkg.total_lessons) || 0;
-                        const remainingInPackage = Math.max(0, totalLessonsInPackage - (weeksPassed * 4));
-                        return totalRemaining + remainingInPackage;
-                    }, 0);
-                    remainingClassesEl.textContent = initialRemaining;
-                }
-                selectedDates = [];
-                updateCalendarDisplay(); // Re-render to clear selections
-                if (saveButton) {
-                    saveButton.disabled = true;
-                    saveButton.classList.add('bg-gray-300', 'cursor-not-allowed');
-                    saveButton.classList.remove('bg-indigo-600', 'hover:bg-indigo-700');
-                }
-            });
-        }
-
-        if (saveButton) {
-            saveButton.addEventListener('click', async () => {
-                if (selectedDates.length === 0) {
-                    alert("Please select at least one date.");
-                    return;
-                }
-                saveButton.textContent = 'Saving...';
-                saveButton.disabled = true;
-                try {
-                    // TODO: Replace with actual API endpoint for saving schedule
-                    console.log("Attempting to save schedule:", selectedDates);
-                    // Simulate API call
-                    // const response = await fetch('/api/parent/save-schedule', {
-                    //     method: 'POST',
-                    //     headers: { 'Content-Type': 'application/json' },
-                    //     body: JSON.stringify({ dates: selectedDates })
-                    // });
-                    // if (!response.ok) {
-                    //     const errorData = await response.json().catch(() => ({message: 'Failed to save schedule.'}));
-                    //     throw new Error(errorData.message);
-                    // }
-                    // const result = await response.json();
-                    // alert(result.message || "Schedule saved successfully!");
-                    
-                    await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate network delay
-                    alert("Schedule saved successfully! (Simulated)");
-
-
-                    // Optionally clear selection after successful save
-                    // selectedDates = [];
-                    // updateCalendarDisplay();
-                    // saveButton.disabled = true;
-                    // saveButton.classList.add('bg-gray-300', 'cursor-not-allowed');
-                    // saveButton.classList.remove('bg-indigo-600', 'hover:bg-indigo-700');
-
-                } catch (error) {
-                    console.error("Error saving schedule:", error);
-                    alert(`Error saving schedule: ${error.message}`);
-                } finally {
-                    saveButton.textContent = 'Save Schedule';
-                    // Re-enable button only if there are still selected dates (or handle as per UX requirements)
-                    saveButton.disabled = selectedDates.length === 0; 
-                }
-            });
-        }
+      renderNewCalendar(); // Re-render to update styles and UI
     }
 
-    function populatePackageInfo() {
-      const remainingClassesEl = document.getElementById('remaining-classes');
-      const expirationDateEl = document.getElementById('expiration-date');
-      const expiringSoonEl = document.getElementById('expiring-soon');
+    function newCalendarNextMonth() {
+      newCalendarCurrentMonthDate = new Date(newCalendarCurrentMonthDate.getFullYear(), newCalendarCurrentMonthDate.getMonth() + 1, 1);
+      renderNewCalendar();
+    }
 
-      if (!remainingClassesEl || !expirationDateEl || !expiringSoonEl) {
-          console.warn("Package info elements not found.");
-          return;
+    function newCalendarPrevMonth() {
+      newCalendarCurrentMonthDate = new Date(newCalendarCurrentMonthDate.getFullYear(), newCalendarCurrentMonthDate.getMonth() - 1, 1);
+      renderNewCalendar();
+    }
+
+    function updateNewCalendarUI() { // Renamed from updateUI and adapted for real data
+      const remainingClassesEl = document.getElementById("remaining-classes");
+      const expirationDateEl = document.getElementById("expiration-date");
+      const expiringSoonEl = document.getElementById("expiring-soon");
+      const saveButtonEl = document.getElementById("save-button");
+      const reminderToggleEl = document.getElementById("reminder-toggle");
+
+      if (!remainingClassesEl || !expirationDateEl || !expiringSoonEl || !saveButtonEl || !reminderToggleEl) {
+        console.warn("One or more new calendar UI elements not found for update.");
+        return;
       }
 
-      if (userPackagesData && userPackagesData.length > 0) {
-        // Calculate total remaining lessons from all active packages
-        const totalRemainingLessons = userPackagesData.reduce((totalRemaining, pkg) => {
-          const purchaseDate = new Date(pkg.date_of_purchase);
-          const currentDate = new Date();
-          const millisecondsPerWeek = 1000 * 60 * 60 * 24 * 7;
-          // Assuming 4 lessons are deducted per week from total_lessons
-          // This logic might need to be more sophisticated based on actual usage tracking
-          const weeksPassed = Math.floor((currentDate - purchaseDate) / millisecondsPerWeek);
-          const totalLessonsInPackage = Number(pkg.total_lessons) || 0;
-          const remainingInPackage = Math.max(0, totalLessonsInPackage - (weeksPassed * 4)); // Simple weekly deduction
-          return totalRemaining + remainingInPackage;
-        }, 0);
-        remainingClassesEl.textContent = totalRemainingLessons;
+      // Calculate current remaining based on initial and selected
+      const currentDisplayableRemaining = Math.max(0, initialRemainingLessonsForCalendar - newCalendarSelectedDates.length);
+      remainingClassesEl.textContent = (userPackagesData && userPackagesData.length > 0) ? currentDisplayableRemaining : '--';
 
-        // Find the soonest expiration date among all packages
-        let soonestExpiry = null;
-        userPackagesData.forEach(pkg => {
-          if (pkg.package_ending_date) {
-            const expiry = new Date(pkg.package_ending_date);
-             const currentDateOnly = new Date();
-             currentDateOnly.setHours(0,0,0,0);
-            if (expiry >= currentDateOnly) { // Only consider future or current expiry dates
-                 if (!soonestExpiry || expiry < soonestExpiry) {
-                    soonestExpiry = expiry;
-                }
-            }
-          }
-        });
 
-        if (soonestExpiry) {
-          expirationDateEl.textContent = soonestExpiry.toLocaleDateString();
-          const today = new Date();
-          today.setHours(0,0,0,0);
-          const diffTime = soonestExpiry - today;
-          const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-          if (diffDays <= 7 && diffDays >= 0) { // Expiring within a week
-            expiringSoonEl.classList.remove('hidden');
-          } else {
-            expiringSoonEl.classList.add('hidden');
-          }
-        } else {
-          expirationDateEl.textContent = 'N/A';
-          expiringSoonEl.classList.add('hidden');
-        }
+      // Use parentPackageExpires (string like "N/A" or "MM/DD/YYYY")
+      // This is already calculated in renderPage for the top cards.
+      const parentPackageExpiresText = document.getElementById('parentPackageExpires')?.textContent || "N/A";
+      if (parentPackageExpiresText !== "N/A") {
+        expirationDateEl.textContent = parentPackageExpiresText;
+        const expiryDateParts = parentPackageExpiresText.split('/');
+        const soonestExpiryDate = new Date(expiryDateParts[2], expiryDateParts[0] - 1, expiryDateParts[1]);
+        
+        const today = new Date();
+        today.setHours(0,0,0,0);
+        const diffTime = soonestExpiryDate - today;
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+        expiringSoonEl.classList.toggle("hidden", !(diffDays >= 0 && diffDays <= 30) ); // Show if expiring within 30 days
       } else {
-        remainingClassesEl.textContent = '--';
         expirationDateEl.textContent = '--/--/----';
-        expiringSoonEl.classList.add('hidden');
+        expiringSoonEl.classList.add("hidden");
       }
+      
+      const classesUsed = newCalendarSelectedDates.length;
+      saveButtonEl.disabled = classesUsed === 0;
+      saveButtonEl.className = `px-4 py-2 rounded-md text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors ${
+        classesUsed > 0
+          ? "bg-indigo-600 hover:bg-indigo-700"
+          : "bg-gray-300 cursor-not-allowed"
+      }`;
+
+      reminderToggleEl.checked = newCalendarReminderEnabled;
     }
-
-    // --- Calendar Scheduler END ---
-
-
+    // --- NEW Calendar Scheduler END ---
     // Initialize with dashboard
     window.onload = async () => {
       let userName = 'Parent'; // Default name
@@ -1361,11 +1244,63 @@
           document.getElementById('parentPackageExpires').textContent = 'N/A';
         }
         
-        // Initialize Calendar and Package Info for Scheduler
-        populatePackageInfo(); // Populates remaining classes and expiry for the scheduler section
-        updateCalendarDisplay(); // Renders the calendar days
-        setupCalendarInteractions(); // Sets up prev/next month buttons etc.
+        // Initialize NEW Calendar
+        // 1. Calculate initial remaining lessons for the calendar
+        initialRemainingLessonsForCalendar = 0;
+        if (userPackagesData && userPackagesData.length > 0) {
+            initialRemainingLessonsForCalendar = userPackagesData.reduce((totalRemaining, pkg) => {
+            const purchaseDate = new Date(pkg.date_of_purchase);
+            const currentDate = new Date();
+            const millisecondsPerWeek = 1000 * 60 * 60 * 24 * 7;
+            const weeksPassed = Math.floor((currentDate - purchaseDate) / millisecondsPerWeek);
+            const totalLessonsInPackage = Number(pkg.total_lessons) || 0;
+            const remainingInPackage = Math.max(0, totalLessonsInPackage - (weeksPassed * 4));
+            return totalRemaining + remainingInPackage;
+          }, 0);
+        }
+        
+        // 2. Render the new calendar
+        renderNewCalendar(); // This will also call updateNewCalendarUI
 
+        // 3. Setup event listeners for the new calendar
+        const prevMonthButton = document.getElementById('prev-month');
+        if (prevMonthButton) prevMonthButton.onclick = newCalendarPrevMonth; // Use .onclick to ensure it's easily replaceable if dashboard re-renders this part
+        
+        const nextMonthButton = document.getElementById('next-month');
+        if (nextMonthButton) nextMonthButton.onclick = newCalendarNextMonth;
+
+        const clearButton = document.getElementById('clear-button');
+        if (clearButton) {
+            clearButton.onclick = () => {
+                newCalendarSelectedDates = [];
+                // initialRemainingLessonsForCalendar remains the same as it's based on package, not selection
+                renderNewCalendar(); // Re-render to clear selections and update UI
+            };
+        }
+
+        const saveButton = document.getElementById('save-button');
+        if (saveButton) {
+            saveButton.onclick = () => { // Changed from addEventListener to .onclick
+                if (newCalendarSelectedDates.length === 0) {
+                    alert("Please select at least one date.");
+                    return;
+                }
+                // In a real app, this would be an API call
+                alert(`Scheduled ${newCalendarSelectedDates.length} classes. Thank you! (This is a simulation) \nDates: ${newCalendarSelectedDates.join(', ')}`);
+                // Potentially clear selection after save:
+                // newCalendarSelectedDates = [];
+                // renderNewCalendar(); 
+            };
+        }
+        
+        const reminderToggleEl = document.getElementById("reminder-toggle");
+        if (reminderToggleEl) {
+            reminderToggleEl.onchange = (e) => { // Changed from addEventListener to .onchange
+                newCalendarReminderEnabled = e.target.checked;
+                console.log("Reminder enabled:", newCalendarReminderEnabled); // For debugging
+                // updateNewCalendarUI(); // No direct UI change for reminder toggle in example other than checkbox state
+            };
+        }
 
       } else if (activePage === 'packages') {
         html = `
