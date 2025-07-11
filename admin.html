@@ -7,6 +7,17 @@
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com "></script>
   <style>
+    :root {
+      --primary-color: #0c3c78;
+      --accent-color: #1252a8;
+      --bg-color: #f9fafb;
+      --card-bg: #ffffff;
+      --text-color: #111827;
+      --border-color: #e5e7eb;
+      --header-bg: #e8f0fc;
+      --hover-bg: #f3f4f6;
+    }
+
     .transition-transform {
       transition: transform 0.3s ease-in-out;
     }
@@ -85,22 +96,102 @@
       background-color: #28a745; /* Tailwind: hover:bg-green-600 */
       color: white; /* Tailwind: hover:text-white */
     }
-    .table-scroll-container { /* Used for history and package tables */
-      max-height: 500px; /* Can be a Tailwind class if a fixed height is in design tokens e.g. max-h-[500px] */
+    .table-scroll-container {
+      max-height: 500px;
       overflow-y: auto;
-      border: 1px solid #e5e7eb; /* Tailwind: border border-gray-200 */
-      border-radius: 0.5rem; /* Tailwind: rounded-lg */
+      border: 1px solid var(--border-color); /* Use variable */
+      border-radius: 0.5rem; 
     }
-    .responsive-table thead th { /* For sticky header in scrollable tables */
+
+    /* Styles for .responsive-table and its components from admin_history.html */
+    .responsive-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 600px; /* Ensures table is scrollable on small screens if needed */
+    }
+
+    .responsive-table caption {
+      caption-side: top;
+      font-size: 1.1rem;
+      font-weight: bold;
+      margin-bottom: 0.5rem;
+      color: var(--primary-color);
+      text-align: left;
+    }
+
+    .responsive-table thead {
+      background-color: var(--header-bg);
+      color: var(--primary-color);
+    }
+
+    .responsive-table th,
+    .responsive-table td {
+      padding: 0.75rem 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .responsive-table th {
+      font-weight: bold; 
+      white-space: nowrap;
+    }
+
+    /* Sticky header for scrollable table */
+    .table-scroll-container .responsive-table thead th {
       position: sticky;
       top: 0;
-      background-color: #f9fafb; /* Tailwind: bg-gray-50 (adjust if var(--header-bg) was different) */
-      z-index: 10; /* Tailwind: z-10 */
+      background-color: var(--header-bg); /* Ensure this matches thead background */
+      z-index: 10; 
     }
-    /* Original .responsive-table styles from admin_history.html are largely covered by Tailwind utility classes */
-    /* applied directly to the table elements (e.g., min-w-full, divide-y, etc.) */
-    /* .category-filter-button styles from admin_history.html will be handled by Tailwind classes on buttons */
-    /* Modal styles from admin_history.html are handled by Tailwind classes on the modal integrated into history tab */
+
+    .responsive-table tr:nth-child(even) {
+      background-color: var(--bg-color); /* Or #f9f9f9 if var(--bg-color) is too light/dark */
+    }
+
+    .responsive-table tr:hover {
+      background-color: var(--hover-bg);
+    }
+
+    /* Responsive adjustments from admin_history.html */
+    @media (max-width: 768px) {
+      #history .responsive-table thead { /* Scope to history tab */
+        display: none;
+      }
+
+      #history .responsive-table,
+      #history .responsive-table tbody,
+      #history .responsive-table tr,
+      #history .responsive-table td {
+        display: block;
+        width: 100%;
+      }
+
+      #history .responsive-table tr {
+        margin-bottom: 1rem;
+        border: 1px solid var(--border-color); 
+        border-radius: 0.5rem; 
+        background-color: var(--card-bg); 
+        box-shadow: 0 1px 4px rgba(0,0,0,0.05); 
+      }
+
+      #history .responsive-table td {
+        display: flex; 
+        justify-content: space-between; 
+        padding: 0.6rem 1rem; 
+        font-size: 0.95rem;
+        border-bottom: 1px solid var(--border-color); 
+      }
+      
+      #history .responsive-table td:last-child {
+        border-bottom: none; 
+      }
+
+      #history .responsive-table td::before {
+        content: attr(data-label);
+        font-weight: bold;
+        color: #6b7280; /* Consider var(--text-secondary-color) if defined */
+      }
+    }
     /* End of Styles from admin_history.html */
 
   </style>
@@ -2531,14 +2622,21 @@
                     packages.forEach(pkg => {
                         const row = packagesTableBody.insertRow();
                         row.className = 'hover:bg-gray-50'; // Tailwind
-                        row.insertCell().textContent = pkg.full_name;
-                        row.insertCell().textContent = pkg.program;
-                        row.insertCell().textContent = pkg.package;
-                        row.insertCell().textContent = pkg.phone || 'N/A'; 
-                        row.insertCell().textContent = pkg.date_of_purchase ? new Date(pkg.date_of_purchase).toLocaleDateString() : 'N/A';
-                        row.insertCell().textContent = pkg.package_ends ? new Date(pkg.package_ends).toLocaleDateString() : 'N/A'; 
+
+                        // Add cells with data-label attributes
+                        let cell;
+                        cell = row.insertCell(); cell.setAttribute('data-label', 'Full Name'); cell.textContent = pkg.full_name;
+                        cell = row.insertCell(); cell.setAttribute('data-label', 'Program'); cell.textContent = pkg.program;
+                        cell = row.insertCell(); cell.setAttribute('data-label', 'Package'); cell.textContent = pkg.package;
+                        cell = row.insertCell(); cell.setAttribute('data-label', 'Phone'); cell.textContent = pkg.phone || 'N/A';
+                        cell = row.insertCell(); cell.setAttribute('data-label', 'Date of Purchase'); cell.textContent = pkg.date_of_purchase ? new Date(pkg.date_of_purchase).toLocaleDateString() : 'N/A';
+                        cell = row.insertCell(); cell.setAttribute('data-label', 'Package Ends'); cell.textContent = pkg.package_ends ? new Date(pkg.package_ends).toLocaleDateString() : 'N/A';
+                        
                         // Apply Tailwind to cells
-                        Array.from(row.cells).forEach(cell => cell.className = 'px-4 py-2 whitespace-nowrap text-sm text-gray-700');
+                        Array.from(row.cells).forEach(c => {
+                            c.className = 'px-4 py-2 whitespace-nowrap text-sm text-gray-700'; // Basic Tailwind styling
+                            // The .responsive-table td::before rule will handle the label display on mobile
+                        });
                     });
                     }
                     packagesTablePopulated = true;
