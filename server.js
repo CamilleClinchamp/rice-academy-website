@@ -3682,6 +3682,28 @@ app.get('/api/my-lessons', async (req, res) => {
   }
 });
 
+// New endpoint for admin to fetch all lessons from all coaches
+app.get('/api/admin/all-lessons', async (req, res) => {
+  // Optional: Add stronger admin check if needed, for now, relying on admin portal's general auth
+  if (!req.session?.user?.isAdmin && !req.session.coachId) { // Allow if admin or any coach is logged in (as per original /api/my-lessons logic for admin portal context)
+    return res.status(403).json({ message: 'Forbidden: Admin or Coach access required.' });
+  }
+
+  try {
+    const { rows } = await pool.query(
+      `SELECT id, program, coach, date, time, student, phone, lesson_cost, paid 
+       FROM bookings
+       WHERE date >= CURRENT_DATE OR paid = FALSE 
+       ORDER BY date ASC, time ASC`
+    );
+    // Transform data if necessary, e.g., formatting dates/times, though frontend can also handle this.
+    res.json(rows);
+  } catch (err) {
+    console.error('Error fetching all lessons for admin:', err);
+    res.status(500).json({ message: 'Failed to fetch all lessons.' });
+  }
+});
+
 app.post('/api/coach/lessons', async (req, res) => {
   if (!req.session.coachId || !req.session.coachName) {
     return res.status(401).send('Unauthorized: Coach not logged in.');
