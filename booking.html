@@ -332,89 +332,117 @@
 
         if (state.currentUser && state.currentUser.fullName) { // Check for fullName specifically
           studentSelectionArea.classList.remove("hidden");
+          studentSelectionArea.innerHTML = ''; // Clear previous student options
 
-          // Option: Enter name directly
-          const directInputRadioId = "student-direct-input";
-          const directInputLabel = document.createElement("label");
-          directInputLabel.className = "flex items-center space-x-3 cursor-pointer p-2 rounded-md hover:bg-gray-100";
-          const directInputRadio = document.createElement("input");
-          directInputRadio.type = "radio";
-          directInputRadio.name = "studentSelection";
-          directInputRadio.id = directInputRadioId;
-          directInputRadio.value = "direct";
-          directInputRadio.className = "form-radio h-5 w-5 text-blue-600";
-          directInputRadio.checked = state.selectedStudentSource === 'input';
-          directInputRadio.addEventListener("change", () => {
-            state.selectedStudentSource = 'input';
-            nameInput.value = ""; // Clear name field for direct input
-            state.name = "";
-            nameInput.readOnly = false;
-            nameInput.focus();
-            enableNextButtons();
-          });
-          directInputLabel.appendChild(directInputRadio);
-          directInputLabel.appendChild(document.createTextNode(" Enter student's name directly"));
-          studentSelectionArea.appendChild(directInputLabel);
+          // Styling for the new buttons
+          const buttonBaseClasses = "px-4 py-2 rounded-md text-sm font-medium transition-colors disabled:opacity-50";
+          const nameButtonClasses = `${buttonBaseClasses} bg-gray-200 text-gray-700 hover:bg-blue-500 hover:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2`;
+          const selectedButtonClasses = `${buttonBaseClasses} bg-blue-600 text-white`;
 
-          // Option: User themselves
-          const myselfRadioId = "student-myself";
-          const myselfLabel = document.createElement("label");
-          myselfLabel.className = "flex items-center space-x-3 cursor-pointer p-2 rounded-md hover:bg-gray-100";
-          const myselfRadio = document.createElement("input");
-          myselfRadio.type = "radio";
-          myselfRadio.name = "studentSelection";
-          myselfRadio.id = myselfRadioId;
-          myselfRadio.value = state.currentUser.fullName; // Use actual name for value
-          myselfRadio.className = "form-radio h-5 w-5 text-blue-600";
-          // Check if current state.name matches user's name AND source is selection
-          myselfRadio.checked = state.selectedStudentSource === 'selection' && state.name === state.currentUser.fullName;
-          myselfRadio.addEventListener("change", () => {
-            state.selectedStudentSource = 'selection';
-            nameInput.value = state.currentUser.fullName;
-            state.name = state.currentUser.fullName;
-            nameInput.readOnly = true;
-            enableNextButtons();
-          });
-          myselfLabel.appendChild(myselfRadio);
-          myselfLabel.appendChild(document.createTextNode(` ${state.currentUser.fullName} (Myself)`));
-          studentSelectionArea.appendChild(myselfLabel);
-          
-          // Options: Students from studentsList
+          const nameButtonsContainer = document.createElement('div');
+          nameButtonsContainer.className = "flex flex-wrap gap-2 mb-3"; // Added mb-3 for spacing
+
+          // Function to create a name button
+          const createNameButton = (name, isCurrentUser) => {
+            const button = document.createElement("button");
+            button.type = "button"; // Important for buttons not in a form
+            button.textContent = name + (isCurrentUser ? " (Myself)" : "");
+            
+            // Apply base styling, check if this button should be styled as 'selected'
+            if (state.selectedStudentSource === 'selection' && state.name === name) {
+              button.className = selectedButtonClasses;
+            } else {
+              button.className = nameButtonClasses;
+            }
+
+            button.addEventListener("click", () => {
+              state.name = name;
+              nameInput.value = name;
+              nameInput.readOnly = true;
+              state.selectedStudentSource = 'selection';
+              enableNextButtons();
+              // Visually update which button is selected
+              document.querySelectorAll('#student-selection-area button').forEach(btn => {
+                btn.className = nameButtonClasses; // Reset all buttons
+              });
+              button.className = selectedButtonClasses; // Highlight clicked button
+              // Uncheck the "Enter student's name directly" radio if it exists
+              const directInputRadio = document.getElementById("student-direct-input");
+              if (directInputRadio) directInputRadio.checked = false;
+            });
+            nameButtonsContainer.appendChild(button);
+          };
+
+          // Create button for the current user
+          if (state.currentUser && state.currentUser.fullName) {
+            createNameButton(state.currentUser.fullName, true);
+          }
+
+          // Create buttons for students, avoiding duplicates with current user if their name matches
+          const displayedStudentNames = new Set();
+          if (state.currentUser && state.currentUser.fullName) {
+            displayedStudentNames.add(state.currentUser.fullName);
+          }
+
           if (state.studentsList && state.studentsList.length > 0) {
             state.studentsList.forEach(student => {
-              // Avoid duplicating the "Myself" option if the user is also in studentsList with the same name
-              if (student.name === state.currentUser.fullName) return;
-
-              const studentRadioId = `student-${student.id || student.name.replace(/\s+/g, '-')}`; // Use ID or sanitized name
-              const studentLabel = document.createElement("label");
-              studentLabel.className = "flex items-center space-x-3 cursor-pointer p-2 rounded-md hover:bg-gray-100";
-              const studentRadio = document.createElement("input");
-              studentRadio.type = "radio";
-              studentRadio.name = "studentSelection";
-              studentRadio.id = studentRadioId;
-              studentRadio.value = student.name;
-              studentRadio.className = "form-radio h-5 w-5 text-blue-600";
-              studentRadio.checked = state.selectedStudentSource === 'selection' && state.name === student.name;
-              studentRadio.addEventListener("change", () => {
-                state.selectedStudentSource = 'selection';
-                nameInput.value = student.name;
-                state.name = student.name;
-                nameInput.readOnly = true;
-                enableNextButtons();
-              });
-              studentLabel.appendChild(studentRadio);
-              studentLabel.appendChild(document.createTextNode(` ${student.name}`));
-              studentSelectionArea.appendChild(studentLabel);
+              if (student && student.name && !displayedStudentNames.has(student.name)) {
+                createNameButton(student.name, false);
+                displayedStudentNames.add(student.name);
+              }
             });
           }
-           // If state.name is already set (e.g. by prefill and it matches a selection), make input readonly
+          
+          studentSelectionArea.appendChild(nameButtonsContainer);
+
+
+          // Option: Enter name directly (remains as a radio for now, or could be a button too)
+          const directInputRadioId = "student-direct-input";
+          const directInputLabel = document.createElement("label");
+          directInputLabel.className = "flex items-center space-x-2 cursor-pointer p-2 rounded-md hover:bg-gray-100 text-sm"; // Adjusted spacing and text size
+          const directInputRadio = document.createElement("input");
+          directInputRadio.type = "radio";
+          directInputRadio.name = "studentSelectionMethod"; // Changed name to avoid conflict if buttons were radios
+          directInputRadio.id = directInputRadioId;
+          directInputRadio.value = "direct";
+          directInputRadio.className = "form-radio h-4 w-4 text-blue-600"; // Adjusted size
+          // Check this radio if no name button is selected OR if user explicitly chose direct input
+          directInputRadio.checked = state.selectedStudentSource === 'input'; 
+                                    
+          directInputRadio.addEventListener("change", () => {
+            if (directInputRadio.checked) {
+              state.selectedStudentSource = 'input';
+              nameInput.value = ""; 
+              state.name = "";
+              nameInput.readOnly = false;
+              nameInput.focus();
+              enableNextButtons();
+              // Visually deselect name buttons
+              document.querySelectorAll('#student-selection-area button').forEach(btn => {
+                 btn.className = nameButtonClasses; // Reset to default non-selected style
+              });
+            }
+          });
+          directInputLabel.appendChild(directInputRadio);
+          directInputLabel.appendChild(document.createTextNode(" Or, enter student's name directly"));
+          studentSelectionArea.appendChild(directInputLabel);
+          
+          // If state.name is already set (e.g. by prefill and it matches a selection), make input readonly
+          // And ensure the correct button is highlighted / radio is checked
           if (state.selectedStudentSource === 'selection' && state.name) {
             nameInput.readOnly = true;
+            // The button highlighting is handled by createNameButton's initial styling
+            if (directInputRadio) directInputRadio.checked = false;
+          } else if (state.selectedStudentSource === 'input') {
+            nameInput.readOnly = false;
+             if (directInputRadio) directInputRadio.checked = true;
           }
 
-        } else {
+
+        } else { // User not logged in or no currentUser info
           studentSelectionArea.classList.add("hidden");
-          state.selectedStudentSource = 'input'; // Ensure source is input if not logged in
+          studentSelectionArea.innerHTML = ''; // Clear the area
+          state.selectedStudentSource = 'input'; // Default to input if not logged in
         }
       }
 
