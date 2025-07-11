@@ -22,6 +22,19 @@
     .duration-300 {
       transition-duration: 300ms;
     }
+    .date-saved {
+      background-color: #718096; /* Tailwind gray-600 for a bit darker shade */
+      color: #ffffff;
+      cursor: not-allowed;
+      font-weight: normal; /* Normal weight to avoid being too distracting */
+      opacity: 0.85; /* Slightly more opaque than 0.7 */
+    }
+    .date-saved:hover {
+      background-color: #718096; /* Keep same background on hover */
+      color: #ffffff; /* Keep same text color on hover */
+      transform: none; /* Prevent any hover scale/transform effects */
+      box-shadow: none; /* Prevent any hover shadow effects */
+    }
   </style>
 </head>
 <body class="min-h-screen bg-gray-100 flex">
@@ -923,11 +936,15 @@
         const isWeekend = dayOfWeek === 0 || dayOfWeek === 6; // Sunday or Saturday
         const isSelected = newCalendarSelectedDates.includes(dateStr);
         const isPast = new Date(dateStr) < new Date().setHours(0, 0, 0, 0);
+        const isSaved = previouslySavedDatesFromServer.includes(dateStr); // Check if the date is saved
         
-        // Disable if past, weekend, or if no more classes can be selected
-        // (initialRemainingLessonsForCalendar - selectedDates.length <= 0 means no more selections allowed)
+        // Disable if past, weekend, or if no more classes can be selected (and not already selected/saved)
+        // or if the date is already saved.
         const noMoreClassesCanBeSelected = initialRemainingLessonsForCalendar - newCalendarSelectedDates.length <= 0;
-        const isDisabled = isPast || isWeekend || (noMoreClassesCanBeSelected && !isSelected);
+        
+        // A date is disabled if it's saved, or past, or weekend.
+        // Or if no more classes can be selected AND it's not already part of current selection.
+        const isDisabled = isSaved || isPast || isWeekend || (noMoreClassesCanBeSelected && !isSelected);
 
 
         days.push({
@@ -936,6 +953,7 @@
           isSelected,
           isDisabled,
           isWeekend,
+          isSaved, // Add isSaved flag to the day object
         });
       }
       return days;
@@ -955,24 +973,34 @@
 
       days.forEach((day) => {
         const dayEl = document.createElement("div");
-        // Tailwind classes from the example
-        dayEl.className = `
-          aspect-square flex items-center justify-center rounded-lg text-sm font-medium cursor-pointer
-          transition-all duration-200 transform hover:scale-105
-          ${
-            !day.date
-              ? "invisible" // Empty slot
-              : day.isDisabled && !day.isSelected // Keep selected days styled even if they become disabled for new selections
-              ? "text-gray-300 bg-gray-50 cursor-not-allowed"
-              : day.isSelected
-              ? "bg-indigo-600 text-white shadow-md"
-              : day.isWeekend // Non-selected weekend, but not disabled for other reasons
-              ? "text-gray-400 bg-gray-100 cursor-not-allowed" // Style for non-selectable weekend
-              : "hover:bg-indigo-100 text-gray-700" // Available day
-          }
-        `;
+        
+        let dayClasses = `aspect-square flex items-center justify-center rounded-lg text-sm font-medium transition-all duration-200 transform`;
+
+        if (!day.date) {
+          dayClasses += " invisible"; // Empty slot
+        } else if (day.isSaved) {
+          // Apply 'date-saved' class and ensure it's not clickable, remove hover effects
+          dayClasses += " date-saved cursor-not-allowed"; // 'date-saved' will be defined in CSS
+        } else if (day.isDisabled && !day.isSelected) { 
+          // Disabled for other reasons (past, weekend, no more selections) and not currently selected
+          dayClasses += " text-gray-300 bg-gray-50 cursor-not-allowed";
+        } else if (day.isSelected) {
+          // Currently selected (but not yet saved)
+          dayClasses += " bg-indigo-600 text-white shadow-md cursor-pointer hover:scale-105";
+        } else if (day.isWeekend) { 
+          // Available but is a weekend (should already be caught by isDisabled if weekends are non-selectable)
+          // This case might be redundant if isWeekend implies isDisabled, but kept for clarity if logic changes
+          dayClasses += " text-gray-400 bg-gray-100 cursor-not-allowed"; 
+        } else {
+          // Available day
+          dayClasses += " hover:bg-indigo-100 text-gray-700 cursor-pointer hover:scale-105";
+        }
+        
+        dayEl.className = dayClasses.trim();
         dayEl.textContent = day.date;
-        if (day.date && !(day.isDisabled && !day.isSelected)) { // Clickable if it has a date and is not disabled (unless it's already selected)
+
+        // Only add click listener if the day is clickable (not saved, not otherwise disabled)
+        if (day.date && !day.isSaved && !(day.isDisabled && !day.isSelected)) {
           dayEl.addEventListener("click", () => handleNewCalendarDateClick(day));
         }
         calendarGridEl.appendChild(dayEl);
@@ -981,7 +1009,10 @@
     }
 
     function handleNewCalendarDateClick(day) {
-      if (!day.date || (day.isDisabled && !day.isSelected)) return;
+  // If the day is already saved, or it's disabled (and not currently selected for modification), do nothing.
+  // The (day.isDisabled && !day.isSelected) check handles general disabled states (past, weekend, limit reached).
+  // The day.isSaved check specifically handles permanently saved dates.
+  if (day.isSaved || !day.date || (day.isDisabled && !day.isSelected)) return;
 
       const index = newCalendarSelectedDates.indexOf(day.dateStr);
       if (index > -1) { // Already selected, so deselect
