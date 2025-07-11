@@ -1,4 +1,25 @@
 /* global.css */
+
+@font-face {
+  font-family: 'Bank Gothic Light';
+  src: url('fonts/BankGothicBT-Light.woff2') format('woff2'),
+       url('fonts/BankGothicBT-Light.woff') format('woff');
+  font-weight: 300; /* Assuming Light is 300 weight */
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Bank Gothic Medium';
+  src: url('fonts/BankGothicBT-Medium.woff2') format('woff2'),
+       url('fonts/BankGothicBT-Medium.woff') format('woff');
+  font-weight: 500; /* Assuming Medium is 500 weight */
+  font-style: normal;
+}
+
+.hero-title {
+  font-family: 'Bank Gothic Medium', sans-serif;
+}
+
 /* === Global Header & Navigation Styles (Finalized Version) === */
 
 header {
