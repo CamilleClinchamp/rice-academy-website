@@ -5391,47 +5391,78 @@ async function ensurePackagesTable() {
           full_name TEXT NOT NULL,
           program TEXT NOT NULL,
           package TEXT NOT NULL,
-          email TEXT,
+          email TEXT, -- Parent's email
           phone TEXT,
+          student_id INTEGER, -- Foreign key to students table
           date_of_purchase TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-          package_ending_date TIMESTAMP WITH TIME ZONE
-          -- package_ends will be added below if it doesn't exist
+          package_ending_date TIMESTAMP WITH TIME ZONE,
+          total_lessons INTEGER,
+          CONSTRAINT fk_student_package FOREIGN KEY(student_id) REFERENCES students(id) ON DELETE SET NULL
+          -- package_ends will be added below if it doesn't exist (legacy)
       );
     `;
     await client.query(createPackagesTableQuery);
-    console.log('Table "packages" base structure is ready.');
+    console.log('Table "packages" base structure with student_id and FK is ready.');
 
-    // Check if 'package_ends' column exists
-    const checkColumnQuery = `
+    // Check and add 'package_ends' (legacy) column if it doesn't exist
+    const checkPackageEndsColumnQuery = `
       SELECT column_name 
       FROM information_schema.columns 
       WHERE table_schema = 'public' AND table_name='packages' AND column_name='package_ends';
     `;
-    const { rows } = await client.query(checkColumnQuery);
-
-    if (rows.length === 0) {
-      console.log('"package_ends" column not found in "packages" table. Attempting to add it...');
-      // Add the column as VARCHAR(50)
+    const { rows: packageEndsRows } = await client.query(checkPackageEndsColumnQuery);
+    if (packageEndsRows.length === 0) {
+      console.log('"package_ends" column not found in "packages" table. Attempting to add it (legacy)...');
       await client.query('ALTER TABLE packages ADD COLUMN package_ends VARCHAR(50);');
       console.log('"package_ends" column (VARCHAR(50)) added successfully to "packages" table.');
     } else {
       console.log('"package_ends" column already exists in "packages" table.');
     }
 
-    // Check if 'total_lessons' column exists
+    // Verify 'total_lessons' column (already part of the new CREATE TABLE IF NOT EXISTS)
+    // This check is somewhat redundant if the table is newly created by the above,
+    // but good for existing tables that might be missing it.
     const checkTotalLessonsColumnQuery = `
       SELECT column_name
       FROM information_schema.columns
       WHERE table_schema = 'public' AND table_name='packages' AND column_name='total_lessons';
     `;
     const { rows: totalLessonsRows } = await client.query(checkTotalLessonsColumnQuery);
-
     if (totalLessonsRows.length === 0) {
-      console.log('"total_lessons" column not found in "packages" table. Attempting to add it...');
+      // This should only run if the table existed before and was missing this column
+      console.log('"total_lessons" column not found in "packages" table (should have been added by CREATE). Attempting to add it...');
       await client.query('ALTER TABLE packages ADD COLUMN total_lessons INTEGER;');
       console.log('"total_lessons" column (INTEGER) added successfully to "packages" table.');
     } else {
-      console.log('"total_lessons" column already exists in "packages" table.');
+      // console.log('"total_lessons" column already exists or was added by CREATE in "packages" table.');
+    }
+    
+    // Verify 'student_id' column and FK (already part of the new CREATE TABLE IF NOT EXISTS)
+    // These checks are also somewhat redundant if the table is newly created.
+    const checkStudentIdColumnQuery = `
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name='packages' AND column_name='student_id';
+    `;
+    const { rows: studentIdRows } = await client.query(checkStudentIdColumnQuery);
+    if (studentIdRows.length === 0) {
+      console.log('"student_id" column not found in "packages" table (should have been added by CREATE). Attempting to add it...');
+      await client.query('ALTER TABLE packages ADD COLUMN student_id INTEGER REFERENCES students(id) ON DELETE SET NULL;');
+      console.log('"student_id" column and FK added successfully to "packages" table.');
+    } else {
+      // console.log('"student_id" column already exists or was added by CREATE in "packages" table.');
+      // Check if FK exists if column exists
+      const checkFkConstraintQuery = `
+        SELECT conname
+        FROM pg_constraint
+        WHERE conrelid = 'packages'::regclass AND conname = 'fk_student_package';
+      `;
+      const { rows: fkRows } = await client.query(checkFkConstraintQuery);
+      if (fkRows.length === 0) {
+        console.log('Foreign key "fk_student_package" for student_id not found. Attempting to add it...');
+        await client.query('ALTER TABLE packages ADD CONSTRAINT fk_student_package FOREIGN KEY(student_id) REFERENCES students(id) ON DELETE SET NULL;');
+        console.log('Foreign key "fk_student_package" added successfully.');
+      }
     }
 
   } catch (err) {
@@ -5484,16 +5515,22 @@ app.get('/api/packages', async (req, res) => {
 
 // API endpoint to save package details
 app.post('/api/save-package', async (req, res) => {
-  const { fullName, email, phone, program, packageName, totalLessons } = req.body;
+  // Added student_id to destructuring
+  const { fullName, email, phone, program, packageName, totalLessons, student_id } = req.body;
 
   if (!fullName || !program || !packageName) {
     return res.status(400).json({ message: 'Missing required fields: fullName, program, packageName.' });
   }
 
-  // Validate totalLessons (optional, but good practice)
   const totalLessonsInt = totalLessons !== undefined ? parseInt(totalLessons, 10) : null;
   if (totalLessons !== undefined && (isNaN(totalLessonsInt) || totalLessonsInt < 0)) {
     return res.status(400).json({ message: 'Invalid totalLessons value. Must be a non-negative integer.' });
+  }
+
+  // Validate student_id if provided
+  const studentIdInt = student_id !== undefined && student_id !== null ? parseInt(student_id, 10) : null;
+  if (student_id !== undefined && student_id !== null && (isNaN(studentIdInt) || studentIdInt <= 0)) {
+    return res.status(400).json({ message: 'Invalid student_id. Must be a positive integer or null.' });
   }
 
   const client = await pool.connect();
@@ -5503,11 +5540,10 @@ app.post('/api/save-package', async (req, res) => {
     packageEndingDate.setMonth(currentDate.getMonth() + 1);
 
     const insertQuery = `
-      INSERT INTO packages (full_name, program, package, email, phone, package_ending_date, total_lessons)
-      VALUES ($1, $2, $3, $4, $5, $6, $7)
+      INSERT INTO packages (full_name, program, package, email, phone, package_ending_date, total_lessons, student_id)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
       RETURNING id;
     `;
-    // date_of_purchase will be set by DEFAULT CURRENT_TIMESTAMP
     const result = await client.query(insertQuery, [
       fullName,
       program,
@@ -5515,13 +5551,18 @@ app.post('/api/save-package', async (req, res) => {
       email || null,
       phone || null,
       packageEndingDate,
-      totalLessonsInt // Save the integer or null
+      totalLessonsInt,
+      studentIdInt // Save the integer student_id or null
     ]);
 
-    console.log(`Package saved with ID: ${result.rows[0].id} for ${fullName}, Total Lessons: ${totalLessonsInt}`);
+    console.log(`Package saved with ID: ${result.rows[0].id} for ${fullName}, Student ID: ${studentIdInt}, Total Lessons: ${totalLessonsInt}`);
     res.status(200).json({ message: 'Package saved', packageId: result.rows[0].id });
   } catch (err) {
     console.error('Error saving package to database:', err);
+    // Check for foreign key constraint violation if student_id is invalid
+    if (err.code === '23503' && err.constraint === 'fk_student_package') {
+      return res.status(400).json({ message: `Invalid student_id: ${studentIdInt}. Student does not exist.` });
+    }
     res.status(500).json({ message: 'Error saving package' });
   } finally {
     client.release();
@@ -5548,11 +5589,12 @@ app.get('/api/parent/my-packages', async (req, res) => {
         id, 
         program, 
         package AS package_name, 
+        student_id, -- Added student_id
         TO_CHAR(date_of_purchase, 'YYYY-MM-DD HH24:MI:SS') AS date_of_purchase, 
         TO_CHAR(package_ending_date, 'YYYY-MM-DD') AS package_ending_date,
         total_lessons
       FROM packages
-      WHERE email = $1
+      WHERE email = $1 -- Still filtered by parent's email
       ORDER BY date_of_purchase DESC;
     `;
     const { rows } = await client.query(query, [userEmail]);
@@ -5675,19 +5717,37 @@ app.get('/api/calendar-data', async (req, res) => {
   }
 
   const userEmail = req.session.user.email;
+  const { studentId: studentIdQuery } = req.query; // Get studentId from query parameters
   const client = await pool.connect();
 
   try {
-    // Fetch all packages for the user
-    const packagesQuery = `
+    let packagesQuery = `
       SELECT id, total_lessons, package_ending_date 
       FROM packages 
       WHERE email = $1 AND (package_ending_date IS NULL OR package_ending_date >= CURRENT_DATE)
-      ORDER BY package_ending_date ASC;
     `;
-    const packagesResult = await client.query(packagesQuery, [userEmail]);
+    const queryParams = [userEmail];
+
+    if (studentIdQuery) {
+      const studentId = parseInt(studentIdQuery, 10);
+      if (!isNaN(studentId) && studentId > 0) {
+        packagesQuery += ` AND student_id = $2`;
+        queryParams.push(studentId);
+      } else if (studentIdQuery !== 'null' && studentIdQuery !== '') { // Allow 'null' string or empty for "All"
+        // Invalid studentId format if it's not a number, not 'null', and not empty
+        await client.release();
+        return res.status(400).json({ message: 'Invalid studentId format.' });
+      }
+      // If studentIdQuery is 'null' or empty, it means "All Students" for this parent,
+      // so we don't add the student_id filter, query remains filtered by parent's email only.
+    }
+
+    packagesQuery += ` ORDER BY package_ending_date ASC;`;
+    
+    const packagesResult = await client.query(packagesQuery, queryParams);
     
     if (packagesResult.rows.length === 0) {
+      client.release(); // Release client before returning
       return res.json({
         total_remaining_lessons: 0,
         expiration_date: null,
@@ -5749,28 +5809,48 @@ app.get('/api/get-active-package-id', async (req, res) => {
   }
 
   const userEmail = req.session.user.email;
+  const { studentId: studentIdQuery } = req.query; // Get studentId from query parameters
   const client = await pool.connect();
+
   try {
-    // Find the most recent active package for the user.
-    // Active means package_ending_date is in the future or null.
-    // Most recent is determined by date_of_purchase.
-    // We also want a package that potentially has lessons (total_lessons > 0 or null)
-    const packageQuery = `
+    let packageQuery = `
       SELECT id
       FROM packages
-      WHERE email = $1
+      WHERE email = $1 
         AND (package_ending_date IS NULL OR package_ending_date >= CURRENT_DATE)
-      ORDER BY date_of_purchase DESC, id DESC
-      LIMIT 1;
     `;
-    const packageResult = await client.query(packageQuery, [userEmail]);
+    const queryParams = [userEmail];
+
+    if (studentIdQuery) {
+      const studentId = parseInt(studentIdQuery, 10);
+      if (!isNaN(studentId) && studentId > 0) {
+        packageQuery += ` AND student_id = $2`;
+        queryParams.push(studentId);
+      } else if (studentIdQuery !== 'null' && studentIdQuery !== '') {
+        await client.release();
+        return res.status(400).json({ message: 'Invalid studentId format.' });
+      }
+      // If 'null' or empty, query remains filtered by parent's email only.
+    }
+
+    packageQuery += ` ORDER BY date_of_purchase DESC, id DESC LIMIT 1;`;
+    
+    const packageResult = await client.query(packageQuery, queryParams);
 
     if (packageResult.rows.length === 0) {
-      return res.status(404).json({ message: 'No active package found for this user.' });
+      let message = 'No active package found for this user';
+      if (studentIdQuery && studentIdQuery !== 'null' && studentIdQuery !== '') {
+        message += ` and specified student.`;
+      }
+      message += '.';
+      await client.release();
+      return res.status(404).json({ message });
     }
     res.json({ packageId: packageResult.rows[0].id });
   } catch (err) {
     console.error('Error fetching active package ID:', err);
+    // Ensure client is released on error if not already
+    if (client && !client.released) client.release();
     res.status(500).json({ message: 'Failed to fetch active package ID due to a server error.' });
   } finally {
     client.release();

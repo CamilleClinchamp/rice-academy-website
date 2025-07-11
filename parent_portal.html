@@ -451,50 +451,68 @@
 
         // Populate Student Filter Buttons
         const studentFilterButtonsContainer = document.getElementById('studentFilterButtonsContainer');
-        if (studentFilterButtonsContainer && parentStudentsData.length > 0) {
-          let studentButtonsHTML = '<span class="mr-2 font-semibold">Filter by Student:</span>';
+        if (studentFilterButtonsContainer && parentStudentsData && parentStudentsData.length > 0) {
+          let studentButtonsHTML = '<span class="mr-2 font-semibold text-gray-700">Filter by Student:</span>';
           // "All Students" button
           studentButtonsHTML += `
             <button 
               onclick="handleStudentFilterClick(null)" 
-              class="px-4 py-2 mr-2 text-sm font-medium rounded-md transition-colors
-                     ${selectedStudentFilter === null ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}">
+              class="px-4 py-2 mr-2 mb-2 text-sm font-medium rounded-lg transition-colors shadow-sm
+                     ${selectedStudentFilter === null ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}">
               All Students
             </button>`;
           parentStudentsData.forEach(student => {
-            studentButtonsHTML += `
-              <button 
-                onclick="handleStudentFilterClick(${student.id})" 
-                class="px-4 py-2 mr-2 text-sm font-medium rounded-md transition-colors
-                       ${selectedStudentFilter === student.id ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}">
-                ${student.name}
-              </button>`;
+            // Ensure student and student.id are valid before creating a button
+            if (student && student.id !== null && student.name !== null) {
+              studentButtonsHTML += `
+                <button 
+                  onclick="handleStudentFilterClick(${student.id})" 
+                  class="px-4 py-2 mr-2 mb-2 text-sm font-medium rounded-lg transition-colors shadow-sm
+                         ${selectedStudentFilter === student.id ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}">
+                  ${student.name}
+                </button>`;
+            }
           });
           studentFilterButtonsContainer.innerHTML = studentButtonsHTML;
         } else if (studentFilterButtonsContainer) {
-            studentFilterButtonsContainer.innerHTML = ''; // Clear if no students
+          studentFilterButtonsContainer.innerHTML = '<p class="text-sm text-gray-500">No students found for this account to filter by.</p>'; // Clear if no students or provide a message
         }
 
-
         // Calculate and populate parent-specific package data for dashboard
-        // TODO: This section will need to be updated to consider the selectedStudentFilter
-        if (userPackagesData && userPackagesData.length > 0) {
-          const parentActivePackagesCount = userPackagesData.length; // This might change based on filter
+        // This section will be updated to consider the selectedStudentFilter
+        // For now, it shows aggregate data. The actual filtering of data will happen
+        // once the backend supports student_id in packages and calendar data.
+
+        // Filter userPackagesData based on selectedStudentFilter (placeholder for when student_id is in package data)
+        const filteredUserPackages = userPackagesData.filter(pkg => {
+            if (selectedStudentFilter === null) return true; // Show all if "All Students" is selected
+            // TODO: Add condition here once pkg.student_id exists: return pkg.student_id === selectedStudentFilter;
+            return true; // For now, show all packages as student_id is not yet in package data
+        });
+
+        if (filteredUserPackages && filteredUserPackages.length > 0) {
+          const parentActivePackagesCount = filteredUserPackages.length;
           
-          const parentTotalLessonsCount = userPackagesData.reduce((sum, pkg) => sum + (pkg.total_lessons || 0), 0); // This might change
+          const parentTotalLessonsCount = filteredUserPackages.reduce((sum, pkg) => sum + (pkg.total_lessons || 0), 0);
           
-          const parentRemainingLessonsCount = userPackagesData.reduce((totalRemaining, pkg) => {
+          const parentRemainingLessonsCount = filteredUserPackages.reduce((totalRemaining, pkg) => {
+            // This calculation for remaining lessons based on weeks passed is a placeholder
+            // and should ideally come directly from a backend calculation or be more sophisticated.
+            // For now, keeping the existing logic but applying it to filteredUserPackages.
             const purchaseDate = new Date(pkg.date_of_purchase);
             const currentDate = new Date();
             const millisecondsPerWeek = 1000 * 60 * 60 * 24 * 7;
             const weeksPassed = Math.floor((currentDate - purchaseDate) / millisecondsPerWeek);
             const totalLessonsInPackage = Number(pkg.total_lessons) || 0;
-            const remainingInPackage = Math.max(0, totalLessonsInPackage - (weeksPassed * 4));
+            // This weekly deduction logic might not be accurate.
+            // A more accurate way would be to count used lessons from user_package_dates.
+            // For now, this is a visual placeholder based on original logic.
+            const remainingInPackage = Math.max(0, totalLessonsInPackage - (weeksPassed * 4)); 
             return totalRemaining + remainingInPackage;
-          }, 0); // This might change
+          }, 0);
 
           let soonestExpiry = null;
-          userPackagesData.forEach(pkg => { // This might change
+          filteredUserPackages.forEach(pkg => {
             if (pkg.package_ending_date) {
               const expiry = new Date(pkg.package_ending_date);
               const currentDate = new Date();
@@ -511,7 +529,7 @@
 
           document.getElementById('parentActivePackages').textContent = parentActivePackagesCount;
           document.getElementById('parentTotalLessons').textContent = parentTotalLessonsCount;
-          document.getElementById('parentRemainingLessons').textContent = parentRemainingLessonsCount;
+          document.getElementById('parentRemainingLessons').textContent = parentRemainingLessonsCount; // This will be more accurate after calendar integration
           document.getElementById('parentPackageExpires').textContent = parentSoonestExpiryDateString;
 
         } else {
@@ -520,34 +538,80 @@
           document.getElementById('parentRemainingLessons').textContent = '0';
           document.getElementById('parentPackageExpires').textContent = 'N/A';
         }
+        // Initialize or re-initialize calendar data, potentially filtered by student
+        await initializeCalendarData(); // This will use selectedStudentFilter internally
 
       } else if (activePage === 'packages') {
+        // Filter packages displayed on "My Packages" page based on selectedStudentFilter
+        const studentFilteredPackages = userPackagesData.filter(pkg => {
+            if (selectedStudentFilter === null) return true;
+            // TODO: Add condition here once pkg.student_id exists: return pkg.student_id === selectedStudentFilter;
+            return true; // Placeholder: show all packages until student_id is available in package data
+        });
+
         html = `
           <div class="space-y-6">
-            <h2 class="text-2xl font-bold">My Packages</h2>
+            <h2 class="text-2xl font-bold">My Packages ${selectedStudentFilter !== null && parentStudentsData.find(s => s.id === selectedStudentFilter) ? `for ${parentStudentsData.find(s => s.id === selectedStudentFilter).name}` : ''}</h2>
+            <!-- Student Filter Buttons for Packages Page -->
+            <div id="studentFilterButtonsContainerPackagesPage" class="mb-4">
+              <!-- Buttons will be injected here -->
+            </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-              ${userPackagesData.length > 0 ? userPackagesData.map(pkg => {
+              ${studentFilteredPackages.length > 0 ? studentFilteredPackages.map(pkg => {
                 const purchaseDate = new Date(pkg.date_of_purchase);
                 const currentDate = new Date();
                 const millisecondsPerWeek = 1000 * 60 * 60 * 24 * 7;
                 const weeksPassed = Math.floor((currentDate - purchaseDate) / millisecondsPerWeek);
-                const remainingLessons = Math.max(0, (pkg.total_lessons || 0) - (weeksPassed * 4));
+                // Placeholder for remaining lessons, similar to dashboard
+                const remainingLessons = Math.max(0, (pkg.total_lessons || 0) - (weeksPassed * 4)); 
                 const expiryDate = pkg.package_ending_date ? new Date(pkg.package_ending_date).toLocaleDateString() : 'N/A';
+                // TODO: Add student name to package display if pkg.student_id and student name mapping is available
+                // const studentNameForPackage = parentStudentsData.find(s => s.id === pkg.student_id)?.name || 'N/A';
 
                 return `
                 <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
                   <h3 class="text-lg font-semibold mb-2">${pkg.program || 'N/A'} (${pkg.package_name || 'Unnamed Package'})</h3>
+                  <!-- <p class="text-sm text-gray-600 mb-1">For: ${studentNameForPackage}</p> -->
                   <div class="space-y-2">
                     <p>Total Lessons: <strong>${pkg.total_lessons || 0}</strong></p>
-                    <p>Remaining: <strong>${remainingLessons}</strong></p>
+                    <p>Remaining: <strong>${remainingLessons}</strong></p> <!-- This will be more accurate with calendar integration -->
+                    <p class="text-sm text-gray-500">Purchased: ${purchaseDate.toLocaleDateString()}</p>
                     <p class="text-sm text-gray-500">Expires: ${expiryDate}</p>
                   </div>
                 </div>
               `;
-              }).join('') : '<p class="text-gray-600">No packages found.</p>'}
+              }).join('') : `<p class="text-gray-600">No packages found ${selectedStudentFilter !== null && parentStudentsData.find(s => s.id === selectedStudentFilter) ? `for ${parentStudentsData.find(s => s.id === selectedStudentFilter).name}` : 'for the current filter'}.</p>`}
             </div>
           </div>`;
         pageContent.innerHTML = html;
+
+        // Populate Student Filter Buttons on the Packages page as well
+        const pkgsPageFilterContainer = document.getElementById('studentFilterButtonsContainerPackagesPage');
+        if (pkgsPageFilterContainer && parentStudentsData && parentStudentsData.length > 0) {
+          let studentButtonsHTMLPkgs = '<span class="mr-2 font-semibold text-gray-700">Show packages for:</span>';
+          studentButtonsHTMLPkgs += `
+            <button 
+              onclick="handleStudentFilterClick(null)" 
+              class="px-4 py-2 mr-2 mb-2 text-sm font-medium rounded-lg transition-colors shadow-sm
+                     ${selectedStudentFilter === null ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}">
+              All Students
+            </button>`;
+          parentStudentsData.forEach(student => {
+             if (student && student.id !== null && student.name !== null) {
+                studentButtonsHTMLPkgs += `
+                <button 
+                    onclick="handleStudentFilterClick(${student.id})" 
+                    class="px-4 py-2 mr-2 mb-2 text-sm font-medium rounded-lg transition-colors shadow-sm
+                           ${selectedStudentFilter === student.id ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}">
+                    ${student.name}
+                </button>`;
+             }
+          });
+          pkgsPageFilterContainer.innerHTML = studentButtonsHTMLPkgs;
+        } else if (pkgsPageFilterContainer) {
+          pkgsPageFilterContainer.innerHTML = ''; // Clear if no students
+        }
+
       } else if (activePage === 'messages') {
         html = `
           <div class="space-y-6">
@@ -896,28 +960,29 @@
 
     async function fetchActivePackageId() {
       try {
-        const response = await fetch('/api/get-active-package-id');
+        let apiUrl = '/api/get-active-package-id';
+        if (selectedStudentFilter !== null) {
+          apiUrl += `?studentId=${selectedStudentFilter}`;
+        }
+        const response = await fetch(apiUrl);
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({}));
-          console.warn('Failed to fetch active package ID:', errorData.message || response.statusText);
-          // alert('Could not fetch active package ID. Saving schedule may not work.');
+          console.warn(`Failed to fetch active package ID (student: ${selectedStudentFilter}):`, errorData.message || response.statusText);
           return null;
         }
         const data = await response.json();
         return data.packageId;
       } catch (error) {
-        console.error('Error fetching active package ID:', error);
-        // alert('Error fetching package ID. Saving schedule may not work.');
+        console.error(`Error fetching active package ID (student: ${selectedStudentFilter}):`, error);
         return null;
       }
     }
 
     async function initializeCalendarData() {
       console.log("Initializing calendar data. Selected student filter:", selectedStudentFilter);
-      // TODO: When backend supports it, currentPackageId should also be fetched based on selectedStudentFilter if packages are student-specific.
-      currentPackageId = await fetchActivePackageId(); 
+      currentPackageId = await fetchActivePackageId(); // fetchActivePackageId now uses selectedStudentFilter
       if (!currentPackageId) {
-        console.warn("Calendar data initialization: Active package ID not found (or not applicable to current filter). Save functionality might be impaired.");
+        console.warn(`Calendar data initialization: Active package ID not found for student filter "${selectedStudentFilter}". Save functionality might be impaired.`);
         const saveButtonEl = document.getElementById("save-button");
         if (saveButtonEl) {
             saveButtonEl.disabled = true;
@@ -928,17 +993,15 @@
       }
 
       try {
-        // TODO: Backend Change Needed: '/api/calendar-data' should accept 'studentId' parameter
-        // and return data specific to that student (or all if studentId is null).
-        // For now, it fetches global parent data.
         let calendarApiUrl = '/api/calendar-data';
-        // if (selectedStudentFilter) { // Example of how it might be appended
-        //   calendarApiUrl += `?studentId=${selectedStudentFilter}`;
-        // }
+        if (selectedStudentFilter !== null) {
+          calendarApiUrl += `?studentId=${selectedStudentFilter}`;
+        }
+        console.log(`Fetching calendar data from: ${calendarApiUrl}`); // Log the URL
         const response = await fetch(calendarApiUrl); 
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({}));
-          throw new Error(errorData.message || `Failed to load calendar data: ${response.statusText}`);
+          throw new Error(errorData.message || `Failed to load calendar data (student: ${selectedStudentFilter}): ${response.statusText}`);
         }
         const data = await response.json();
         console.log("Calendar data from server (currently not student-filtered):", data);
