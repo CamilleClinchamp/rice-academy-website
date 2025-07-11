@@ -497,15 +497,39 @@
               }
 
               function scrollToSelectedDay() {
-                if (selectedFullDate && dayButtonsContainer) {
+                if (selectedFullDate && dayButtonsContainer && dayButtonsContainer.parentElement) { // Ensure parentElement exists
                   const selectedButton = Array.from(dayButtonsContainer.children).find(btn => btn.dataset.fulldate === selectedFullDate);
+                  
                   if (selectedButton) {
-                    // Scroll the container so that the selected button is on the left
-                    // selectedButton.offsetLeft gives the distance from the container's left border.
-                    // Subtract paddingLeft of the container to align the button's left edge with the content area.
-                    const paddingLeft = parseInt(getComputedStyle(dayButtonsContainer).paddingLeft) || 0;
-                    dayButtonsContainer.scrollLeft = selectedButton.offsetLeft - paddingLeft;
+                    const dayButtonsContainerStyles = getComputedStyle(dayButtonsContainer);
+                    // This is padding of the #day-buttons div itself.
+                    const dayButtonsContainerPaddingLeft = parseInt(dayButtonsContainerStyles.paddingLeft) || 0;
+                    
+                    // scrollAmount is the distance from the #day-buttons' left border to the selected button's left border.
+                    const scrollAmount = selectedButton.offsetLeft - dayButtonsContainerPaddingLeft;
+
+                    // The element that actually scrolls is the parent of dayButtonsContainer
+                    const scrollWrapper = dayButtonsContainer.parentElement;
+
+                    // Logging (updated for clarity)
+                    console.log("[Attendance Scrolling] Target Date:", selectedFullDate);
+                    console.log("[Attendance Scrolling] Selected Button Element:", selectedButton);
+                    console.log("[Attendance Scrolling] Selected Button offsetLeft (relative to #day-buttons padding edge):", selectedButton.offsetLeft);
+                    console.log("[Attendance Scrolling] #day-buttons paddingLeft (parsed):", dayButtonsContainerPaddingLeft);
+                    console.log("[Attendance Scrolling] Calculated scrollAmount (to align button with #day-buttons border):", scrollAmount);
+                    console.log("[Attendance Scrolling] Applying scrollLeft to:", scrollWrapper);
+
+                    scrollWrapper.scrollLeft = scrollAmount;
+                    
+                  } else {
+                    console.warn("[Attendance Scrolling] Selected button not found for date:", selectedFullDate);
                   }
+                } else {
+                  let reason = "";
+                  if (!selectedFullDate) reason += "selectedFullDate is missing. ";
+                  if (!dayButtonsContainer) reason += "dayButtonsContainer is missing. ";
+                  if (dayButtonsContainer && !dayButtonsContainer.parentElement) reason += "dayButtonsContainer.parentElement is missing.";
+                  console.log("[Attendance Scrolling] scrollToSelectedDay prerequisites not met. ", reason.trim());
                 }
               }
 
