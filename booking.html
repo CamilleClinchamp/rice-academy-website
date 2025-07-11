@@ -197,10 +197,13 @@
 
       <!-- Step 1: Name -->
       <div id="step-1" class="animate-fadeIn">
-        <label class="block text-gray-700 font-medium mb-3">Your Full Name</label>
+        <label class="block text-gray-700 font-medium mb-3">Student's Full Name</label>
         <input type="text" id="name" placeholder="John Doe"
                class="w-full px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-lg"
                required/>
+        <div id="student-selection-area" class="mt-4 hidden space-y-2">
+          <!-- Student selection options will be populated here by JavaScript -->
+        </div>
         <button id="next-step-1"
                 disabled
                 class="mt-8 w-full py-3 px-6 rounded-lg text-white text-lg font-semibold transition-all bg-gray-400 cursor-not-allowed">
@@ -297,6 +300,9 @@
       classType: "",
       privateCoach: "",
       selectedOption: "",
+      currentUser: null, // Added to store logged-in user's info
+      studentsList: [], // Added to store list of students for the user
+      selectedStudentSource: 'input', // Added to track if name is from input or selection
       privatePrice: 80,
       adultDailyPrice: 25,
       highPerformanceOptions: [
@@ -316,8 +322,100 @@
       document.querySelectorAll("[id^='step-']").forEach(el => el.classList.add("hidden"));
       document.getElementById(`step-${state.step}`).classList.remove("hidden");
 
+      const nameInput = document.getElementById("name"); // Define here for wider scope in this function
+
       if (state.step === 1) {
-        document.getElementById("name").value = state.name;
+        nameInput.value = state.name; // Set initial value
+        const studentSelectionArea = document.getElementById("student-selection-area");
+        studentSelectionArea.innerHTML = ""; // Clear previous options
+        nameInput.readOnly = false; // Default to editable
+
+        if (state.currentUser && state.currentUser.fullName) { // Check for fullName specifically
+          studentSelectionArea.classList.remove("hidden");
+
+          // Option: Enter name directly
+          const directInputRadioId = "student-direct-input";
+          const directInputLabel = document.createElement("label");
+          directInputLabel.className = "flex items-center space-x-3 cursor-pointer p-2 rounded-md hover:bg-gray-100";
+          const directInputRadio = document.createElement("input");
+          directInputRadio.type = "radio";
+          directInputRadio.name = "studentSelection";
+          directInputRadio.id = directInputRadioId;
+          directInputRadio.value = "direct";
+          directInputRadio.className = "form-radio h-5 w-5 text-blue-600";
+          directInputRadio.checked = state.selectedStudentSource === 'input';
+          directInputRadio.addEventListener("change", () => {
+            state.selectedStudentSource = 'input';
+            nameInput.value = ""; // Clear name field for direct input
+            state.name = "";
+            nameInput.readOnly = false;
+            nameInput.focus();
+            enableNextButtons();
+          });
+          directInputLabel.appendChild(directInputRadio);
+          directInputLabel.appendChild(document.createTextNode(" Enter student's name directly"));
+          studentSelectionArea.appendChild(directInputLabel);
+
+          // Option: User themselves
+          const myselfRadioId = "student-myself";
+          const myselfLabel = document.createElement("label");
+          myselfLabel.className = "flex items-center space-x-3 cursor-pointer p-2 rounded-md hover:bg-gray-100";
+          const myselfRadio = document.createElement("input");
+          myselfRadio.type = "radio";
+          myselfRadio.name = "studentSelection";
+          myselfRadio.id = myselfRadioId;
+          myselfRadio.value = state.currentUser.fullName; // Use actual name for value
+          myselfRadio.className = "form-radio h-5 w-5 text-blue-600";
+          // Check if current state.name matches user's name AND source is selection
+          myselfRadio.checked = state.selectedStudentSource === 'selection' && state.name === state.currentUser.fullName;
+          myselfRadio.addEventListener("change", () => {
+            state.selectedStudentSource = 'selection';
+            nameInput.value = state.currentUser.fullName;
+            state.name = state.currentUser.fullName;
+            nameInput.readOnly = true;
+            enableNextButtons();
+          });
+          myselfLabel.appendChild(myselfRadio);
+          myselfLabel.appendChild(document.createTextNode(` ${state.currentUser.fullName} (Myself)`));
+          studentSelectionArea.appendChild(myselfLabel);
+          
+          // Options: Students from studentsList
+          if (state.studentsList && state.studentsList.length > 0) {
+            state.studentsList.forEach(student => {
+              // Avoid duplicating the "Myself" option if the user is also in studentsList with the same name
+              if (student.name === state.currentUser.fullName) return;
+
+              const studentRadioId = `student-${student.id || student.name.replace(/\s+/g, '-')}`; // Use ID or sanitized name
+              const studentLabel = document.createElement("label");
+              studentLabel.className = "flex items-center space-x-3 cursor-pointer p-2 rounded-md hover:bg-gray-100";
+              const studentRadio = document.createElement("input");
+              studentRadio.type = "radio";
+              studentRadio.name = "studentSelection";
+              studentRadio.id = studentRadioId;
+              studentRadio.value = student.name;
+              studentRadio.className = "form-radio h-5 w-5 text-blue-600";
+              studentRadio.checked = state.selectedStudentSource === 'selection' && state.name === student.name;
+              studentRadio.addEventListener("change", () => {
+                state.selectedStudentSource = 'selection';
+                nameInput.value = student.name;
+                state.name = student.name;
+                nameInput.readOnly = true;
+                enableNextButtons();
+              });
+              studentLabel.appendChild(studentRadio);
+              studentLabel.appendChild(document.createTextNode(` ${student.name}`));
+              studentSelectionArea.appendChild(studentLabel);
+            });
+          }
+           // If state.name is already set (e.g. by prefill and it matches a selection), make input readonly
+          if (state.selectedStudentSource === 'selection' && state.name) {
+            nameInput.readOnly = true;
+          }
+
+        } else {
+          studentSelectionArea.classList.add("hidden");
+          state.selectedStudentSource = 'input'; // Ensure source is input if not logged in
+        }
       }
 
       if (state.step === 2) {
@@ -460,6 +558,19 @@
 
     document.getElementById("name").addEventListener("input", (e) => {
       state.name = e.target.value;
+      state.selectedStudentSource = 'input'; // User is typing, so source is input
+      
+      // Deselect any radio buttons in student-selection-area
+      const studentSelectionRadios = document.querySelectorAll('#student-selection-area input[type="radio"]');
+      studentSelectionRadios.forEach(radio => radio.checked = false);
+      
+      // Specifically check the "Enter student's name directly" radio if it exists
+      const directInputRadio = document.getElementById("student-direct-input");
+      if (directInputRadio) {
+        directInputRadio.checked = true;
+      }
+      
+      document.getElementById("name").readOnly = false; // Ensure input is editable
       enableNextButtons();
     });
 
@@ -884,47 +995,79 @@
     // Call the function to update nav links when the page loads
     document.addEventListener('DOMContentLoaded', async () => {
       await updateNavLinks(); // Ensure nav links are updated first
+      await prefillUserInfo(); // Prefill user info and fetch students
+      // Initial call to updateStep will be triggered at the end of prefillUserInfo/fetchUserStudents
+    });
 
-      // Function to prefill user info
-      async function prefillUserInfo() {
-        try {
-          const response = await fetch('/api/user-info');
-          if (response.ok) {
-            const userInfo = await response.json();
-            if (userInfo) {
-              const nameInput = document.getElementById('name');
-              const emailInput = document.getElementById('email');
-              const phoneInput = document.getElementById('phone');
-
-              if (nameInput) {
-                nameInput.value = userInfo.fullName || '';
-                // Manually update state and trigger next button enablement if name is prefilled
-                state.name = userInfo.fullName || '';
-                enableNextButtons(); 
-              }
-              if (emailInput) {
-                emailInput.value = userInfo.email || '';
-                state.email = userInfo.email || ''; // Update state for consistency
-              }
-              if (phoneInput) {
-                phoneInput.value = userInfo.phone || '';
-                state.phone = userInfo.phone || ''; // Update state for consistency
-              }
+    async function prefillUserInfo() {
+      try {
+        const response = await fetch('/api/user-info');
+        if (response.ok) {
+          const userInfo = await response.json();
+          if (userInfo) {
+            state.currentUser = userInfo; // Store current user info
+            // Do not set state.name here directly, let student selection logic handle it
+            // state.name = userInfo.fullName || ''; 
+            
+            const emailInput = document.getElementById('email');
+            const phoneInput = document.getElementById('phone');
+            if (emailInput) {
+              emailInput.value = userInfo.email || '';
+              state.email = userInfo.email || '';
             }
-          } else if (response.status === 401) {
-            // User not logged in, do nothing, fields will remain blank.
-            console.log('User not logged in, booking form fields will not be prefilled.');
-          } else {
-            console.error('Error fetching user info:', response.statusText);
+            if (phoneInput) {
+              phoneInput.value = userInfo.phone || '';
+              state.phone = userInfo.phone || '';
+            }
+            // Now fetch students for this logged-in user
+            await fetchUserStudents();
           }
-        } catch (error) {
-          console.error('Failed to fetch or prefill user info:', error);
+        } else if (response.status === 401) {
+          console.log('User not logged in, booking form fields will not be prefilled. Student selection skipped.');
+          state.currentUser = null;
+          state.studentsList = [];
+          updateStep(); // Update UI based on non-logged-in state
+        } else {
+          console.error('Error fetching user info:', response.statusText);
+          updateStep(); // Still update UI
         }
+      } catch (error) {
+        console.error('Failed to fetch or prefill user info:', error);
+        state.currentUser = null;
+        state.studentsList = [];
+        updateStep(); // Update UI on error
+      }
+    }
+
+    async function fetchUserStudents() {
+      if (!state.currentUser) {
+        // No user logged in, or failed to get user info.
+        // updateStep() will be called by prefillUserInfo's catch or non-ok blocks
+        return;
+      }
+      try {
+        const response = await fetch('/api/user-students'); // Assuming this is the endpoint
+        if (response.ok) {
+          const students = await response.json();
+          // Ensure students is an array, even if empty
+          state.studentsList = Array.isArray(students) ? students : []; 
+        } else {
+          console.error('Error fetching user students:', response.statusText);
+          state.studentsList = []; // Default to empty list on error
+        }
+      } catch (error) {
+        console.error('Failed to fetch user students:', error);
+        state.studentsList = []; // Default to empty list on error
       }
 
-      // Call prefillUserInfo after nav links are potentially updated
-      await prefillUserInfo();
-    });
+      // Default to current user's name if logged in, no name yet, and selection area will be shown
+      if (state.currentUser && state.currentUser.fullName && !state.name && state.selectedStudentSource === 'input') {
+        state.name = state.currentUser.fullName;
+        state.selectedStudentSource = 'selection'; // Mark as a selection
+        // Corresponding radio will be checked in updateStep
+      }
+      updateStep(); // Update UI now that student info is (or isn't) fetched
+    }
   </script>
 </body>
 </html>
