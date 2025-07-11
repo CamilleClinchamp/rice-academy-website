@@ -536,6 +536,17 @@
                 }
               }
               
+              function initializeAttendanceView() {
+                const localToday = new Date(); 
+                currentYear = localToday.getFullYear();
+                currentMonth = localToday.getMonth();
+                selectedFullDate = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(localToday.getDate()).padStart(2, '0')}`;
+                
+                if (typeof renderCalendarDays === 'function') {
+                  renderCalendarDays();
+                }
+              }
+
               // Initial render
               renderCalendarDays();
 
@@ -1316,6 +1327,10 @@
                 } else {
                     console.error("Div with id 'app' not found for 'create-drill'.");
                 }
+            }
+        } else if (page === 'attendance') {
+            if (typeof initializeAttendanceView === 'function') {
+                initializeAttendanceView();
             }
         }
         // Optionally, handle other pages or cleanup from 'create' page
