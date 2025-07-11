@@ -334,19 +334,23 @@
           studentSelectionArea.classList.remove("hidden");
           studentSelectionArea.innerHTML = ''; // Clear previous student options
 
-          // Styling for the new buttons
-          const buttonBaseClasses = "px-4 py-2 rounded-md text-sm font-medium transition-colors disabled:opacity-50";
-          const nameButtonClasses = `${buttonBaseClasses} bg-gray-200 text-gray-700 hover:bg-blue-500 hover:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2`;
-          const selectedButtonClasses = `${buttonBaseClasses} bg-blue-600 text-white`;
+          // Styling for the new buttons to match "Select Class Type" buttons
+          const nameButtonClasses = "px-5 py-4 rounded-lg border-2 border-gray-200 hover:border-blue-300 hover:bg-gray-50 text-left w-full sm:w-auto";
+          const selectedButtonClasses = "px-5 py-4 rounded-lg border-2 border-blue-500 bg-blue-50 text-blue-800 text-left w-full sm:w-auto"; // Example selected style
 
           const nameButtonsContainer = document.createElement('div');
-          nameButtonsContainer.className = "flex flex-wrap gap-2 mb-3"; // Added mb-3 for spacing
+          // Using grid similar to class type buttons for consistency if multiple students appear
+          nameButtonsContainer.className = "grid grid-cols-1 sm:grid-cols-2 gap-4 mb-3";
 
           // Function to create a name button
           const createNameButton = (name, isCurrentUser) => {
             const button = document.createElement("button");
             button.type = "button"; // Important for buttons not in a form
-            button.textContent = name + (isCurrentUser ? " (Myself)" : "");
+            
+            const span = document.createElement("span");
+            span.className = "font-medium";
+            span.textContent = name + (isCurrentUser ? " (Myself)" : "");
+            button.appendChild(span);
             
             // Apply base styling, check if this button should be styled as 'selected'
             if (state.selectedStudentSource === 'selection' && state.name === name) {
@@ -363,9 +367,19 @@
               enableNextButtons();
               // Visually update which button is selected
               document.querySelectorAll('#student-selection-area button').forEach(btn => {
-                btn.className = nameButtonClasses; // Reset all buttons
+                // Reset other buttons to the non-selected style
+                const originalSpan = btn.querySelector('span');
+                btn.className = nameButtonClasses; 
+                // Re-ensure span is preserved if btn.className assignment removed it.
+                // This might not be necessary if className doesn't clear children, but good for safety.
+                if (originalSpan && !btn.querySelector('span')) btn.appendChild(originalSpan);
               });
-              button.className = selectedButtonClasses; // Highlight clicked button
+              // Apply selected style to the clicked button
+              button.className = selectedButtonClasses;
+              // Re-ensure span is preserved after className change
+              if (!button.querySelector('span')) button.appendChild(span);
+
+
               // Uncheck the "Enter student's name directly" radio if it exists
               const directInputRadio = document.getElementById("student-direct-input");
               if (directInputRadio) directInputRadio.checked = false;
