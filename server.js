@@ -5628,6 +5628,42 @@ app.delete('/api/packages/:id', async (req, res) => {
 
 module.exports = { app, pool, normalizeProgramType };
 
+// ---- Instructor Portal Attendance Endpoint ----
+app.get('/api/instructor/attendance', async (req, res) => {
+  // TODO: Add authentication to ensure only logged-in instructors can access
+  // if (!req.session.coachId || !req.session.coachName) {
+  //   return res.status(401).json({ message: 'Unauthorized: Coach not logged in.' });
+  // }
+
+  const { date } = req.query;
+
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return res.status(400).json({ message: 'Invalid or missing date query parameter. Use YYYY-MM-DD format.' });
+  }
+
+  const client = await pool.connect();
+  try {
+    const query = `
+      SELECT
+        p.full_name AS participant_name,
+        p.program AS program_name,
+        p.package AS package_name,
+        upd.selected_date
+      FROM packages p
+      JOIN user_package_dates upd ON p.id = upd.package_id
+      WHERE upd.selected_date = $1
+      ORDER BY p.full_name, p.program;
+    `;
+    const result = await client.query(query, [date]);
+    res.status(200).json(result.rows);
+  } catch (err) {
+    console.error('Error fetching instructor attendance data:', err);
+    res.status(500).json({ message: 'Failed to fetch attendance data due to a server error.' });
+  } finally {
+    client.release();
+  }
+});
+
 // ---- Calendar Data Endpoint ----
 app.get('/api/calendar-data', async (req, res) => {
   if (!req.session.user || !req.session.user.email) {
