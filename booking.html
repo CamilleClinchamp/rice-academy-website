@@ -1065,16 +1065,16 @@
             await fetchUserStudents();
           }
         } else if (response.status === 401) {
-          console.log('User not logged in, booking form fields will not be prefilled. Student selection skipped.');
+          console.log('[Booking JS] User not logged in, booking form fields will not be prefilled. Student selection skipped.');
           state.currentUser = null;
           state.studentsList = [];
           updateStep(); // Update UI based on non-logged-in state
         } else {
-          console.error('Error fetching user info:', response.statusText);
+          console.error('[Booking JS] Error fetching user info:', response.statusText);
           updateStep(); // Still update UI
         }
       } catch (error) {
-        console.error('Failed to fetch or prefill user info:', error);
+        console.error('[Booking JS] Failed to fetch or prefill user info:', error);
         state.currentUser = null;
         state.studentsList = [];
         updateStep(); // Update UI on error
@@ -1083,7 +1083,6 @@
 
     async function fetchUserStudents() {
       if (!state.currentUser) {
-        // No user logged in, or failed to get user info.
         // updateStep() will be called by prefillUserInfo's catch or non-ok blocks
         return;
       }
@@ -1092,13 +1091,13 @@
         if (response.ok) {
           const students = await response.json();
           // Ensure students is an array, even if empty
-          state.studentsList = Array.isArray(students) ? students : []; 
+          state.studentsList = Array.isArray(students) ? students : [];
         } else {
-          console.error('Error fetching user students:', response.statusText);
+          console.error('[Booking JS] Error fetching user students:', response.statusText);
           state.studentsList = []; // Default to empty list on error
         }
       } catch (error) {
-        console.error('Failed to fetch user students:', error);
+        console.error('[Booking JS] Failed to fetch user students:', error);
         state.studentsList = []; // Default to empty list on error
       }
 
