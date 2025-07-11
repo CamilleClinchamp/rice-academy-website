@@ -375,7 +375,159 @@
       <div id="attendance" class="hidden space-y-6">
         <h2 class="text-2xl font-bold">Attendance</h2>
         <div class="bg-white p-6 rounded-lg shadow-md">
-          <p>Attendance tracking functionality will be implemented here.</p>
+          <!DOCTYPE html>
+          <html lang="en">
+          <head>
+            <meta charset="UTF-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+            <title>Participant Schedule</title>
+            <script src="https://cdn.tailwindcss.com "></script>
+            <style>
+              .scrollbar-hide::-webkit-scrollbar {
+                display: none;
+              }
+              .scrollbar-hide {
+                -ms-overflow-style: none;
+                scrollbar-width: none;
+              }
+            </style>
+          </head>
+          <body class="bg-gray-50 p-6 md:p-8 min-h-screen">
+            <div class="max-w-4xl mx-auto">
+              <!-- Header -->
+              <header class="flex items-center justify-between mb-6">
+                <h1 id="month-title" class="text-3xl font-bold text-gray-900"></h1>
+                <p class="text-gray-600">Select a day to view participants</p>
+              </header>
+
+              <!-- Scrollable Day Strip -->
+              <div class="relative mb-8 overflow-x-auto pb-2 scrollbar-hide">
+                <div id="day-buttons" class="flex space-x-3 min-w-max"></div>
+              </div>
+
+              <!-- Participant List Card -->
+              <div class="bg-white rounded-lg shadow overflow-hidden">
+                <div class="px-6 py-4 border-b border-gray-200">
+                  <h2 id="selected-day-title" class="text-xl font-semibold text-gray-800"></h2>
+                </div>
+                <ul id="participant-list" class="divide-y divide-gray-200"></ul>
+              </div>
+
+              <!-- Legend -->
+              <div class="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-center gap-4 text-sm text-gray-600">
+                <div class="flex items-center">
+                  <span class="inline-block w-3 h-3 rounded-full bg-green-500 mr-2"></span>
+                  <span>Currently signed up</span>
+                </div>
+                <div class="flex items-center">
+                  <span class="inline-block w-3 h-3 rounded-full bg-red-500 mr-2"></span>
+                  <span>Today</span>
+                </div>
+              </div>
+            </div>
+
+            <script>
+              const today = new Date();
+              const year = today.getFullYear();
+              const month = today.getMonth();
+              const monthName = today.toLocaleString('default', { month: 'long' });
+              const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+              const futureDates = [];
+              for (let i = today.getDate(); i <= daysInMonth; i++) {
+                futureDates.push(i.toString());
+              }
+
+              const participantsByDate = {};
+              const names = ['Alice Johnson', 'Ben Carter', 'Clara Smith', 'Daniel Kim', 'Elena Moore'];
+              futureDates.forEach(date => {
+                const count = Math.floor(Math.random() * 5);
+                participantsByDate[date] = Array.from({ length: count }, (_, idx) => ({
+                  id: idx + 1,
+                  name: names[idx % 5]
+                }));
+              });
+
+              const dayButtonsContainer = document.getElementById("day-buttons");
+              const selectedDayTitle = document.getElementById("selected-day-title");
+              const participantList = document.getElementById("participant-list");
+              const monthTitle = document.getElementById("month-title");
+
+              let selectedDate = futureDates[0];
+
+              function generateMockDataForFutureDates(dates) {
+                const data = {};
+                dates.forEach(date => {
+                  const count = Math.floor(Math.random() * 5);
+                  data[date] = Array.from({ length: count }, (_, idx) => ({
+                    id: idx + 1,
+                    name: names[idx % 5]
+                  }));
+                });
+                return data;
+              }
+
+              // Set month title
+              monthTitle.textContent = monthName;
+
+              // Render buttons
+              futureDates.forEach((day, index) => {
+                const isToday = parseInt(day) === today.getDate();
+                const hasParticipants = participantsByDate[day]?.length > 0;
+
+                const button = document.createElement("button");
+                button.className = `flex flex-col items-center justify-center w-12 h-12 rounded-full transition-colors bg-white text-gray-700 hover:bg-gray-100 shadow-sm`;
+                button.innerHTML = `
+                  <span class="text-base font-semibold">${day}</span>
+                  <div class="mt-1 flex space-x-1">
+                    ${isToday ? '<span class="block h-1.5 w-1.5 rounded-full bg-red-500"></span>' : ''}
+                    ${hasParticipants ? '<span class="block h-1.5 w-1.5 rounded-full bg-green-500"></span>' : ''}
+                  </div>
+                `;
+                button.addEventListener("click", () => {
+                  selectedDate = day;
+                  updateSelectedDay();
+                  document.querySelectorAll("#day-buttons button").forEach(btn => {
+                    btn.className = `flex flex-col items-center justify-center w-12 h-12 rounded-full transition-colors bg-white text-gray-700 hover:bg-gray-100 shadow-sm`;
+                  });
+                  button.classList.add("bg-blue-600", "text-white", "shadow-md");
+                });
+                dayButtonsContainer.appendChild(button);
+              });
+
+              // Simulate loading delay
+              setTimeout(() => {
+                const mockData = generateMockDataForFutureDates(futureDates);
+                Object.assign(participantsByDate, mockData);
+                updateSelectedDay();
+              }, 500);
+
+              function updateSelectedDay() {
+                selectedDayTitle.textContent = `${monthName} ${selectedDate}'s Participants`;
+                participantList.innerHTML = "";
+
+                const currentParticipants = participantsByDate[selectedDate] || [];
+
+                if (currentParticipants.length > 0) {
+                  currentParticipants.forEach(participant => {
+                    const li = document.createElement("li");
+                    li.className = "px-6 py-4 flex items-center hover:bg-gray-50 transition-colors";
+                    li.innerHTML = `
+                      <span class="inline-block w-3 h-3 rounded-full bg-green-500 mr-3"></span>
+                      <span class="text-gray-800">${participant.name}</span>
+                    `;
+                    participantList.appendChild(li);
+                  });
+                } else {
+                  const li = document.createElement("li");
+                  li.className = "px-6 py-4 text-gray-500 italic";
+                  li.textContent = "No participants scheduled today.";
+                  participantList.appendChild(li);
+                }
+              }
+            </script>
+          </body>
+          </html>
         </div>
       </div>
     </main>
@@ -504,7 +656,7 @@
     let selectedCoaches = [];
     // Initialize students array for the form
     let students = [{ name: "", amount: "", user_id: null, student_id: null, type: null }];
-    let selectedDate = "";
+
     let selectedTime = "";
     // adminUsers is used in admin.html for a datalist, which we're replacing with dynamic suggestions.
     // let adminUsers = []; // This can likely be removed if not used by shared functions.
