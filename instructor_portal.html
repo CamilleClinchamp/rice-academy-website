@@ -99,6 +99,15 @@
             <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
           <span class="ml-3">Payments</span></a></li>
 
+        <li><button onclick="setActivePage('attendance', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+            <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+            <line x1="12" y1="10" x2="12" y2="16"></line>
+            <line x1="9" y1="13" x2="15" y2="13"></line>
+          </svg>
+          <span class="ml-3">Attendance</span></button></li>
+
         <li class="relative group">
           <button class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -362,12 +371,19 @@
           </div>
         </div>
       </div>
+
+      <div id="attendance" class="hidden space-y-6">
+        <h2 class="text-2xl font-bold">Attendance</h2>
+        <div class="bg-white p-6 rounded-lg shadow-md">
+          <p>Attendance tracking functionality will be implemented here.</p>
+        </div>
+      </div>
     </main>
   </div>
 
   <!-- Script -->
   <script>
-    const pages = ['dashboard', 'lessons', 'create', 'create-drill', 'drills', 'payments', 'students'];
+    const pages = ['dashboard', 'lessons', 'create', 'create-drill', 'drills', 'payments', 'students', 'attendance'];
     let activePage = 'dashboard'; // Keep track of the content div
     let currentActiveButton = null; // Keep track of the active button
     let isReactAppInitialized = false; // Flag for lesson planner app
