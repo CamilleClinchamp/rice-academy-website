@@ -456,6 +456,7 @@
                   const isToday = dateObj.toDateString() === today.toDateString();
                   
                   const button = document.createElement("button");
+                  button.dataset.fulldate = fullDateStr; // Add data attribute for easy selection
                   button.className = `flex flex-col items-center justify-center w-12 h-12 rounded-full transition-colors bg-white text-gray-700 hover:bg-blue-500 shadow-sm`;
                   if (selectedFullDate === fullDateStr) {
                     button.classList.add("bg-blue-600", "text-black", "shadow-md"); // Highlight selected
@@ -468,7 +469,7 @@
                   `;
                   button.addEventListener("click", () => {
                     selectedFullDate = fullDateStr;
-                    renderCalendarDays(); // Re-render to update selection highlight
+                    renderCalendarDays(); 
                     updateSelectedDayParticipants();
                   });
                   dayButtonsContainer.appendChild(button);
@@ -477,14 +478,34 @@
                 // If no date is selected yet, and it's the current month, select today
                 if (!selectedFullDate && currentYear === today.getFullYear() && currentMonth === today.getMonth()) {
                     selectedFullDate = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-                    renderCalendarDays(); // Re-render to highlight today
+                    // Calling renderCalendarDays again will handle highlighting and then scrolling.
+                    // This recursive call is acceptable if it's guaranteed to happen only once during initialization.
+                    renderCalendarDays(); 
                     updateSelectedDayParticipants(); // Fetch data for today
-                } else if (selectedFullDate) {
-                    // Ensure the selected day title is updated if the month changes but a date was already selected
+                    return; // Exit here to avoid running scrollToSelectedDay before re-render
+                }
+
+                scrollToSelectedDay(); // Call scroll function after buttons are rendered
+
+                // Update selected day title if a date is selected (moved after initial selection logic)
+                if (selectedFullDate) {
                     const dateParts = selectedFullDate.split('-');
                     const selectedDayOfMonth = parseInt(dateParts[2], 10);
                     const monthNameDisplay = new Date(currentYear, currentMonth).toLocaleString('default', { month: 'long' });
                     selectedDayTitle.textContent = `${monthNameDisplay} ${selectedDayOfMonth}'s Participants`;
+                }
+              }
+
+              function scrollToSelectedDay() {
+                if (selectedFullDate && dayButtonsContainer) {
+                  const selectedButton = Array.from(dayButtonsContainer.children).find(btn => btn.dataset.fulldate === selectedFullDate);
+                  if (selectedButton) {
+                    // Scroll the container so that the selected button is on the left
+                    // selectedButton.offsetLeft gives the distance from the container's left border.
+                    // Subtract paddingLeft of the container to align the button's left edge with the content area.
+                    const paddingLeft = parseInt(getComputedStyle(dayButtonsContainer).paddingLeft) || 0;
+                    dayButtonsContainer.scrollLeft = selectedButton.offsetLeft - paddingLeft;
+                  }
                 }
               }
 
