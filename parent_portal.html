@@ -813,6 +813,56 @@
     let newCalendarCurrentMonthDate = new Date(); // Renamed from currentMonth in example
     let newCalendarReminderEnabled = false;
     let initialRemainingLessonsForCalendar = 0; // To store initially calculated remaining lessons
+    let previouslySavedDatesFromServer = []; // To store dates loaded from server
+
+    async function initializeCalendarData() {
+      console.log("Initializing calendar data...");
+      try {
+        const response = await fetch('/api/calendar-data');
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.message || `Failed to load calendar data: ${response.statusText}`);
+        }
+        const data = await response.json();
+        console.log("Calendar data from server:", data);
+
+        initialRemainingLessonsForCalendar = data.total_remaining_lessons || 0;
+        
+        const remainingClassesEl = document.getElementById("remaining-classes");
+        if (remainingClassesEl) remainingClassesEl.textContent = initialRemainingLessonsForCalendar;
+
+        const expirationDateEl = document.getElementById("expiration-date");
+        const expiringSoonEl = document.getElementById("expiring-soon");
+
+        if (data.expiration_date && expirationDateEl && expiringSoonEl) {
+          expirationDateEl.textContent = new Date(data.expiration_date).toLocaleDateString(); // Format date nicely
+          const expiryDate = new Date(data.expiration_date);
+          const today = new Date();
+          today.setHours(0,0,0,0);
+          const diffTime = expiryDate - today;
+          const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+          expiringSoonEl.classList.toggle("hidden", !(diffDays >= 0 && diffDays <= 30));
+        } else if (expirationDateEl) {
+          expirationDateEl.textContent = '--/--/----';
+          if (expiringSoonEl) expiringSoonEl.classList.add("hidden");
+        }
+        
+        previouslySavedDatesFromServer = data.previously_selected_dates || [];
+        newCalendarSelectedDates = [...previouslySavedDatesFromServer]; // Initialize current selection with saved dates
+
+        renderNewCalendar(); // This will use the updated newCalendarSelectedDates and initialRemainingLessonsForCalendar
+
+      } catch (error) {
+        console.error("Error initializing calendar data:", error);
+        alert(`Error loading calendar data: ${error.message}`);
+        // Set defaults if loading fails
+        if (document.getElementById("remaining-classes")) document.getElementById("remaining-classes").textContent = 'Error';
+        if (document.getElementById("expiration-date")) document.getElementById("expiration-date").textContent = 'Error';
+        initialRemainingLessonsForCalendar = 0;
+        newCalendarSelectedDates = [];
+        renderNewCalendar(); // Render with empty/error state
+      }
+    }
 
     function getMonthName() { // Uses newCalendarCurrentMonthDate
       return newCalendarCurrentMonthDate.toLocaleString("default", { month: "long", year: "numeric" });
@@ -896,21 +946,21 @@
       updateNewCalendarUI();
     }
 
-    function handleNewCalendarDateClick(day) { // Renamed
+    function handleNewCalendarDateClick(day) {
       if (!day.date || (day.isDisabled && !day.isSelected)) return;
 
       const index = newCalendarSelectedDates.indexOf(day.dateStr);
       if (index > -1) { // Already selected, so deselect
         newCalendarSelectedDates.splice(index, 1);
-      } else { // Not selected, so select
-         // Check if trying to select more than available initial remaining lessons
-        if (initialRemainingLessonsForCalendar - newCalendarSelectedDates.length <= 0) {
-            alert("You don't have enough remaining classes to schedule more days.");
-            return;
+      } else { // Not selected, try to select
+        // Prevent selecting more dates than total remaining lessons
+        if (newCalendarSelectedDates.length >= initialRemainingLessonsForCalendar) {
+          alert("You cannot select more dates than your remaining lessons.");
+          return;
         }
         newCalendarSelectedDates.push(day.dateStr);
       }
-      renderNewCalendar(); // Re-render to update styles and UI
+      renderNewCalendar(); // Re-render to update styles and UI, including remaining lessons display
     }
 
     function newCalendarNextMonth() {
@@ -1234,37 +1284,20 @@
           document.getElementById('parentActivePackages').textContent = parentActivePackagesCount;
           document.getElementById('parentTotalLessons').textContent = parentTotalLessonsCount;
           document.getElementById('parentRemainingLessons').textContent = parentRemainingLessonsCount;
-          document.getElementById('parentPackageExpires').textContent = parentSoonestExpiryDateString;
-
+          document.getElementById('parentPackageExpires').textContent = soonestCardExpiry ? soonestCardExpiry.toLocaleDateString() : "N/A";
         } else {
-          // Default values if no packages or data not loaded
           document.getElementById('parentActivePackages').textContent = '0';
           document.getElementById('parentTotalLessons').textContent = '0';
           document.getElementById('parentRemainingLessons').textContent = '0';
           document.getElementById('parentPackageExpires').textContent = 'N/A';
         }
         
-        // Initialize NEW Calendar
-        // 1. Calculate initial remaining lessons for the calendar
-        initialRemainingLessonsForCalendar = 0;
-        if (userPackagesData && userPackagesData.length > 0) {
-            initialRemainingLessonsForCalendar = userPackagesData.reduce((totalRemaining, pkg) => {
-            const purchaseDate = new Date(pkg.date_of_purchase);
-            const currentDate = new Date();
-            const millisecondsPerWeek = 1000 * 60 * 60 * 24 * 7;
-            const weeksPassed = Math.floor((currentDate - purchaseDate) / millisecondsPerWeek);
-            const totalLessonsInPackage = Number(pkg.total_lessons) || 0;
-            const remainingInPackage = Math.max(0, totalLessonsInPackage - (weeksPassed * 4));
-            return totalRemaining + remainingInPackage;
-          }, 0);
-        }
-        
-        // 2. Render the new calendar
-        renderNewCalendar(); // This will also call updateNewCalendarUI
+        // Initialize Calendar Data from Backend
+        await initializeCalendarData(); // This fetches data and then calls renderNewCalendar
 
-        // 3. Setup event listeners for the new calendar
+        // Setup event listeners for the calendar (ensure this is done AFTER calendar elements are in DOM)
         const prevMonthButton = document.getElementById('prev-month');
-        if (prevMonthButton) prevMonthButton.onclick = newCalendarPrevMonth; // Use .onclick to ensure it's easily replaceable if dashboard re-renders this part
+        if (prevMonthButton) prevMonthButton.onclick = newCalendarPrevMonth;
         
         const nextMonthButton = document.getElementById('next-month');
         if (nextMonthButton) nextMonthButton.onclick = newCalendarNextMonth;
@@ -1272,33 +1305,22 @@
         const clearButton = document.getElementById('clear-button');
         if (clearButton) {
             clearButton.onclick = () => {
-                newCalendarSelectedDates = [];
-                // initialRemainingLessonsForCalendar remains the same as it's based on package, not selection
-                renderNewCalendar(); // Re-render to clear selections and update UI
-            };
-        }
-
-        const saveButton = document.getElementById('save-button');
-        if (saveButton) {
-            saveButton.onclick = () => { // Changed from addEventListener to .onclick
-                if (newCalendarSelectedDates.length === 0) {
-                    alert("Please select at least one date.");
-                    return;
-                }
-                // In a real app, this would be an API call
-                alert(`Scheduled ${newCalendarSelectedDates.length} classes. Thank you! (This is a simulation) \nDates: ${newCalendarSelectedDates.join(', ')}`);
-                // Potentially clear selection after save:
-                // newCalendarSelectedDates = [];
-                // renderNewCalendar(); 
+                newCalendarSelectedDates = []; // Clear current selections
+                // initialRemainingLessonsForCalendar is based on package, not selections, so it doesn't change here.
+                renderNewCalendar(); // Re-render to clear visual selections and update UI counts
             };
         }
         
-        const reminderToggleEl = document.getElementById("reminder-toggle");
-        if (reminderToggleEl) {
-            reminderToggleEl.onchange = (e) => { // Changed from addEventListener to .onchange
+        // Save button onclick is already defined within the HTML structure for the dashboard page,
+        // and its functionality (calling the API) is now implemented above.
+        // No need to redefine it here unless moving that logic.
+
+        const reminderToggle = document.getElementById("reminder-toggle");
+        if (reminderToggle) {
+            reminderToggle.onchange = (e) => {
                 newCalendarReminderEnabled = e.target.checked;
-                console.log("Reminder enabled:", newCalendarReminderEnabled); // For debugging
-                // updateNewCalendarUI(); // No direct UI change for reminder toggle in example other than checkbox state
+                console.log("Reminder emails enabled:", newCalendarReminderEnabled);
+                // Future: could make an API call to save this preference
             };
         }
 
