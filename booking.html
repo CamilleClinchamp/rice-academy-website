@@ -382,20 +382,35 @@
                   state.selectedStudentSource = 'input';
                   nameInput.focus();
                 } else {
-                  const studentId = id; // Already in correct format (string or number)
-                  if (studentId.toString() === state.currentUser.id.toString()) { // "Myself" selected
+                  const studentIdStr = id.toString(); // id can be number or string "manual"
+
+                  if (isManual) {
+                    state.name = "";
+                    nameInput.value = "";
+                    nameInput.readOnly = false;
+                    state.selectedStudentId = null;
+                    state.selectedStudentSource = 'input';
+                    nameInput.focus();
+                  } else if (studentIdStr === state.currentUser.id.toString()) { // "Myself" selected
                     state.name = state.currentUser.fullName;
-                    state.selectedStudentId = state.currentUser.id;
+                    state.selectedStudentId = null; // Requirement: null for self-booking
+                    nameInput.value = state.name;
+                    nameInput.readOnly = true;
+                    state.selectedStudentSource = 'selection';
                   } else { // A student selected
-                    const selectedStudent = state.studentsList.find(s => s.id.toString() === studentId.toString());
+                    const selectedStudent = state.studentsList.find(s => s.id.toString() === studentIdStr);
                     if (selectedStudent) {
                       state.name = selectedStudent.student_name;
-                      state.selectedStudentId = selectedStudent.id;
+                      state.selectedStudentId = selectedStudent.id; // This should be a positive integer
+                    } else {
+                      // Should not happen if buttons are generated correctly
+                      state.name = "";
+                      state.selectedStudentId = null;
                     }
+                    nameInput.value = state.name;
+                    nameInput.readOnly = true;
+                    state.selectedStudentSource = 'selection';
                   }
-                  nameInput.value = state.name;
-                  nameInput.readOnly = true;
-                  state.selectedStudentSource = 'selection';
                 }
                 enableNextButtons();
               });
@@ -417,22 +432,24 @@
             studentDropdownArea.appendChild(manualInputButton);
             
             // Set initial active button and name input state
-            if (state.selectedStudentId) {
-                const activeBtn = studentDropdownArea.querySelector(`button[data-student-id="${state.selectedStudentId.toString()}"]`);
+            if (state.selectedStudentSource === 'selection') {
+                let activeBtn;
+                if (state.selectedStudentId) { // An actual student is selected
+                    activeBtn = studentDropdownArea.querySelector(`button[data-student-id="${state.selectedStudentId.toString()}"]`);
+                    const preSelectedStudent = state.studentsList.find(s => s.id.toString() === state.selectedStudentId.toString());
+                    if (preSelectedStudent) nameInput.value = preSelectedStudent.student_name;
+                    else nameInput.value = state.name; // Fallback, should be set
+                } else if (state.currentUser && state.name === state.currentUser.fullName) { // "Myself" is selected (studentId is null)
+                    activeBtn = studentDropdownArea.querySelector(`button[data-student-id="${state.currentUser.id.toString()}"]`);
+                    nameInput.value = state.currentUser.fullName;
+                }
+
                 if (activeBtn) {
                     activeBtn.classList.add("border-blue-500", "bg-blue-50", "text-blue-800");
                     activeBtn.classList.remove("hover:border-blue-300", "hover:bg-gray-50", "text-gray-700");
                 }
                 nameInput.readOnly = true;
-                // Ensure name input is correctly populated if a student/self was pre-selected
-                if (state.selectedStudentId.toString() === state.currentUser.id.toString()) {
-                    nameInput.value = state.currentUser.fullName;
-                } else {
-                    const preSelectedStudent = state.studentsList.find(s => s.id.toString() === state.selectedStudentId.toString());
-                    if (preSelectedStudent) nameInput.value = preSelectedStudent.student_name;
-                }
-
-            } else if (state.selectedStudentSource === 'input') {
+            } else if (state.selectedStudentSource === 'input') { // Manual input selected
                 const manualBtn = studentDropdownArea.querySelector('button[data-manual-input="true"]');
                 if (manualBtn) {
                     manualBtn.classList.add("border-blue-500", "bg-blue-50", "text-blue-800");
@@ -445,9 +462,9 @@
                   myselfBtnToActivate.classList.add("border-blue-500", "bg-blue-50", "text-blue-800");
                   myselfBtnToActivate.classList.remove("hover:border-blue-300", "hover:bg-gray-50", "text-gray-700");
               }
-              state.name = state.currentUser.fullName;
+              state.name = state.currentUser.fullName; // Default to parent's name
               nameInput.value = state.name;
-              state.selectedStudentId = state.currentUser.id;
+              state.selectedStudentId = null; // Default to null for "Myself"
               nameInput.readOnly = true;
               state.selectedStudentSource = 'selection';
             }
@@ -455,29 +472,34 @@
 
           } else { // Logged in but no students in studentsList
             studentDropdownArea.innerHTML = ''; // Clear area
-            studentDropdownArea.classList.remove("grid", "sm:grid-cols-2", "gap-4"); // Remove grid if no student buttons
-            studentDropdownArea.classList.add("hidden"); // Hide the button area if no students and not using buttons for self/manual
+            studentDropdownArea.classList.remove("grid", "sm:grid-cols-2", "gap-4");
+            studentDropdownArea.classList.add("hidden");
 
-            noStudentsMessageArea.textContent = "No students found under your account. You can book for yourself or enter another name using the field below.";
+            noStudentsMessageArea.textContent = "No students found. You can book for yourself or enter a name manually.";
             noStudentsMessageArea.classList.remove("hidden");
-             // Default to allowing manual input, but prefill with parent's name if selectedStudentSource is 'selection' (i.e. self-booking)
-            if (state.selectedStudentSource === 'selection' && state.selectedStudentId === state.currentUser.id) {
-                nameInput.value = state.currentUser.fullName;
-                nameInput.readOnly = true; // Parent is booking for self
-            } else {
-                nameInput.readOnly = false; // Allow manual entry
-                state.selectedStudentSource = 'input'; 
-            }
+            
+            // Default to booking for self (parent)
+            state.name = state.currentUser.fullName;
+            nameInput.value = state.name;
+            state.selectedStudentId = null; // Parent booking for self
+            nameInput.readOnly = true;
+            state.selectedStudentSource = 'selection';
+            // No manual input button here, but user can still type in the name field if they wish,
+            // which will trigger the 'input' event listener for the name field.
+            // To make it clearer, we could add a "book for other" option or rely on user typing.
+            // For now, this defaults to self-booking. The input field remains editable if user clears it / types.
           }
         } else { // Not logged in
           studentDropdownArea.classList.add("hidden");
           noStudentsMessageArea.classList.add("hidden");
           nameInput.readOnly = false;
           state.selectedStudentSource = 'input';
+          state.selectedStudentId = null; // Ensure null if not logged in
         }
         // Ensure name input reflects current state after dropdown logic
-        nameInput.value = state.name;
-        nameInput.readOnly = (state.selectedStudentSource === 'selection' && !!state.selectedStudentId);
+        nameInput.value = state.name; // Reflects the name from state
+        // ReadOnly if 'selection' mode, regardless of whether selectedStudentId is null (for "Myself") or has an ID.
+        nameInput.readOnly = state.selectedStudentSource === 'selection';
 
 
       } else if (state.step === 2) {
@@ -716,9 +738,14 @@
         email: email,
         phone: phone,
         program: program,
-        packageName: packageName,
-        studentId: state.selectedStudentId // Add selectedStudentId here
+        packageName: packageName
+        // studentId will be added conditionally below
       };
+
+      // Conditionally add studentId to packageData
+      if (typeof state.selectedStudentId === 'number' && state.selectedStudentId > 0) {
+        packageData.studentId = state.selectedStudentId;
+      }
 
       // Calculate totalLessons
       let totalLessons = 0;
@@ -1151,14 +1178,26 @@
           const students = await response.json();
           state.studentsList = Array.isArray(students) ? students : [];
           
-          // After fetching students, if no student was selected yet and the parent is logged in,
-          // default to selecting "Myself".
-          if (!state.selectedStudentId && state.currentUser && state.currentUser.id) {
+          // After fetching students, if no student was selected yet (or source is not already 'selection' from a previous choice)
+          // and the parent is logged in, default to selecting "Myself".
+          // This condition also implies that if a user explicitly chose "manual input" then came back,
+          // it shouldn't override that choice by defaulting to "Myself".
+          // However, updateStep's logic for initial button state should handle highlighting correctly based on current state.
+          // The main goal here is to set the *initial default* if no interaction has occurred for student selection.
+          if (state.selectedStudentSource !== 'selection' && state.selectedStudentSource !== 'input' && state.currentUser && state.currentUser.id) {
+             // This default is if neither student nor manual was chosen yet.
+             // If user had picked 'manual' then state.selectedStudentSource would be 'input'.
+             // If user had picked a student or 'myself', state.selectedStudentSource would be 'selection'.
+             // This effectively means: if it's the very first load and user is logged in with students.
             state.name = state.currentUser.fullName;
-            state.selectedStudentId = state.currentUser.id; // Parent's own user ID
+            state.selectedStudentId = null; // Default to null for "Myself"
             state.selectedStudentSource = 'selection';
+          } else if (state.selectedStudentSource === 'selection' && !state.selectedStudentId && state.currentUser && state.name !== state.currentUser.fullName) {
+            // This handles a case where state might be inconsistent e.g. navigated back after choosing manual then choosing self.
+            // Or if default self-selection logic in prefillUserInfo ran, but then students were fetched.
+            // Ensure if 'selection' is the source and ID is null, the name is the current user's.
+            state.name = state.currentUser.fullName;
           }
-
         } else if (response.status === 401) {
           console.log("[Booking JS] User not authorized to fetch students (session might have expired).");
           state.studentsList = [];
