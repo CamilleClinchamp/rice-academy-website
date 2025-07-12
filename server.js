@@ -5865,11 +5865,15 @@ app.get('/api/parent-active-students', async (req, res) => {
       JOIN packages p ON s.id = p.student_id
       WHERE s.user_id = $1
         AND (p.package_ending_date >= CURRENT_DATE OR p.package_ending_date IS NULL)
+        AND (COALESCE(p.total_lessons, 0) - (SELECT COUNT(*) FROM user_package_dates upd WHERE upd.package_id = p.id)) > 0
       ORDER BY s.name ASC;
     `;
-    // Note: If a student has multiple active packages, DISTINCT ensures they appear only once.
-    // We also need to ensure that `packages.student_id` correctly links to `students.id`.
-    // The `packages` table schema was updated to include `student_id` FK to `students.id`.
+    // Note: If a student has multiple active packages meeting the criteria, DISTINCT ensures they appear only once.
+    // - s.user_id = $1: Filters for students of the logged-in parent.
+    // - (p.package_ending_date >= CURRENT_DATE OR p.package_ending_date IS NULL): Ensures the package itself is active.
+    // - (COALESCE(p.total_lessons, 0) - (SELECT COUNT(*) FROM user_package_dates upd WHERE upd.package_id = p.id)) > 0: Ensures classes remaining is greater than 0.
+    //   - COALESCE(p.total_lessons, 0) handles cases where total_lessons might be NULL.
+    //   - (SELECT COUNT(*) FROM user_package_dates upd WHERE upd.package_id = p.id) counts lessons used from that package.
 
     const result = await client.query(query, [parentUserId]);
     res.status(200).json(result.rows);
