@@ -232,6 +232,7 @@
                 const userPackagesResponse = await fetch('/api/parent/my-packages');
                 if (userPackagesResponse.ok) {
                   userPackagesData = await userPackagesResponse.json();
+                   console.log("User packages loaded:", userPackagesData); // Keep this log from the second block
                 } else {
                   console.warn('Failed to fetch user packages:', userPackagesResponse.statusText);
                   const errorData = await userPackagesResponse.json();
@@ -243,16 +244,13 @@
                 userPackagesData = [];
               }
 
-              // Fetch userPackagesData (already exists)
-
-              // Fetch active students for the parent (for filter buttons)
+              // Fetch active students for the parent (for filter buttons) - from the first block
               try {
                 const activeStudentsResponse = await fetch('/api/parent-active-students');
                 if (activeStudentsResponse.ok) {
                   activeParentStudents = await activeStudentsResponse.json();
-                  console.log("Data from /api/parent-active-students:", activeParentStudents); // Added console.log as per request
+                  console.log("Data from /api/parent-active-students:", activeParentStudents);
                   console.log("Active parent's students with active packages loaded:", activeParentStudents);
-                  // Initialize studentSchedulesState for each active student
                   activeParentStudents.forEach(student => {
                     if (!studentSchedulesState[student.id]) {
                       studentSchedulesState[student.id] = {
@@ -264,11 +262,6 @@
                       };
                     }
                   });
-                  // Default to the first student if available and no student is currently active
-                  if (activeParentStudents.length > 0 && currentActiveStudentId === null) {
-                    // currentActiveStudentId = activeParentStudents[0].id; // Or keep null for an "Overall" view initially
-                    // console.log("Default active student ID potentially set to:", currentActiveStudentId);
-                  }
                 } else {
                   console.warn('Failed to fetch active parent students:', activeStudentsResponse.statusText);
                   activeParentStudents = [];
@@ -278,8 +271,13 @@
                 activeParentStudents = [];
               }
 
-              // Fetch active packages count if the user is a coach
-              if (userData.isCoach || userData.isAdmin) { // Assuming admins might also see this, or adjust as needed
+            } else { // User is admin or coach, or not a parent
+              userPackagesData = []; // Admins/coaches don't have "parent" packages
+            }
+
+            // Fetch active packages count if the user is a coach or admin - common to both blocks, ensure it's here
+            // userData is from /api/check-session
+            if (userData.isCoach || userData.isAdmin) { 
                 try {
                   const activePackagesRes = await fetch('/api/coach/active-packages-count');
                   if (activePackagesRes.ok) {
@@ -287,30 +285,26 @@
                     activePackagesCount = countData.active_package_count;
                   } else {
                     console.warn('Failed to fetch active packages count:', activePackagesRes.statusText);
-                    activePackagesCount = 0; // Default to 0 on error
+                    activePackagesCount = 0; 
                   }
                 } catch (countError) {
                   console.error('Error fetching active packages count:', countError);
-                  activePackagesCount = 0; // Default to 0 on error
+                  activePackagesCount = 0; 
                 }
-              }
-
-            } else {
-              userPackagesData = []; // Admins/coaches don't have "parent" packages
             }
-          } else {
+
+          } else { // User not logged in
             console.warn('User not logged in.');
             // Potentially redirect to login: window.location.href = 'login.html';
           }
-        } else {
+        } else { // Failed to fetch session
           console.warn('Failed to fetch session data.');
         }
 
-        // Fetch general packages data (if still needed for other parts, otherwise can be removed if only activePackagesCount is used for this specific metric)
-        // For now, keeping it as it might be used by other parts of the dashboard.
+        // Fetch general packages data - common to both blocks
         try {
           const res = await fetch('/api/packages');
-          packagesData = await res.json(); // This populates the general packagesData
+          packagesData = await res.json(); 
         } catch (err) {
           console.error("Failed to load packages data:", err);
           // packagesData remains [] if fetch fails
@@ -319,11 +313,14 @@
       } catch (error) {
         console.error('Error during initial data loading:', error);
       }
-      renderPage(); // Call renderPage without arguments
-    };
+      renderPage(); // Call renderPage 
+    }); // End of DOMContentLoaded
 
     // Consolidated renderPage function. It will use global packagesData and userPackagesData.
     // It also derives userName internally.
+    // The actual merge of renderPage functions will happen in the next step.
+    // For now, I am just ensuring the DOMContentLoaded is correctly structured.
+    // The duplicate renderPage() definition starts after this comment block in the original file.
     async function renderPage() { // Made async to await fetchUserSettings
       let html = '';
       const userName = greetingElement ? greetingElement.textContent.replace('Hi, ', '').replace('!', '') : 'Parent';
@@ -550,6 +547,106 @@
         
         // Initialize or re-initialize calendar data, filtered by currentActiveStudentId
         await initializeCalendarData(currentActiveStudentId); 
+
+        // Setup event listeners for the calendar controls (moved from the deleted second renderPage)
+        const prevMonthButton = document.getElementById('prev-month');
+        if (prevMonthButton) prevMonthButton.onclick = newCalendarPrevMonth;
+        
+        const nextMonthButton = document.getElementById('next-month');
+        if (nextMonthButton) nextMonthButton.onclick = newCalendarNextMonth;
+
+        const clearButton = document.getElementById('clear-button');
+        if (clearButton) {
+            clearButton.onclick = () => {
+                if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId]) {
+                    studentSchedulesState[currentActiveStudentId].selectedDays = [];
+                    // We don't clear previouslySavedDates here, as "Clear All" should only affect current unsaved selections.
+                    // If the intention is to also clear saved dates, that would be a different operation or a backend call.
+                } else if (!currentActiveStudentId) {
+                    // Handle general clear if no student is selected, though typically selections are per-student.
+                    // For safety, this might do nothing or clear a general selection state if one existed.
+                    console.log("Clear All clicked with no active student. Current selection model is per-student.");
+                }
+                renderNewCalendar(); // Re-render to clear visual selections and update UI counts
+            };
+        }
+        
+        const saveButton = document.getElementById('save-button');
+        if (saveButton) {
+            saveButton.onclick = async () => {
+                if (!currentActiveStudentId || !studentSchedulesState[currentActiveStudentId] || !studentSchedulesState[currentActiveStudentId].activePackageId) {
+                    alert('Cannot save schedule: No active student selected or no active package found for this student. Please select a student and ensure they have an active package.');
+                    return;
+                }
+                
+                const studentState = studentSchedulesState[currentActiveStudentId];
+                // Check if there are any days selected for the current student or if the selection is different from saved
+                const isScheduleChanged = studentState.selectedDays.some(d => !studentState.previouslySavedDates.includes(d)) ||
+                                          studentState.previouslySavedDates.some(d => !studentState.selectedDays.includes(d)) ||
+                                          (studentState.selectedDays.length !== studentState.previouslySavedDates.length);
+
+                if (!isScheduleChanged) {
+                    alert('No changes to save for this student.');
+                    return;
+                }
+                 if (studentState.selectedDays.length === 0 && studentState.previouslySavedDates.length === 0) {
+                    alert('No dates selected or saved to modify.');
+                    return;
+                }
+
+
+                console.log(`Saving schedule for student ${currentActiveStudentId}, package ${studentState.activePackageId}, dates:`, studentState.selectedDays);
+                saveButton.disabled = true;
+                saveButton.textContent = 'Saving...';
+
+                try {
+                    const response = await fetch('/api/student-schedule', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            student_id: currentActiveStudentId,
+                            selected_days: studentState.selectedDays 
+                        })
+                    });
+                    
+                    saveButton.textContent = 'Save Schedule'; // Reset text early
+
+                    if (!response.ok) {
+                        const errorData = await response.json().catch(() => ({ message: 'Failed to save student schedule. Server returned: ' + response.status }));
+                        throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    alert(`Schedule saved for ${activeParentStudents.find(s=>s.id === currentActiveStudentId)?.name || 'student'}! ${result.message || (result.datesSaved + ' dates processed.')}`);
+                    
+                    // Update the student's state with the newly saved dates and remaining lessons from response
+                    studentState.previouslySavedDates = result.updated_selected_dates ? [...result.updated_selected_dates] : [...studentState.selectedDays];
+                    if (typeof result.updated_remaining_lessons !== 'undefined') {
+                        studentState.remainingLessons = result.updated_remaining_lessons;
+                    }
+                    
+                    // Re-render calendar which will use the updated studentState
+                    renderNewCalendar(); 
+
+                } catch (error) {
+                    console.error('Error saving student schedule:', error);
+                    alert(`Error saving schedule: ${error.message}`);
+                    saveButton.textContent = 'Save Schedule'; // Ensure button text is reset on error
+                    // Do not disable button on error, allow retry. updateNewCalendarUI will set its state.
+                } finally {
+                    // updateNewCalendarUI is called by renderNewCalendar, which should correctly set the save button's state.
+                }
+            };
+        }
+
+        const reminderToggle = document.getElementById("reminder-toggle");
+        if (reminderToggle) {
+            reminderToggle.onchange = (e) => {
+                newCalendarReminderEnabled = e.target.checked;
+                console.log("Reminder emails enabled:", newCalendarReminderEnabled);
+                // Future: could make an API call to save this preference
+            };
+        }
 
       } else if (activePage === 'packages') {
         // Filter packages displayed on "My Packages" page based on currentActiveStudentId
@@ -1259,444 +1356,11 @@
       reminderToggleEl.checked = newCalendarReminderEnabled; // Reminder is global for now
     }
     // --- NEW Calendar Scheduler END ---
-    // Initialize with dashboard
-    window.onload = async () => {
-      let userName = 'Parent'; // Default name
-      try {
-        // Fetch session data
-        const sessionResponse = await fetch('/api/check-session');
-        if (sessionResponse.ok) {
-          const userData = await sessionResponse.json();
-          if (userData.loggedIn) {
-            if (userData.firstName) {
-              userName = userData.firstName;
-              if (greetingElement) {
-                greetingElement.textContent = `Hi, ${userName}!`;
-              }
-            }
-            // Fetch user-specific packages if logged in and not admin/coach
-            if (!userData.isAdmin && !userData.isCoach) {
-              try {
-                const userPackagesResponse = await fetch('/api/parent/my-packages');
-                if (userPackagesResponse.ok) {
-                  userPackagesData = await userPackagesResponse.json();
-                   console.log("User packages loaded:", userPackagesData);
-                } else {
-                  console.warn('Failed to fetch user packages:', userPackagesResponse.statusText);
-                  const errorData = await userPackagesResponse.json();
-                  if (errorData.message) alert(errorData.message);
-                  userPackagesData = [];
-                }
-              } catch (packagesError) {
-                console.error('Error fetching user packages:', packagesError);
-                userPackagesData = [];
-              }
+    // The window.onload block and the second renderPage definition that followed it have been removed.
+    // All initialization logic is now consolidated in the DOMContentLoaded event listener.
+    // The first definition of renderPage (around line 325 in the original heavily duplicated file) is now the sole definition.
 
-              // Fetch active packages count if the user is a coach
-              if (userData.isCoach || userData.isAdmin) { // Assuming admins might also see this, or adjust as needed
-                try {
-                  const activePackagesRes = await fetch('/api/coach/active-packages-count');
-                  if (activePackagesRes.ok) {
-                    const countData = await activePackagesRes.json();
-                    activePackagesCount = countData.active_package_count;
-                  } else {
-                    console.warn('Failed to fetch active packages count:', activePackagesRes.statusText);
-                    activePackagesCount = 0; // Default to 0 on error
-                  }
-                } catch (countError) {
-                  console.error('Error fetching active packages count:', countError);
-                  activePackagesCount = 0; // Default to 0 on error
-                }
-              }
-
-            } else {
-              userPackagesData = []; // Admins/coaches don't have "parent" packages
-            }
-          } else {
-            console.warn('User not logged in.');
-            // Potentially redirect to login: window.location.href = 'login.html';
-          }
-        } else {
-          console.warn('Failed to fetch session data.');
-        }
-
-        // Fetch general packages data (if still needed for other parts, otherwise can be removed if only activePackagesCount is used for this specific metric)
-        // For now, keeping it as it might be used by other parts of the dashboard.
-        try {
-          const res = await fetch('/api/packages');
-          packagesData = await res.json(); // This populates the general packagesData
-        } catch (err) {
-          console.error("Failed to load packages data:", err);
-          // packagesData remains [] if fetch fails
-        }
-
-      } catch (error) {
-        console.error('Error during initial data loading:', error);
-      }
-      renderPage(); // Call renderPage without arguments
-    };
-
-    // Consolidated renderPage function. It will use global packagesData and userPackagesData.
-    // It also derives userName internally.
-    async function renderPage() { // Made async to await fetchUserSettings
-      let html = '';
-      const userName = greetingElement ? greetingElement.textContent.replace('Hi, ', '').replace('!', '') : 'Parent';
-      // Clear previous content first to avoid flicker or old content showing during async operations
-      pageContent.innerHTML = '<p class="text-gray-500 p-6">Loading...</p>';
-
-
-      if (activePage === 'dashboard') {
-        html = `
-          <div class="space-y-6">
-            <h2 class="text-2xl font-bold">Welcome back, ${userName}!</h2>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
-                <h3 class="text-sm uppercase tracking-wider text-gray-500">Active Packages</h3>
-                <p id="parentActivePackages" class="text-3xl font-bold mt-2">0</p> 
-              </div>
-              <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
-                <h3 class="text-sm uppercase tracking-wider text-gray-500">Total Lessons</h3>
-                <p id="parentTotalLessons" class="text-3xl font-bold mt-2">0</p>
-              </div>
-              <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
-                <h3 class="text-sm uppercase tracking-wider text-gray-500">Remaining Lessons</h3>
-                <p id="parentRemainingLessons" class="text-3xl font-bold mt-2">0</p>
-              </div>
-              <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
-                <h3 class="text-sm uppercase tracking-wider text-gray-500">Package Expires</h3>
-                <p id="parentPackageExpires" class="text-3xl font-bold mt-2">N/A</p>
-              </div>
-            </div>
-            <!-- Tennis Class Scheduler Start -->
-            <div class="bg-white p-6 rounded-lg shadow-md mb-6"> <!-- Added mb-6 for spacing -->
-              <h2 class="text-xl font-semibold mb-4">Tennis Class Scheduler</h2>
-              <p class="text-sm text-gray-600 mb-4">Select the days your child will attend tennis class.</p>
-
-              <!-- Package Info -->
-              <div class="p-6 border-b border-gray-200">
-                <div class="flex flex-col md:flex-row justify-between gap-4">
-                  <div class="bg-indigo-50 p-4 rounded-lg flex-1"> <!-- Added flex-1 for equal width -->
-                    <h3 class="text-sm font-medium text-indigo-700 uppercase tracking-wide">
-                      Classes Remaining
-                    </h3>
-                    <p id="remaining-classes" class="mt-2 text-3xl font-semibold text-indigo-900">--</p> <!-- Default value -->
-                  </div>
-
-                  <div class="bg-purple-50 p-4 rounded-lg flex-1"> <!-- Added flex-1 for equal width -->
-                    <h3 class="text-sm font-medium text-purple-700 uppercase tracking-wide">
-                      Expiration Date
-                    </h3>
-                    <p id="expiration-date" class="mt-2 text-xl font-semibold text-purple-900">--/--/----</p> <!-- Default value -->
-                    <p id="expiring-soon" class="hidden mt-1 text-xs text-amber-600">
-                      Your package is expiring soon!
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Calendar Controls -->
-              <div class="p-6 border-b border-gray-200">
-                <div class="flex items-center justify-between mb-4">
-                  <button
-                    id="prev-month"
-                    class="p-2 rounded-full hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    aria-label="Previous month"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-                    </svg>
-                  </button>
-
-                  <h2 id="month-name" class="text-xl font-semibold">Month Year</h2> <!-- Default value -->
-
-                  <button
-                    id="next-month"
-                    class="p-2 rounded-full hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    aria-label="Next month"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                    </svg>
-                  </button>
-                </div>
-
-                <!-- Calendar Grid -->
-                <div>
-                  <div class="grid grid-cols-7 gap-1 text-center text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
-                    <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
-                  </div>
-                  <div id="calendar-grid" class="grid grid-cols-7 gap-2 min-h-[240px]"> <!-- Added min-h for consistent height -->
-                    <!-- Calendar days will be populated by JavaScript -->
-                    <p class="col-span-7 text-center text-gray-500 pt-10">Loading calendar...</p>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Reminder Toggle -->
-              <div class="p-6 border-b border-gray-200">
-                <div class="flex items-center">
-                  <label class="inline-flex items-center cursor-pointer">
-                    <input type="checkbox" id="reminder-toggle" class="sr-only peer" />
-                    <div class="relative w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-indigo-600"></div>
-                    <span class="ml-3 text-sm font-medium text-gray-700">Enable weekly reminder emails</span>
-                  </label>
-                </div>
-              </div>
-
-              <!-- Action Buttons -->
-              <div class="p-6 flex justify-end space-x-3">
-                <button
-                  id="clear-button"
-                  class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors"
-                >
-                  Clear All
-                </button>
-                <button
-                  id="save-button"
-                  disabled
-                  class="px-4 py-2 rounded-md text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors bg-gray-300 cursor-not-allowed"
-                >
-                  Save Schedule
-                </button>
-              </div>
-              <p class="text-xs text-gray-500 px-6 pb-6 text-right">Class schedules are updated in real-time for coaches and staff.</p>
-            </div>
-            <!-- Tennis Class Scheduler End -->
-
-            <div class="bg-white p-6 rounded-lg shadow-md">
-              <h3 class="text-xl font-semibold mb-4">Latest News</h3>
-              <div class="space-y-4">
-                ${blogPosts.slice(0, 2).map(post => `
-                  <div class="border-l-4 border-blue-500 pl-4 py-2">
-                    <p class="font-medium">${post.title}</p>
-                    <p class="text-sm text-gray-600">${post.summary}</p>
-                    <p class="text-xs text-gray-400 mt-1">Published: ${post.date}</p>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-            <div class="mt-6"> <!-- Added a div for margin top -->
-              <a href="booking.html" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition-colors duration-150 ease-in-out">
-                Book a Package
-              </a>
-            </div>
-          </div>`;
-        pageContent.innerHTML = html;
-        const dynamicWelcomeMessageElement = pageContent.querySelector('h2.text-2xl.font-bold');
-        if (dynamicWelcomeMessageElement) {
-            dynamicWelcomeMessageElement.textContent = `Welcome back, ${userName}!`;
-        }
-
-        // Calculate and populate parent-specific package data for dashboard
-        if (userPackagesData && userPackagesData.length > 0) {
-          const parentActivePackagesCount = userPackagesData.length;
-          
-          const parentTotalLessonsCount = userPackagesData.reduce((sum, pkg) => sum + (pkg.total_lessons || 0), 0);
-          
-          const parentRemainingLessonsCount = userPackagesData.reduce((totalRemaining, pkg) => {
-            const purchaseDate = new Date(pkg.date_of_purchase);
-            const currentDate = new Date();
-            const millisecondsPerWeek = 1000 * 60 * 60 * 24 * 7;
-            const weeksPassed = Math.floor((currentDate - purchaseDate) / millisecondsPerWeek);
-            // Ensure total_lessons is treated as a number, default to 0 if undefined or null
-            const totalLessonsInPackage = Number(pkg.total_lessons) || 0;
-            const remainingInPackage = Math.max(0, totalLessonsInPackage - (weeksPassed * 4));
-            return totalRemaining + remainingInPackage;
-          }, 0);
-
-          let soonestExpiry = null;
-          userPackagesData.forEach(pkg => {
-            if (pkg.package_ending_date) {
-              const expiry = new Date(pkg.package_ending_date);
-              const currentDate = new Date();
-              currentDate.setHours(0,0,0,0); // Compare dates only, not times
-
-              if (expiry >= currentDate) { // Only consider future or current expiry dates
-                if (!soonestExpiry || expiry < soonestExpiry) {
-                  soonestExpiry = expiry;
-                }
-              }
-            }
-          });
-          const parentSoonestExpiryDateString = soonestExpiry ? soonestExpiry.toLocaleDateString() : "N/A";
-
-          document.getElementById('parentActivePackages').textContent = parentActivePackagesCount;
-          document.getElementById('parentTotalLessons').textContent = parentTotalLessonsCount;
-          document.getElementById('parentRemainingLessons').textContent = parentRemainingLessonsCount;
-          document.getElementById('parentPackageExpires').textContent = soonestExpiry ? soonestExpiry.toLocaleDateString() : "N/A";
-        } else {
-          document.getElementById('parentActivePackages').textContent = '0';
-          document.getElementById('parentTotalLessons').textContent = '0';
-          document.getElementById('parentRemainingLessons').textContent = '0';
-          document.getElementById('parentPackageExpires').textContent = 'N/A';
-        }
-        
-        // Initialize Calendar Data from Backend
-        await initializeCalendarData(); // This fetches data and then calls renderNewCalendar
-
-        // Setup event listeners for the calendar (ensure this is done AFTER calendar elements are in DOM)
-        const prevMonthButton = document.getElementById('prev-month');
-        if (prevMonthButton) prevMonthButton.onclick = newCalendarPrevMonth;
-        
-        const nextMonthButton = document.getElementById('next-month');
-        if (nextMonthButton) nextMonthButton.onclick = newCalendarNextMonth;
-
-        const clearButton = document.getElementById('clear-button');
-        if (clearButton) {
-            clearButton.onclick = () => {
-                newCalendarSelectedDates = []; // Clear current selections
-                previouslySavedDatesFromServer = []; // Also clear server-saved dates from local cache on clear
-                renderNewCalendar(); // Re-render to clear visual selections and update UI counts
-            };
-        }
-        
-        const saveButton = document.getElementById('save-button');
-        if (saveButton) {
-            saveButton.onclick = async () => {
-                if (!currentActiveStudentId || !studentSchedulesState[currentActiveStudentId] || !studentSchedulesState[currentActiveStudentId].activePackageId) {
-                    alert('Cannot save schedule: No active student selected or no active package found for this student. Please select a student and ensure they have an active package.');
-                    return;
-                }
-                
-                const studentState = studentSchedulesState[currentActiveStudentId];
-                if (studentState.selectedDays.length === 0) { // Check if there are any days selected for the current student
-                    alert('No dates selected to save for this student.');
-                    return;
-                }
-
-                console.log(`Saving schedule for student ${currentActiveStudentId}, package ${studentState.activePackageId}, dates:`, studentState.selectedDays);
-                saveButton.disabled = true;
-                saveButton.textContent = 'Saving...';
-
-                try {
-                    // Use the new /api/student-schedule endpoint
-                    const response = await fetch('/api/student-schedule', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            student_id: currentActiveStudentId,
-                            selected_days: studentState.selectedDays 
-                        })
-                    });
-                    
-                    saveButton.textContent = 'Save Schedule';
-
-                    if (!response.ok) {
-                        const errorData = await response.json().catch(() => ({ message: 'Failed to save student schedule. Server returned: ' + response.status }));
-                        throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
-                    }
-
-                    const result = await response.json();
-                    alert(`Schedule saved for ${activeParentStudents.find(s=>s.id === currentActiveStudentId)?.name || 'student'}! ${result.datesSaved} new dates saved. ${result.datesSkippedLimitReached} skipped due to lesson limit.`);
-                    
-                    // Update the student's state with the newly saved dates
-                    // The backend now handles clearing and re-inserting, so previouslySavedDates should become the current selectedDays
-                    studentState.previouslySavedDates = [...studentState.selectedDays];
-                    
-                    // Re-fetch calendar data to get the latest state, including remaining lessons for this student
-                    await initializeCalendarData(currentActiveStudentId); 
-                    // renderNewCalendar() is called by initializeCalendarData
-
-                } catch (error) {
-                    console.error('Error saving student schedule:', error);
-                    alert(`Error saving schedule: ${error.message}`);
-                    saveButton.textContent = 'Save Schedule';
-                } finally {
-                    // updateNewCalendarUI will be called by renderNewCalendar, which is called by initializeCalendarData
-                    // This will correctly set the save button's state.
-                }
-            };
-        }
-
-        const reminderToggle = document.getElementById("reminder-toggle");
-        if (reminderToggle) {
-            reminderToggle.onchange = (e) => {
-                newCalendarReminderEnabled = e.target.checked;
-                console.log("Reminder emails enabled:", newCalendarReminderEnabled);
-                // Future: could make an API call to save this preference
-            };
-        }
-
-      } else if (activePage === 'packages') {
-        html = `
-          <div class="space-y-6">
-            <h2 class="text-2xl font-bold">My Packages</h2>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-              ${userPackagesData.length > 0 ? userPackagesData.map(pkg => {
-                const purchaseDate = new Date(pkg.date_of_purchase);
-                const currentDate = new Date();
-                const millisecondsPerWeek = 1000 * 60 * 60 * 24 * 7;
-                const weeksPassed = Math.floor((currentDate - purchaseDate) / millisecondsPerWeek);
-                const remainingLessons = Math.max(0, (pkg.total_lessons || 0) - (weeksPassed * 4));
-                const expiryDate = pkg.package_ending_date ? new Date(pkg.package_ending_date).toLocaleDateString() : 'N/A';
-
-                return `
-                <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
-                  <h3 class="text-lg font-semibold mb-2">${pkg.program || 'N/A'} (${pkg.package_name || 'Unnamed Package'})</h3>
-                  <div class="space-y-2">
-                    <p>Total Lessons: <strong>${pkg.total_lessons || 0}</strong></p>
-                    <p>Remaining: <strong>${remainingLessons}</strong></p>
-                    <p class="text-sm text-gray-500">Expires: ${expiryDate}</p>
-                  </div>
-                </div>
-              `;
-              }).join('') : '<p class="text-gray-600">No packages found.</p>'}
-            </div>
-          </div>`;
-        pageContent.innerHTML = html;
-      } else if (activePage === 'messages') {
-        html = `
-          <div class="space-y-6">
-            <h2 class="text-2xl font-bold">Messages from Coach</h2>
-            <div class="space-y-4">
-              ${messagesData.map(msg => `
-                <div class="bg-white p-6 rounded-lg shadow-md">
-                  <h3 class="text-lg font-semibold">${msg.title}</h3>
-                  <p class="text-gray-700 mt-2">${msg.content}</p>
-                  <p class="text-sm text-gray-500 mt-3">From: ${msg.coach} | ${msg.date}</p>
-                </div>
-              `).join('')}
-            </div>
-          </div>`;
-        pageContent.innerHTML = html;
-      } else if (activePage === 'blogs') {
-        html = `
-          <div class="space-y-6">
-            <h2 class="text-2xl font-bold">Blog Posts</h2>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              ${blogPosts.map(post => `
-                <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
-                  <h3 class="text-lg font-semibold mb-2">${post.title}</h3>
-                  <p class="text-gray-600 mb-4">${post.summary}</p>
-                  <p class="text-xs text-gray-400">Published: ${post.date}</p>
-                </div>
-              `).join('')}
-            </div>
-          </div>`;
-        pageContent.innerHTML = html;
-      } else if (activePage === 'settings') {
-        try {
-          // fetchUserSettings will be created in the next step.
-          // For now, it's undefined, so this will likely cause an error if not handled.
-          // We'll add a check for fetchUserSettings existence or define a mock one temporarily if needed.
-          if (typeof fetchUserSettings === 'function') {
-            const userData = await fetchUserSettings(); // This is the call to fetch user data
-            renderSettingsPage(userData); // This function (already created) renders the HTML
-          } else {
-            // Fallback if fetchUserSettings is not yet defined (should be defined in next step)
-            pageContent.innerHTML = `<p class="text-orange-500 p-6">Settings page is under construction (fetchUserSettings not found).</p>`;
-          }
-        } catch (error) {
-          console.error("Error rendering settings page:", error);
-          pageContent.innerHTML = `<p class="text-red-500 p-6">Error loading settings. Please try again later.</p>`;
-        }
-        // Note: pageContent.innerHTML is set by renderSettingsPage, so no direct assignment here.
-      } else {
-        pageContent.innerHTML = `<p class="text-gray-500 p-6">Page not found.</p>`; // Fallback for unknown pages
-      }
-    }
-
-    // --- Actual Update Functions ---
+    // --- Actual Update Functions --- (These were part of the first renderPage's scope, keeping them)
 
     async function handleUpdateUserDetails(field, value) {
       console.log(`Updating ${field} to: ${value}`);
