@@ -212,7 +212,7 @@
     }
 
     // Initialize with dashboard
-    window.onload = async () => {
+    document.addEventListener('DOMContentLoaded', async () => {
       let userName = 'Parent'; // Default name
       try {
         // Fetch session data
@@ -466,6 +466,7 @@
 
         // Populate Student Filter Buttons for Tennis Class Scheduler
         const studentFilterButtonsContainer = document.getElementById('studentFilterButtonsContainer');
+        console.log('[RenderPage] Populating student filter buttons. activeParentStudents:', JSON.parse(JSON.stringify(activeParentStudents))); // DEBUG LOG
         if (studentFilterButtonsContainer && activeParentStudents && activeParentStudents.length > 0) {
           let studentButtonsHTML = '<span class="mr-2 font-semibold text-gray-700">View Schedule For:</span>';
           // "All Students" / Overview button - behavior TBD, for now, it means no specific student selected
