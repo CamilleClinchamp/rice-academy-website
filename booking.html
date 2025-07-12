@@ -350,83 +350,115 @@
             studentDropdownArea.appendChild(selectLabel);
 
             const selectDropdown = document.createElement("select");
-            selectDropdown.id = "student-dropdown";
-            selectDropdown.className = "w-full px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-lg mb-3";
-            
-            const myselfOption = document.createElement("option");
-            myselfOption.value = state.currentUser.id.toString(); // Ensure value is string for comparison
-            myselfOption.textContent = `${state.currentUser.fullName} (Myself)`;
-            selectDropdown.appendChild(myselfOption);
+            // --- New Button UI for Student Selection ---
+            studentDropdownArea.innerHTML = ''; // Clear previous content
+            studentDropdownArea.classList.remove("hidden"); // Ensure area is visible
+            studentDropdownArea.classList.add("grid", "grid-cols-1", "sm:grid-cols-2", "gap-4", "mb-4"); // Add grid styling
 
+            const createStudentButton = (id, text, isManual = false) => {
+              const button = document.createElement("button");
+              button.type = "button"; // Important for forms
+              button.dataset.studentId = id;
+              if (isManual) {
+                button.dataset.manualInput = "true";
+              }
+              button.className = "px-5 py-4 rounded-lg border-2 border-gray-200 hover:border-blue-300 hover:bg-gray-50 text-left text-gray-700";
+              button.innerHTML = `<span class="font-medium">${text}</span>`;
+
+              button.addEventListener("click", () => {
+                document.querySelectorAll("#student-selection-dropdown-area button").forEach(btn => {
+                  btn.classList.remove("border-blue-500", "bg-blue-50", "text-blue-800");
+                  btn.classList.add("border-gray-200", "hover:border-blue-300", "hover:bg-gray-50", "text-gray-700");
+                });
+                button.classList.add("border-blue-500", "bg-blue-50", "text-blue-800");
+                button.classList.remove("hover:border-blue-300", "hover:bg-gray-50", "text-gray-700");
+
+
+                if (isManual) {
+                  state.name = "";
+                  nameInput.value = "";
+                  nameInput.readOnly = false;
+                  state.selectedStudentId = null;
+                  state.selectedStudentSource = 'input';
+                  nameInput.focus();
+                } else {
+                  const studentId = id; // Already in correct format (string or number)
+                  if (studentId.toString() === state.currentUser.id.toString()) { // "Myself" selected
+                    state.name = state.currentUser.fullName;
+                    state.selectedStudentId = state.currentUser.id;
+                  } else { // A student selected
+                    const selectedStudent = state.studentsList.find(s => s.id.toString() === studentId.toString());
+                    if (selectedStudent) {
+                      state.name = selectedStudent.student_name;
+                      state.selectedStudentId = selectedStudent.id;
+                    }
+                  }
+                  nameInput.value = state.name;
+                  nameInput.readOnly = true;
+                  state.selectedStudentSource = 'selection';
+                }
+                enableNextButtons();
+              });
+              return button;
+            };
+
+            // "Myself" button
+            const myselfButton = createStudentButton(state.currentUser.id.toString(), `${state.currentUser.fullName} (Myself)`);
+            studentDropdownArea.appendChild(myselfButton);
+
+            // Student buttons
             state.studentsList.forEach(student => {
-              const option = document.createElement("option");
-              option.value = student.id.toString(); // Ensure value is string
-              option.textContent = student.student_name;
-              selectDropdown.appendChild(option);
+              const studentButton = createStudentButton(student.id.toString(), student.student_name);
+              studentDropdownArea.appendChild(studentButton);
             });
-            
-            const manualInputOption = document.createElement("option");
-            manualInputOption.value = "manual";
-            manualInputOption.textContent = "Enter name manually...";
-            selectDropdown.appendChild(manualInputOption);
 
-            // Set selected option based on current state
+            // "Enter name manually" button
+            const manualInputButton = createStudentButton("manual", "Enter name manually...", true);
+            studentDropdownArea.appendChild(manualInputButton);
+            
+            // Set initial active button and name input state
             if (state.selectedStudentId) {
-                selectDropdown.value = state.selectedStudentId.toString();
-                 // If selectedStudentId matches currentUser.id, it's "Myself"
+                const activeBtn = studentDropdownArea.querySelector(`button[data-student-id="${state.selectedStudentId.toString()}"]`);
+                if (activeBtn) {
+                    activeBtn.classList.add("border-blue-500", "bg-blue-50", "text-blue-800");
+                    activeBtn.classList.remove("hover:border-blue-300", "hover:bg-gray-50", "text-gray-700");
+                }
+                nameInput.readOnly = true;
+                // Ensure name input is correctly populated if a student/self was pre-selected
                 if (state.selectedStudentId.toString() === state.currentUser.id.toString()) {
                     nameInput.value = state.currentUser.fullName;
                 } else {
                     const preSelectedStudent = state.studentsList.find(s => s.id.toString() === state.selectedStudentId.toString());
                     if (preSelectedStudent) nameInput.value = preSelectedStudent.student_name;
                 }
-                nameInput.readOnly = true;
 
             } else if (state.selectedStudentSource === 'input') {
-              selectDropdown.value = "manual";
-              nameInput.readOnly = false;
-            } else {
-              // Default to "Myself" if logged in, students exist, but nothing specific selected yet
-              selectDropdown.value = state.currentUser.id.toString();
+                const manualBtn = studentDropdownArea.querySelector('button[data-manual-input="true"]');
+                if (manualBtn) {
+                    manualBtn.classList.add("border-blue-500", "bg-blue-50", "text-blue-800");
+                    manualBtn.classList.remove("hover:border-blue-300", "hover:bg-gray-50", "text-gray-700");
+                }
+                nameInput.readOnly = false;
+            } else { // Default to "Myself" if logged in, students exist, but nothing specific selected yet
+              const myselfBtnToActivate = studentDropdownArea.querySelector(`button[data-student-id="${state.currentUser.id.toString()}"]`);
+              if (myselfBtnToActivate) {
+                  myselfBtnToActivate.classList.add("border-blue-500", "bg-blue-50", "text-blue-800");
+                  myselfBtnToActivate.classList.remove("hover:border-blue-300", "hover:bg-gray-50", "text-gray-700");
+              }
               state.name = state.currentUser.fullName;
               nameInput.value = state.name;
               state.selectedStudentId = state.currentUser.id;
               nameInput.readOnly = true;
               state.selectedStudentSource = 'selection';
             }
-
-
-            selectDropdown.addEventListener("change", (e) => {
-              const selectedValue = e.target.value;
-              if (selectedValue === "manual") {
-                state.name = "";
-                nameInput.value = "";
-                nameInput.readOnly = false;
-                state.selectedStudentId = null;
-                state.selectedStudentSource = 'input';
-                nameInput.focus();
-              } else {
-                const studentId = parseInt(selectedValue, 10);
-                if (studentId === state.currentUser.id) { // "Myself" selected
-                  state.name = state.currentUser.fullName;
-                  state.selectedStudentId = state.currentUser.id;
-                } else { // A student selected
-                  const selectedStudent = state.studentsList.find(s => s.id === studentId);
-                  if (selectedStudent) {
-                    state.name = selectedStudent.student_name;
-                    state.selectedStudentId = selectedStudent.id;
-                  }
-                }
-                nameInput.value = state.name;
-                nameInput.readOnly = true;
-                state.selectedStudentSource = 'selection';
-              }
-              enableNextButtons();
-            });
-            studentDropdownArea.appendChild(selectDropdown);
+            // --- End of New Button UI ---
 
           } else { // Logged in but no students in studentsList
-            noStudentsMessageArea.textContent = "No students found under your account. You can book for yourself by entering your name, or enter another name manually.";
+            studentDropdownArea.innerHTML = ''; // Clear area
+            studentDropdownArea.classList.remove("grid", "sm:grid-cols-2", "gap-4"); // Remove grid if no student buttons
+            studentDropdownArea.classList.add("hidden"); // Hide the button area if no students and not using buttons for self/manual
+
+            noStudentsMessageArea.textContent = "No students found under your account. You can book for yourself or enter another name using the field below.";
             noStudentsMessageArea.classList.remove("hidden");
              // Default to allowing manual input, but prefill with parent's name if selectedStudentSource is 'selection' (i.e. self-booking)
             if (state.selectedStudentSource === 'selection' && state.selectedStudentId === state.currentUser.id) {
