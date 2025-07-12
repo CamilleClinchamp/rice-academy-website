@@ -5651,61 +5651,22 @@ app.post('/api/save-package', async (req, res) => {
 
   // Validate receivedStudentId if provided
   const studentIdInt = receivedStudentId !== undefined && receivedStudentId !== null ? parseInt(receivedStudentId, 10) : null;
-  if (receivedStudentId !== undefined && receivedStudentId !== null && (isNaN(studentIdInt) || studentIdInt <= 0)) {
-    // Allow parent's own ID to be passed if it's a self-booking, which might also be positive integer.
-    // The key is that if it's not null, it should be a valid ID.
-    // The previous check was fine, ensuring it's a positive integer if not null.
-    // Let's refine the message slightly if needed, but the logic is okay.
-    console.warn(`[save-package] Received studentId: ${receivedStudentId} which parsed to: ${studentIdInt}. Ensure this is a valid user ID (parent) or student ID.`);
-    // No immediate error return here, as it could be the parent's user ID.
-    // The foreign key constraint on packages.student_id (if it points to students.id)
-    // will catch invalid student IDs. If it can also be a user ID, schema/logic needs to allow.
-    // For now, assume studentIdInt can be a user ID (parent) or a student ID.
-    // The FK 'fk_student_package' points to 'students.id'. So, if studentIdInt is a parent's ID,
-    // and not a student's ID, this will fail unless studentIdInt is NULL for parent bookings.
-    // The frontend sends state.selectedStudentId, which can be parent's user.id or student's students.id
-    // This means packages.student_id needs to handle this.
-    // If a parent books for themselves, receivedStudentId will be parent's users.id.
-    // If fk_student_package expects students.id, then for self-booking, studentIdInt should be null here.
-    // This needs careful handling based on table relations.
-    // Let's assume for now if receivedStudentId is parent's users.id, we store NULL in packages.student_id.
-    // This implies `packages.student_id` is strictly for `students.id`.
+  let dbStudentId = null; // This will be the value stored in packages.student_id
 
-    // Re-evaluation: The `packages` table has `student_id` which is FK to `students.id`.
-    // If the booking is for the parent themselves, `studentId` from frontend will be parent's `users.id`.
-    // In this case, `packages.student_id` should be NULL.
-    // If `studentId` from frontend is a student's `students.id`, then that should be stored.
-    // We need a way to differentiate. The current `studentIdInt` is just a parse.
-    // The frontend sends `state.selectedStudentId`. If this ID is found in `students` table, it's a student.
-    // If not, and it matches `req.session.user.id`, it's the parent.
-    // This logic is better handled in the webhook where we have access to session and can check.
-    // For /api/save-package, it should just save what's passed if it's a valid integer.
-    // The problem arises if `packages.student_id` is strictly FK to `students.id`.
-    // Let's assume `studentIdInt` passed here *should* be an actual `students.id` or `null`.
-    // If frontend sends parent's `users.id` as `studentId` for self-booking, then this endpoint
-    // needs to know to set `packages.student_id` to NULL.
-    // For now, the existing validation is mostly fine, but the FK constraint is the main concern.
-    // Let's proceed with saving studentIdInt, assuming frontend sends correct student.id or null.
-    // The frontend logic seems to send parent's user.id if "myself" is selected.
-    // So, if studentIdInt is the parent's ID, we should make it null for packages.student_id.
-    // This requires fetching the parent's ID from session here.
-    
-    let dbStudentId = null; // This will be the value stored in packages.student_id
-    if (studentIdInt !== null) { // If a studentId was provided and parsed
-        if (req.session.user && req.session.user.id === studentIdInt) {
-            // It's a self-booking by parent, packages.student_id should be NULL
-            console.log(`[save-package] Self-booking detected for user ${req.session.user.id}. packages.student_id will be set to NULL.`);
-            dbStudentId = null;
-        } else {
-            // It's a student's ID, use it. Validate if it's a positive integer.
-            if (isNaN(studentIdInt) || studentIdInt <= 0) {
-                return res.status(400).json({ message: 'Invalid studentId. Must be a positive integer if provided for a student.' });
-            }
-            dbStudentId = studentIdInt;
+  if (studentIdInt !== null) { // If a studentId was provided and parsed
+    if (req.session.user && req.session.user.id === studentIdInt) {
+        // It's a self-booking by parent, packages.student_id should be NULL
+        console.log(`[save-package] Self-booking detected for user ${req.session.user.id}. packages.student_id will be set to NULL.`);
+        dbStudentId = null;
+    } else {
+        // It's a student's ID, use it. Validate if it's a positive integer.
+        if (isNaN(studentIdInt) || studentIdInt <= 0) {
+            return res.status(400).json({ message: 'Invalid studentId. Must be a positive integer if provided for a student.' });
         }
+        dbStudentId = studentIdInt;
     }
-    // If studentIdInt was null initially (e.g., not provided from frontend), dbStudentId remains null.
-  } // Added missing closing brace
+    }
+  // If studentIdInt was null initially (e.g., not provided from frontend), dbStudentId remains null.
 
   const client = await pool.connect();
   try {
