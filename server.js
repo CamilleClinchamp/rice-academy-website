@@ -5820,20 +5820,18 @@ app.get('/api/parent-active-students', async (req, res) => {
     // Fetch students linked to the parent who have active packages
     // An active package means:
     // - It's linked to a student who is linked to the logged-in parent.
-    // - packages.classes_remaining > 0
-    // - packages.package_ending_date is today or in the future (or null, though typically should have a date).
+    // - (p.package_ending_date >= CURRENT_DATE OR p.package_ending_date IS NULL)
     const query = `
       SELECT DISTINCT s.id, s.name
       FROM students s
       INNER JOIN packages p ON s.id = p.student_id
       WHERE s.user_id = $1 -- students.user_id is the parent_id
-        AND p.classes_remaining > 0
         AND (p.package_ending_date >= CURRENT_DATE OR p.package_ending_date IS NULL) -- Ensure package_ending_date is not in the past
       ORDER BY s.name ASC;
     `;
     // - s.user_id = $1: Filters for students of the logged-in parent. (req.session.user.id)
-    // - p.classes_remaining > 0: Ensures the package has lessons left.
     // - (p.package_ending_date >= CURRENT_DATE OR p.package_ending_date IS NULL): Ensures the package itself is not expired.
+    // - The condition for p.classes_remaining > 0 has been removed as per the new requirement.
 
     const result = await client.query(query, [parentUserId]);
     res.status(200).json(result.rows);
