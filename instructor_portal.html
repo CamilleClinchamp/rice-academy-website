@@ -448,6 +448,7 @@
               
               let selectedFullDate = null; // Will store YYYY-MM-DD
               let currentPackageFilter = 'All'; // 'All', 'High Performance', 'Kids Camp', 'Adult Clinic'
+              let monthlyAttendance = {};
 
               // Filter buttons
               const filterAllButton = document.getElementById('filter-all');
@@ -481,6 +482,19 @@
               filterKcButton.addEventListener('click', () => setActiveFilter('Kids Camp'));
               filterAcButton.addEventListener('click', () => setActiveFilter('Adult Clinic'));
 
+              async function getMonthlyAttendance(year, month) {
+                try {
+                  const response = await fetch(`/api/instructor/monthly-attendance?year=${year}&month=${month + 1}`);
+                  if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                  }
+                  monthlyAttendance = await response.json();
+                  renderCalendarDays();
+                } catch (error) {
+                  console.error('Error fetching monthly attendance:', error);
+                }
+              }
+
               function renderCalendarDays() {
                 dayButtonsContainer.innerHTML = ""; // Clear existing buttons
                 monthTitle.textContent = new Date(currentYear, currentMonth).toLocaleString('default', { month: 'long', year: 'numeric' });
@@ -495,6 +509,7 @@
                   const fullDateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
                   const dateObj = new Date(fullDateStr);
                   const isToday = dateObj.toDateString() === today.toDateString();
+                  const hasAttendance = monthlyAttendance[fullDateStr];
                   
                   const button = document.createElement("button");
                   button.dataset.fulldate = fullDateStr; // Add data attribute for easy selection
@@ -506,6 +521,7 @@
                     <span class="text-base font-semibold">${day}</span>
                     <div class="mt-1 flex space-x-1">
                       ${isToday ? '<span class="block h-1.5 w-1.5 rounded-full bg-red-500"></span>' : ''}
+                      ${hasAttendance ? '<span class="block h-1.5 w-1.5 rounded-full bg-green-500"></span>' : ''}
                     </div>
                   `;
                   button.addEventListener("click", () => {
@@ -609,8 +625,8 @@
                 currentMonth = localToday.getMonth();
                 selectedFullDate = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(localToday.getDate()).padStart(2, '0')}`;
                 
-                if (typeof renderCalendarDays === 'function') {
-                  renderCalendarDays();
+                if (typeof getMonthlyAttendance === 'function') {
+                  getMonthlyAttendance(currentYear, currentMonth);
                 }
                 if (typeof setActiveFilter === 'function') { // Ensure filter buttons are styled correctly
                     setActiveFilter('All');
@@ -618,7 +634,7 @@
               }
 
               // Initial render
-              renderCalendarDays();
+              getMonthlyAttendance(currentYear, currentMonth);
               // setActiveFilter('All'); // Call here if attendance is visible by default and not lazy-loaded.
                                       // Otherwise, it's better in initializeAttendanceView or when the tab becomes active.
 

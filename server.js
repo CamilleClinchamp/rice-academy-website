@@ -5939,6 +5939,42 @@ app.post('/api/student-schedule', async (req, res) => {
 
 module.exports = { app, pool, normalizeProgramType };
 
+// ---- Instructor Portal Monthly Attendance Endpoint ----
+app.get('/api/instructor/monthly-attendance', async (req, res) => {
+  const { year, month } = req.query;
+
+  if (!year || !month) {
+    return res.status(400).json({ message: 'Year and month are required.' });
+  }
+
+  const startDate = new Date(Date.UTC(year, month - 1, 1));
+  const endDate = new Date(Date.UTC(year, month, 0));
+
+  const client = await pool.connect();
+  try {
+    const query = `
+      SELECT
+        TO_CHAR(upd.selected_date, 'YYYY-MM-DD') as attendance_date
+      FROM packages p
+      JOIN user_package_dates upd ON p.id = upd.package_id
+      WHERE upd.selected_date >= $1 AND upd.selected_date <= $2
+      GROUP BY upd.selected_date
+      ORDER BY upd.selected_date;
+    `;
+    const result = await client.query(query, [startDate, endDate]);
+    const monthlyAttendance = {};
+    result.rows.forEach(row => {
+      monthlyAttendance[row.attendance_date] = true;
+    });
+    res.status(200).json(monthlyAttendance);
+  } catch (err) {
+    console.error('Error fetching monthly attendance data:', err);
+    res.status(500).json({ message: 'Failed to fetch monthly attendance data due to a server error.' });
+  } finally {
+    client.release();
+  }
+});
+
 // ---- Instructor Portal Attendance Endpoint ----
 app.get('/api/instructor/attendance', async (req, res) => {
   // TODO: Add authentication to ensure only logged-in instructors can access
