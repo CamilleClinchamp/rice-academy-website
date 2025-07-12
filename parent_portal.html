@@ -250,6 +250,7 @@
                 const activeStudentsResponse = await fetch('/api/parent-active-students');
                 if (activeStudentsResponse.ok) {
                   activeParentStudents = await activeStudentsResponse.json();
+                  console.log("Data from /api/parent-active-students:", activeParentStudents); // Added console.log as per request
                   console.log("Active parent's students with active packages loaded:", activeParentStudents);
                   // Initialize studentSchedulesState for each active student
                   activeParentStudents.forEach(student => {
