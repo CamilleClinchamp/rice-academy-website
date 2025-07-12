@@ -435,11 +435,12 @@
             </div>
 
             <script>
-              const today = new Date();
-              const year = today.getFullYear();
-              const month = today.getMonth();
-              let currentYear = today.getFullYear();
-              let currentMonth = today.getMonth(); // 0-indexed
+              const localToday = new Date();
+              const today = new Date(Date.UTC(localToday.getFullYear(), localToday.getMonth(), localToday.getDate()));
+              const year = today.getUTCFullYear();
+              const month = today.getUTCMonth();
+              let currentYear = today.getUTCFullYear();
+              let currentMonth = today.getUTCMonth(); // 0-indexed
 
               const dayButtonsContainer = document.getElementById("day-buttons");
               const selectedDayTitle = document.getElementById("selected-day-title");
@@ -497,18 +498,18 @@
 
               function renderCalendarDays() {
                 dayButtonsContainer.innerHTML = ""; // Clear existing buttons
-                monthTitle.textContent = new Date(currentYear, currentMonth).toLocaleString('default', { month: 'long', year: 'numeric' });
+                monthTitle.textContent = new Date(Date.UTC(currentYear, currentMonth)).toLocaleString('default', { month: 'long', year: 'numeric', timeZone: 'UTC' });
                 
-                const daysInCurrentMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
-                const firstDayOfMonth = new Date(currentYear, currentMonth, 1).getDay(); // 0 for Sunday, 1 for Monday...
+                const daysInCurrentMonth = new Date(Date.UTC(currentYear, currentMonth + 1, 0)).getUTCDate();
+                const firstDayOfMonth = new Date(Date.UTC(currentYear, currentMonth, 1)).getUTCDay(); // 0 for Sunday, 1 for Monday...
 
                 // Optional: Add previous month button
                 // Optional: Add next month button
 
                 for (let day = 1; day <= daysInCurrentMonth; day++) {
                   const fullDateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-                  const dateObj = new Date(fullDateStr);
-                  const isToday = dateObj.toDateString() === today.toDateString();
+                  const dateObj = new Date(Date.UTC(currentYear, currentMonth, day));
+                  const isToday = dateObj.getTime() === today.getTime();
                   const hasAttendance = monthlyAttendance[fullDateStr];
                   
                   const button = document.createElement("button");
@@ -533,8 +534,8 @@
                 }
                 
                 // If no date is selected yet, and it's the current month, select today
-                if (!selectedFullDate && currentYear === today.getFullYear() && currentMonth === today.getMonth()) {
-                    selectedFullDate = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+                if (!selectedFullDate && currentYear === today.getUTCFullYear() && currentMonth === today.getUTCMonth()) {
+                    selectedFullDate = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(today.getUTCDate()).padStart(2, '0')}`;
                     // Calling renderCalendarDays again will handle highlighting and then scrolling.
                     // This recursive call is acceptable if it's guaranteed to happen only once during initialization.
                     renderCalendarDays(); 
@@ -548,7 +549,7 @@
                 if (selectedFullDate) {
                     const dateParts = selectedFullDate.split('-');
                     const selectedDayOfMonth = parseInt(dateParts[2], 10);
-                    const monthNameDisplay = new Date(currentYear, currentMonth).toLocaleString('default', { month: 'long' });
+                    const monthNameDisplay = new Date(Date.UTC(currentYear, currentMonth)).toLocaleString('default', { month: 'long', timeZone: 'UTC' });
                     selectedDayTitle.textContent = `${monthNameDisplay} ${selectedDayOfMonth}'s Participants`;
                 }
               }
@@ -571,7 +572,7 @@
 
                 const dateParts = selectedFullDate.split('-');
                 const dayOfMonth = parseInt(dateParts[2], 10);
-                const monthNameDisplay = new Date(currentYear, currentMonth).toLocaleString('default', { month: 'long' });
+                const monthNameDisplay = new Date(Date.UTC(currentYear, currentMonth)).toLocaleString('default', { month: 'long', timeZone: 'UTC' });
                 selectedDayTitle.textContent = `${monthNameDisplay} ${dayOfMonth}'s Participants`;
                 participantList.innerHTML = '<li class="px-6 py-4 text-gray-600">Loading participants...</li>';
 
@@ -620,10 +621,11 @@
               }
               
               function initializeAttendanceView() {
-                const localToday = new Date(); 
-                currentYear = localToday.getFullYear();
-                currentMonth = localToday.getMonth();
-                selectedFullDate = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(localToday.getDate()).padStart(2, '0')}`;
+                const localTodayForView = new Date(); 
+                const todayForView = new Date(Date.UTC(localTodayForView.getFullYear(), localTodayForView.getMonth(), localTodayForView.getDate()));
+                currentYear = todayForView.getUTCFullYear();
+                currentMonth = todayForView.getUTCMonth();
+                selectedFullDate = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(todayForView.getUTCDate()).padStart(2, '0')}`;
                 
                 if (typeof getMonthlyAttendance === 'function') {
                   getMonthlyAttendance(currentYear, currentMonth);
