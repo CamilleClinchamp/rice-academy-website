@@ -5705,7 +5705,7 @@ app.post('/api/save-package', async (req, res) => {
         }
     }
     // If studentIdInt was null initially (e.g., not provided from frontend), dbStudentId remains null.
-  }
+  } // Added missing closing brace
 
   const client = await pool.connect();
   try {
