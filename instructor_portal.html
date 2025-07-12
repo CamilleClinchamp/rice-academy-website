@@ -541,11 +541,7 @@
                 if (selectedFullDate && dayButtonsContainer) {
                   const selectedButton = Array.from(dayButtonsContainer.children).find(btn => btn.dataset.fulldate === selectedFullDate);
                   if (selectedButton) {
-                    // Scroll the container so that the selected button is on the left
-                    // selectedButton.offsetLeft gives the distance from the container's left border.
-                    // Subtract paddingLeft of the container to align the button's left edge with the content area.
-                    const paddingLeft = parseInt(getComputedStyle(dayButtonsContainer).paddingLeft) || 0;
-                    dayButtonsContainer.scrollLeft = selectedButton.offsetLeft - paddingLeft;
+                    selectedButton.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
                   }
                 }
               }
