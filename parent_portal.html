@@ -262,6 +262,12 @@
                       };
                     }
                   });
+
+                  // Automatically set currentActiveStudentId to the first student ID
+                  if (activeParentStudents.length > 0) {
+                    currentActiveStudentId = activeParentStudents[0].id;
+                    console.log(`DOMContentLoaded: currentActiveStudentId automatically set to ${currentActiveStudentId}`);
+                  }
                 } else {
                   console.warn('Failed to fetch active parent students:', activeStudentsResponse.statusText);
                   activeParentStudents = [];
