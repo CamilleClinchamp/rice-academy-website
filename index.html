@@ -576,7 +576,7 @@ At C2, tennis is more than a game — it’s a journey of discipline, growth, an
             registerLink.textContent = session.firstName || 'Profile';
             // Determine profile link based on user type
             if (session.isAdmin) {
-              registerLink.href = 'admin_history.html';
+              registerLink.href = 'admin.html';
             } else if (session.isCoach) {
               registerLink.href = 'instructor_portal.html';
             } else {
@@ -593,7 +593,7 @@ At C2, tennis is more than a game — it’s a journey of discipline, growth, an
           if (mobileRegisterLink) {
             mobileRegisterLink.textContent = session.firstName || 'Profile';
             if (session.isAdmin) {
-              mobileRegisterLink.href = 'admin_history.html';
+              mobileRegisterLink.href = 'admin.html';
             } else if (session.isCoach) {
               mobileRegisterLink.href = 'instructor_portal.html';
             } else {

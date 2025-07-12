@@ -87,9 +87,9 @@
   <!-- Navigation -->
   <nav id="navbar" class="fixed top-0 left-0 right-0 z-30 transition-all duration-300 bg-transparent">
     <div class="container mx-auto px-4 py-3 flex justify-between items-center">
-      <div id="logoText" class="text-xl font-bold text-white transition-colors duration-300">
-        <a href="index.html">C2 Tennis Academy</a>
-      </div>
+      <a href="index.html" id="logoText" class="text-xl font-bold text-white transition-colors duration-300 hover:text-[#3b82f6]" style="text-decoration: none;">
+        <img id="logoImage" src="images/pngwhite.png" alt="C2 Tennis Academy Logo" class="h-14 w-auto" />
+      </a>
       <!-- Hamburger Icon for Mobile -->
       <button id="mobileMenuOpenButton" class="md:hidden focus:outline-none" aria-label="Open menu" aria-controls="mobileMenu" aria-expanded="false">
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
@@ -203,8 +203,8 @@
   
    <div class="absolute inset-0 bg-black opacity-30 z-0"></div>
 
-  <h1 class="text-5xl md:text-6xl hero-title font-bold text-white text-center px-6 leading-tight">
-    Welcome to C2 Tennis Academy
+  <h1 class="text-5xl md:text-6xl lg:text-7xl text-white z-10 font-serif font-bold text-center px-6">
+    About C2 Tennis Academy
   </h1>
     <a href="#coaches" class="absolute bottom-8 left-1/2 transform -translate-x-1/2 animate-bounce">
       <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="none"
@@ -336,7 +336,7 @@
   <script>
     // Navbar, logo, and menu icon elements (potentially shared with new mobile menu logic)
     const navbar = document.getElementById('navbar');
-    const logoText = document.getElementById('logoText'); // In newabout.html, this is the ID for the logo container
+    const logoImage = document.getElementById('logoImage'); // Our new image
     const menuIcon = document.getElementById('menuIcon'); // Hamburger icon in the new HTML structure
 
     // NEW Mobile Menu Functionality (from newprograms.html)
@@ -358,10 +358,7 @@
         // Adjust navbar for open mobile menu (similar to old toggleMenu logic)
         navbar.classList.add('bg-white', 'shadow-md');
         navbar.classList.remove('bg-transparent');
-        if (logoText) { // Check if logoText exists
-            logoText.classList.remove('text-white');
-            logoText.classList.add('text-black');
-        }
+        if (logoImage) logoImage.src = 'images/C2tennis.png'; // Change logo to dark version
         if (menuIcon) { // Check if menuIcon exists
             menuIcon.setAttribute('stroke', 'black'); 
         }
@@ -390,10 +387,7 @@
         if (window.scrollY <= 50) {
           navbar.classList.remove('bg-white', 'shadow-md');
           navbar.classList.add('bg-transparent');
-          if (logoText) {
-            logoText.classList.remove('text-black');
-            logoText.classList.add('text-white');
-          }
+          if (logoImage) logoImage.src = 'images/pngwhite.png'; // Change logo to white version
           if (menuIcon) {
             menuIcon.setAttribute('stroke', 'white');
           }
@@ -408,10 +402,7 @@
         } else { // Scrolled past 50px, keep navbar white/black
           navbar.classList.add('bg-white', 'shadow-md');
           navbar.classList.remove('bg-transparent');
-           if (logoText) {
-            logoText.classList.remove('text-white');
-            logoText.classList.add('text-black');
-          }
+           if (logoImage) logoImage.src = 'images/C2tennis.png'; // Change logo to dark version
           if (menuIcon) {
             menuIcon.setAttribute('stroke', 'black');
           }
@@ -463,10 +454,7 @@
       if (window.scrollY > 50) {
         navbar.classList.add('bg-white', 'shadow-md');
         navbar.classList.remove('bg-transparent');
-        if (logoText) {
-            logoText.classList.remove('text-white');
-            logoText.classList.add('text-black');
-        }
+        if (logoImage) logoImage.src = 'images/C2tennis.png'; // Change logo to dark version
         if (menuIcon) {
             menuIcon.setAttribute('stroke', 'black'); 
         }
@@ -482,10 +470,7 @@
         if (!isMobileMenuActuallyOpen) { // Only revert if mobile menu is NOT open
           navbar.classList.remove('bg-white', 'shadow-md');
           navbar.classList.add('bg-transparent');
-          if (logoText) {
-            logoText.classList.remove('text-black');
-            logoText.classList.add('text-white');
-          }
+          if (logoImage) logoImage.src = 'images/pngwhite.png'; // Change logo to white version
           if (menuIcon) {
             menuIcon.setAttribute('stroke', 'white');
           }
@@ -531,7 +516,7 @@
             registerLink.textContent = session.firstName || 'Profile';
             // Determine profile link based on user type
             if (session.isAdmin) {
-              registerLink.href = 'admin_history.html';
+              registerLink.href = 'admin.html';
             } else if (session.isCoach) {
               registerLink.href = 'instructor_portal.html';
             } else {
@@ -548,7 +533,7 @@
           if (mobileRegisterLink) {
             mobileRegisterLink.textContent = session.firstName || 'Profile';
             if (session.isAdmin) {
-              mobileRegisterLink.href = 'admin_history.html';
+              mobileRegisterLink.href = 'admin.html';
             } else if (session.isCoach) {
               mobileRegisterLink.href = 'instructor_portal.html';
             } else {

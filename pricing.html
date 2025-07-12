@@ -736,7 +736,7 @@
             registerLink.textContent = session.firstName || 'Profile';
             // Determine profile link based on user type
             if (session.isAdmin) {
-              registerLink.href = 'admin_history.html';
+              registerLink.href = 'admin.html';
             } else if (session.isCoach) {
               registerLink.href = 'instructor_portal.html';
             } else {
@@ -753,7 +753,7 @@
           if (mobileRegisterLink) {
             mobileRegisterLink.textContent = session.firstName || 'Profile';
             if (session.isAdmin) {
-              mobileRegisterLink.href = 'admin_history.html';
+              mobileRegisterLink.href = 'admin.html';
             } else if (session.isCoach) {
               mobileRegisterLink.href = 'instructor_portal.html';
             } else {
