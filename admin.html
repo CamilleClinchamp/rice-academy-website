@@ -2940,7 +2940,7 @@
       populateCoachSchedulerButtons();
     }
 
-    function handleCoachSchedulerSubmit(e) {
+    async function handleCoachSchedulerSubmit(e) {
       e.preventDefault();
       const day = document.getElementById('day-select').value;
 
@@ -2949,10 +2949,30 @@
         return;
       }
 
-      const key = `${selectedProgram}-${day}`;
-      assignedCoaches[key] = selectedCoach;
+      try {
+        const response = await fetch('/api/assign-coach', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            program: selectedProgram,
+            day_of_week: day,
+            coach_name: selectedCoach,
+          }),
+        });
 
-      updateAssignmentsList();
+        const result = await response.json();
+        if (response.ok) {
+          alert(result.message || 'Coach assigned successfully!');
+          fetchCoachAssignments();
+        } else {
+          alert(`Error assigning coach: ${result.message || response.statusText}`);
+        }
+      } catch (error) {
+        console.error('Error assigning coach:', error);
+        alert('An error occurred while assigning the coach. See console for details.');
+      }
     }
 
     function updateAssignmentsList() {
