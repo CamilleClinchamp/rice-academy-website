@@ -214,6 +214,37 @@ ensureDrillsTable().catch(err => {
   // process.exit(1); // Optionally exit if schema setup is critical
 });
 
+// Function to ensure 'daily_coach_assignments' table exists
+async function ensureCoachAssignmentsTable() {
+  let client;
+  try {
+    client = await pool.connect();
+    const createCoachAssignmentsTableQuery = `
+      CREATE TABLE IF NOT EXISTS daily_coach_assignments (
+          id SERIAL PRIMARY KEY,
+          program TEXT NOT NULL,
+          day_of_week INTEGER NOT NULL,
+          coach_name TEXT NOT NULL,
+          UNIQUE(program, day_of_week)
+      );
+    `;
+    await client.query(createCoachAssignmentsTableQuery);
+    console.log('Table "daily_coach_assignments" is ready (created if it did not exist).');
+  } catch (err) {
+    console.error('Error creating "daily_coach_assignments" table:', err.stack);
+  } finally {
+    if (client) {
+      client.release();
+    }
+  }
+}
+
+// Call this function at startup
+ensureCoachAssignmentsTable().catch(err => {
+  console.error('Failed to ensure daily_coach_assignments schema:', err.stack);
+  // process.exit(1); // Optionally exit if schema setup is critical
+});
+
 // Function to ensure 'student_id' column and FK exist in 'bookings' table
 async function ensureBookingsStudentIdSchema() {
   let client;
@@ -722,6 +753,73 @@ app.get('/api/coach/active-packages-count', async (req, res) => {
     // The if(client) in finally handles this.
     console.error('Error fetching active packages count for coach:', err);
     res.status(500).json({ message: 'Failed to fetch active packages count due to a server error.' });
+  }
+});
+
+// ---- API Endpoint for Getting Coach Assignments ----
+app.get('/api/coach-assignments', async (req, res) => {
+  let client;
+  try {
+    client = await pool.connect();
+    const query = `
+      SELECT program, day_of_week, coach_name
+      FROM daily_coach_assignments
+      ORDER BY program, day_of_week;
+    `;
+    const { rows } = await client.query(query);
+    res.status(200).json(rows);
+  } catch (err) {
+    console.error('Error fetching coach assignments:', err);
+    res.status(500).json({ success: false, message: 'Failed to fetch coach assignments due to a server error.' });
+  } finally {
+    if (client) {
+      client.release();
+    }
+  }
+});
+
+// ---- API Endpoint for Assigning a Coach ----
+app.post('/api/assign-coach', async (req, res) => {
+  const { program, day_of_week, coach_name } = req.body;
+
+  if (!program || !day_of_week || !coach_name) {
+    return res.status(400).json({ success: false, message: 'Program, day of the week, and coach name are required.' });
+  }
+
+  const dayMapping = {
+    'Monday': 1,
+    'Tuesday': 2,
+    'Wednesday': 3,
+    'Thursday': 4,
+    'Friday': 5,
+    'Saturday': 6,
+    'Sunday': 0
+  };
+
+  const dayOfWeekNumber = dayMapping[day_of_week];
+
+  if (dayOfWeekNumber === undefined) {
+    return res.status(400).json({ success: false, message: 'Invalid day of the week.' });
+  }
+
+  let client;
+  try {
+    client = await pool.connect();
+    const query = `
+      INSERT INTO daily_coach_assignments (program, day_of_week, coach_name)
+      VALUES ($1, $2, $3)
+      ON CONFLICT (program, day_of_week)
+      DO UPDATE SET coach_name = EXCLUDED.coach_name;
+    `;
+    await client.query(query, [program, dayOfWeekNumber, coach_name]);
+    res.status(200).json({ success: true, message: 'Coach assigned successfully.' });
+  } catch (err) {
+    console.error('Error assigning coach:', err);
+    res.status(500).json({ success: false, message: 'Failed to assign coach due to a server error.' });
+  } finally {
+    if (client) {
+      client.release();
+    }
   }
 });
 
@@ -5526,6 +5624,21 @@ async function ensurePackagesTable() {
     await client.query(createPackagesTableQuery);
     console.log('Table "packages" base structure with student_id and FK is ready.');
 
+    // Check and add 'coach_name' column to 'user_package_dates' table
+    const checkCoachNameColumnQuery = `
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name='user_package_dates' AND column_name='coach_name';
+    `;
+    const { rows: coachNameRows } = await client.query(checkCoachNameColumnQuery);
+    if (coachNameRows.length === 0) {
+      console.log('"coach_name" column not found in "user_package_dates" table. Attempting to add it...');
+      await client.query('ALTER TABLE user_package_dates ADD COLUMN coach_name TEXT;');
+      console.log('"coach_name" column added successfully to "user_package_dates" table.');
+    } else {
+      console.log('"coach_name" column already exists in "user_package_dates" table.');
+    }
+
     // Check and add 'package_ends' (legacy) column if it doesn't exist
     const checkPackageEndsColumnQuery = `
       SELECT column_name 
@@ -5911,8 +6024,21 @@ app.post('/api/student-schedule', async (req, res) => {
           console.log(`Skipping date ${dateStr} for student ${student_id}, package ${packageId}: lesson limit reached.`);
           continue;
         }
-        const insertQuery = 'INSERT INTO user_package_dates (package_id, selected_date) VALUES ($1, $2);';
-        await client.query(insertQuery, [packageId, dateStr]);
+        const date = new Date(dateStr);
+        const dayOfWeek = date.getDay();
+        
+        const coachAssignmentResult = await client.query(
+          'SELECT coach_name FROM daily_coach_assignments WHERE program = $1 AND day_of_week = $2',
+          [activePackageResult.rows[0].program, dayOfWeek]
+        );
+        
+        let coachName = null;
+        if (coachAssignmentResult.rows.length > 0) {
+          coachName = coachAssignmentResult.rows[0].coach_name;
+        }
+
+        const insertQuery = 'INSERT INTO user_package_dates (package_id, selected_date, coach_name) VALUES ($1, $2, $3);';
+        await client.query(insertQuery, [packageId, dateStr, coachName]);
         datesSuccessfullySaved++;
         currentBookedCount++;
       }
