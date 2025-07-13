@@ -635,17 +635,19 @@
         <h2 class="text-2xl font-bold">Coach Scheduler</h2>
         <div class="bg-white p-6 rounded-lg shadow-md">
           <form id="coach-scheduler-form" class="space-y-6" onsubmit="handleCoachSchedulerSubmit(event)">
-            <div>
-              <label for="program-select" class="block text-sm font-medium text-gray-700">Select Program</label>
-              <select id="program-select" name="program" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md">
-                <option>High Performance</option>
-                <option>Kids Camp</option>
-                <option>Adult Clinic</option>
-              </select>
+            <!-- Program Selection -->
+            <div class="space-y-4">
+              <label class="block text-lg font-medium text-gray-700">Select Program</label>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3" id="program-buttons">
+                <!-- Filled dynamically by JS -->
+              </div>
             </div>
-            <div>
-              <label for="day-select" class="block text-sm font-medium text-gray-700">Select Day of the Week</label>
-              <select id="day-select" name="day" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md">
+      
+            <!-- Day Selection -->
+            <div class="space-y-4">
+              <label for="day-select" class="block text-lg font-medium text-gray-700">Select Day of the Week</label>
+              <select id="day-select" name="day" class="w-full p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" required>
+                <option value="">-- Choose a Day --</option>
                 <option>Monday</option>
                 <option>Tuesday</option>
                 <option>Wednesday</option>
@@ -655,17 +657,18 @@
                 <option>Sunday</option>
               </select>
             </div>
-            <div>
-              <label for="coach-select" class="block text-sm font-medium text-gray-700">Select a Coach</label>
-              <select id="coach-select" name="coach" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md">
-                <option>Diana Carvajalino</option>
-                <option>Paula Carvajalino</option>
-                <option>Ricardo Carvajalino</option>
-                <option>Zachary Capone</option>
-              </select>
+      
+            <!-- Coach Selection -->
+            <div class="space-y-4">
+              <label class="block text-lg font-medium text-gray-700">Select a Coach</label>
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="coach-scheduler-buttons">
+                <!-- Filled dynamically by JS -->
+              </div>
             </div>
-            <div>
-              <button type="submit" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+      
+            <!-- Submit Button -->
+            <div class="pt-6">
+              <button type="submit" class="w-full py-3 px-4 rounded-md text-white font-medium bg-blue-600 hover:bg-blue-700">
                 Submit
               </button>
             </div>
@@ -2891,20 +2894,63 @@
     // --- End of JS from admin_history.html ---
 
     let assignedCoaches = {};
+    let selectedProgram = '';
+    let selectedCoach = '';
+
+    const programs = ['High Performance', 'Kids Camp', 'Adult Clinic'];
+    const schedulerCoaches = ['Diana Carvajalino', 'Paula Carvajalino', 'Ricardo Carvajalino', 'Zachary Capone'];
+
+    function populateProgramButtons() {
+      const container = document.getElementById('program-buttons');
+      if (!container) return;
+      container.innerHTML = '';
+      programs.forEach(program => {
+        const isSelected = selectedProgram === program;
+        const buttonClasses = isSelected
+          ? 'p-4 border rounded-md border-blue-500 bg-blue-50 text-blue-700'
+          : 'p-4 border rounded-md border-gray-300 hover:border-blue-500 hover:bg-blue-50 hover:text-blue-700';
+        container.innerHTML += `
+          <button type="button" onclick="selectProgram('${program}')" class="${buttonClasses}">${program}</button>
+        `;
+      });
+    }
+
+    function selectProgram(program) {
+      selectedProgram = program;
+      populateProgramButtons();
+    }
+
+    function populateCoachSchedulerButtons() {
+      const container = document.getElementById('coach-scheduler-buttons');
+      if (!container) return;
+      container.innerHTML = '';
+      schedulerCoaches.forEach(coach => {
+        const isSelected = selectedCoach === coach;
+        const buttonClasses = isSelected
+          ? 'p-3 border rounded-md border-blue-500 bg-blue-50 text-blue-700'
+          : 'p-3 border rounded-md border-gray-300 hover:border-blue-500 hover:bg-blue-50 hover:text-blue-700';
+        container.innerHTML += `
+          <button type="button" onclick="selectSchedulerCoach('${coach}')" class="${buttonClasses}">${coach}</button>
+        `;
+      });
+    }
+
+    function selectSchedulerCoach(coach) {
+      selectedCoach = coach;
+      populateCoachSchedulerButtons();
+    }
 
     function handleCoachSchedulerSubmit(e) {
       e.preventDefault();
-      const program = document.getElementById('program-select').value;
       const day = document.getElementById('day-select').value;
-      const coach = document.getElementById('coach-select').value;
 
-      if (!program || !day || !coach) {
+      if (!selectedProgram || !day || !selectedCoach) {
         alert('Please select a program, day, and coach.');
         return;
       }
 
-      const key = `${program}-${day}`;
-      assignedCoaches[key] = coach;
+      const key = `${selectedProgram}-${day}`;
+      assignedCoaches[key] = selectedCoach;
 
       updateAssignmentsList();
     }
@@ -2932,6 +2978,8 @@
       if (coachSchedulerForm) {
         coachSchedulerForm.addEventListener('submit', handleCoachSchedulerSubmit);
       }
+      populateProgramButtons();
+      populateCoachSchedulerButtons();
     });
   </script>
 
