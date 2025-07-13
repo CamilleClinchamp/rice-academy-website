@@ -402,10 +402,10 @@
 
               <!-- Filter Buttons -->
               <div id="attendance-filter-buttons" class="mb-4 flex flex-wrap gap-2">
-                <button id="filter-all" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-blue-600 text-white">All Packages</button>
-                <button id="filter-hp" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">High Performance</button>
-                <button id="filter-kc" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">Kids Camp</button>
-                <button id="filter-ac" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">Adult Clinic</button>
+                <button id="filter-all" data-program="All" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-blue-600 text-white">All Packages</button>
+                <button id="filter-hp" data-program="High Performance" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">High Performance</button>
+                <button id="filter-kc" data-program="Kids Camp" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">Kids Camp</button>
+                <button id="filter-ac" data-program="Adult Clinic" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">Adult Clinic</button>
               </div>
 
               <!-- Scrollable Day Strip -->
@@ -458,16 +458,11 @@
               const filterAcButton = document.getElementById('filter-ac');
               const filterButtons = [filterAllButton, filterHpButton, filterKcButton, filterAcButton];
 
-              function setActiveFilter(packageType) {
-                currentPackageFilter = packageType;
+              function setActiveFilter(program) {
+                currentPackageFilter = program;
                 filterButtons.forEach(button => {
-                  const buttonPackageType = button.id.replace('filter-', ''); // e.g., 'all', 'hp'
-                  let filterValue = 'All';
-                  if (buttonPackageType === 'hp') filterValue = 'High Performance';
-                  else if (buttonPackageType === 'kc') filterValue = 'Kids Camp';
-                  else if (buttonPackageType === 'ac') filterValue = 'Adult Clinic';
-                  
-                  if (currentPackageFilter === filterValue) {
+                  const buttonProgram = button.dataset.program;
+                  if (currentPackageFilter === buttonProgram) {
                     button.classList.remove('bg-white', 'text-gray-700', 'hover:bg-gray-50');
                     button.classList.add('bg-blue-600', 'text-white');
                   } else {
@@ -475,13 +470,15 @@
                     button.classList.add('bg-white', 'text-gray-700', 'hover:bg-gray-50');
                   }
                 });
-                updateSelectedDayParticipants(); // Refresh list with new filter
+                updateSelectedDayParticipants(selectedFullDate, currentPackageFilter); // Refresh list with new filter
               }
 
-              filterAllButton.addEventListener('click', () => setActiveFilter('All'));
-              filterHpButton.addEventListener('click', () => setActiveFilter('High Performance'));
-              filterKcButton.addEventListener('click', () => setActiveFilter('Kids Camp'));
-              filterAcButton.addEventListener('click', () => setActiveFilter('Adult Clinic'));
+              filterButtons.forEach(button => {
+                button.addEventListener('click', (e) => {
+                  const selectedProgram = e.target.dataset.program;
+                  setActiveFilter(selectedProgram);
+                });
+              });
 
               async function getMonthlyAttendance(year, month) {
                 try {
@@ -563,21 +560,25 @@
                 }
               }
 
-              async function updateSelectedDayParticipants() {
-                if (!selectedFullDate) {
+              async function updateSelectedDayParticipants(selectedDate, selectedProgram) {
+                if (!selectedProgram) {
+                  console.error("Missing program selection.");
+                  return;
+                }
+                if (!selectedDate) {
                   participantList.innerHTML = '<li class="px-6 py-4 text-gray-500 italic">Select a date to view participants.</li>';
                   selectedDayTitle.textContent = "No date selected";
                   return;
                 }
 
-                const dateParts = selectedFullDate.split('-');
+                const dateParts = selectedDate.split('-');
                 const dayOfMonth = parseInt(dateParts[2], 10);
                 const monthNameDisplay = new Date(Date.UTC(currentYear, currentMonth)).toLocaleString('default', { month: 'long', timeZone: 'UTC' });
                 selectedDayTitle.textContent = `${monthNameDisplay} ${dayOfMonth}'s Participants`;
                 participantList.innerHTML = '<li class="px-6 py-4 text-gray-600">Loading participants...</li>';
 
                 try {
-                  const response = await fetch(`/api/instructor/attendance?date=${selectedFullDate}`);
+                  const response = await fetch(`/api/instructor/attendance?date=${selectedDate}&program=${encodeURIComponent(selectedProgram)}`);
                   if (!response.ok) {
                     const errorData = await response.json();
                     throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
@@ -585,18 +586,8 @@
                   const participants = await response.json();
                   participantList.innerHTML = ""; // Clear loading message
 
-                  const filteredParticipants = participants.filter(participant => {
-                    if (currentPackageFilter === 'All') {
-                      return true;
-                    }
-                    // Assuming the filter values "High Performance", "Kids Camp", "Adult Clinic"
-                    // directly match participant.package_name.
-                    // If they match program_name instead, change participant.package_name to participant.program_name
-                    return participant.package_name === currentPackageFilter;
-                  });
-
-                  if (filteredParticipants.length > 0) {
-                    filteredParticipants.forEach(participant => {
+                  if (participants.length > 0) {
+                    participants.forEach(participant => {
                       const li = document.createElement("li");
                       li.className = "px-6 py-4 flex items-center hover:bg-gray-50 transition-colors";
                       // Display participant name and their package/program
