@@ -722,16 +722,28 @@
       const fullName = state.name;
       const email = state.email;
       const phone = state.phone;
-      const program = state.classType;
-      let packageName = state.classType; // Default package name
+      
+      let program;
+      let packageName;
+      let selectedPackage;
 
-      if (program === "High Performance" || program === "Kids Camp") {
-        packageName = state.selectedOption || state.classType;
-      } else if (program === "Private") {
-        packageName = "Private Lesson"; // Match expected backend value if different from classType
-      } else if (program === "Adult Clinic") {
-        packageName = "Adult Clinic";
+      if (state.classType === "High Performance" || state.classType === "Kids Camp") {
+        selectedPackage = state.selectedOption;
+      } else if (state.classType === "Private") {
+        selectedPackage = "Private Lesson - Private";
+      } else {
+        selectedPackage = state.classType;
       }
+
+      const parts = selectedPackage.split(" - ");
+      if (parts.length > 1) {
+        program = parts[0].trim();
+        packageName = selectedPackage.trim();
+      } else {
+        program = selectedPackage.trim();
+        packageName = selectedPackage.trim();
+      }
+
 
       const packageData = {
         fullName: fullName, // This should be the name of the person being booked for
