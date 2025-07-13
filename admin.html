@@ -634,7 +634,42 @@
       <div id="coach-scheduler" class="hidden space-y-6">
         <h2 class="text-2xl font-bold">Coach Scheduler</h2>
         <div class="bg-white p-6 rounded-lg shadow-md">
-          <p>Coach scheduler functionality will be implemented here.</p>
+          <form id="coach-scheduler-form" class="space-y-6">
+            <div>
+              <label for="program-select" class="block text-sm font-medium text-gray-700">Select Program</label>
+              <select id="program-select" name="program" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md">
+                <option>High Performance</option>
+                <option>Kids Camp</option>
+                <option>Adult Clinic</option>
+              </select>
+            </div>
+            <div>
+              <label for="day-select" class="block text-sm font-medium text-gray-700">Select Day of the Week</label>
+              <select id="day-select" name="day" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md">
+                <option>Monday</option>
+                <option>Tuesday</option>
+                <option>Wednesday</option>
+                <option>Thursday</option>
+                <option>Friday</option>
+                <option>Saturday</option>
+                <option>Sunday</option>
+              </select>
+            </div>
+            <div>
+              <label for="coach-select" class="block text-sm font-medium text-gray-700">Select a Coach</label>
+              <select id="coach-select" name="coach" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md">
+                <option>Diana Carvajalino</option>
+                <option>Paula Carvajalino</option>
+                <option>Ricardo Carvajalino</option>
+                <option>Zachary Capone</option>
+              </select>
+            </div>
+            <div>
+              <button type="submit" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                Submit
+              </button>
+            </div>
+          </form>
         </div>
       </div>
     </main>
@@ -2849,6 +2884,21 @@
     }
     // --- End of JS from admin_history.html ---
 
+    function handleCoachSchedulerSubmit(e) {
+      e.preventDefault();
+      const program = document.getElementById('program-select').value;
+      const day = document.getElementById('day-select').value;
+      const coach = document.getElementById('coach-select').value;
+      console.log('Coach Scheduler Submission:', { program, day, coach });
+      alert(`Scheduled ${program} on ${day} with ${coach}`);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const coachSchedulerForm = document.getElementById('coach-scheduler-form');
+      if (coachSchedulerForm) {
+        coachSchedulerForm.addEventListener('submit', handleCoachSchedulerSubmit);
+      }
+    });
   </script>
 
   <!-- React App Code from create_lesson_plan.html -->
