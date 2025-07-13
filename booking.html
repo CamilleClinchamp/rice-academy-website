@@ -723,25 +723,15 @@
       const email = state.email;
       const phone = state.phone;
       
-      let program;
+      let program = state.classType;
       let packageName;
-      let selectedPackage;
 
       if (state.classType === "High Performance" || state.classType === "Kids Camp") {
-        selectedPackage = state.selectedOption;
+        packageName = state.selectedOption;
       } else if (state.classType === "Private") {
-        selectedPackage = "Private Lesson - Private";
+        packageName = "Private Lesson";
       } else {
-        selectedPackage = state.classType;
-      }
-
-      const parts = selectedPackage.split(" - ");
-      if (parts.length > 1) {
-        program = parts[0].trim();
-        packageName = selectedPackage.trim();
-      } else {
-        program = selectedPackage.trim();
-        packageName = selectedPackage.trim();
+        packageName = state.classType;
       }
 
 
