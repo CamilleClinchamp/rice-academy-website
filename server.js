@@ -778,6 +778,50 @@ app.get('/api/coach-assignments', async (req, res) => {
   }
 });
 
+// ---- API Endpoint for Getting a Daily Coach Assignment ----
+app.get('/api/daily-coach/:program/:day', async (req, res) => {
+  const { program, day } = req.params;
+
+  const dayMapping = {
+    'Monday': 1,
+    'Tuesday': 2,
+    'Wednesday': 3,
+    'Thursday': 4,
+    'Friday': 5,
+    'Saturday': 6,
+    'Sunday': 0
+  };
+
+  const dayOfWeekNumber = dayMapping[day];
+
+  if (dayOfWeekNumber === undefined) {
+    return res.status(400).json({ success: false, message: 'Invalid day of the week.' });
+  }
+
+  let client;
+  try {
+    client = await pool.connect();
+    const query = `
+      SELECT coach_name
+      FROM daily_coach_assignments
+      WHERE program = $1 AND day_of_week = $2;
+    `;
+    const { rows } = await client.query(query, [program, dayOfWeekNumber]);
+    if (rows.length > 0) {
+      res.status(200).json({ coach_name: rows[0].coach_name });
+    } else {
+      res.status(404).json({ coach_name: null });
+    }
+  } catch (err) {
+    console.error('Error fetching daily coach assignment:', err);
+    res.status(500).json({ success: false, message: 'Failed to fetch daily coach assignment due to a server error.' });
+  } finally {
+    if (client) {
+      client.release();
+    }
+  }
+});
+
 // ---- API Endpoint for Assigning a Coach ----
 app.post('/api/assign-coach', async (req, res) => {
   const { program, day_of_week, coach_name } = req.body;
