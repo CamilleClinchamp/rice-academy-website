@@ -6152,10 +6152,14 @@ app.get('/api/instructor/attendance', async (req, res) => {
   //   return res.status(401).json({ message: 'Unauthorized: Coach not logged in.' });
   // }
 
-  const { date } = req.query;
+  const { date, program } = req.query;
 
   if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     return res.status(400).json({ message: 'Invalid or missing date query parameter. Use YYYY-MM-DD format.' });
+  }
+
+  if (!program) {
+    return res.status(400).json({ message: 'Missing program query parameter.' });
   }
 
   const client = await pool.connect();
@@ -6168,10 +6172,10 @@ app.get('/api/instructor/attendance', async (req, res) => {
         upd.selected_date
       FROM packages p
       JOIN user_package_dates upd ON p.id = upd.package_id
-      WHERE upd.selected_date = $1
+      WHERE upd.selected_date = $1 AND p.program = $2
       ORDER BY p.full_name, p.program;
     `;
-    const result = await client.query(query, [date]);
+    const result = await client.query(query, [date, program]);
     res.status(200).json(result.rows);
   } catch (err) {
     console.error('Error fetching instructor attendance data:', err);
