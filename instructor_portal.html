@@ -402,10 +402,10 @@
 
               <!-- Filter Buttons -->
               <div id="attendance-filter-buttons" class="mb-4 flex flex-wrap gap-2">
-                <button id="filter-all" data-program="All" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-blue-600 text-white">All Packages</button>
-                <button id="filter-hp" data-program="High Performance" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">High Performance</button>
-                <button id="filter-kc" data-program="Kids Camp" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">Kids Camp</button>
-                <button id="filter-ac" data-program="Adult Clinic" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">Adult Clinic</button>
+                <button id="filter-all" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-blue-600 text-white">All Packages</button>
+                <button id="filter-hp" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">High Performance</button>
+                <button id="filter-kc" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">Kids Camp</button>
+                <button id="filter-ac" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">Adult Clinic</button>
               </div>
 
               <!-- Scrollable Day Strip -->
@@ -435,12 +435,11 @@
             </div>
 
             <script>
-              const localToday = new Date();
-              const today = new Date(Date.UTC(localToday.getFullYear(), localToday.getMonth(), localToday.getDate()));
-              const year = today.getUTCFullYear();
-              const month = today.getUTCMonth();
-              let currentYear = today.getUTCFullYear();
-              let currentMonth = today.getUTCMonth(); // 0-indexed
+              const today = new Date();
+              const year = today.getFullYear();
+              const month = today.getMonth();
+              let currentYear = today.getFullYear();
+              let currentMonth = today.getMonth(); // 0-indexed
 
               const dayButtonsContainer = document.getElementById("day-buttons");
               const selectedDayTitle = document.getElementById("selected-day-title");
@@ -449,7 +448,6 @@
               
               let selectedFullDate = null; // Will store YYYY-MM-DD
               let currentPackageFilter = 'All'; // 'All', 'High Performance', 'Kids Camp', 'Adult Clinic'
-              let monthlyAttendance = {};
 
               // Filter buttons
               const filterAllButton = document.getElementById('filter-all');
@@ -458,11 +456,16 @@
               const filterAcButton = document.getElementById('filter-ac');
               const filterButtons = [filterAllButton, filterHpButton, filterKcButton, filterAcButton];
 
-              function setActiveFilter(program) {
-                currentPackageFilter = program;
+              function setActiveFilter(packageType) {
+                currentPackageFilter = packageType;
                 filterButtons.forEach(button => {
-                  const buttonProgram = button.dataset.program;
-                  if (currentPackageFilter === buttonProgram) {
+                  const buttonPackageType = button.id.replace('filter-', ''); // e.g., 'all', 'hp'
+                  let filterValue = 'All';
+                  if (buttonPackageType === 'hp') filterValue = 'High Performance';
+                  else if (buttonPackageType === 'kc') filterValue = 'Kids Camp';
+                  else if (buttonPackageType === 'ac') filterValue = 'Adult Clinic';
+                  
+                  if (currentPackageFilter === filterValue) {
                     button.classList.remove('bg-white', 'text-gray-700', 'hover:bg-gray-50');
                     button.classList.add('bg-blue-600', 'text-white');
                   } else {
@@ -470,44 +473,28 @@
                     button.classList.add('bg-white', 'text-gray-700', 'hover:bg-gray-50');
                   }
                 });
-                updateSelectedDayParticipants(selectedFullDate, currentPackageFilter); // Refresh list with new filter
+                updateSelectedDayParticipants(); // Refresh list with new filter
               }
 
-              filterButtons.forEach(button => {
-                button.addEventListener('click', (e) => {
-                  const selectedProgram = e.target.dataset.program;
-                  setActiveFilter(selectedProgram);
-                });
-              });
-
-              async function getMonthlyAttendance(year, month) {
-                try {
-                  const response = await fetch(`/api/instructor/monthly-attendance?year=${year}&month=${month + 1}`);
-                  if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
-                  }
-                  monthlyAttendance = await response.json();
-                  renderCalendarDays();
-                } catch (error) {
-                  console.error('Error fetching monthly attendance:', error);
-                }
-              }
+              filterAllButton.addEventListener('click', () => setActiveFilter('All'));
+              filterHpButton.addEventListener('click', () => setActiveFilter('High Performance'));
+              filterKcButton.addEventListener('click', () => setActiveFilter('Kids Camp'));
+              filterAcButton.addEventListener('click', () => setActiveFilter('Adult Clinic'));
 
               function renderCalendarDays() {
                 dayButtonsContainer.innerHTML = ""; // Clear existing buttons
-                monthTitle.textContent = new Date(Date.UTC(currentYear, currentMonth)).toLocaleString('default', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+                monthTitle.textContent = new Date(currentYear, currentMonth).toLocaleString('default', { month: 'long', year: 'numeric' });
                 
-                const daysInCurrentMonth = new Date(Date.UTC(currentYear, currentMonth + 1, 0)).getUTCDate();
-                const firstDayOfMonth = new Date(Date.UTC(currentYear, currentMonth, 1)).getUTCDay(); // 0 for Sunday, 1 for Monday...
+                const daysInCurrentMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+                const firstDayOfMonth = new Date(currentYear, currentMonth, 1).getDay(); // 0 for Sunday, 1 for Monday...
 
                 // Optional: Add previous month button
                 // Optional: Add next month button
 
                 for (let day = 1; day <= daysInCurrentMonth; day++) {
                   const fullDateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-                  const dateObj = new Date(Date.UTC(currentYear, currentMonth, day));
-                  const isToday = dateObj.getTime() === today.getTime();
-                  const hasAttendance = monthlyAttendance[fullDateStr];
+                  const dateObj = new Date(fullDateStr);
+                  const isToday = dateObj.toDateString() === today.toDateString();
                   
                   const button = document.createElement("button");
                   button.dataset.fulldate = fullDateStr; // Add data attribute for easy selection
@@ -519,7 +506,6 @@
                     <span class="text-base font-semibold">${day}</span>
                     <div class="mt-1 flex space-x-1">
                       ${isToday ? '<span class="block h-1.5 w-1.5 rounded-full bg-red-500"></span>' : ''}
-                      ${hasAttendance ? '<span class="block h-1.5 w-1.5 rounded-full bg-green-500"></span>' : ''}
                     </div>
                   `;
                   button.addEventListener("click", () => {
@@ -531,8 +517,8 @@
                 }
                 
                 // If no date is selected yet, and it's the current month, select today
-                if (!selectedFullDate && currentYear === today.getUTCFullYear() && currentMonth === today.getUTCMonth()) {
-                    selectedFullDate = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(today.getUTCDate()).padStart(2, '0')}`;
+                if (!selectedFullDate && currentYear === today.getFullYear() && currentMonth === today.getMonth()) {
+                    selectedFullDate = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
                     // Calling renderCalendarDays again will handle highlighting and then scrolling.
                     // This recursive call is acceptable if it's guaranteed to happen only once during initialization.
                     renderCalendarDays(); 
@@ -546,7 +532,7 @@
                 if (selectedFullDate) {
                     const dateParts = selectedFullDate.split('-');
                     const selectedDayOfMonth = parseInt(dateParts[2], 10);
-                    const monthNameDisplay = new Date(Date.UTC(currentYear, currentMonth)).toLocaleString('default', { month: 'long', timeZone: 'UTC' });
+                    const monthNameDisplay = new Date(currentYear, currentMonth).toLocaleString('default', { month: 'long' });
                     selectedDayTitle.textContent = `${monthNameDisplay} ${selectedDayOfMonth}'s Participants`;
                 }
               }
@@ -560,25 +546,21 @@
                 }
               }
 
-              async function updateSelectedDayParticipants(selectedDate, selectedProgram) {
-                if (!selectedProgram) {
-                  console.error("Missing program selection.");
-                  return;
-                }
-                if (!selectedDate) {
+              async function updateSelectedDayParticipants() {
+                if (!selectedFullDate) {
                   participantList.innerHTML = '<li class="px-6 py-4 text-gray-500 italic">Select a date to view participants.</li>';
                   selectedDayTitle.textContent = "No date selected";
                   return;
                 }
 
-                const dateParts = selectedDate.split('-');
+                const dateParts = selectedFullDate.split('-');
                 const dayOfMonth = parseInt(dateParts[2], 10);
-                const monthNameDisplay = new Date(Date.UTC(currentYear, currentMonth)).toLocaleString('default', { month: 'long', timeZone: 'UTC' });
+                const monthNameDisplay = new Date(currentYear, currentMonth).toLocaleString('default', { month: 'long' });
                 selectedDayTitle.textContent = `${monthNameDisplay} ${dayOfMonth}'s Participants`;
                 participantList.innerHTML = '<li class="px-6 py-4 text-gray-600">Loading participants...</li>';
 
                 try {
-                  const response = await fetch(`/api/instructor/attendance?date=${selectedDate}&program=${encodeURIComponent(selectedProgram)}`);
+                  const response = await fetch(`/api/instructor/attendance?date=${selectedFullDate}`);
                   if (!response.ok) {
                     const errorData = await response.json();
                     throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
@@ -586,8 +568,18 @@
                   const participants = await response.json();
                   participantList.innerHTML = ""; // Clear loading message
 
-                  if (participants.length > 0) {
-                    participants.forEach(participant => {
+                  const filteredParticipants = participants.filter(participant => {
+                    if (currentPackageFilter === 'All') {
+                      return true;
+                    }
+                    // Assuming the filter values "High Performance", "Kids Camp", "Adult Clinic"
+                    // directly match participant.package_name.
+                    // If they match program_name instead, change participant.package_name to participant.program_name
+                    return participant.package_name === currentPackageFilter;
+                  });
+
+                  if (filteredParticipants.length > 0) {
+                    filteredParticipants.forEach(participant => {
                       const li = document.createElement("li");
                       li.className = "px-6 py-4 flex items-center hover:bg-gray-50 transition-colors";
                       // Display participant name and their package/program
@@ -612,14 +604,13 @@
               }
               
               function initializeAttendanceView() {
-                const localTodayForView = new Date(); 
-                const todayForView = new Date(Date.UTC(localTodayForView.getFullYear(), localTodayForView.getMonth(), localTodayForView.getDate()));
-                currentYear = todayForView.getUTCFullYear();
-                currentMonth = todayForView.getUTCMonth();
-                selectedFullDate = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(todayForView.getUTCDate()).padStart(2, '0')}`;
+                const localToday = new Date(); 
+                currentYear = localToday.getFullYear();
+                currentMonth = localToday.getMonth();
+                selectedFullDate = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(localToday.getDate()).padStart(2, '0')}`;
                 
-                if (typeof getMonthlyAttendance === 'function') {
-                  getMonthlyAttendance(currentYear, currentMonth);
+                if (typeof renderCalendarDays === 'function') {
+                  renderCalendarDays();
                 }
                 if (typeof setActiveFilter === 'function') { // Ensure filter buttons are styled correctly
                     setActiveFilter('All');
@@ -627,7 +618,7 @@
               }
 
               // Initial render
-              getMonthlyAttendance(currentYear, currentMonth);
+              renderCalendarDays();
               // setActiveFilter('All'); // Call here if attendance is visible by default and not lazy-loaded.
                                       // Otherwise, it's better in initializeAttendanceView or when the tab becomes active.
 
