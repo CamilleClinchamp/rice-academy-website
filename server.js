@@ -6162,7 +6162,11 @@ app.get('/api/instructor/attendance', async (req, res) => {
   try {
     const queryParams = [date];
     let query = `
-      SELECT upd.*, p.program, p.full_name, p.package
+      SELECT 
+        upd.*, 
+        p.program AS program_name, 
+        p.full_name AS participant_name, 
+        p.package AS package_name
       FROM user_package_dates upd
       JOIN packages p ON upd.package_id = p.id
       WHERE upd.selected_date = $1
