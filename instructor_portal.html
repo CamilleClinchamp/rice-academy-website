@@ -415,6 +415,7 @@
 
               <!-- Participant List Card -->
               <div id="coach-names" class="mb-4 text-lg font-medium text-gray-800"></div>
+              <p id="assignedCoachesDisplay" class="text-gray-700 font-semibold mb-2"></p>
               <div class="bg-white rounded-lg shadow overflow-hidden w-full">
                 <div class="px-6 py-4 border-b border-gray-200">
                   <h2 id="selected-day-title" class="text-xl font-semibold text-gray-800"></h2>
@@ -573,30 +574,23 @@
                   if (!response.ok) {
                     throw new Error("HTTP error " + response.status);
                   }
-                  const data = await response.json();
-                  const { coaches, students } = data;
+                  const { coaches, students } = await response.json();
+                  tbody.innerHTML = '';
 
-                  // Display coach names
-                  const coachContainer = document.getElementById("coach-names");
-                  if (coachContainer) {
-                    coachContainer.innerHTML = `<strong>Coaches:</strong> ${coaches.join(', ')}`;
+                  // Optional: display assigned coaches
+                  const coachDisplay = document.getElementById('assignedCoachesDisplay');
+                  if (coachDisplay) {
+                    coachDisplay.textContent = `Assigned Coaches: ${coaches.join(', ')}`;
                   }
 
-                  // Display student attendance
-                  tbody.innerHTML = ""; // Clear existing rows
-
-                  if (students.length > 0) {
-                    students.forEach(student => {
-                      const row = document.createElement("tr");
-                      row.innerHTML = `
-                        <td class="py-2 px-4 border">${student.participant_name}</td>
-                        <td class="py-2 px-4 border">${student.package_name}</td>
-                      `;
-                      tbody.appendChild(row);
-                    });
-                  } else {
-                    tbody.innerHTML = '<tr><td colspan="2" class="py-2 px-4 border text-gray-500 italic">No participants scheduled for this date.</td></tr>';
-                  }
+                  students.forEach(row => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                      <td class="py-2 px-4 border-b">${row.participant_name}</td>
+                      <td class="py-2 px-4 border-b">${row.package_name}</td>
+                    `;
+                    tbody.appendChild(tr);
+                  });
                 } catch (error) {
                   console.error("Error fetching attendance:", error);
                   tbody.innerHTML = `<tr><td colspan="2" class="py-2 px-4 border text-red-500 italic">Error loading participants: ${error.message}</td></tr>`;
