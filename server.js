@@ -6196,11 +6196,12 @@ app.get('/api/instructor/attendance', async (req, res) => {
 
       // Get student attendance
       const attendanceQuery = `
-  SELECT p.full_name AS participant_name, p.package AS package_name
-  FROM user_package_dates upd
-  JOIN packages p ON upd.package_id = p.id
-  WHERE upd.selected_date = $1 AND p.program = $2
-`;
+        SELECT s.name AS participant_name, p.package AS package_name
+        FROM user_package_dates upd
+        JOIN packages p ON upd.package_id = p.id
+        JOIN students s ON upd.student_id = s.id
+        WHERE upd.selected_date = $1 AND p.program = $2
+      `;
       const attendanceResult = await client.query(attendanceQuery, [selectedDate, program]);
 
       res.status(200).json({
