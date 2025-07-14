@@ -3934,16 +3934,25 @@ app.post('/api/lessons/delete', async (req, res) => {
 // ---- Coach Specific Routes ----
 app.get('/api/my-lessons', async (req, res) => {
   console.log("SESSION coach name:", req.session.coachName);
-  if (!req.session.coachId || !req.session.coachName) { 
+  if (!req.session.coachId || !req.session.coachName) {
     return res.status(401).send('Unauthorized: Coach not logged in.');
   }
   const coachName = req.session.coachName.trim();
   try {
     const { rows } = await pool.query(
-      `SELECT id, program, coach, date, time, student, phone
-       FROM bookings
-       WHERE LOWER(coach) = LOWER($1) AND date >= CURRENT_DATE
-       ORDER BY date ASC, time ASC`,
+      `SELECT
+        upd.id,
+        p.program,
+        upd.coach_name AS coach,
+        upd.selected_date AS date,
+        'N/A' as time,
+        s.name AS student,
+        p.phone
+      FROM user_package_dates upd
+      JOIN packages p ON upd.package_id = p.id
+      JOIN students s ON upd.student_id = s.id
+      WHERE LOWER(upd.coach_name) = LOWER($1) AND upd.selected_date >= CURRENT_DATE
+      ORDER BY upd.selected_date ASC`,
       [coachName]
     );
     res.json(rows);
