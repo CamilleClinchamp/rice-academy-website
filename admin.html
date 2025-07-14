@@ -2991,6 +2991,12 @@
           }),
         });
 
+    console.log('Payload sent to /api/admin/assign-coaches:', {
+      program: selectedProgram,
+      dates: selectedDates,
+      coaches: selectedSchedulerCoaches,
+    });
+
         const result = await response.json();
         if (response.ok) {
           alert(result.message || 'Coach assignments saved successfully!');
