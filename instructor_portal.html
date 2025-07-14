@@ -402,7 +402,6 @@
 
               <!-- Filter Buttons -->
               <div id="attendance-filter-buttons" class="mb-4 flex flex-wrap gap-2">
-                <button id="filter-all" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-blue-600 text-white">All Packages</button>
                 <button id="filter-hp" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">High Performance</button>
                 <button id="filter-kc" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">Kids Camp</button>
                 <button id="filter-ac" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">Adult Clinic</button>
@@ -414,6 +413,7 @@
               </div>
 
               <!-- Participant List Card -->
+              <div id="coachDisplay" class="text-sm text-gray-600 mt-2 mb-3"></div>
               <div id="coach-names" class="mb-4 text-lg font-medium text-gray-800"></div>
               <p id="assignedCoachesDisplay" class="text-gray-700 font-semibold mb-2"></p>
               <div class="bg-white rounded-lg shadow overflow-hidden w-full">
@@ -454,19 +454,17 @@
               let currentPackageFilter = 'All'; // 'All', 'High Performance', 'Kids Camp', 'Adult Clinic'
 
               // Filter buttons
-              const filterAllButton = document.getElementById('filter-all');
               const filterHpButton = document.getElementById('filter-hp');
               const filterKcButton = document.getElementById('filter-kc');
               const filterAcButton = document.getElementById('filter-ac');
-              const filterButtons = [filterAllButton, filterHpButton, filterKcButton, filterAcButton];
+              const filterButtons = [filterHpButton, filterKcButton, filterAcButton];
 
               function setActiveFilter(packageType) {
                 currentPackageFilter = packageType;
                 filterButtons.forEach(button => {
-                  const buttonPackageType = button.id.replace('filter-', ''); // e.g., 'all', 'hp'
-                  let filterValue = 'All';
-                  if (buttonPackageType === 'hp') filterValue = 'High Performance';
-                  else if (buttonPackageType === 'kc') filterValue = 'Kids Camp';
+                  const buttonPackageType = button.id.replace('filter-', ''); // e.g., 'hp'
+                  let filterValue = 'High Performance';
+                  if (buttonPackageType === 'kc') filterValue = 'Kids Camp';
                   else if (buttonPackageType === 'ac') filterValue = 'Adult Clinic';
                   
                   if (currentPackageFilter === filterValue) {
@@ -479,8 +477,6 @@
                 });
                 updateSelectedDayParticipants(); // Refresh list with new filter
               }
-
-              filterAllButton.addEventListener('click', () => setActiveFilter('All'));
               filterHpButton.addEventListener('click', () => setActiveFilter('High Performance'));
               filterKcButton.addEventListener('click', () => setActiveFilter('Kids Camp'));
               filterAcButton.addEventListener('click', () => setActiveFilter('Adult Clinic'));
@@ -577,11 +573,9 @@
                   const { coaches, students } = await response.json();
                   tbody.innerHTML = '';
 
-                  // Optional: display assigned coaches
-                  const coachDisplay = document.getElementById('assignedCoachesDisplay');
-                  if (coachDisplay) {
-                    coachDisplay.textContent = `Assigned Coaches: ${coaches.join(', ')}`;
-                  }
+                  // Display coach names
+                  const coachSection = document.getElementById('coachDisplay');
+                  coachSection.innerText = coaches.length > 0 ? `Coaches: ${coaches.join(', ')}` : 'No coaches assigned.';
 
                   students.forEach(row => {
                     const tr = document.createElement('tr');
