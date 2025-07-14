@@ -6091,8 +6091,8 @@ app.post('/api/student-schedule', async (req, res) => {
           coachName = coachAssignmentResult.rows[0].coach_name;
         }
 
-        const insertQuery = 'INSERT INTO user_package_dates (package_id, selected_date, coach_name) VALUES ($1, $2, $3);';
-        await client.query(insertQuery, [packageId, dateStr, coachName]);
+        const insertQuery = 'INSERT INTO user_package_dates (student_id, package_id, selected_date, coach_name) VALUES ($1, $2, $3, $4);';
+        await client.query(insertQuery, [student_id, packageId, dateStr, coachName]);
         datesSuccessfullySaved++;
         currentBookedCount++;
       }
