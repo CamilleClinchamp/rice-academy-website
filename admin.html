@@ -672,10 +672,10 @@
 
             <!-- Coach Selection -->
             <div class="space-y-4">
-              <label class="block text-lg font-medium text-gray-700">Select a Coach</label>
-              <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="coach-scheduler-buttons">
-                <!-- Filled dynamically by JS -->
-              </div>
+              <label class="block text-lg font-medium text-gray-700">Select Coaches</label>
+              <select id="coach-scheduler-select" multiple class="w-full p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
+                <!-- Options will be populated by JS -->
+              </select>
             </div>
       
             <!-- Submit Button -->
@@ -2934,70 +2934,49 @@
       populateProgramButtons();
     }
 
-    function populateCoachSchedulerButtons() {
-      const container = document.getElementById('coach-scheduler-buttons');
-      if (!container) return;
-      container.innerHTML = '';
+    function populateCoachSchedulerSelect() {
+      const select = document.getElementById('coach-scheduler-select');
+      if (!select) return;
+      select.innerHTML = '';
       schedulerCoaches.forEach(coach => {
-        const isSelected = selectedCoach === coach;
-        const buttonClasses = isSelected
-          ? 'p-3 border rounded-md border-blue-500 bg-blue-50 text-blue-700'
-          : 'p-3 border rounded-md border-gray-300 hover:border-blue-500 hover:bg-blue-50 hover:text-blue-700';
-        container.innerHTML += `
-          <button type="button" onclick="selectSchedulerCoach('${coach}')" class="${buttonClasses}">${coach}</button>
-        `;
+        select.innerHTML += `<option value="${coach}">${coach}</option>`;
       });
-    }
-
-    function selectSchedulerCoach(coach) {
-      selectedCoach = coach;
-      populateCoachSchedulerButtons();
     }
 
     async function handleCoachSchedulerSubmit(e) {
       e.preventDefault();
-      const selectedDays = window.getSelectedCalendarDays();
+      const selectedDates = window.getSelectedCalendarDays();
+      const coachSelect = document.getElementById('coach-scheduler-select');
+      const selectedCoaches = Array.from(coachSelect.selectedOptions).map(option => option.value);
 
-      if (!selectedProgram || selectedDays.length === 0 || !selectedCoach) {
-        alert('Please select a program, at least one day, and a coach.');
+      if (!selectedProgram || selectedDates.length === 0 || selectedCoaches.length === 0) {
+        alert('Please select a program, at least one date, and at least one coach.');
         return;
       }
 
-      const promises = selectedDays.map(day => {
-        const dayOfWeek = new Date(day).toLocaleDateString('en-US', { weekday: 'long' });
-        return fetch('/api/assign-coach', {
+      try {
+        const response = await fetch('/api/admin/assign-coaches', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
             program: selectedProgram,
-            day_of_week: dayOfWeek,
-            coach_name: selectedCoach,
+            dates: selectedDates,
+            coaches: selectedCoaches,
           }),
         });
-      });
 
-      try {
-        const responses = await Promise.all(promises);
-        const results = await Promise.all(responses.map(res => res.json()));
-        
-        const successfulAssignments = results.filter((result, index) => responses[index].ok);
-        const failedAssignments = results.filter((result, index) => !responses[index].ok);
-
-        if (successfulAssignments.length > 0) {
-          alert(`${successfulAssignments.length} coach assignment(s) saved successfully!`);
+        const result = await response.json();
+        if (response.ok) {
+          alert(result.message || 'Coach assignments saved successfully!');
           fetchCoachAssignments();
+        } else {
+          alert(`Error saving assignments: ${result.message || response.statusText}`);
         }
-
-        if (failedAssignments.length > 0) {
-          const errorMessages = failedAssignments.map(result => result.message).join('\n');
-          alert(`Failed to save ${failedAssignments.length} assignment(s):\n${errorMessages}`);
-        }
-
       } catch (error) {
-        console.error('Error assigning coach:', error);
-        alert('An error occurred while assigning the coach. See console for details.');
+        console.error('Error assigning coaches:', error);
+        alert('An error occurred while assigning coaches. See console for details.');
       }
     }
 
@@ -3143,7 +3122,7 @@
         coachSchedulerForm.addEventListener('submit', handleCoachSchedulerSubmit);
       }
       populateProgramButtons();
-      populateCoachSchedulerButtons();
+      populateCoachSchedulerSelect();
       fetchCoachAssignments();
       initializeAttendance();
       // Assuming "High Performance" is the default program to display coaches for.

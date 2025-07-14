@@ -220,56 +220,22 @@ async function ensureCoachAssignmentsTable() {
   let client;
   try {
     client = await pool.connect();
-    // Check if the table exists
-    const tableExistsQuery = `
-      SELECT EXISTS (
-        SELECT FROM information_schema.tables 
-        WHERE table_schema = 'public' 
-        AND table_name = 'daily_coach_assignments'
+    // Drop the old table if it exists
+    await client.query('DROP TABLE IF EXISTS daily_coach_assignments;');
+    console.log('Dropped old "daily_coach_assignments" table (if it existed).');
+
+    // Create the new table with the correct schema
+    const createTableQuery = `
+      CREATE TABLE daily_coach_assignments (
+          id SERIAL PRIMARY KEY,
+          program TEXT NOT NULL,
+          assignment_date DATE NOT NULL,
+          coach_name TEXT NOT NULL,
+          UNIQUE(program, assignment_date, coach_name)
       );
     `;
-    const tableExistsResult = await client.query(tableExistsQuery);
-
-    if (!tableExistsResult.rows[0].exists) {
-      // Table does not exist, create it with the new schema
-      const createTableQuery = `
-        CREATE TABLE daily_coach_assignments (
-            id SERIAL PRIMARY KEY,
-            program TEXT NOT NULL,
-            assigned_day TEXT NOT NULL,
-            week_start DATE NOT NULL,
-            coach_name TEXT NOT NULL,
-            UNIQUE(program, assigned_day, week_start, coach_name)
-        );
-      `;
-      await client.query(createTableQuery);
-      console.log('Table "daily_coach_assignments" created with new schema.');
-    } else {
-      // Table exists, check for old schema and migrate if necessary
-      const checkOldSchemaQuery = `
-        SELECT column_name 
-        FROM information_schema.columns 
-        WHERE table_name = 'daily_coach_assignments' AND column_name = 'day_of_week';
-      `;
-      const oldSchemaResult = await client.query(checkOldSchemaQuery);
-
-      if (oldSchemaResult.rows.length > 0) {
-        console.log('Old schema found for "daily_coach_assignments". Migrating...');
-        await client.query('ALTER TABLE daily_coach_assignments RENAME COLUMN day_of_week TO assigned_day;');
-        await client.query('ALTER TABLE daily_coach_assignments ALTER COLUMN assigned_day TYPE TEXT;');
-        await client.query('ALTER TABLE daily_coach_assignments ADD COLUMN week_start DATE;');
-        // Drop old unique constraint if it exists. Constraint name might vary.
-        // This is a bit risky without knowing the exact constraint name. A safer approach
-        // would be to look up the constraint name from information_schema.
-        try {
-            await client.query('ALTER TABLE daily_coach_assignments DROP CONSTRAINT daily_coach_assignments_program_day_of_week_key;');
-        } catch (e) {
-            console.log('Could not drop old constraint by default name. It might not exist or have a different name.');
-        }
-        await client.query('ALTER TABLE daily_coach_assignments ADD UNIQUE (program, assigned_day, week_start, coach_name);');
-        console.log('Migration of "daily_coach_assignments" to new schema completed.');
-      }
-    }
+    await client.query(createTableQuery);
+    console.log('Table "daily_coach_assignments" created with new schema (program, assignment_date, coach_name).');
   } catch (err) {
     console.error('Error ensuring "daily_coach_assignments" table schema:', err.stack);
   } finally {
@@ -854,34 +820,49 @@ app.get('/api/daily-coach/:program/:day', async (req, res) => {
   }
 });
 
-// ---- API Endpoint for Assigning a Coach ----
-app.post('/api/assign-coach', async (req, res) => {
-  const { program, assigned_day, week_start, coach_name } = req.body;
-
-  if (!program || !assigned_day || !week_start || !coach_name) {
-    return res.status(400).json({ success: false, message: 'Program, assigned day, week start, and coach name are required.' });
+// ---- API Endpoint for Assigning Coaches to Dates ----
+app.post('/api/admin/assign-coaches', async (req, res) => {
+  if (!req.session?.user?.isAdmin) {
+    return res.status(403).json({ message: 'Forbidden: Admin access required.' });
   }
 
-  // Validate week_start format
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(week_start)) {
-    return res.status(400).json({ success: false, message: 'Invalid week_start format. Use YYYY-MM-DD.' });
+  const { program, dates, coaches } = req.body;
+
+  if (!program || !Array.isArray(dates) || dates.length === 0 || !Array.isArray(coaches) || coaches.length === 0) {
+    return res.status(400).json({ success: false, message: 'Program, dates, and coaches are required.' });
   }
 
   let client;
   try {
     client = await pool.connect();
-    // Use ON CONFLICT to prevent duplicate assignments for the same coach, program, day, and week
-    const query = `
-      INSERT INTO daily_coach_assignments (program, assigned_day, week_start, coach_name)
-      VALUES ($1, $2, $3, $4)
-      ON CONFLICT (program, assigned_day, week_start, coach_name)
-      DO NOTHING;
+    await client.query('BEGIN');
+
+    // Delete existing assignments for the given program and dates
+    const deleteQuery = `
+      DELETE FROM daily_coach_assignments
+      WHERE program = $1 AND assignment_date = ANY($2::date[])
     `;
-    await client.query(query, [program, assigned_day, week_start, coach_name]);
-    res.status(200).json({ success: true, message: 'Coach assigned successfully.' });
+    await client.query(deleteQuery, [program, dates]);
+
+    // Insert new assignments
+    for (const date of dates) {
+      for (const coach of coaches) {
+        const insertQuery = `
+          INSERT INTO daily_coach_assignments (program, assignment_date, coach_name)
+          VALUES ($1, $2, $3)
+        `;
+        await client.query(insertQuery, [program, date, coach]);
+      }
+    }
+
+    await client.query('COMMIT');
+    res.status(200).json({ success: true, message: 'Coach assignments saved successfully.' });
   } catch (err) {
-    console.error('Error assigning coach:', err);
-    res.status(500).json({ success: false, message: 'Failed to assign coach due to a server error.' });
+    if (client) {
+      await client.query('ROLLBACK');
+    }
+    console.error('Error assigning coaches:', err);
+    res.status(500).json({ success: false, message: 'Failed to assign coaches due to a server error.' });
   } finally {
     if (client) {
       client.release();
