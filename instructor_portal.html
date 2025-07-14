@@ -560,6 +560,7 @@
                 participantList.innerHTML = '<li class="px-6 py-4 text-gray-600">Loading participants...</li>';
 
                 try {
+                  console.log(`→ ${window.location.origin}/api/instructor/attendance?date=${selectedFullDate}&program=${currentPackageFilter}`);
                   const response = await fetch(`${window.location.origin}/api/instructor/attendance?date=${selectedFullDate}&program=${currentPackageFilter}`);
                   if (!response.ok) {
                     const errorData = await response.json();
