@@ -673,9 +673,9 @@
             <!-- Coach Selection -->
             <div class="space-y-4">
               <label class="block text-lg font-medium text-gray-700">Select Coaches</label>
-              <select id="coach-scheduler-select" multiple class="w-full p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
-                <!-- Options will be populated by JS -->
-              </select>
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="coach-scheduler-buttons">
+                <!-- Filled dynamically by JS -->
+              </div>
             </div>
       
             <!-- Submit Button -->
@@ -2910,9 +2910,35 @@
     let assignedCoaches = {};
     let selectedProgram = '';
     let selectedCoach = '';
+    let selectedSchedulerCoaches = [];
 
     const programs = ['High Performance', 'Kids Camp', 'Adult Clinic'];
     const schedulerCoaches = ['Diana Carvajalino', 'Paula Carvajalino', 'Ricardo Carvajalino', 'Zachary Capone'];
+
+    function populateCoachSchedulerButtons() {
+      const container = document.getElementById('coach-scheduler-buttons');
+      if (!container) return;
+      container.innerHTML = '';
+      schedulerCoaches.forEach(coach => {
+        const isSelected = selectedSchedulerCoaches.includes(coach);
+        const buttonClasses = isSelected
+          ? 'p-4 border rounded-md border-blue-500 bg-blue-50 text-blue-700'
+          : 'p-4 border rounded-md border-gray-300 hover:border-blue-500 hover:bg-blue-50 hover:text-blue-700';
+        container.innerHTML += `
+          <button type="button" onclick="toggleSchedulerCoach('${coach}')" class="${buttonClasses}">${coach}</button>
+        `;
+      });
+    }
+
+    function toggleSchedulerCoach(coach) {
+      const index = selectedSchedulerCoaches.indexOf(coach);
+      if (index > -1) {
+        selectedSchedulerCoaches.splice(index, 1);
+      } else {
+        selectedSchedulerCoaches.push(coach);
+      }
+      populateCoachSchedulerButtons();
+    }
 
     function populateProgramButtons() {
       const container = document.getElementById('program-buttons');
@@ -2946,10 +2972,8 @@
     async function handleCoachSchedulerSubmit(e) {
       e.preventDefault();
       const selectedDates = window.getSelectedCalendarDays();
-      const coachSelect = document.getElementById('coach-scheduler-select');
-      const selectedCoaches = Array.from(coachSelect.selectedOptions).map(option => option.value);
 
-      if (!selectedProgram || selectedDates.length === 0 || selectedCoaches.length === 0) {
+      if (!selectedProgram || selectedDates.length === 0 || selectedSchedulerCoaches.length === 0) {
         alert('Please select a program, at least one date, and at least one coach.');
         return;
       }
@@ -2963,7 +2987,7 @@
           body: JSON.stringify({
             program: selectedProgram,
             dates: selectedDates,
-            coaches: selectedCoaches,
+            coaches: selectedSchedulerCoaches,
           }),
         });
 
@@ -3122,7 +3146,7 @@
         coachSchedulerForm.addEventListener('submit', handleCoachSchedulerSubmit);
       }
       populateProgramButtons();
-      populateCoachSchedulerSelect();
+      populateCoachSchedulerButtons();
       fetchCoachAssignments();
       initializeAttendance();
       // Assuming "High Performance" is the default program to display coaches for.
