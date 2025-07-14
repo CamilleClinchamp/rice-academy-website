@@ -6154,29 +6154,27 @@ app.get('/api/instructor/attendance', async (req, res) => {
 
   const { date, program } = req.query;
 
-  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    return res.status(400).json({ message: 'Invalid or missing date query parameter. Use YYYY-MM-DD format.' });
-  }
-
-  if (!program) {
-    return res.status(400).json({ message: 'Missing program query parameter.' });
+  if (!date) {
+    return res.status(400).json({ error: "Missing date query parameter." });
   }
 
   const client = await pool.connect();
   try {
-    const query = `
-      SELECT
-        p.full_name AS participant_name,
-        p.program AS program_name,
-        p.package AS package_name,
-        upd.selected_date
-      FROM packages p
-      JOIN user_package_dates upd ON p.id = upd.package_id
-      WHERE upd.selected_date = $1 AND p.program = $2
-      ORDER BY p.full_name, p.program;
+    const queryParams = [date];
+    let query = `
+      SELECT upd.*, p.program, p.full_name
+      FROM user_package_dates upd
+      JOIN packages p ON upd.package_id = p.id
+      WHERE upd.selected_date = $1
     `;
-    const result = await client.query(query, [date, program]);
-    res.status(200).json(result.rows);
+
+    if (program && program !== 'All') {
+      query += ` AND p.program = $2`;
+      queryParams.push(program);
+    }
+
+    const result = await pool.query(query, queryParams);
+    res.json(result.rows);
   } catch (err) {
     console.error('Error fetching instructor attendance data:', err);
     res.status(500).json({ message: 'Failed to fetch attendance data due to a server error.' });
