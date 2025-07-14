@@ -6192,11 +6192,6 @@ app.get('/api/instructor/attendance', async (req, res) => {
       const coaches = coachResult.rows.map(row => row.coach_name);
       console.log(`[API /api/instructor/attendance] Coaches query result:`, coaches);
 
-      if (coaches.length === 0) {
-        console.log(`[API /api/instructor/attendance] No coaches assigned for this program and date. Returning empty.`);
-        return res.json({ coaches: [], students: [] }); // No class that day
-      }
-
       // Get student attendance
       const attendanceQuery = `
         SELECT s.name AS participant_name, p.package AS package_name
