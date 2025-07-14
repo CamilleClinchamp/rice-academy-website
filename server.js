@@ -830,39 +830,25 @@ app.post('/api/admin/assign-coaches', async (req, res) => {
         return res.status(403).json({ message: 'Forbidden: Admin access required.' });
     }
 
-    const { program, startDate, endDate, coaches } = req.body;
+    const { program, dates, coaches } = req.body;
 
-    if (!program || !startDate || !endDate || !Array.isArray(coaches)) {
-        return res.status(400).json({ success: false, message: 'Program, start date, end date, and coaches are required.' });
+    if (!program || !Array.isArray(dates) || dates.length === 0 || !Array.isArray(coaches)) {
+        return res.status(400).json({ success: false, message: 'Program, dates, and coaches are required.' });
     }
-
-    console.log(`Clearing assignments for program: ${program} from ${startDate} to ${endDate}`);
 
     let client;
     try {
         client = await pool.connect();
         await client.query('BEGIN');
 
-        const deleteQuery = `
-            DELETE FROM daily_coach_assignments
-            WHERE program = $1 AND assignment_date BETWEEN $2 AND $3
-        `;
-        await client.query(deleteQuery, [program, startDate, endDate]);
-
-        // Assuming the frontend sends all dates in the range that need assignments
-        // This part of the logic might need adjustment based on how `dates` are provided for insertion.
-        // If the client sends a list of specific dates to assign, we use that.
-        const { dates } = req.body;
-        if (Array.isArray(dates)) {
-            for (const date of dates) {
-                for (const coach of coaches) {
-                    const insertQuery = `
-                        INSERT INTO daily_coach_assignments (program, assignment_date, coach_name)
-                        VALUES ($1, $2, $3)
-                        ON CONFLICT (program, assignment_date, coach_name) DO NOTHING;
-                    `;
-                    await client.query(insertQuery, [program, date, coach]);
-                }
+        for (const date of dates) {
+            for (const coach of coaches) {
+                const insertQuery = `
+                    INSERT INTO daily_coach_assignments (program, assignment_date, coach_name)
+                    VALUES ($1, $2, $3)
+                    ON CONFLICT (program, assignment_date, coach_name) DO NOTHING;
+                `;
+                await client.query(insertQuery, [program, date, coach]);
             }
         }
 
