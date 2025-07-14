@@ -6181,26 +6181,19 @@ app.get('/api/instructor/attendance', async (req, res) => {
   try {
     const client = await pool.connect();
     try {
-      // Get assigned coaches
+      // Get assigned coaches from the bookings table
       const coachQuery = `
-        SELECT coach_name 
-        FROM daily_coach_assignments
-        WHERE program = $1 AND assignment_date = $2;
+        SELECT DISTINCT coach FROM bookings
+        WHERE program = $1 AND date = $2;
       `;
       const coachResult = await client.query(coachQuery, [program, selectedDate]);
-      const coaches = coachResult.rows.map(row => row.coach_name);
+      const coaches = coachResult.rows.map(row => row.coach);
 
-      if (coaches.length === 0) {
-        return res.json({ coaches: [], students: [] }); // No class that day
-      }
-
-      // Get student attendance
+      // Get student attendance from the bookings table
       const attendanceQuery = `
-        SELECT s.name AS participant_name, p.package AS package_name
-        FROM user_package_dates upd
-        JOIN packages p ON upd.package_id = p.id
-        JOIN students s ON upd.student_id = s.id
-        WHERE upd.selected_date = $1 AND p.program = $2
+        SELECT student AS participant_name, program AS package_name
+        FROM bookings
+        WHERE date = $1 AND program = $2
       `;
       const attendanceResult = await client.query(attendanceQuery, [selectedDate, program]);
 
