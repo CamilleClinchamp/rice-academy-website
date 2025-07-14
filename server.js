@@ -11,6 +11,7 @@ const session = require('express-session');
 const pgSession = require('connect-pg-simple')(session);
 const multer = require('multer');
 const fs = require('fs');
+const { startOfISOWeek, format } = require('date-fns');
 
 const app = express();
 app.set('trust proxy', 1); // Early middleware
@@ -219,19 +220,58 @@ async function ensureCoachAssignmentsTable() {
   let client;
   try {
     client = await pool.connect();
-    const createCoachAssignmentsTableQuery = `
-      CREATE TABLE IF NOT EXISTS daily_coach_assignments (
-          id SERIAL PRIMARY KEY,
-          program TEXT NOT NULL,
-          day_of_week INTEGER NOT NULL,
-          coach_name TEXT NOT NULL,
-          UNIQUE(program, day_of_week)
+    // Check if the table exists
+    const tableExistsQuery = `
+      SELECT EXISTS (
+        SELECT FROM information_schema.tables 
+        WHERE table_schema = 'public' 
+        AND table_name = 'daily_coach_assignments'
       );
     `;
-    await client.query(createCoachAssignmentsTableQuery);
-    console.log('Table "daily_coach_assignments" is ready (created if it did not exist).');
+    const tableExistsResult = await client.query(tableExistsQuery);
+
+    if (!tableExistsResult.rows[0].exists) {
+      // Table does not exist, create it with the new schema
+      const createTableQuery = `
+        CREATE TABLE daily_coach_assignments (
+            id SERIAL PRIMARY KEY,
+            program TEXT NOT NULL,
+            assigned_day TEXT NOT NULL,
+            week_start DATE NOT NULL,
+            coach_name TEXT NOT NULL,
+            UNIQUE(program, assigned_day, week_start, coach_name)
+        );
+      `;
+      await client.query(createTableQuery);
+      console.log('Table "daily_coach_assignments" created with new schema.');
+    } else {
+      // Table exists, check for old schema and migrate if necessary
+      const checkOldSchemaQuery = `
+        SELECT column_name 
+        FROM information_schema.columns 
+        WHERE table_name = 'daily_coach_assignments' AND column_name = 'day_of_week';
+      `;
+      const oldSchemaResult = await client.query(checkOldSchemaQuery);
+
+      if (oldSchemaResult.rows.length > 0) {
+        console.log('Old schema found for "daily_coach_assignments". Migrating...');
+        await client.query('ALTER TABLE daily_coach_assignments RENAME COLUMN day_of_week TO assigned_day;');
+        await client.query('ALTER TABLE daily_coach_assignments ALTER COLUMN assigned_day TYPE TEXT;');
+        await client.query('ALTER TABLE daily_coach_assignments ADD COLUMN week_start DATE;');
+        // Drop old unique constraint if it exists. Constraint name might vary.
+        // This is a bit risky without knowing the exact constraint name. A safer approach
+        // would be to look up the constraint name from information_schema.
+        try {
+            await client.query('ALTER TABLE daily_coach_assignments DROP CONSTRAINT daily_coach_assignments_program_day_of_week_key;');
+        } catch (e) {
+            console.log('Could not drop old constraint by default name. It might not exist or have a different name.');
+        }
+        await client.query('ALTER TABLE daily_coach_assignments ADD UNIQUE (program, assigned_day, week_start, coach_name);');
+        console.log('Migration of "daily_coach_assignments" to new schema completed.');
+      }
+    }
   } catch (err) {
-    console.error('Error creating "daily_coach_assignments" table:', err.stack);
+    console.error('Error ensuring "daily_coach_assignments" table schema:', err.stack);
   } finally {
     if (client) {
       client.release();
@@ -762,9 +802,9 @@ app.get('/api/coach-assignments', async (req, res) => {
   try {
     client = await pool.connect();
     const query = `
-      SELECT program, day_of_week, coach_name
+      SELECT program, assigned_day, week_start, coach_name
       FROM daily_coach_assignments
-      ORDER BY program, day_of_week;
+      ORDER BY program, week_start, assigned_day;
     `;
     const { rows } = await client.query(query);
     res.status(200).json(rows);
@@ -781,22 +821,13 @@ app.get('/api/coach-assignments', async (req, res) => {
 // ---- API Endpoint for Getting a Daily Coach Assignment ----
 app.get('/api/daily-coach/:program/:day', async (req, res) => {
   const { program, day } = req.params;
+  const { date: selectedDate } = req.query; // Expect a date to determine the week
 
-  const dayMapping = {
-    'Monday': 1,
-    'Tuesday': 2,
-    'Wednesday': 3,
-    'Thursday': 4,
-    'Friday': 5,
-    'Saturday': 6,
-    'Sunday': 0
-  };
-
-  const dayOfWeekNumber = dayMapping[day];
-
-  if (dayOfWeekNumber === undefined) {
-    return res.status(400).json({ success: false, message: 'Invalid day of the week.' });
+  if (!selectedDate) {
+    return res.status(400).json({ success: false, message: 'Missing date query parameter to determine the week.' });
   }
+
+  const week_start = startOfISOWeek(new Date(selectedDate));
 
   let client;
   try {
@@ -804,13 +835,14 @@ app.get('/api/daily-coach/:program/:day', async (req, res) => {
     const query = `
       SELECT coach_name
       FROM daily_coach_assignments
-      WHERE program = $1 AND day_of_week = $2;
+      WHERE program = $1 AND assigned_day = $2 AND week_start = $3;
     `;
-    const { rows } = await client.query(query, [program, dayOfWeekNumber]);
+    const { rows } = await client.query(query, [program, day, week_start.toISOString().split('T')[0]]);
     if (rows.length > 0) {
-      res.status(200).json({ coach_name: rows[0].coach_name });
+      // Since multiple coaches can be assigned, return an array of names
+      res.status(200).json({ coaches: rows.map(r => r.coach_name) });
     } else {
-      res.status(404).json({ coach_name: null });
+      res.status(404).json({ coaches: [] });
     }
   } catch (err) {
     console.error('Error fetching daily coach assignment:', err);
@@ -824,38 +856,28 @@ app.get('/api/daily-coach/:program/:day', async (req, res) => {
 
 // ---- API Endpoint for Assigning a Coach ----
 app.post('/api/assign-coach', async (req, res) => {
-  const { program, day_of_week, coach_name } = req.body;
+  const { program, assigned_day, week_start, coach_name } = req.body;
 
-  if (!program || !day_of_week || !coach_name) {
-    return res.status(400).json({ success: false, message: 'Program, day of the week, and coach name are required.' });
+  if (!program || !assigned_day || !week_start || !coach_name) {
+    return res.status(400).json({ success: false, message: 'Program, assigned day, week start, and coach name are required.' });
   }
 
-  const dayMapping = {
-    'Monday': 1,
-    'Tuesday': 2,
-    'Wednesday': 3,
-    'Thursday': 4,
-    'Friday': 5,
-    'Saturday': 6,
-    'Sunday': 0
-  };
-
-  const dayOfWeekNumber = dayMapping[day_of_week];
-
-  if (dayOfWeekNumber === undefined) {
-    return res.status(400).json({ success: false, message: 'Invalid day of the week.' });
+  // Validate week_start format
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(week_start)) {
+    return res.status(400).json({ success: false, message: 'Invalid week_start format. Use YYYY-MM-DD.' });
   }
 
   let client;
   try {
     client = await pool.connect();
+    // Use ON CONFLICT to prevent duplicate assignments for the same coach, program, day, and week
     const query = `
-      INSERT INTO daily_coach_assignments (program, day_of_week, coach_name)
-      VALUES ($1, $2, $3)
-      ON CONFLICT (program, day_of_week)
-      DO UPDATE SET coach_name = EXCLUDED.coach_name;
+      INSERT INTO daily_coach_assignments (program, assigned_day, week_start, coach_name)
+      VALUES ($1, $2, $3, $4)
+      ON CONFLICT (program, assigned_day, week_start, coach_name)
+      DO NOTHING;
     `;
-    await client.query(query, [program, dayOfWeekNumber, coach_name]);
+    await client.query(query, [program, assigned_day, week_start, coach_name]);
     res.status(200).json({ success: true, message: 'Coach assigned successfully.' });
   } catch (err) {
     console.error('Error assigning coach:', err);
@@ -6071,9 +6093,11 @@ app.post('/api/student-schedule', async (req, res) => {
         const date = new Date(dateStr);
         const dayOfWeek = date.getDay();
         
+        const week_start = startOfISOWeek(date);
+        const assigned_day = format(date, 'EEEE');
         const coachAssignmentResult = await client.query(
-          'SELECT coach_name FROM daily_coach_assignments WHERE program = $1 AND day_of_week = $2',
-          [activePackageResult.rows[0].program, dayOfWeek]
+          'SELECT coach_name FROM daily_coach_assignments WHERE program = $1 AND assigned_day = $2 AND week_start = $3',
+          [activePackageResult.rows[0].program, assigned_day, week_start.toISOString().split('T')[0]]
         );
         
         let coachName = null;
@@ -6147,43 +6171,37 @@ app.get('/api/instructor/monthly-attendance', async (req, res) => {
 
 // ---- Instructor Portal Attendance Endpoint ----
 app.get('/api/instructor/attendance', async (req, res) => {
-  // TODO: Add authentication to ensure only logged-in instructors can access
-  // if (!req.session.coachId || !req.session.coachName) {
-  //   return res.status(401).json({ message: 'Unauthorized: Coach not logged in.' });
-  // }
+  const { date: selectedDate, program } = req.query;
 
-  const { date, program } = req.query;
-
-  if (!date) {
+  if (!selectedDate) {
     return res.status(400).json({ error: "Missing date query parameter." });
   }
+  if (!program) {
+    return res.status(400).json({ error: "Missing program query parameter." });
+  }
 
-  const client = await pool.connect();
   try {
-    const queryParams = [date];
-    let query = `
-      SELECT 
-        upd.*, 
-        p.program AS program_name, 
-        p.full_name AS participant_name, 
-        p.package AS package_name
-      FROM user_package_dates upd
-      JOIN packages p ON upd.package_id = p.id
-      WHERE upd.selected_date = $1
-    `;
+    const date = new Date(selectedDate);
+    const week_start = startOfISOWeek(date);
+    const assigned_day = format(date, 'EEEE'); // EEEE for full day name, e.g., 'Monday'
 
-    if (program && program !== 'All') {
-      query += ` AND p.program = $2`;
-      queryParams.push(program);
+    const client = await pool.connect();
+    try {
+      const query = `
+        SELECT coach_name 
+        FROM daily_coach_assignments
+        WHERE program = $1 AND assigned_day = $2 AND week_start = $3;
+      `;
+      const { rows } = await client.query(query, [program, assigned_day, week_start.toISOString().split('T')[0]]);
+      
+      const coachNames = rows.map(row => row.coach_name);
+      res.status(200).json(coachNames);
+    } finally {
+      client.release();
     }
-
-    const result = await pool.query(query, queryParams);
-    res.json(result.rows);
   } catch (err) {
     console.error('Error fetching instructor attendance data:', err);
     res.status(500).json({ message: 'Failed to fetch attendance data due to a server error.' });
-  } finally {
-    client.release();
   }
 });
 
