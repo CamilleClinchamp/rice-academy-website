@@ -6175,27 +6175,25 @@ app.get('/api/instructor/attendance', async (req, res) => {
   try {
     const client = await pool.connect();
     try {
-      // First, get the assigned coach for the day and program
-      const coachQuery = `
-        SELECT coach_name 
-        FROM daily_coach_assignments
-        WHERE program = $1 AND assignment_date = $2;
-      `;
-      const coachResult = await client.query(coachQuery, [program, selectedDate]);
-      
-      if (coachResult.rows.length === 0) {
-        return res.json([]); // No coach assigned, so no attendance
-      }
-      
-      const coachNames = coachResult.rows.map(row => row.coach_name);
+      // Optional: Only return attendance if a coach is assigned
+      const coachCheck = await client.query(
+        `SELECT 1 FROM daily_coach_assignments WHERE program = $1 AND assignment_date = $2`,
+        [program, selectedDate]
+      );
 
-      // Then, get the attendance for that coach, program, and date
+      if (coachCheck.rows.length === 0) {
+        return res.json([]); // No coach assigned = no class that day
+      }
+
+      // Pull student attendance from package + user_package_dates
       const attendanceQuery = `
-        SELECT b.student as participant_name, b.program as package_name
-        FROM bookings b
-        WHERE b.date = $1 AND b.program = $2 AND b.coach = ANY($3::text[])
+        SELECT u.full_name AS participant_name, p.package_name
+        FROM users u
+        JOIN packages p ON u.id = p.student_id
+        JOIN user_package_dates upd ON p.id = upd.package_id
+        WHERE upd.selected_date = $1 AND p.program = $2
       `;
-      const attendanceResult = await client.query(attendanceQuery, [selectedDate, program, coachNames]);
+      const attendanceResult = await client.query(attendanceQuery, [selectedDate, program]);
 
       res.status(200).json(attendanceResult.rows);
     } finally {
