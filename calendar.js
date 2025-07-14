@@ -109,6 +109,7 @@ function Calendar() {
 
               return e("button", {
                 key: day,
+                type: "button",
                 onClick: () => handleDayClick(day),
                 className: `
                   aspect-square flex items-center justify-center py-2 text-sm
