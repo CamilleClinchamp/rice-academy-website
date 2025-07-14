@@ -6165,37 +6165,40 @@ app.get('/api/instructor/monthly-attendance', async (req, res) => {
 app.get('/api/instructor/attendance', async (req, res) => {
   const { date: selectedDate, program } = req.query;
 
-  if (!selectedDate) {
-    return res.status(400).json({ error: "Missing date query parameter." });
-  }
-  if (!program) {
-    return res.status(400).json({ error: "Missing program query parameter." });
+  if (!selectedDate || !program) {
+    return res.status(400).json({ error: "Missing date or program query parameter." });
   }
 
   try {
     const client = await pool.connect();
     try {
-      // Optional: Only return attendance if a coach is assigned
-      const coachCheck = await client.query(
-        `SELECT 1 FROM daily_coach_assignments WHERE program = $1 AND assignment_date = $2`,
-        [program, selectedDate]
-      );
+      // Get assigned coaches
+      const coachQuery = `
+        SELECT coach_name 
+        FROM daily_coach_assignments
+        WHERE program = $1 AND assignment_date = $2;
+      `;
+      const coachResult = await client.query(coachQuery, [program, selectedDate]);
+      const coaches = coachResult.rows.map(row => row.coach_name);
 
-      if (coachCheck.rows.length === 0) {
-        return res.json([]); // No coach assigned = no class that day
+      if (coaches.length === 0) {
+        return res.json({ coaches: [], students: [] }); // No class that day
       }
 
-      // Pull student attendance from package + user_package_dates
+      // Get student attendance
       const attendanceQuery = `
-  SELECT u.full_name AS participant_name, p.package_name
-  FROM user_package_dates upd
-  JOIN users u ON upd.student_id = u.id
-  JOIN packages p ON upd.package_id = p.id
-  WHERE upd.selected_date = $1 AND p.program = $2
-`;
+        SELECT u.full_name AS participant_name, p.package_name
+        FROM user_package_dates upd
+        JOIN users u ON upd.student_id = u.id
+        JOIN packages p ON upd.package_id = p.id
+        WHERE upd.selected_date = $1 AND p.program = $2
+      `;
       const attendanceResult = await client.query(attendanceQuery, [selectedDate, program]);
 
-      res.status(200).json(attendanceResult.rows);
+      res.status(200).json({
+        coaches,
+        students: attendanceResult.rows
+      });
     } finally {
       client.release();
     }
