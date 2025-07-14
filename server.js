@@ -6184,7 +6184,7 @@ app.get('/api/instructor/attendance', async (req, res) => {
     try {
       // Get assigned coaches
       const coachQuery = `
-        SELECT coach_name 
+        SELECT coach_name
         FROM daily_coach_assignments
         WHERE program = $1 AND assignment_date = $2;
       `;
