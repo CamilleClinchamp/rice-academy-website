@@ -560,7 +560,7 @@
                 participantList.innerHTML = '<li class="px-6 py-4 text-gray-600">Loading participants...</li>';
 
                 try {
-                  const response = await fetch(`http://localhost:3000/api/instructor/attendance?date=${selectedFullDate}`);
+                  const response = await fetch(`/api/instructor/attendance?date=${selectedFullDate}`);
                   if (!response.ok) {
                     const errorData = await response.json();
                     throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
