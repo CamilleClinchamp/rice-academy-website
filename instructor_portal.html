@@ -560,10 +560,7 @@
                 participantList.innerHTML = '<li class="px-6 py-4 text-gray-600">Loading participants...</li>';
 
                 try {
-                  let url = `${window.location.origin}/api/instructor/attendance?date=${selectedFullDate}`;
-                  if (currentPackageFilter && currentPackageFilter !== "All") {
-                    url += `&program=${encodeURIComponent(currentPackageFilter)}`;
-                  }
+                  let url = `${window.location.origin}/api/instructor/attendance?date=${selectedFullDate}&program=${encodeURIComponent(currentPackageFilter)}`;
 
                   console.log(`→ ${url}`);
 

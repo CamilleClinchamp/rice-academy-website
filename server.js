@@ -768,9 +768,9 @@ app.get('/api/coach-assignments', async (req, res) => {
   try {
     client = await pool.connect();
     const query = `
-      SELECT program, assigned_day, week_start, coach_name
+      SELECT program, assignment_date, coach_name, EXTRACT(DOW FROM assignment_date) as day_of_week
       FROM daily_coach_assignments
-      ORDER BY program, week_start, assigned_day;
+      ORDER BY program, assignment_date;
     `;
     const { rows } = await client.query(query);
     res.status(200).json(rows);
@@ -787,25 +787,29 @@ app.get('/api/coach-assignments', async (req, res) => {
 // ---- API Endpoint for Getting a Daily Coach Assignment ----
 app.get('/api/daily-coach/:program/:day', async (req, res) => {
   const { program, day } = req.params;
-  const { date: selectedDate } = req.query; // Expect a date to determine the week
+  const { date: selectedDate } = req.query;
 
   if (!selectedDate) {
-    return res.status(400).json({ success: false, message: 'Missing date query parameter to determine the week.' });
+    // The original call from the dashboard might not have a specific date,
+    // let's try to find an assignment for today if no date is given.
+    // This is a graceful fallback.
+    const today = new Date().toISOString().split('T')[0];
+    selectedDate = today;
   }
-
-  const week_start = startOfISOWeek(new Date(selectedDate));
 
   let client;
   try {
     client = await pool.connect();
+    // The 'day' parameter from the URL is now less relevant, the specific date is key.
     const query = `
       SELECT coach_name
       FROM daily_coach_assignments
-      WHERE program = $1 AND assigned_day = $2 AND week_start = $3;
+      WHERE program = $1 AND assignment_date = $2;
     `;
-    const { rows } = await client.query(query, [program, day, week_start.toISOString().split('T')[0]]);
+    const { rows } = await client.query(query, [program, selectedDate]);
+    
     if (rows.length > 0) {
-      // Since multiple coaches can be assigned, return an array of names
+      // Multiple coaches can be assigned to the same program on the same day.
       res.status(200).json({ coaches: rows.map(r => r.coach_name) });
     } else {
       res.status(404).json({ coaches: [] });
@@ -6162,11 +6166,6 @@ app.get('/api/instructor/attendance', async (req, res) => {
   }
 
   try {
-    const date = new Date(selectedDate);
-    // Adjust for timezone offset to prevent off-by-one day errors
-    const adjustedDate = new Date(date.getTime() + date.getTimezoneOffset() * 60000);
-    const assigned_day = format(adjustedDate, 'EEEE'); // EEEE for full day name, e.g., 'Monday'
-
     const client = await pool.connect();
     try {
       // First, get the assigned coach for the day and program
