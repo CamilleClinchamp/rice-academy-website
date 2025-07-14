@@ -662,9 +662,9 @@
             <!-- Program Selection -->
             <div class="space-y-4">
               <label class="block text-lg font-medium text-gray-700">Select Program</label>
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-3" id="program-buttons">
-                <!-- Filled dynamically by JS -->
-              </div>
+              <select id="program-select" class="w-full p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
+                <!-- Options will be dynamically inserted here -->
+              </select>
             </div>
       
             <!-- Calendar container -->
@@ -2940,19 +2940,28 @@
       populateCoachSchedulerButtons();
     }
 
-    function populateProgramButtons() {
-      const container = document.getElementById('program-buttons');
-      if (!container) return;
-      container.innerHTML = '';
+    async function populateProgramSelect() {
+      const select = document.getElementById('program-select');
+      if (!select) return;
+      select.innerHTML = '<option value="">Select a Program or Drill</option>';
+
+      // Add programs
       programs.forEach(program => {
-        const isSelected = selectedProgram === program;
-        const buttonClasses = isSelected
-          ? 'p-4 border rounded-md border-blue-500 bg-blue-50 text-blue-700'
-          : 'p-4 border rounded-md border-gray-300 hover:border-blue-500 hover:bg-blue-50 hover:text-blue-700';
-        container.innerHTML += `
-          <button type="button" onclick="selectProgram('${program}')" class="${buttonClasses}">${program}</button>
-        `;
+        select.innerHTML += `<option value="program-${program}">${program}</option>`;
       });
+
+      // Add drills
+      try {
+        const response = await fetch('/api/lesson-plans');
+        if (response.ok) {
+          const drills = await response.json();
+          drills.forEach(drill => {
+            select.innerHTML += `<option value="drill-${drill.id}">${drill.title} (Drill)</option>`;
+          });
+        }
+      } catch (error) {
+        console.error('Error fetching drills:', error);
+      }
     }
 
     function selectProgram(program) {
@@ -2972,11 +2981,16 @@
     async function handleCoachSchedulerSubmit(e) {
       e.preventDefault();
       const selectedDates = window.getSelectedCalendarDays();
+      const programSelect = document.getElementById('program-select');
+      const selectedValue = programSelect.value;
 
-      if (!selectedProgram || selectedDates.length === 0 || selectedSchedulerCoaches.length === 0) {
-        alert('Please select a program, at least one date, and at least one coach.');
+      if (!selectedValue || selectedDates.length === 0 || selectedSchedulerCoaches.length === 0) {
+        alert('Please select a program/drill, at least one date, and at least one coach.');
         return;
       }
+
+      const [type, id] = selectedValue.split('-');
+      const programName = type === 'program' ? id : programSelect.options[programSelect.selectedIndex].text.replace(' (Drill)', '');
 
       try {
         const response = await fetch('/api/admin/assign-coaches', {
@@ -2985,7 +2999,7 @@
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            program: selectedProgram,
+            program: programName,
             dates: selectedDates,
             coaches: selectedSchedulerCoaches,
           }),
@@ -3111,7 +3125,7 @@
       if (coachSchedulerForm) {
         coachSchedulerForm.addEventListener('submit', handleCoachSchedulerSubmit);
       }
-      populateProgramButtons();
+      populateProgramSelect();
       populateCoachSchedulerButtons();
       fetchCoachAssignments();
       initializeAttendance();

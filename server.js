@@ -6163,20 +6163,35 @@ app.get('/api/instructor/attendance', async (req, res) => {
 
   try {
     const date = new Date(selectedDate);
-    const week_start = startOfISOWeek(date);
-    const assigned_day = format(date, 'EEEE'); // EEEE for full day name, e.g., 'Monday'
+    // Adjust for timezone offset to prevent off-by-one day errors
+    const adjustedDate = new Date(date.getTime() + date.getTimezoneOffset() * 60000);
+    const assigned_day = format(adjustedDate, 'EEEE'); // EEEE for full day name, e.g., 'Monday'
 
     const client = await pool.connect();
     try {
-      const query = `
+      // First, get the assigned coach for the day and program
+      const coachQuery = `
         SELECT coach_name 
         FROM daily_coach_assignments
-        WHERE program = $1 AND assigned_day = $2 AND week_start = $3;
+        WHERE program = $1 AND assignment_date = $2;
       `;
-      const { rows } = await client.query(query, [program, assigned_day, week_start.toISOString().split('T')[0]]);
+      const coachResult = await client.query(coachQuery, [program, selectedDate]);
       
-      const coachNames = rows.map(row => row.coach_name);
-      res.status(200).json(coachNames);
+      if (coachResult.rows.length === 0) {
+        return res.json([]); // No coach assigned, so no attendance
+      }
+      
+      const coachNames = coachResult.rows.map(row => row.coach_name);
+
+      // Then, get the attendance for that coach, program, and date
+      const attendanceQuery = `
+        SELECT b.student as participant_name, b.program as package_name
+        FROM bookings b
+        WHERE b.date = $1 AND b.program = $2 AND b.coach = ANY($3::text[])
+      `;
+      const attendanceResult = await client.query(attendanceQuery, [selectedDate, program, coachNames]);
+
+      res.status(200).json(attendanceResult.rows);
     } finally {
       client.release();
     }
