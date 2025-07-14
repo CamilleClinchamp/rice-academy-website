@@ -560,8 +560,14 @@
                 participantList.innerHTML = '<li class="px-6 py-4 text-gray-600">Loading participants...</li>';
 
                 try {
-                  console.log(`→ ${window.location.origin}/api/instructor/attendance?date=${selectedFullDate}&program=${currentPackageFilter}`);
-                  const response = await fetch(`${window.location.origin}/api/instructor/attendance?date=${selectedFullDate}&program=${currentPackageFilter}`);
+                  const baseUrl = `${window.location.origin}/api/instructor/attendance?date=${selectedFullDate}`;
+                  const url = currentPackageFilter === "All"
+                    ? baseUrl
+                    : `${baseUrl}&program=${encodeURIComponent(currentPackageFilter)}`;
+
+                  console.log(`→ ${url}`);
+
+                  const response = await fetch(url);
                   if (!response.ok) {
                     const errorData = await response.json();
                     throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
@@ -569,18 +575,8 @@
                   const participants = await response.json();
                   participantList.innerHTML = ""; // Clear loading message
 
-                  const filteredParticipants = participants.filter(participant => {
-                    if (currentPackageFilter === 'All') {
-                      return true;
-                    }
-                    // Assuming the filter values "High Performance", "Kids Camp", "Adult Clinic"
-                    // directly match participant.package_name.
-                    // If they match program_name instead, change participant.package_name to participant.program_name
-                    return participant.package_name === currentPackageFilter;
-                  });
-
-                  if (filteredParticipants.length > 0) {
-                    filteredParticipants.forEach(participant => {
+                  if (participants.length > 0) {
+                    participants.forEach(participant => {
                       const li = document.createElement("li");
                       li.className = "px-6 py-4 flex items-center hover:bg-gray-50 transition-colors";
                       // Display participant name and their package/program
