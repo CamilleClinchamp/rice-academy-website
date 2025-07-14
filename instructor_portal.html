@@ -451,7 +451,7 @@
               const monthTitle = document.getElementById("month-title");
               
               let selectedFullDate = null; // Will store YYYY-MM-DD
-              let currentPackageFilter = 'All'; // 'All', 'High Performance', 'Kids Camp', 'Adult Clinic'
+              let currentPackageFilter = 'High Performance'; // 'All', 'High Performance', 'Kids Camp', 'Adult Clinic'
 
               // Filter buttons
               const filterHpButton = document.getElementById('filter-hp');
@@ -606,7 +606,7 @@
                   renderCalendarDays();
                 }
                 if (typeof setActiveFilter === 'function') { // Ensure filter buttons are styled correctly
-                    setActiveFilter('All');
+                    setActiveFilter('High Performance');
                 }
               }
 
