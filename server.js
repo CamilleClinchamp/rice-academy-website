@@ -826,52 +826,59 @@ app.get('/api/daily-coach/:program/:day', async (req, res) => {
 
 // ---- API Endpoint for Assigning Coaches to Dates ----
 app.post('/api/admin/assign-coaches', async (req, res) => {
-  if (!req.session?.user?.isAdmin) {
-    return res.status(403).json({ message: 'Forbidden: Admin access required.' });
-  }
+    if (!req.session?.user?.isAdmin) {
+        return res.status(403).json({ message: 'Forbidden: Admin access required.' });
+    }
 
-  const { program, dates, coaches } = req.body;
+    const { program, startDate, endDate, coaches } = req.body;
 
-  if (!program || !Array.isArray(dates) || dates.length === 0 || !Array.isArray(coaches) || coaches.length === 0) {
-    return res.status(400).json({ success: false, message: 'Program, dates, and coaches are required.' });
-  }
+    if (!program || !startDate || !endDate || !Array.isArray(coaches)) {
+        return res.status(400).json({ success: false, message: 'Program, start date, end date, and coaches are required.' });
+    }
 
-  let client;
-  try {
-    client = await pool.connect();
-    await client.query('BEGIN');
+    console.log(`Clearing assignments for program: ${program} from ${startDate} to ${endDate}`);
 
-    // Delete existing assignments for the given program and dates
-    const deleteQuery = `
-      DELETE FROM daily_coach_assignments
-      WHERE program = $1 AND assignment_date = ANY($2::date[])
-    `;
-    await client.query(deleteQuery, [program, dates]);
+    let client;
+    try {
+        client = await pool.connect();
+        await client.query('BEGIN');
 
-    // Insert new assignments
-    for (const date of dates) {
-      for (const coach of coaches) {
-        const insertQuery = `
-          INSERT INTO daily_coach_assignments (program, assignment_date, coach_name)
-          VALUES ($1, $2, $3)
+        const deleteQuery = `
+            DELETE FROM daily_coach_assignments
+            WHERE program = $1 AND assignment_date BETWEEN $2 AND $3
         `;
-        await client.query(insertQuery, [program, date, coach]);
-      }
-    }
+        await client.query(deleteQuery, [program, startDate, endDate]);
 
-    await client.query('COMMIT');
-    res.status(200).json({ success: true, message: 'Coach assignments saved successfully.' });
-  } catch (err) {
-    if (client) {
-      await client.query('ROLLBACK');
+        // Assuming the frontend sends all dates in the range that need assignments
+        // This part of the logic might need adjustment based on how `dates` are provided for insertion.
+        // If the client sends a list of specific dates to assign, we use that.
+        const { dates } = req.body;
+        if (Array.isArray(dates)) {
+            for (const date of dates) {
+                for (const coach of coaches) {
+                    const insertQuery = `
+                        INSERT INTO daily_coach_assignments (program, assignment_date, coach_name)
+                        VALUES ($1, $2, $3)
+                        ON CONFLICT (program, assignment_date, coach_name) DO NOTHING;
+                    `;
+                    await client.query(insertQuery, [program, date, coach]);
+                }
+            }
+        }
+
+        await client.query('COMMIT');
+        res.status(200).json({ success: true, message: 'Coach assignments saved successfully.' });
+    } catch (err) {
+        if (client) {
+            await client.query('ROLLBACK');
+        }
+        console.error('Error assigning coaches:', err);
+        res.status(500).json({ success: false, message: 'Failed to assign coaches due to a server error.' });
+    } finally {
+        if (client) {
+            client.release();
+        }
     }
-    console.error('Error assigning coaches:', err);
-    res.status(500).json({ success: false, message: 'Failed to assign coaches due to a server error.' });
-  } finally {
-    if (client) {
-      client.release();
-    }
-  }
 });
 
 // ---- API Endpoint for Deleting a Lesson Plan ----
