@@ -6173,6 +6173,7 @@ app.get('/api/instructor/monthly-attendance', async (req, res) => {
 // ---- Instructor Portal Attendance Endpoint ----
 app.get('/api/instructor/attendance', async (req, res) => {
   const { date: selectedDate, program } = req.query;
+  console.log(`[API /api/instructor/attendance] Received request for date: ${selectedDate}, program: ${program}`);
 
   if (!selectedDate || !program) {
     return res.status(400).json({ error: "Missing date or program query parameter." });
@@ -6189,8 +6190,10 @@ app.get('/api/instructor/attendance', async (req, res) => {
       `;
       const coachResult = await client.query(coachQuery, [program, selectedDate]);
       const coaches = coachResult.rows.map(row => row.coach_name);
+      console.log(`[API /api/instructor/attendance] Coaches query result:`, coaches);
 
       if (coaches.length === 0) {
+        console.log(`[API /api/instructor/attendance] No coaches assigned for this program and date. Returning empty.`);
         return res.json({ coaches: [], students: [] }); // No class that day
       }
 
@@ -6200,10 +6203,10 @@ app.get('/api/instructor/attendance', async (req, res) => {
         FROM user_package_dates upd
         JOIN packages p ON upd.package_id = p.id
         JOIN students s ON upd.student_id = s.id
-        JOIN daily_coach_assignments dca ON dca.assignment_date = upd.selected_date AND dca.program = p.program
         WHERE upd.selected_date = $1 AND p.program = $2
       `;
       const attendanceResult = await client.query(attendanceQuery, [selectedDate, program]);
+      console.log(`[API /api/instructor/attendance] Students query result:`, attendanceResult.rows);
 
       res.status(200).json({
         coaches,
