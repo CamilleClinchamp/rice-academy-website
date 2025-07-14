@@ -6200,6 +6200,7 @@ app.get('/api/instructor/attendance', async (req, res) => {
         FROM user_package_dates upd
         JOIN packages p ON upd.package_id = p.id
         JOIN students s ON upd.student_id = s.id
+        JOIN daily_coach_assignments dca ON dca.assignment_date = upd.selected_date AND dca.program = p.program
         WHERE upd.selected_date = $1 AND p.program = $2
       `;
       const attendanceResult = await client.query(attendanceQuery, [selectedDate, program]);
