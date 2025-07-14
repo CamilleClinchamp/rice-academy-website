@@ -4193,7 +4193,7 @@ app.post('/api/create-checkout-session', async (req, res) => {
         },
       ],
       // Use relative paths for success and cancel URLs
-      success_url: `${req.protocol}://${req.get('host')}/success.html?session_id={CHECKOUT_SESSION_ID}`,
+      success_url: `${req.protocol}://${req.get('host')}/parent_portal.html?payment_success=true&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${req.protocol}://${req.get('host')}/cancel.html`,
       metadata: {
         // Pass all relevant fields from req.body (which is the payload from booking.html)
@@ -4326,7 +4326,7 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
         },
       ],
       // Use relative paths for success and cancel URLs
-      success_url: `${req.protocol}://${req.get('host')}/success.html?session_id={CHECKOUT_SESSION_ID}`,
+      success_url: `${req.protocol}://${req.get('host')}/parent_portal.html?payment_success=true&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${req.protocol}://${req.get('host')}/cancel.html`,
       metadata: {
         // Pass all relevant fields from req.body (payload from booking.html)
@@ -4486,7 +4486,7 @@ app.post('/api/create-payment', async (req, res) => {
         price: priceId, // Use the priceId from PRICE_IDS
         quantity: 1
       }],
-      success_url: `${req.protocol}://${req.get('host')}/success.html?session_id={CHECKOUT_SESSION_ID}`,
+      success_url: `${req.protocol}://${req.get('host')}/parent_portal.html?payment_success=true&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${req.protocol}://${req.get('host')}/cancel.html`,
       metadata: {
         studentName: student,

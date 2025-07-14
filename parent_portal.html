@@ -1371,6 +1371,20 @@
 
     // --- Actual Update Functions --- (These were part of the first renderPage's scope, keeping them)
 
+    // New function to check for payment success
+    function checkPaymentSuccess() {
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('payment_success') === 'true') {
+        const session_id = urlParams.get('session_id');
+        // We can use the session_id to get more details about the purchase if needed
+        // For now, just show a generic message.
+        alert("Payment successful! Please select the days you are planning to come to the camp.");
+      }
+    }
+
+    // Call this function when the page loads
+    document.addEventListener('DOMContentLoaded', checkPaymentSuccess);
+
     async function handleUpdateUserDetails(field, value) {
       console.log(`Updating ${field} to: ${value}`);
       const originalButtonText = document.querySelector(`#edit-${field} + .mt-3 button:first-child`)?.textContent;
