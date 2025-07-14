@@ -6080,11 +6080,11 @@ app.post('/api/student-schedule', async (req, res) => {
         const dayOfWeek = date.getDay();
         
         const week_start = startOfISOWeek(date);
-        const assigned_day = format(date, 'EEEE');
-        const coachAssignmentResult = await client.query(
-          'SELECT coach_name FROM daily_coach_assignments WHERE program = $1 AND assigned_day = $2 AND week_start = $3',
-          [activePackageResult.rows[0].program, assigned_day, week_start.toISOString().split('T')[0]]
-        );
+        const assignment_date = format(date, 'yyyy-MM-dd');
+const coachAssignmentResult = await client.query(
+  'SELECT coach_name FROM daily_coach_assignments WHERE program = $1 AND assignment_date = $2',
+  [activePackageResult.rows[0].program, assignment_date]
+);
         
         let coachName = null;
         if (coachAssignmentResult.rows.length > 0) {
