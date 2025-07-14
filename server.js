@@ -6010,6 +6010,7 @@ app.get('/api/parent-active-students', async (req, res) => {
 
 // ---- API Endpoint to save student-specific schedule ----
 app.post('/api/student-schedule', async (req, res) => {
+  console.log('Full req.body:', req.body);
   if (!req.session.user || !req.session.user.id) {
     return res.status(401).json({ message: 'Unauthorized: Please log in.' });
   }
@@ -6109,9 +6110,12 @@ app.post('/api/student-schedule', async (req, res) => {
   } catch (err) {
     await client.query('ROLLBACK');
     console.error(`Error saving schedule for student ${student_id}:`, err);
-    res.status(500).json({ message: 'Failed to save student schedule due to a server error.' });
+    console.error('SQL Error:', err.stack);
+    res.status(500).json({ error: 'Failed to save schedule due to a server error.' });
   } finally {
-    client.release();
+    if (client) {
+      client.release();
+    }
   }
 });
 
