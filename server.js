@@ -6109,8 +6109,11 @@ app.post('/api/student-schedule', async (req, res) => {
 
   } catch (err) {
     await client.query('ROLLBACK');
-    console.error(`Error saving schedule for student ${student_id}:`, err);
-    console.error('SQL Error:', err.stack);
+    console.error("Error saving student schedule:", {
+        message: err.message,
+        detail: err.detail,
+        stack: err.stack
+    });
     res.status(500).json({ error: 'Failed to save schedule due to a server error.' });
   } finally {
     if (client) {
