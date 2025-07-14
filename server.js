@@ -6173,11 +6173,12 @@ app.get('/api/instructor/attendance', async (req, res) => {
     const client = await pool.connect();
     try {
       // Get assigned coaches
-      const coachQuery = `
-        SELECT coach_name 
-        FROM daily_coach_assignments
-        WHERE program = $1 AND assignment_date = $2;
-      `;
+      const attendanceQuery = `
+  SELECT p.full_name AS participant_name, p.package AS package_name
+  FROM user_package_dates upd
+  JOIN packages p ON upd.package_id = p.id
+  WHERE upd.selected_date = $1 AND p.program = $2
+`;
       const coachResult = await client.query(coachQuery, [program, selectedDate]);
       const coaches = coachResult.rows.map(row => row.coach_name);
 
