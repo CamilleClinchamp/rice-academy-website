@@ -4146,10 +4146,15 @@ app.post('/api/create-checkout-session', async (req, res) => {
     return res.status(400).json({ error: `Missing required fields: ${missingFields.join(', ')}.` });
   }
 
-  const priceId = PRICE_IDS[program];
+  // Sanitize the program name to remove suffixes like " (Weekly)", " (Monthly)", etc.
+  console.log(`[create-checkout-session] Original program name: "${program}"`);
+  const sanitizedProgram = program.replace(/\s\([\w\s-]+\)$/, '').trim();
+  console.log(`[create-checkout-session] Sanitized program name: "${sanitizedProgram}"`);
+
+  const priceId = PRICE_IDS[sanitizedProgram];
 
   if (!priceId) {
-    console.error(`API Error in /api/create-checkout-session: Program "${program}" not found in PRICE_IDS.`);
+    console.error(`API Error in /api/create-checkout-session: Program "${program}" (sanitized to "${sanitizedProgram}") not found in PRICE_IDS.`);
     return res.status(400).json({ error: `Invalid program selected or configuration error for program: ${program}.` });
   }
 
