@@ -314,13 +314,13 @@
       privatePrice: 80,
       adultDailyPrice: 25,
       highPerformanceOptions: [
-        { label: "2 classes/week (8/month)", price: 280, daily: 35 },
-        { label: "4 classes/week (16/month)", price: 544, daily: 34 },
-        { label: "5 classes/week (20/month)", price: 600, daily: 30 },
+        { label: "2 classes/week", price: 70, daily: 35 },
+        { label: "4 classes/week", price: 136, daily: 34 },
+        { label: "5 classes/week", price: 150, daily: 30 },
         { label: "Single day", price: 40, daily: 40 }
       ],
       kidsCampOptions: [
-        { label: "3 classes/week (12/month)", price: 360, daily: 30 },
+        { label: "3 classes/week", price: 90, daily: 30 },
         { label: "Single day", price: 35, daily: 35 }
       ],
       coaches: ["Zachary Capone", "Jacop Capone", "Ricardo Carvajalino"]
@@ -752,12 +752,12 @@
       // Calculate totalLessons
       let totalLessons = 0;
       if (program === "High Performance") {
-        if (packageName === "2 classes/week (8/month)") totalLessons = 8;
-        else if (packageName === "4 classes/week (16/month)") totalLessons = 16;
-        else if (packageName === "5 classes/week (20/month)") totalLessons = 20;
+        if (packageName === "2 classes/week") totalLessons = 2;
+        else if (packageName === "4 classes/week") totalLessons = 4;
+        else if (packageName === "5 classes/week") totalLessons = 5;
         else if (packageName === "Single day") totalLessons = 1;
       } else if (program === "Kids Camp") {
-        if (packageName === "3 classes/week (12/month)") totalLessons = 12;
+        if (packageName === "3 classes/week") totalLessons = 3;
         else if (packageName === "Single day") totalLessons = 1;
       } else if (program === "Adult Clinic") {
         totalLessons = 1;
@@ -793,8 +793,8 @@
         } else if (state.classType === "Kids Camp") {
           if (state.selectedOption === "Single day") {
             apiProgramName = "Kids Camp - Day Pass";
-          } else if (state.selectedOption === "3 classes/week (12/month)") {
-            apiProgramName = "Kids Camp - Monthly (3/wk)";
+          } else if (state.selectedOption === "3 classes/week") {
+            apiProgramName = "Kids Camp - Weekly (3/wk)";
           } else {
             alert("Selected Kids Camp option is not recognized for Stripe submission.");
             submitButton.disabled = false;
@@ -806,12 +806,12 @@
         } else if (state.classType === "High Performance") {
           if (state.selectedOption === "Single day") {
             apiProgramName = "High Performance - Day Pass";
-          } else if (state.selectedOption === "2 classes/week (8/month)") {
-            apiProgramName = "High Performance - 2/wk (Monthly)";
-          } else if (state.selectedOption === "4 classes/week (16/month)") {
-            apiProgramName = "High Performance - 4/wk (Monthly)";
-          } else if (state.selectedOption === "5 classes/week (20/month)") {
-            apiProgramName = "High Performance - 5/wk (Monthly)";
+          } else if (state.selectedOption === "2 classes/week") {
+            apiProgramName = "High Performance - 2/wk (Weekly)";
+          } else if (state.selectedOption === "4 classes/week") {
+            apiProgramName = "High Performance - 4/wk (Weekly)";
+          } else if (state.selectedOption === "5 classes/week") {
+            apiProgramName = "High Performance - 5/wk (Weekly)";
           } else {
             alert("Selected High Performance option is not currently supported for Stripe submission.");
             submitButton.disabled = false;
