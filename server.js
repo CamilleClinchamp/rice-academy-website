@@ -623,7 +623,13 @@ const PRICE_IDS = {
   "Kids Camp - Monthly (3/wk)": "price_1RgIGARwmEclK3zKPMpjeylL", // Example, ensure this is a recurring price
   "High Performance - 5/wk (Monthly)": "price_1RgIFgRwmEclK3zKXqJBIOok", // Example, ensure this is a recurring price
   "High Performance - 4/wk (Monthly)": "price_1RgIETRwmEclK3zKfO80GBUd", // Example, ensure this is a recurring price
-  "High Performance - 2/wk (Monthly)": "price_1RhcHjRwmEclK3zK1uQP0yEy"  // Example, ensure this is a recurring price
+  "High Performance - 2/wk (Monthly)": "price_1RhcHjRwmEclK3zK1uQP0yEy",  // Example, ensure this is a recurring price
+
+  // New Weekly Recurring Price IDs
+  "High Performance - 2/wk": "price_placeholder_high_perf_2wk",
+  "High Performance - 5/wk": "price_placeholder_high_perf_5wk",
+  "Kids Camp - 3/wk": "price_placeholder_kids_camp_3wk",
+  "Adult Clinic - 1/wk": "price_placeholder_adult_clinic_1wk"
 };
 
 let stripe;
@@ -4250,35 +4256,13 @@ app.post('/api/create-checkout-session', async (req, res) => {
 
 // ---- New Route for Stripe Setup Intent Checkout Session ----
 app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
-  const { studentName, program } = req.body;
-  // Email and phone will be prioritized from request body, then session
-  let { email, phone } = req.body;
+  const { studentName, program, email, phone } = req.body;
 
-  // Fallback to session for email and phone if not provided in body
-  if (req.session && req.session.user) {
-    if (!email && req.session.user.email) {
-      email = req.session.user.email;
-      console.log(`[create-setup-intent-checkout-session] Using email from session: ${email}`);
-    }
-    if (!phone && req.session.user.phone) {
-      phone = req.session.user.phone;
-      console.log(`[create-setup-intent-checkout-session] Using phone from session: ${phone}`);
-    }
-  }
-
-  // Validate required fields after attempting to populate from session
-  // Email is critical. StudentName and Program are also important for metadata and price lookup.
-  // Phone is good to have but not strictly blocking if missing.
-  if (!email) { // Email is the most critical piece of information here
+  if (!email) {
     return res.status(400).json({ error: 'Email is required.' });
   }
   if (!program) {
     return res.status(400).json({ error: 'Program selection is required.' });
-  }
-  // studentName is used in customer creation/metadata, good to have.
-  if (!studentName) {
-    console.warn('[create-setup-intent-checkout-session] studentName not provided. Proceeding without it for customer name.');
-    // Not returning an error, but Stripe customer name might be blank if a new customer is created.
   }
 
   if (!stripe) {
@@ -4287,81 +4271,55 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
   }
 
   try {
-    // Determine the Price ID to use from the PRICE_IDS map
-    const priceId = PRICE_IDS[program]; // program comes from req.body
-
+    const priceId = PRICE_IDS[program];
     if (!priceId) {
-      console.error(`[create-setup-intent-checkout-session] API Error: Program "${program}" not found in PRICE_IDS.`);
-      return res.status(400).json({ error: `Configuration error for program: ${program}. Cannot determine price ID.` });
+      return res.status(400).json({ error: `Configuration error for program: ${program}.` });
     }
 
-    // Retrieve the Price object to inspect its type
-    const priceObj = await stripe.prices.retrieve(priceId);
-    console.log(`[create-setup-intent-checkout-session] Price ID: ${priceObj.id}, Recurring config: ${JSON.stringify(priceObj.recurring)}`);
-    const isRecurring = !!priceObj.recurring;
+    const isWeeklyPlan = program.toLowerCase().includes('/wk') || program.toLowerCase().includes('weekly');
 
-    // Create or retrieve a Stripe Customer
     let customer;
     const existingCustomers = await stripe.customers.list({ email: email, limit: 1 });
     if (existingCustomers.data.length > 0) {
       customer = existingCustomers.data[0];
-      console.log(`[create-setup-intent-checkout-session] Found existing customer: ${customer.id}`);
     } else {
       customer = await stripe.customers.create({
         email: email,
         name: studentName,
         phone: phone,
       });
-      console.log(`[create-setup-intent-checkout-session] Created new customer: ${customer.id}`);
     }
 
-    // Create a Stripe Checkout Session
+    const metadata = {
+      studentName,
+      program,
+      email,
+      phone,
+      billing: isWeeklyPlan ? 'weekly' : 'monthly', // Set billing metadata
+    };
+
     const sessionCreateParams = {
       payment_method_types: ['card'],
       customer: customer.id,
-      line_items: [
-        {
-          price: priceId,
-          quantity: 1,
-        },
-      ],
-      // Use relative paths for success and cancel URLs
+      line_items: [{ price: priceId, quantity: 1 }],
+      mode: 'subscription',
+      setup_intent_data: {
+          metadata: {
+              ...metadata
+          }
+      },
+      subscription_data: {
+          metadata: {
+            ...metadata
+          }
+      },
       success_url: `${req.protocol}://${req.get('host')}/parent_portal.html?payment_success=true&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${req.protocol}://${req.get('host')}/cancel.html`,
       metadata: {
-        // Pass all relevant fields from req.body (payload from booking.html)
-        studentName: req.body.studentName || '',
-        program: req.body.program,
-        coach: req.body.coach,
-        date: req.body.date,
-        time: req.body.time,
-        email: req.body.email, // Ensure email is in metadata
-        phone: req.body.phone || '',
-        amount: req.body.amount // This is the total amount string from booking.html
-      },
-      // allow_promotion_codes: true, // Optional for setup intents unless specifically needed
+        ...metadata
+      }
     };
 
-    if (isRecurring) {
-      // If the price is recurring, this endpoint should aim to set up a subscription.
-      // The original intent might have been just to save a card (setup intent),
-      // but if a recurring price is passed, starting a subscription is the correct Stripe flow.
-      sessionCreateParams.mode = 'subscription';
-      sessionCreateParams.subscription_data = {
-        // setup_future_usage: 'off_session', // Not typically used directly in subscription_data for starting a sub.
-                                            // The payment method from this session will be saved and used for the subscription.
-        // trial_period_days: 10, // Example
-      };
-      console.log(`[create-setup-intent-checkout-session] Mode set to 'subscription' for Price ID: ${priceId}.`);
-    } else {
-      // If the price is one-time, proceed with 'payment' mode and save the card.
-      sessionCreateParams.mode = 'payment';
-      sessionCreateParams.payment_intent_data = {
-        setup_future_usage: 'off_session',
-      };
-      console.log(`[create-setup-intent-checkout-session] Mode set to 'payment' with setup_future_usage for Price ID: ${priceId}.`);
-    }
-    
     const session = await stripe.checkout.sessions.create(sessionCreateParams);
 
     res.json({ sessionId: session.id, url: session.url });
