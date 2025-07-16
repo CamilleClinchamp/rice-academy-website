@@ -154,6 +154,10 @@
 
     /* Responsive adjustments from admin_history.html */
     @media (max-width: 768px) {
+      #attendance .min-w-full {
+        min-width: 0;
+      }
+      
       #history .responsive-table thead { /* Scope to history tab */
         display: none;
       }
@@ -190,6 +194,44 @@
         content: attr(data-label);
         font-weight: bold;
         color: #6b7280; /* Consider var(--text-secondary-color) if defined */
+      }
+      
+      #attendance .responsive-table thead {
+          display: none;
+      }
+
+      #attendance .responsive-table,
+      #attendance .responsive-table tbody,
+      #attendance .responsive-table tr,
+      #attendance .responsive-table td {
+          display: block;
+          width: 100%;
+      }
+
+      #attendance .responsive-table tr {
+          margin-bottom: 1rem;
+          border: 1px solid var(--border-color);
+          border-radius: 0.5rem;
+          background-color: var(--card-bg);
+          box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+      }
+
+      #attendance .responsive-table td {
+          display: flex;
+          justify-content: space-between;
+          padding: 0.6rem 1rem;
+          font-size: 0.95rem;
+          border-bottom: 1px solid var(--border-color);
+      }
+
+      #attendance .responsive-table td:last-child {
+          border-bottom: none;
+      }
+
+      #attendance .responsive-table td::before {
+          content: attr(data-label);
+          font-weight: bold;
+          color: #6b7280;
       }
     }
     /* End of Styles from admin_history.html */
@@ -680,7 +722,13 @@
                 <div class="px-6 py-4 border-b border-gray-200">
                   <h2 id="selected-day-title" class="text-xl font-semibold text-gray-800"></h2>
                 </div>
-                <table class="min-w-full">
+                <table class="min-w-full responsive-table">
+                  <thead>
+                    <tr>
+                      <th>Participant Name</th>
+                      <th>Package Name</th>
+                    </tr>
+                  </thead>
                   <tbody id="attendance-body" class="divide-y divide-gray-200"></tbody>
                 </table>
               </div>
@@ -1597,8 +1645,8 @@
                   students.forEach(row => {
                     const tr = document.createElement('tr');
                     tr.innerHTML = `
-                      <td class="py-2 px-4 border-b">${row.participant_name}</td>
-                      <td class="py-2 px-4 border-b">${row.package_name}</td>
+                      <td class="py-2 px-4 border-b" data-label="Participant Name">${row.participant_name}</td>
+                      <td class="py-2 px-4 border-b" data-label="Package Name">${row.package_name}</td>
                     `;
                     tbody.appendChild(tr);
                   });
