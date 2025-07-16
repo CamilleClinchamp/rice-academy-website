@@ -314,9 +314,9 @@
       privatePrice: 80,
       adultDailyPrice: 25,
       highPerformanceOptions: [
-        { label: "2 classes/week", price: 70, daily: 35 },
-        { label: "4 classes/week", price: 136, daily: 34 },
-        { label: "5 classes/week", price: 150, daily: 30 },
+        { label: "2 Classes / Week", price: 70, daily: 35 },
+        { label: "4 Classes / Week", price: 136, daily: 34 },
+        { label: "5 Classes / Week", price: 150, daily: 30 },
         { label: "Single day", price: 40, daily: 40 }
       ],
       kidsCampOptions: [
@@ -808,12 +808,12 @@
         } else if (state.classType === "High Performance") {
           if (state.selectedOption === "Single day") {
             apiProgramName = "High Performance - Day Pass";
-          } else if (state.selectedOption === "2 classes/week") {
-            apiProgramName = "High Performance - 2/wk (Weekly)";
-          } else if (state.selectedOption === "4 classes/week") {
-            apiProgramName = "High Performance - 4/wk (Weekly)";
-          } else if (state.selectedOption === "5 classes/week") {
-            apiProgramName = "High Performance - 5/wk (Weekly)";
+          } else if (state.selectedOption === "2 Classes / Week") {
+            apiProgramName = "High Performance - 2 Classes / Week";
+          } else if (state.selectedOption === "4 Classes / Week") {
+            apiProgramName = "High Performance - 4 Classes / Week";
+          } else if (state.selectedOption === "5 Classes / Week") {
+            apiProgramName = "High Performance - 5 Classes / Week";
           } else {
             alert("Selected High Performance option is not currently supported for Stripe submission.");
             submitButton.disabled = false;

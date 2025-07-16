@@ -626,9 +626,9 @@ const PRICE_IDS = {
   "High Performance - 2/wk (Monthly)": "price_1RhcHjRwmEclK3zK1uQP0yEy",  // Example, ensure this is a recurring price
 
   // New Weekly Recurring Price IDs
-  "High Performance - 4/wk": "price_1RgIETRwmEclK3zKfO80GBUd", // Added for weekly plan
-  "High Performance - 2/wk": "price_placeholder_high_perf_2wk",
-  "High Performance - 5/wk": "price_placeholder_high_perf_5wk",
+  "High Performance - 5 Classes / Week": "price_1Rl07TRwmEclK3zKETgLDa8v",
+  "High Performance - 4 Classes / Week": "price_1Rl06rRwmEclK3zKkFuaFuF5",
+  "High Performance - 2 Classes / Week": "price_1Rl06FRwmEclK3zKNAhmD1IC",
   "Kids Camp - Weekly (3/wk)": "price_1RgIGARwmEclK3zKPMpjeylL",
   "Adult Clinic - 1/wk": "price_placeholder_adult_clinic_1wk"
 };
