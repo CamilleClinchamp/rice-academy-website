@@ -649,251 +649,233 @@
       </div>
 
       <div id="attendance" class="hidden space-y-6">
-        <h2 class="text-2xl font-bold">Attendance</h2>
-        <div class="bg-white p-6 rounded-lg shadow-md">
-          <!DOCTYPE html>
-          <html lang="en">
-          <head>
-            <meta charset="UTF-8" />
-            <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-            <title>Participant Schedule</title>
-            <script src="https://cdn.tailwindcss.com "></script>
-            <style>
-              .scrollbar-hide::-webkit-scrollbar {
-                display: none;
-              }
-              .scrollbar-hide {
-                -ms-overflow-style: none;
-                scrollbar-width: none;
-              }
-            </style>
-          </head>
-          <body class="bg-gray-50 p-6 md:p-8 min-h-screen">
-  <div class="w-full max-w-4xl mx-auto px-4 sm:px-6 md:px-8">
-              <!-- Header -->
-              <header class="flex items-center justify-between mb-6">
-                <h1 id="month-title" class="text-3xl font-bold text-gray-900"></h1>
-      <p class="text-gray-600 text-sm sm:text-base">Select a day to view participants</p>
-              </header>
-
-              <!-- Filter Buttons -->
-              <div id="attendance-filter-buttons" class="mb-4 flex flex-wrap gap-2">
-                <button id="filter-hp" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">High Performance</button>
-                <button id="filter-kc" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">Kids Camp</button>
-                <button id="filter-ac" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">Adult Clinic</button>
-              </div>
-
-              <!-- Scrollable Day Strip -->
-    <div class="relative mb-8 overflow-x-auto pb-2 scrollbar-hide w-full">
-                <div id="day-buttons" class="flex space-x-3 min-w-max"></div>
-              </div>
-
-              <!-- Participant List Card -->
-              <div id="coachDisplay" class="text-sm text-gray-600 mt-2 mb-3"></div>
-              <div id="coach-names" class="mb-4 text-lg font-medium text-gray-800"></div>
-              <p id="assignedCoachesDisplay" class="text-gray-700 font-semibold mb-2"></p>
-              <div class="bg-white rounded-lg shadow overflow-hidden w-full">
-                <div class="px-6 py-4 border-b border-gray-200">
-                  <h2 id="selected-day-title" class="text-xl font-semibold text-gray-800"></h2>
+        <div class="max-w-4xl mx-auto">
+          <h2 class="text-2xl font-bold">Attendance</h2>
+          <div class="bg-white p-6 rounded-lg shadow-md">
+            <div class="w-full max-w-4xl mx-auto px-4 sm:px-6 md:px-8">
+                <!-- Header -->
+                <header class="flex items-center justify-between mb-6">
+                  <h1 id="month-title" class="text-3xl font-bold text-gray-900"></h1>
+        <p class="text-gray-600 text-sm sm:text-base">Select a day to view participants</p>
+                </header>
+  
+                <!-- Filter Buttons -->
+                <div id="attendance-filter-buttons" class="mb-4 flex flex-wrap gap-2">
+                  <button id="filter-hp" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">High Performance</button>
+                  <button id="filter-kc" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">Kids Camp</button>
+                  <button id="filter-ac" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">Adult Clinic</button>
                 </div>
-                <table class="min-w-full">
-                  <tbody id="attendance-body" class="divide-y divide-gray-200"></tbody>
-                </table>
-              </div>
-
-              <!-- Legend -->
-    <div class="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-center gap-4 text-sm text-gray-600 w-full">
-                <div class="flex items-center">
-                  <span class="inline-block w-3 h-3 rounded-full bg-green-500 mr-2"></span>
-                  <span>Currently signed up</span>
+  
+                <!-- Scrollable Day Strip -->
+      <div class="relative mb-8 overflow-x-auto pb-2 scrollbar-hide w-full">
+                  <div id="day-buttons" class="flex space-x-3 min-w-max"></div>
                 </div>
-                <div class="flex items-center">
-                  <span class="inline-block w-3 h-3 rounded-full bg-red-500 mr-2"></span>
-                  <span>Today</span>
+  
+                <!-- Participant List Card -->
+                <div id="coachDisplay" class="text-sm text-gray-600 mt-2 mb-3"></div>
+                <div id="coach-names" class="mb-4 text-lg font-medium text-gray-800"></div>
+                <p id="assignedCoachesDisplay" class="text-gray-700 font-semibold mb-2"></p>
+                <div class="bg-white rounded-lg shadow overflow-hidden w-full overflow-x-auto scrollbar-hide">
+                  <div class="px-6 py-4 border-b border-gray-200">
+                    <h2 id="selected-day-title" class="text-xl font-semibold text-gray-800"></h2>
+                  </div>
+                  <table class="min-w-max w-full">
+                    <tbody id="attendance-body" class="divide-y divide-gray-200"></tbody>
+                  </table>
+                </div>
+  
+                <!-- Legend -->
+      <div class="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-center gap-4 text-sm text-gray-600 w-full">
+                  <div class="flex items-center">
+                    <span class="inline-block w-3 h-3 rounded-full bg-green-500 mr-2"></span>
+                    <span>Currently signed up</span>
+                  </div>
+                  <div class="flex items-center">
+                    <span class="inline-block w-3 h-3 rounded-full bg-red-500 mr-2"></span>
+                    <span>Today</span>
+                  </div>
                 </div>
               </div>
-            </div>
-
-            <script>
-              const today = new Date();
-              const year = today.getFullYear();
-              const month = today.getMonth();
-              let currentYear = today.getFullYear();
-              let currentMonth = today.getMonth(); // 0-indexed
-
-              const dayButtonsContainer = document.getElementById("day-buttons");
-              const selectedDayTitle = document.getElementById("selected-day-title");
-              const participantList = document.getElementById("participant-list");
-              const monthTitle = document.getElementById("month-title");
-              
-              let selectedFullDate = null; // Will store YYYY-MM-DD
-              let currentPackageFilter = 'High Performance'; // 'All', 'High Performance', 'Kids Camp', 'Adult Clinic'
-
-              // Filter buttons
-              const filterHpButton = document.getElementById('filter-hp');
-              const filterKcButton = document.getElementById('filter-kc');
-              const filterAcButton = document.getElementById('filter-ac');
-              const filterButtons = [filterHpButton, filterKcButton, filterAcButton];
-
-              function setActiveFilter(packageType) {
-                currentPackageFilter = packageType;
-                filterButtons.forEach(button => {
-                  const buttonPackageType = button.id.replace('filter-', ''); // e.g., 'hp'
-                  let filterValue = 'High Performance';
-                  if (buttonPackageType === 'kc') filterValue = 'Kids Camp';
-                  else if (buttonPackageType === 'ac') filterValue = 'Adult Clinic';
-                  
-                  if (currentPackageFilter === filterValue) {
-                    button.classList.remove('bg-white', 'text-gray-700', 'hover:bg-gray-50');
-                    button.classList.add('bg-blue-600', 'text-white');
-                  } else {
-                    button.classList.remove('bg-blue-600', 'text-white');
-                    button.classList.add('bg-white', 'text-gray-700', 'hover:bg-gray-50');
-                  }
-                });
-                updateSelectedDayParticipants(); // Refresh list with new filter
-              }
-              filterHpButton.addEventListener('click', () => setActiveFilter('High Performance'));
-              filterKcButton.addEventListener('click', () => setActiveFilter('Kids Camp'));
-              filterAcButton.addEventListener('click', () => setActiveFilter('Adult Clinic'));
-
-              function renderCalendarDays() {
-                dayButtonsContainer.innerHTML = ""; // Clear existing buttons
-                monthTitle.textContent = new Date(currentYear, currentMonth).toLocaleString('default', { month: 'long', year: 'numeric' });
+  
+              <script>
+                const today = new Date();
+                const year = today.getFullYear();
+                const month = today.getMonth();
+                let currentYear = today.getFullYear();
+                let currentMonth = today.getMonth(); // 0-indexed
+  
+                const dayButtonsContainer = document.getElementById("day-buttons");
+                const selectedDayTitle = document.getElementById("selected-day-title");
+                const participantList = document.getElementById("participant-list");
+                const monthTitle = document.getElementById("month-title");
                 
-                const daysInCurrentMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
-                const firstDayOfMonth = new Date(currentYear, currentMonth, 1).getDay(); // 0 for Sunday, 1 for Monday...
-
-                // Optional: Add previous month button
-                // Optional: Add next month button
-
-                for (let day = 1; day <= daysInCurrentMonth; day++) {
-                  const fullDateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-                  const dateObj = new Date(fullDateStr);
-                  const isToday = dateObj.toDateString() === today.toDateString();
-                  
-                  const button = document.createElement("button");
-                  button.dataset.fulldate = fullDateStr; // Add data attribute for easy selection
-                  button.className = `flex flex-col items-center justify-center w-12 h-12 rounded-full transition-colors bg-white text-gray-700 hover:bg-blue-500 shadow-sm`;
-                  if (selectedFullDate === fullDateStr) {
-                    button.classList.add("bg-blue-600", "text-black", "shadow-md"); // Highlight selected
-                  }
-                  button.innerHTML = `
-                    <span class="text-base font-semibold">${day}</span>
-                    <div class="mt-1 flex space-x-1">
-                      ${isToday ? '<span class="block h-1.5 w-1.5 rounded-full bg-red-500"></span>' : ''}
-                    </div>
-                  `;
-                  button.addEventListener("click", () => {
-                    selectedFullDate = fullDateStr;
-                    renderCalendarDays(); 
-                    updateSelectedDayParticipants();
+                let selectedFullDate = null; // Will store YYYY-MM-DD
+                let currentPackageFilter = 'High Performance'; // 'All', 'High Performance', 'Kids Camp', 'Adult Clinic'
+  
+                // Filter buttons
+                const filterHpButton = document.getElementById('filter-hp');
+                const filterKcButton = document.getElementById('filter-kc');
+                const filterAcButton = document.getElementById('filter-ac');
+                const filterButtons = [filterHpButton, filterKcButton, filterAcButton];
+  
+                function setActiveFilter(packageType) {
+                  currentPackageFilter = packageType;
+                  filterButtons.forEach(button => {
+                    const buttonPackageType = button.id.replace('filter-', ''); // e.g., 'hp'
+                    let filterValue = 'High Performance';
+                    if (buttonPackageType === 'kc') filterValue = 'Kids Camp';
+                    else if (buttonPackageType === 'ac') filterValue = 'Adult Clinic';
+                    
+                    if (currentPackageFilter === filterValue) {
+                      button.classList.remove('bg-white', 'text-gray-700', 'hover:bg-gray-50');
+                      button.classList.add('bg-blue-600', 'text-white');
+                    } else {
+                      button.classList.remove('bg-blue-600', 'text-white');
+                      button.classList.add('bg-white', 'text-gray-700', 'hover:bg-gray-50');
+                    }
                   });
-                  dayButtonsContainer.appendChild(button);
+                  updateSelectedDayParticipants(); // Refresh list with new filter
                 }
-                
-                // If no date is selected yet, and it's the current month, select today
-                if (!selectedFullDate && currentYear === today.getFullYear() && currentMonth === today.getMonth()) {
-                    selectedFullDate = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-                    // Calling renderCalendarDays again will handle highlighting and then scrolling.
-                    // This recursive call is acceptable if it's guaranteed to happen only once during initialization.
-                    renderCalendarDays(); 
-                    updateSelectedDayParticipants(); // Fetch data for today
-                    return; // Exit here to avoid running scrollToSelectedDay before re-render
-                }
-
-                scrollToSelectedDay(); // Call scroll function after buttons are rendered
-
-                // Update selected day title if a date is selected (moved after initial selection logic)
-                if (selectedFullDate) {
-                    const dateParts = selectedFullDate.split('-');
-                    const selectedDayOfMonth = parseInt(dateParts[2], 10);
-                    const monthNameDisplay = new Date(currentYear, currentMonth).toLocaleString('default', { month: 'long' });
-                    selectedDayTitle.textContent = `${monthNameDisplay} ${selectedDayOfMonth}'s Participants`;
-                }
-              }
-
-              function scrollToSelectedDay() {
-                if (selectedFullDate && dayButtonsContainer) {
-                  const selectedButton = Array.from(dayButtonsContainer.children).find(btn => btn.dataset.fulldate === selectedFullDate);
-                  if (selectedButton) {
-                    selectedButton.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
-                  }
-                }
-              }
-
-              async function updateSelectedDayParticipants() {
-                if (!selectedFullDate) {
-                  const tbody = document.getElementById("attendance-body");
-                  tbody.innerHTML = '<tr><td colspan="2" class="py-2 px-4 border text-gray-500 italic">Select a date to view participants.</td></tr>';
-                  selectedDayTitle.textContent = "No date selected";
-                  return;
-                }
-
-                const dateParts = selectedFullDate.split('-');
-                const dayOfMonth = parseInt(dateParts[2], 10);
-                const monthNameDisplay = new Date(currentYear, currentMonth).toLocaleString('default', { month: 'long' });
-                selectedDayTitle.textContent = `${monthNameDisplay} ${dayOfMonth}'s Participants`;
-                const tbody = document.getElementById("attendance-body");
-                tbody.innerHTML = '<tr><td colspan="2" class="py-2 px-4 border text-gray-600">Loading participants...</td></tr>';
-
-                try {
-                  const selectedProgram = currentPackageFilter;
-                  const selectedDate = selectedFullDate;
-                  const url = `/api/instructor/attendance?date=${selectedDate}&program=${selectedProgram}`;
+                filterHpButton.addEventListener('click', () => setActiveFilter('High Performance'));
+                filterKcButton.addEventListener('click', () => setActiveFilter('Kids Camp'));
+                filterAcButton.addEventListener('click', () => setActiveFilter('Adult Clinic'));
+  
+                function renderCalendarDays() {
+                  dayButtonsContainer.innerHTML = ""; // Clear existing buttons
+                  monthTitle.textContent = new Date(currentYear, currentMonth).toLocaleString('default', { month: 'long', year: 'numeric' });
                   
-                  const response = await fetch(url);
-                  if (!response.ok) {
-                    throw new Error("HTTP error " + response.status);
-                  }
-                  const data = await response.json();
-                  console.log('API Response:', data); // Log the raw API response
-                  const { coaches, students } = data;
-                  console.log('Coaches:', coaches); // Log the coaches array
-                  console.log('Students:', students); // Log the students array
-                  debugger; // Pause execution for inspection
-                  tbody.innerHTML = '';
-
-                  // Display coach names
-                  const coachSection = document.getElementById('coachDisplay');
-                  coachSection.innerText = coaches.length > 0 ? `Coaches: ${coaches.join(', ')}` : 'No coaches assigned.';
-
-                  students.forEach(row => {
-                    const tr = document.createElement('tr');
-                    tr.innerHTML = `
-                      <td class="py-2 px-4 border-b">${row.participant_name}</td>
-                      <td class="py-2 px-4 border-b">${row.package_name}</td>
+                  const daysInCurrentMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+                  const firstDayOfMonth = new Date(currentYear, currentMonth, 1).getDay(); // 0 for Sunday, 1 for Monday...
+  
+                  // Optional: Add previous month button
+                  // Optional: Add next month button
+  
+                  for (let day = 1; day <= daysInCurrentMonth; day++) {
+                    const fullDateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                    const dateObj = new Date(fullDateStr);
+                    const isToday = dateObj.toDateString() === today.toDateString();
+                    
+                    const button = document.createElement("button");
+                    button.dataset.fulldate = fullDateStr; // Add data attribute for easy selection
+                    button.className = `flex flex-col items-center justify-center w-12 h-12 rounded-full transition-colors bg-white text-gray-700 hover:bg-blue-500 shadow-sm`;
+                    if (selectedFullDate === fullDateStr) {
+                      button.classList.add("bg-blue-600", "text-black", "shadow-md"); // Highlight selected
+                    }
+                    button.innerHTML = `
+                      <span class="text-base font-semibold">${day}</span>
+                      <div class="mt-1 flex space-x-1">
+                        ${isToday ? '<span class="block h-1.5 w-1.5 rounded-full bg-red-500"></span>' : ''}
+                      </div>
                     `;
-                    tbody.appendChild(tr);
-                  });
-                } catch (error) {
-                  console.error("Error fetching attendance:", error);
-                  tbody.innerHTML = `<tr><td colspan="2" class="py-2 px-4 border text-red-500 italic">Error loading participants: ${error.message}</td></tr>`;
+                    button.addEventListener("click", () => {
+                      selectedFullDate = fullDateStr;
+                      renderCalendarDays(); 
+                      updateSelectedDayParticipants();
+                    });
+                    dayButtonsContainer.appendChild(button);
+                  }
+                  
+                  // If no date is selected yet, and it's the current month, select today
+                  if (!selectedFullDate && currentYear === today.getFullYear() && currentMonth === today.getMonth()) {
+                      selectedFullDate = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+                      // Calling renderCalendarDays again will handle highlighting and then scrolling.
+                      // This recursive call is acceptable if it's guaranteed to happen only once during initialization.
+                      renderCalendarDays(); 
+                      updateSelectedDayParticipants(); // Fetch data for today
+                      return; // Exit here to avoid running scrollToSelectedDay before re-render
+                  }
+  
+                  scrollToSelectedDay(); // Call scroll function after buttons are rendered
+  
+                  // Update selected day title if a date is selected (moved after initial selection logic)
+                  if (selectedFullDate) {
+                      const dateParts = selectedFullDate.split('-');
+                      const selectedDayOfMonth = parseInt(dateParts[2], 10);
+                      const monthNameDisplay = new Date(currentYear, currentMonth).toLocaleString('default', { month: 'long' });
+                      selectedDayTitle.textContent = `${monthNameDisplay} ${selectedDayOfMonth}'s Participants`;
+                  }
                 }
-              }
-              
-              function initializeAttendanceView() {
-                const localToday = new Date(); 
-                currentYear = localToday.getFullYear();
-                currentMonth = localToday.getMonth();
-                selectedFullDate = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(localToday.getDate()).padStart(2, '0')}`;
+  
+                function scrollToSelectedDay() {
+                  if (selectedFullDate && dayButtonsContainer) {
+                    const selectedButton = Array.from(dayButtonsContainer.children).find(btn => btn.dataset.fulldate === selectedFullDate);
+                    if (selectedButton) {
+                      selectedButton.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+                    }
+                  }
+                }
+  
+                async function updateSelectedDayParticipants() {
+                  if (!selectedFullDate) {
+                    const tbody = document.getElementById("attendance-body");
+                    tbody.innerHTML = '<tr><td colspan="2" class="py-2 px-4 border text-gray-500 italic">Select a date to view participants.</td></tr>';
+                    selectedDayTitle.textContent = "No date selected";
+                    return;
+                  }
+  
+                  const dateParts = selectedFullDate.split('-');
+                  const dayOfMonth = parseInt(dateParts[2], 10);
+                  const monthNameDisplay = new Date(currentYear, currentMonth).toLocaleString('default', { month: 'long' });
+                  selectedDayTitle.textContent = `${monthNameDisplay} ${dayOfMonth}'s Participants`;
+                  const tbody = document.getElementById("attendance-body");
+                  tbody.innerHTML = '<tr><td colspan="2" class="py-2 px-4 border text-gray-600">Loading participants...</td></tr>';
+  
+                  try {
+                    const selectedProgram = currentPackageFilter;
+                    const selectedDate = selectedFullDate;
+                    const url = `/api/instructor/attendance?date=${selectedDate}&program=${selectedProgram}`;
+                    
+                    const response = await fetch(url);
+                    if (!response.ok) {
+                      throw new Error("HTTP error " + response.status);
+                    }
+                    const data = await response.json();
+                    console.log('API Response:', data); // Log the raw API response
+                    const { coaches, students } = data;
+                    console.log('Coaches:', coaches); // Log the coaches array
+                    console.log('Students:', students); // Log the students array
+                    debugger; // Pause execution for inspection
+                    tbody.innerHTML = '';
+  
+                    // Display coach names
+                    const coachSection = document.getElementById('coachDisplay');
+                    coachSection.innerText = coaches.length > 0 ? `Coaches: ${coaches.join(', ')}` : 'No coaches assigned.';
+  
+                    students.forEach(row => {
+                      const tr = document.createElement('tr');
+                      tr.innerHTML = `
+                        <td class="py-2 px-4 border-b">${row.participant_name}</td>
+                        <td class="py-2 px-4 border-b">${row.package_name}</td>
+                      `;
+                      tbody.appendChild(tr);
+                    });
+                  } catch (error) {
+                    console.error("Error fetching attendance:", error);
+                    tbody.innerHTML = `<tr><td colspan="2" class="py-2 px-4 border text-red-500 italic">Error loading participants: ${error.message}</td></tr>`;
+                  }
+                }
                 
-                if (typeof renderCalendarDays === 'function') {
-                  renderCalendarDays();
+                function initializeAttendanceView() {
+                  const localToday = new Date(); 
+                  currentYear = localToday.getFullYear();
+                  currentMonth = localToday.getMonth();
+                  selectedFullDate = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(localToday.getDate()).padStart(2, '0')}`;
+                  
+                  if (typeof renderCalendarDays === 'function') {
+                    renderCalendarDays();
+                  }
+                  if (typeof setActiveFilter === 'function') { // Ensure filter buttons are styled correctly
+                      setActiveFilter('High Performance');
+                  }
                 }
-                if (typeof setActiveFilter === 'function') { // Ensure filter buttons are styled correctly
-                    setActiveFilter('High Performance');
-                }
-              }
-
-              // Initial render
-              renderCalendarDays();
-              // setActiveFilter('All'); // Call here if attendance is visible by default and not lazy-loaded.
-                                      // Otherwise, it's better in initializeAttendanceView or when the tab becomes active.
-
-            </script>
-          </body>
-          </html>
+  
+                // Initial render
+                renderCalendarDays();
+                // setActiveFilter('All'); // Call here if attendance is visible by default and not lazy-loaded.
+                                        // Otherwise, it's better in initializeAttendanceView or when the tab becomes active.
+  
+              </script>
+          </div>
         </div>
       </div>
 
