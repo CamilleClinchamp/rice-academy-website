@@ -629,7 +629,7 @@ const PRICE_IDS = {
   "High Performance - 4/wk": "price_1RgIETRwmEclK3zKfO80GBUd", // Added for weekly plan
   "High Performance - 2/wk": "price_placeholder_high_perf_2wk",
   "High Performance - 5/wk": "price_placeholder_high_perf_5wk",
-  "Kids Camp - 3/wk": "price_placeholder_kids_camp_3wk",
+  "Kids Camp - Weekly (3/wk)": "price_1RgIGARwmEclK3zKPMpjeylL",
   "Adult Clinic - 1/wk": "price_placeholder_adult_clinic_1wk"
 };
 
@@ -4147,12 +4147,7 @@ app.post('/api/create-checkout-session', async (req, res) => {
     return res.status(400).json({ error: `Missing required fields: ${missingFields.join(', ')}.` });
   }
 
-  // Sanitize the program name to remove suffixes like " (Weekly)", " (Monthly)", etc.
-  console.log(`[create-checkout-session] Original program name: "${program}"`);
-  const sanitizedProgram = program.replace(/\s\([\w\s-]+\)$/, '').trim();
-  console.log(`[create-checkout-session] Sanitized program name: "${sanitizedProgram}"`);
-
-  const priceId = PRICE_IDS[sanitizedProgram];
+  const priceId = PRICE_IDS[program];
 
   if (!priceId) {
     console.error(`API Error in /api/create-checkout-session: Program "${program}" (sanitized to "${sanitizedProgram}") not found in PRICE_IDS.`);
