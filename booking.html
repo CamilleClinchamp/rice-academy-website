@@ -857,11 +857,17 @@
         console.log("Data being sent to backend for Stripe session creation (metadata):", bookingDataForStripe);
 
         const isMonthlyPlan = apiProgramName.toLowerCase().includes("monthly") ||
-                              apiProgramName.toLowerCase().includes("classes/week");
+                              apiProgramName.toLowerCase().includes("classes/week") ||
+                              state.classType === "High Performance";
         const targetStripeUrl = isMonthlyPlan ? '/api/create-setup-intent-checkout-session' : '/api/create-checkout-session';
         
         // The entire bookingDataForStripe object is passed as payload, which then becomes metadata
         const stripePayload = { ...bookingDataForStripe }; 
+
+        console.log("Jules's Debugging:");
+        console.log("apiProgramName:", apiProgramName);
+        console.log("isMonthlyPlan:", isMonthlyPlan);
+        console.log("targetStripeUrl:", targetStripeUrl);
 
         console.log(`Target Stripe URL: ${targetStripeUrl}, Is Monthly: ${isMonthlyPlan}`);
         // console.log("Payload for Stripe session (will become metadata):", stripePayload); // Redundant with earlier log
