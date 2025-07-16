@@ -745,7 +745,9 @@
       };
 
       // Conditionally add studentId to packageData
-      if (typeof state.selectedStudentId === 'number' && state.selectedStudentId > 0) {
+      if (state.selectedStudentId === null) { // self booking
+        packageData.studentId = null;
+      } else if (typeof state.selectedStudentId === 'number' && state.selectedStudentId > 0) {
         packageData.studentId = state.selectedStudentId;
       }
 

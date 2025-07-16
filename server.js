@@ -5790,7 +5790,10 @@ app.post('/api/save-package', async (req, res) => {
         }
         dbStudentId = studentIdInt;
     }
-    }
+  } else {
+    // This is the case for self-booking where studentId is explicitly null.
+    dbStudentId = null;
+  }
   // If studentIdInt was null initially (e.g., not provided from frontend), dbStudentId remains null.
 
   const client = await pool.connect();
