@@ -620,7 +620,7 @@ const PRICE_IDS = {
   "High Performance - Day Pass": "price_1RgIFyRwmEclK3zKUiCAwiDI", // Example, ensure this is a one-time price
 
   // Recurring Price IDs (examples from problem description, replace with actual IDs)
-  "Kids Camp - Weekly (3/wk)": "price_1Rl08XRwmEclK3zKGoycEQev", // Example, ensure this is a recurring price
+ 
   "High Performance - 5/wk (Monthly)": "price_1RgIFgRwmEclK3zKXqJBIOok", // Example, ensure this is a recurring price
   "High Performance - 4/wk (Monthly)": "price_1RgIETRwmEclK3zKfO80GBUd", // Example, ensure this is a recurring price
   "High Performance - 2/wk (Monthly)": "price_1RhcHjRwmEclK3zK1uQP0yEy",  // Example, ensure this is a recurring price
