@@ -837,10 +837,10 @@ app.post('/api/admin/assign-coaches', async (req, res) => {
         return res.status(403).json({ message: 'Forbidden: Admin access required.' });
     }
 
-    const { program, dates, coaches } = req.body;
+    const { program, dates, coaches: newCoaches } = req.body;
 
-    if (!program || !Array.isArray(dates) || dates.length === 0 || !Array.isArray(coaches)) {
-        return res.status(400).json({ success: false, message: 'Program, dates, and coaches are required.' });
+    if (!program || !Array.isArray(dates) || dates.length === 0 || !Array.isArray(newCoaches)) {
+        return res.status(400).json({ success: false, message: 'Program, dates, and a list of coaches (even if empty) are required.' });
     }
 
     let client;
@@ -849,18 +849,41 @@ app.post('/api/admin/assign-coaches', async (req, res) => {
         await client.query('BEGIN');
 
         for (const date of dates) {
-            for (const coach of coaches) {
-                const insertQuery = `
-                    INSERT INTO daily_coach_assignments (program, assignment_date, coach_name)
-                    VALUES ($1, $2, $3)
-                    ON CONFLICT (program, assignment_date, coach_name) DO NOTHING;
+            // Step 1: Get existing coaches for the given program and date
+            const existingAssignmentsResult = await client.query(
+                'SELECT coach_name FROM daily_coach_assignments WHERE program = $1 AND assignment_date = $2',
+                [program, date]
+            );
+            const existingCoaches = existingAssignmentsResult.rows.map(r => r.coach_name);
+
+            // Step 2: Determine which coaches to add and which to remove
+            const coachesToAdd = newCoaches.filter(c => !existingCoaches.includes(c));
+            const coachesToRemove = existingCoaches.filter(c => !newCoaches.includes(c));
+
+            // Step 3: Insert new assignments
+            if (coachesToAdd.length > 0) {
+                for (const coach of coachesToAdd) {
+                    const insertQuery = `
+                        INSERT INTO daily_coach_assignments (program, assignment_date, coach_name)
+                        VALUES ($1, $2, $3)
+                        ON CONFLICT (program, assignment_date, coach_name) DO NOTHING;
+                    `;
+                    await client.query(insertQuery, [program, date, coach]);
+                }
+            }
+
+            // Step 4: Remove assignments that are no longer valid
+            if (coachesToRemove.length > 0) {
+                const deleteQuery = `
+                    DELETE FROM daily_coach_assignments
+                    WHERE program = $1 AND assignment_date = $2 AND coach_name = ANY($3::text[]);
                 `;
-                await client.query(insertQuery, [program, date, coach]);
+                await client.query(deleteQuery, [program, date, coachesToRemove]);
             }
         }
 
         await client.query('COMMIT');
-        res.status(200).json({ success: true, message: 'Coach assignments saved successfully.' });
+        res.status(200).json({ success: true, message: 'Coach assignments updated successfully.' });
     } catch (err) {
         if (client) {
             await client.query('ROLLBACK');
