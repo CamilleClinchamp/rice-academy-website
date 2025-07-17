@@ -43,9 +43,10 @@
 
         <!-- Filters -->
         <div class="mb-6 flex flex-wrap justify-center gap-2 sm:space-x-4">
-          <button class="filter-btn active:bg-blue-100 hover:bg-blue-100 transition-colors text-gray-700 bg-white border border-gray-300 px-4 py-2 rounded-full" data-filter="high-performance">High Performance</button>
-          <button class="filter-btn active:bg-blue-100 hover:bg-blue-100 transition-colors text-gray-700 bg-white border border-gray-300 px-4 py-2 rounded-full" data-filter="adult-clinic">Adult Clinic</button>
-          <button class="filter-btn active:bg-blue-100 hover:bg-blue-100 transition-colors text-gray-700 bg-white border border-gray-300 px-4 py-2 rounded-full" data-filter="kids-camp">Kids Camp</button>
+          <button class="filter-btn active:bg-blue-100 hover:bg-blue-100 transition-colors text-gray-700 bg-white border border-gray-300 px-4 py-2 rounded-full" data-filter="Summer Camp">High Performance</button>
+          <button class="filter-btn active:bg-blue-100 hover:bg-blue-100 transition-colors text-gray-700 bg-white border border-gray-300 px-4 py-2 rounded-full" data-filter="Group Lesson">Adult Clinic</button>
+          <button class="filter-btn active:bg-blue-100 hover:bg-blue-100 transition-colors text-gray-700 bg-white border border-gray-300 px-4 py-2 rounded-full" data-filter="Kids Camp">Kids Camp</button>
+          <button class="filter-btn active:bg-blue-100 hover:bg-blue-100 transition-colors text-gray-700 bg-white border border-gray-300 px-4 py-2 rounded-full" data-filter="Private Lessons">Private Lessons</button>
         </div>
 
         <!-- Scrollable Day Strip -->
@@ -91,7 +92,7 @@
         let currentMonth = new Date().getMonth();
         let currentYear = new Date().getFullYear();
         let selectedDate = "";
-        let selectedFilter = "high-performance"; // Default filter
+        let selectedFilter = "Summer Camp"; // Default filter
         let monthlyAttendanceData = {};
         let dailyAttendanceData = {};
 
@@ -137,11 +138,13 @@
           }
 
           try {
+            console.log(`[DEBUG] Fetching attendance for date: ${date}, program: ${program}`);
             const response = await fetch(`/api/instructor/attendance?date=${date}&program=${program}`);
             if (!response.ok) {
               throw new Error(`HTTP error! status: ${response.status}`);
             }
             const data = await response.json();
+            console.log(`[DEBUG] API Response:`, data);
             dailyAttendanceData[cacheKey] = data;
             return data;
           } catch (error) {
@@ -230,7 +233,9 @@
           const dateString = `${year}-${String(currentMonth + 1).padStart(2, '0')}-${String(date).padStart(2, '0')}`;
           
           try {
+            console.log(`[DEBUG] Updating selected day: ${dateString}, filter: ${selectedFilter}`);
             const attendanceData = await fetchDailyAttendance(dateString, selectedFilter);
+            console.log(`[DEBUG] Attendance data received:`, attendanceData);
             
             // Clear loading states
             participantList.innerHTML = "";
@@ -238,13 +243,16 @@
 
             // Display participants
             if (attendanceData.students && attendanceData.students.length > 0) {
+              console.log(`[DEBUG] Found ${attendanceData.students.length} students:`, attendanceData.students);
               attendanceData.students.forEach(student => {
+                console.log(`[DEBUG] Processing student:`, student);
                 const li = document.createElement("li");
                 li.className = "py-2 flex items-center";
                 li.innerHTML = `<span class="inline-block w-3 h-3 rounded-full bg-green-500 mr-3"></span><span>${student.participant_name}</span>`;
                 participantList.appendChild(li);
               });
             } else {
+              console.log(`[DEBUG] No students found in data:`, attendanceData);
               const li = document.createElement("li");
               li.className = "py-2 text-gray-500 italic";
               li.textContent = "No participants found.";
@@ -253,6 +261,7 @@
 
             // Display coaches
             if (attendanceData.coaches && attendanceData.coaches.length > 0) {
+              console.log(`[DEBUG] Found ${attendanceData.coaches.length} coaches:`, attendanceData.coaches);
               attendanceData.coaches.forEach(coach => {
                 const li = document.createElement("li");
                 li.className = "py-2";
@@ -260,6 +269,7 @@
                 coachList.appendChild(li);
               });
             } else {
+              console.log(`[DEBUG] No coaches found in data:`, attendanceData);
               const li = document.createElement("li");
               li.className = "py-2 text-gray-500 italic";
               li.textContent = "No coaches found.";

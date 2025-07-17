@@ -6237,7 +6237,15 @@ app.get('/api/instructor/attendance', async (req, res) => {
         FROM user_package_dates upd
         JOIN packages p ON upd.package_id = p.id
         JOIN students s ON upd.student_id = s.id
-        WHERE upd.selected_date = $1 AND p.program = $2
+        WHERE upd.selected_date = $1 AND (
+          CASE 
+            WHEN $2 = 'Summer Camp' THEN LOWER(p.program) LIKE '%summer%'
+            WHEN $2 = 'Kids Camp' THEN LOWER(p.program) LIKE '%kid%' AND NOT LOWER(p.program) LIKE '%summer%'
+            WHEN $2 = 'Group Lesson' THEN (LOWER(p.program) LIKE '%group%' OR LOWER(p.program) LIKE '%adult%')
+            WHEN $2 = 'Private Lessons' THEN (LOWER(p.program) LIKE '%private%' OR LOWER(p.program) LIKE '%tennis private%')
+            ELSE p.program = $2
+          END
+        )
       `;
       const attendanceResult = await client.query(attendanceQuery, [selectedDate, program]);
       console.log(`[API /api/instructor/attendance] Students query result:`, attendanceResult.rows);
