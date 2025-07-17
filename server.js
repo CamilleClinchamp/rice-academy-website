@@ -220,13 +220,9 @@ async function ensureCoachAssignmentsTable() {
   let client;
   try {
     client = await pool.connect();
-    // Drop the old table if it exists
-    await client.query('DROP TABLE IF EXISTS daily_coach_assignments;');
-    console.log('Dropped old "daily_coach_assignments" table (if it existed).');
-
     // Create the new table with the correct schema
     const createTableQuery = `
-      CREATE TABLE daily_coach_assignments (
+      CREATE TABLE IF NOT EXISTS daily_coach_assignments (
           id SERIAL PRIMARY KEY,
           program TEXT NOT NULL,
           assignment_date DATE NOT NULL,
