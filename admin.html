@@ -1001,11 +1001,11 @@
                 <label class="block text-sm font-medium text-gray-700 mb-1">Compensation Type</label>
                 <div class="flex space-x-4">
                   <label class="inline-flex items-center">
-                    <input type="radio" name="compensation-type" value="fixed" checked class="form-radio h-4 w-4 text-blue-600"/>
+                    <input type="radio" name="compensation-type" value="fixed_amount" checked class="form-radio h-4 w-4 text-blue-600"/>
                     <span class="ml-2">Fixed Amount</span>
                   </label>
                   <label class="inline-flex items-center">
-                    <input type="radio" name="compensation-type" value="percentage" class="form-radio h-4 w-4 text-blue-600"/>
+                    <input type="radio" name="compensation-type" value="percentage_amount" class="form-radio h-4 w-4 text-blue-600"/>
                     <span class="ml-2">Percentage</span>
                   </label>
                 </div>
@@ -1102,7 +1102,7 @@
           // Toggle input based on compensation type
           compTypeRadios.forEach(radio => {
             radio.addEventListener("change", () => {
-              if (radio.value === "fixed") {
+              if (radio.value === "fixed_amount") {
                 amountContainer.style.display = "block";
                 percentageContainer.style.display = "none";
               } else {
@@ -1121,13 +1121,13 @@
             const percentage = percentageInput.value.trim();
       
             if (!selectedCoachId || !selectedCampType ||
-              (compensationType === "fixed" && !amount) ||
-              (compensationType === "percentage" && !percentage)) {
+              (compensationType === "fixed_amount" && !amount) ||
+              (compensationType === "percentage_amount" && !percentage)) {
               alert("Please fill in all required fields.");
               return;
             }
       
-            const rateValue = compensationType === 'fixed' ? amount : percentage;
+            const rateValue = compensationType === 'fixed_amount' ? amount : percentage;
 
             const newRate = {
               coach_id: selectedCoachId,
