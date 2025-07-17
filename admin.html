@@ -28,21 +28,25 @@
       transition: background-color 0.3s, color 0.3s;
     }
     .active-nav-link {
-      background-color: #0a2f5a !important;
-      color: white !important;
+      background-color: #0a2f5a !important; /* Dark blue background */
+      color: white !important; /* White text */
     }
+    /* Ensure the hover effect on active link doesn't change background */
     .active-nav-link:hover {
-      background-color: #0a2f5a !important;
+      background-color: #0a2f5a !important; 
     }
+    /* If SVGs are used and need to change color, they might need specific rules */
     .active-nav-link svg {
-      stroke: white !important;
+      stroke: white !important; /* Example: Make SVG stroke white */
     }
+    /* Added for Modal functionality */
     .modal {
-      display: none;
+      display: none; /* Hidden by default */
     }
     .modal.active {
-      display: flex;
+      display: flex; /* Shown when active */
     }
+    /* Fade Animation from create_lesson_plan.html */
     @keyframes fadeIn {
       from { opacity: 0; }
       to { opacity: 1; }
@@ -50,52 +54,186 @@
     .animate-fadeIn {
       animation: fadeIn 0.2s ease-in-out;
     }
+
+    /* Styles from admin_history.html for History Tab integration */
     .student-marked-for-deletion {
       text-decoration: line-through;
-      color: #999;
+      color: #999; /* Consider Tailwind: text-gray-400 */
     }
-    .student-list-editing {
-      list-style-type: none;
-      padding-left: 0;
-      margin-top: 0;
-      margin-bottom: 0;
+    .student-list-editing { /* Used for displaying students in edit mode in history table */
+      list-style-type: none; 
+      padding-left: 0;      
+      margin-top: 0;         
+      margin-bottom: 0;      
     }
     .student-list-editing li {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 2px 0;
+      display: flex;          
+      align-items: center;    
+      justify-content: space-between; 
+      padding: 2px 0;       
     }
-    .delete-student-btn, .undo-student-delete-btn {
-      margin-left: 8px;
-      padding: 2px 6px;
-      font-size: 0.8em;
+    .delete-student-btn, .undo-student-delete-btn { /* Tailwind classes will be preferred for these */
+      margin-left: 8px; 
+      padding: 2px 6px; 
+      font-size: 0.8em; 
       border-radius: 3px;
       cursor: pointer;
     }
     .delete-student-btn {
-      background-color: #f8f9fa;
-      color: #dc3545;
-      border: 1px solid #dc3545;
+      background-color: #f8f9fa; /* Tailwind: bg-gray-50 */
+      color: #dc3545; /* Tailwind: text-red-600 */
+      border: 1px solid #dc3545; /* Tailwind: border-red-600 */
     }
     .delete-student-btn:hover {
-      background-color: #dc3545;
-      color: white;
+      background-color: #dc3545; /* Tailwind: hover:bg-red-600 */
+      color: white; /* Tailwind: hover:text-white */
     }
     .undo-student-delete-btn {
-      color: #28a745;
-      border-color: #28a745;
+      color: #28a745; /* Tailwind: text-green-600 */
+      border-color: #28a745; /* Tailwind: border-green-600 */
     }
     .undo-student-delete-btn:hover {
-      background-color: #28a745;
-      color: white;
+      background-color: #28a745; /* Tailwind: hover:bg-green-600 */
+      color: white; /* Tailwind: hover:text-white */
     }
     .table-scroll-container {
       max-height: 500px;
       overflow-y: auto;
-      border: 1px solid var(--border-color);
-      border-radius: 0.5rem;
+      border: 1px solid var(--border-color); /* Use variable */
+      border-radius: 0.5rem; 
     }
+
+    /* Styles for .responsive-table and its components from admin_history.html */
+    .responsive-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 600px; /* Ensures table is scrollable on small screens if needed */
+    }
+
+    .responsive-table caption {
+      caption-side: top;
+      font-size: 1.1rem;
+      font-weight: bold;
+      margin-bottom: 0.5rem;
+      color: var(--primary-color);
+      text-align: left;
+    }
+
+    .responsive-table thead {
+      background-color: var(--header-bg);
+      color: var(--primary-color);
+    }
+
+    .responsive-table th,
+    .responsive-table td {
+      padding: 0.75rem 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .responsive-table th {
+      font-weight: bold; 
+      white-space: nowrap;
+    }
+
+    /* Sticky header for scrollable table */
+    .table-scroll-container .responsive-table thead th {
+      position: sticky;
+      top: 0;
+      background-color: var(--header-bg); /* Ensure this matches thead background */
+      z-index: 10; 
+    }
+
+    .responsive-table tr:nth-child(even) {
+      background-color: var(--bg-color); /* Or #f9f9f9 if var(--bg-color) is too light/dark */
+    }
+
+    .responsive-table tr:hover {
+      background-color: var(--hover-bg);
+    }
+
+    /* Responsive adjustments from admin_history.html */
+    @media (max-width: 768px) {
+      #history .responsive-table thead,
+      #attendance .min-w-full thead { /* Scope to history and attendance tables */
+        display: none;
+      }
+
+      #history .responsive-table,
+      #history .responsive-table tbody,
+      #history .responsive-table tr,
+      #history .responsive-table td,
+      #attendance .min-w-full,
+      #attendance .min-w-full tbody,
+      #attendance .min-w-full tr,
+      #attendance .min-w-full td {
+        display: block;
+        width: 100%;
+      }
+
+      #history .responsive-table tr {
+        margin-bottom: 1rem;
+        border: 1px solid var(--border-color); 
+        border-radius: 0.5rem; 
+        background-color: var(--card-bg); 
+        box-shadow: 0 1px 4px rgba(0,0,0,0.05); 
+      }
+
+      #history .responsive-table td {
+        display: flex; 
+        justify-content: space-between; 
+        padding: 0.6rem 1rem; 
+        font-size: 0.95rem;
+        border-bottom: 1px solid var(--border-color); 
+      }
+      
+      #history .responsive-table td:last-child {
+        border-bottom: none; 
+      }
+
+      #history .responsive-table td::before,
+      #attendance .min-w-full td::before {
+        content: attr(data-label);
+        font-weight: bold;
+        color: #6b7280; /* Consider var(--text-secondary-color) if defined */
+        float: left;
+        padding-right: 1rem;
+      }
+
+      #attendance .min-w-full tr {
+        margin-bottom: 1rem;
+        border: 1px solid var(--border-color);
+        border-radius: 0.5rem;
+        background-color: var(--card-bg);
+        box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+      }
+
+      #attendance .min-w-full td {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.6rem 1rem;
+        font-size: 0.95rem;
+        border-bottom: 1px solid var(--border-color);
+        text-align: right;
+      }
+
+      #attendance .min-w-full td:last-child {
+        border-bottom: none;
+      }
+    }
+    /* End of Styles from admin_history.html */
+
+    /* Ensure styles for Coach Payroll table are explicit */
+    #coachPayrollBody td.text-right, 
+    #CoachPayroll thead th.text-right {
+      text-align: right;
+    }
+    /* Ensure consistent padding for Coach Payroll table cells, matching Tailwind's px-4 py-3 */
+    #coachPayrollBody td, 
+    #CoachPayroll thead th {
+       padding: 0.75rem 1rem; /* Equivalent to py-3 px-4 */
+    }
+
     @keyframes spin {
         from {
             transform: rotate(0deg);
@@ -104,27 +242,29 @@
             transform: rotate(360deg);
         }
     }
-    .explore-button {
-      font-family: Arial, sans-serif;
-      font-size: 1rem;
-      font-weight: 400;
-      background-color: #3b82f6;
-      color: white;
-      padding: 0.75rem 2rem;
-      border: none;
-      border-radius: 9999px;
-      box-shadow:
-        0 10px 15px -3px rgba(0, 0, 0, 0.1),
-        0   4px  6px -2px rgba(0, 0, 0, 0.05);
-      cursor: pointer;
-      transform-origin: center center;
-      transition: background-color 0.2s ease,
-                  transform 0.2s ease;
-    }
-    .explore-button:hover {
-      background-color: #2563eb;
-      transform: scale(1.05);
-    }
+    /* ===== Blue “Explore” button ===== */
+.explore-button {
+  font-family: Arial, sans-serif; /* same as <body> */
+  font-size: 1rem;                /* matches nav links’ default */
+  font-weight: 400;               /* normal weight, like the links */
+  background-color: #3b82f6;
+  color: white;
+  padding: 0.75rem 2rem;
+  border: none;
+  border-radius: 9999px;
+  box-shadow:
+    0 10px 15px -3px rgba(0, 0, 0, 0.1),
+    0   4px  6px -2px rgba(0, 0, 0, 0.05);
+  cursor: pointer;
+  transform-origin: center center;
+  transition: background-color 0.2s ease,
+              transform 0.2s ease;
+}
+
+.explore-button:hover {
+  background-color: #2563eb;
+  transform: scale(1.05);
+}
   </style>
   <!-- React & ReactDOM from CDN -->
   <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>  
@@ -132,7 +272,7 @@
   <!-- Babel for JSX support in browser -->
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 </head>
-<body class="min-h-screen bg-gray-100 flex overflow-x-hidden">
+<body class="min-h-screen bg-gray-100 flex">
 
   <!-- Sidebar -->
   <aside id="sidebar" class="fixed inset-y-0 left-0 z-30 w-64 bg-[#0c3c78] text-white transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out">
@@ -219,10 +359,12 @@
         <li class="relative group">
           <button class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <!-- Using a generic home/app icon, adjust if a specific one is preferred -->
               <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
               <polyline points="9 22 9 12 15 12 15 22"></polyline>
             </svg>
             <span class="ml-3">Home Apps</span>
+            <!-- Dropdown arrow -->
             <svg class="w-4 h-4 ml-auto transform group-hover:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
             </svg>
@@ -239,7 +381,7 @@
   </aside>
 
   <!-- Main Content -->
-  <div class="flex flex-col w-full min-h-screen md:ml-64">
+  <div class="flex-1 flex flex-col md:ml-64">
     <!-- Header -->
     <header class="bg-white shadow-sm">
       <div class="flex justify-between items-center px-6 py-4">
@@ -606,6 +748,10 @@
             </section>
           </div>
       
+         
+        <!-- Old fieldsets related to Financial Summary, Coach Payroll, Dashboard, and Expenses are removed as their content is now in tabs -->
+        <!-- The "Fixed Overhead Inputs" fieldset remains part of the main form, outside/after the tab content -->
+      
         </div>
       </main>
       </div>
@@ -742,277 +888,98 @@
       </div>
 
       <div id="attendance" class="hidden space-y-6">
-        <!-- BEGIN Attendance Shell Content (fully matched to admin_sidebar_shell.html, but with admin-specific IDs/classes) -->
-        <div class="w-full max-w-4xl mx-auto px-2 sm:px-6">
-          <!-- Header -->
-          <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-            <div class="flex items-center space-x-4">
-              <select id="attendance-month-select" class="text-base sm:text-xl font-bold text-gray-900 border rounded-md px-3 py-1 shadow-sm bg-white"></select>
-              <input id="attendance-year-input" type="number" class="w-20 text-center text-gray-700 border rounded-md shadow-sm" value="2025" />
-            </div>
-            <p class="text-gray-600 text-sm sm:text-base">Select a day to view participants and coaches</p>
-          </header>
-          <!-- Filters -->
-          <div class="mb-6 flex flex-wrap justify-center gap-2 sm:space-x-4">
-            <button class="attendance-filter-btn active:bg-blue-100 hover:bg-blue-100 transition-colors text-gray-700 bg-white border border-gray-300 px-4 py-2 rounded-full" data-filter="high-performance">High Performance</button>
-            <button class="attendance-filter-btn active:bg-blue-100 hover:bg-blue-100 transition-colors text-gray-700 bg-white border border-gray-300 px-4 py-2 rounded-full" data-filter="adult-clinic">Adult Clinic</button>
-            <button class="attendance-filter-btn active:bg-blue-100 hover:bg-blue-100 transition-colors text-gray-700 bg-white border border-gray-300 px-4 py-2 rounded-full" data-filter="kids-camp">Kids Camp</button>
-          </div>
-          <!-- Scrollable Day Strip -->
-          <div class="relative mb-8 overflow-x-auto pb-2 scrollbar-hide">
-            <div id="attendance-day-buttons" class="flex flex-nowrap space-x-3 min-w-max overflow-x-auto scroll-snap-x snap-x snap-mandatory px-1" style="scrollbar-width: thin;"></div>
-            <div class="absolute right-0 top-0 h-full w-8 bg-gradient-to-l from-white/80 to-transparent pointer-events-none"></div>
-          </div>
-          <!-- Participant & Coach List Card -->
-          <div class="bg-white rounded-lg shadow w-full overflow-hidden">
-            <div class="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-200">
-              <h2 id="attendance-selected-day-title" class="text-base sm:text-xl font-semibold text-gray-800"></h2>
-            </div>
-            <!-- Participants Section -->
-            <div class="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-200">
-              <h3 class="font-medium text-gray-700 mb-2 text-base sm:text-lg">Participants:</h3>
-              <div class="overflow-x-auto">
-                <table id="attendance-table" class="min-w-full divide-y divide-gray-200">
-                  <thead class="bg-gray-50">
-                    <tr>
-                      <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Participant Name</th>
-                      <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Package Name</th>
-                    </tr>
-                  </thead>
-                  <tbody id="attendance-table-body" class="bg-white divide-y divide-gray-200">
-                    <!-- Rows will be injected by JS -->
-                  </tbody>
+        <h2 class="text-2xl font-bold">Attendance</h2>
+        <div class="bg-white p-6 rounded-lg shadow-md">
+         
+          <body class="bg-gray-50 p-6 md:p-8 min-h-screen">
+  <div class="w-full mx-auto max-w-full sm:max-w-2xl md:max-w-3xl lg:max-w-4xl">
+              <!-- Header -->
+              <header class="flex flex-wrap items-center justify-between mb-6">
+                <h1 id="month-title" class="text-3xl font-bold text-gray-900 w-full md:w-auto mb-2 md:mb-0"></h1>
+                <p class="text-gray-600 text-sm sm:text-base w-full md:w-auto">Select a day to view participants</p>
+              </header>
+
+              <!-- Filter Buttons -->
+              <div id="attendance-filter-buttons" class="mb-4 flex flex-wrap gap-2 justify-center md:justify-start">
+                <button id="filter-hp" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">High Performance</button>
+                <button id="filter-kc" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">Kids Camp</button>
+                <button id="filter-ac" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">Adult Clinic</button>
+        </div>
+
+              <!-- Scrollable Day Strip -->
+    <div class="relative mb-8 overflow-x-auto pb-2 scrollbar-hide w-full">
+                <div id="day-buttons" class="flex space-x-3 min-w-max"></div>
+      </div>
+
+              <!-- Participant List Card -->
+              <div id="coachDisplay" class="text-sm text-gray-600 mt-2 mb-3"></div>
+              <div id="coach-names" class="mb-4 text-lg font-medium text-gray-800"></div>
+              <p id="assignedCoachesDisplay" class="text-gray-700 font-semibold mb-2"></p>
+              <div class="bg-white rounded-lg shadow overflow-hidden w-full">
+                <div class="px-6 py-4 border-b border-gray-200">
+                  <h2 id="selected-day-title" class="text-xl font-semibold text-gray-800"></h2>
+                </div>
+                <table class="min-w-full">
+                  <tbody id="attendance-body" class="divide-y divide-gray-200"></tbody>
                 </table>
               </div>
+
+              <!-- Legend -->
+    <div class="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-center gap-4 text-sm text-gray-600 w-full">
+                <div class="flex items-center">
+                  <span class="inline-block w-3 h-3 rounded-full bg-green-500 mr-2"></span>
+                  <span>Currently signed up</span>
+                </div>
+                <div class="flex items-center">
+                  <span class="inline-block w-3 h-3 rounded-full bg-red-500 mr-2"></span>
+                  <span>Today</span>
+                </div>
+              </div>
             </div>
-            <!-- Coaches Section -->
-            <div class="px-4 sm:px-6 py-3 sm:py-4">
-              <h3 class="font-medium text-gray-700 mb-2 text-base sm:text-lg">Coaches:</h3>
-              <ul id="attendance-coach-list" class="divide-y divide-gray-200"></ul>
+
+          </body>
+          </html>
+        </div>
+      </div>
+
+      <div id="coach-scheduler" class="hidden space-y-6">
+        <h2 class="text-2xl font-bold">Coach Scheduler</h2>
+        <div class="bg-white p-6 rounded-lg shadow-md">
+          <form id="coach-scheduler-form" class="space-y-6" onsubmit="handleCoachSchedulerSubmit(event)">
+            <!-- Program Selection -->
+            <div class="space-y-4">
+              <label class="block text-lg font-medium text-gray-700">Select Program</label>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3" id="program-buttons">
+                <!-- Filled dynamically by JS -->
+              </div>
             </div>
-          </div>
-          <!-- Legend -->
-          <div class="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-center gap-4 text-sm text-gray-600">
-            <div class="flex items-center">
-              <span class="inline-block w-3 h-3 rounded-full bg-green-500 mr-2"></span>
-              <span>Currently signed up</span>
+      
+            <!-- Calendar container -->
+            <div id="calendar-root" class="space-y-4"></div>
+
+            <!-- Coach Selection -->
+            <div class="space-y-4">
+              <label class="block text-lg font-medium text-gray-700">Select Coaches</label>
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="coach-scheduler-buttons">
+                <!-- Filled dynamically by JS -->
+              </div>
             </div>
-            <div class="flex items-center">
-              <span class="inline-block w-3 h-3 rounded-full bg-red-500 mr-2"></span>
-              <span>Today</span>
+      
+            <!-- Submit Button -->
+            <div class="pt-6">
+              <button type="submit" class="w-full py-3 px-4 rounded-md text-white font-medium bg-blue-600 hover:bg-blue-700">
+                Submit
+              </button>
+            </div>
+          </form>
+          <div id="assigned-coaches" class="mt-10">
+            <h2 class="text-xl font-semibold text-gray-700 mb-4">Current Assignments</h2>
+            <div id="assignments-list" class="space-y-2">
+              <p class="text-gray-500 italic">No assignments yet.</p>
             </div>
           </div>
         </div>
-        <!-- END Attendance Shell Content -->
-        <script>
-        // Attendance tab logic, only runs when Attendance tab is shown
-        (function() {
-          // Helper to check if Attendance tab is active
-          function isAttendanceActive() {
-            const attTab = document.getElementById('attendance');
-            return attTab && !attTab.classList.contains('hidden');
-          }
-          // Variables
-          const names = ['Alice Johnson', 'Ben Carter', 'Clara Smith', 'Daniel Kim', 'Elena Moore'];
-          const coachNames = ['John Trainer', 'Samantha Coach', 'Mike Fitness', 'Lily Instructor'];
-          const categories = ["high-performance", "adult-clinic", "kids-camp"];
-          let currentMonth = new Date().getMonth();
-          let currentYear = new Date().getFullYear();
-          let selectedDate = "";
-          let selectedFilter = "high-performance";
-          const monthNames = ["January", "February", "March", "April", "May", "June","July", "August", "September", "October", "November", "December"];
-          // DOM elements
-          function getEl(id) { return document.getElementById(id); }
-          // Populate month options
-          function populateMonths() {
-            const monthSelect = getEl("attendance-month-select");
-            if (!monthSelect) return;
-            monthSelect.innerHTML = "";
-            monthNames.forEach((name, index) => {
-              const option = document.createElement("option");
-              option.value = index;
-              option.textContent = name;
-              if (index === currentMonth) option.selected = true;
-              monthSelect.appendChild(option);
-            });
-          }
-          // Get days in month
-          function getDaysInMonth(month, year) {
-            return new Date(year, month + 1, 0).getDate();
-          }
-          // Generate mock data
-          function generateMockDataForDates(dates) {
-            const data = {};
-            dates.forEach(date => {
-              const participantCount = Math.floor(Math.random() * 5);
-              const coachCount = Math.floor(Math.random() * 3);
-              data[date] = {
-                participants: Array.from({ length: participantCount }, (_, idx) => ({
-                  id: idx + 1,
-                  name: names[idx % 5],
-                  category: categories[Math.floor(Math.random() * categories.length)]
-                })),
-                coaches: Array.from({ length: coachCount }, (_, idx) => ({
-                  id: idx + 1,
-                  name: coachNames[idx % 4],
-                  category: categories[Math.floor(Math.random() * categories.length)]
-                }))
-              };
-            });
-            return data;
-          }
-          // Update calendar
-          function updateCalendar(month, year) {
-            const today = new Date();
-            const isCurrentMonth = (month === today.getMonth()) && (year === today.getFullYear());
-            const totalDays = getDaysInMonth(month, year);
-            const futureDates = [];
-            for (let i = 1; i <= totalDays; i++) {
-              if (!isCurrentMonth || i >= today.getDate()) {
-                futureDates.push(i.toString());
-              }
-            }
-            const mockData = generateMockDataForDates(futureDates);
-            const dayButtonsContainer = getEl("attendance-day-buttons");
-            dayButtonsContainer.innerHTML = "";
-            selectedDate = futureDates[0];
-            futureDates.forEach((day) => {
-              const isToday = isCurrentMonth && parseInt(day) === today.getDate();
-              const hasParticipants = mockData[day]?.participants.length > 0;
-              const button = document.createElement("button");
-              let baseClass = `flex flex-col items-center justify-center w-12 h-12 rounded-full transition-colors snap-start `;
-              let colorClass = '';
-              let pointerEvents = '';
-              if (selectedDate === day) {
-                colorClass = 'bg-blue-600 text-white shadow-md';
-                pointerEvents = 'pointer-events-none';
-              } else {
-                colorClass = 'bg-white text-gray-700 hover:bg-gray-100 shadow-sm';
-              }
-              button.className = baseClass + colorClass + ' ' + pointerEvents;
-              button.setAttribute("data-day", day);
-              button.innerHTML = `
-                <span class="text-base font-semibold">${day}</span>
-                <div class="mt-1 flex space-x-1">
-                  ${isToday ? '<span class="block h-1.5 w-1.5 rounded-full bg-red-500"></span>' : ''}
-                  ${hasParticipants ? '<span class="block h-1.5 w-1.5 rounded-full bg-green-500"></span>' : ''}
-                </div>
-              `;
-              button.addEventListener("click", () => {
-                selectedDate = day;
-                updateSelectedDay(mockData, day, monthNames[month], year);
-                dayButtonsContainer.querySelectorAll("button").forEach(btn => {
-                  btn.classList.remove("bg-blue-600", "text-white", "shadow-md");
-                  btn.classList.add("bg-white", "text-gray-700", "hover:bg-gray-100", "shadow-sm");
-                  btn.classList.remove("pointer-events-none");
-                });
-                button.classList.remove("bg-white", "text-gray-700", "hover:bg-gray-100", "shadow-sm");
-                button.classList.add("bg-blue-600", "text-white", "shadow-md", "pointer-events-none");
-              });
-              dayButtonsContainer.appendChild(button);
-            });
-            setTimeout(() => {
-              updateSelectedDay(mockData, selectedDate, monthNames[month], year);
-            }, 300);
-          }
-          // Update selected day
-          function updateSelectedDay(data, date, monthName, year) {
-            const selectedDayTitle = getEl("attendance-selected-day-title");
-            selectedDayTitle.textContent = `${monthName} ${date}, ${year}`;
-            const attendanceTableBody = getEl("attendance-table-body");
-            const coachList = getEl("attendance-coach-list");
-            attendanceTableBody.innerHTML = "<tr><td colspan='2' class='text-center text-gray-500 italic'>Loading...</td></tr>";
-            coachList.innerHTML = "";
-
-            // Fetch real attendance data from backend
-            const selectedDateStr = `${year}-${String(monthNames.indexOf(monthName)+1).padStart(2,'0')}-${String(date).padStart(2,'0')}`;
-            let program = selectedFilter;
-            // Map filter to program name as in your DB
-            if (program === 'high-performance') program = 'High Performance';
-            if (program === 'adult-clinic') program = 'Adult Clinic';
-            if (program === 'kids-camp') program = 'Kids Camp';
-
-            fetch(`/api/instructor/attendance?selectedDate=${encodeURIComponent(selectedDateStr)}&program=${encodeURIComponent(program)}`)
-              .then(res => res.json())
-              .then(data => {
-                // Populate participants table
-                attendanceTableBody.innerHTML = "";
-                if (data.students && data.students.length > 0) {
-                  data.students.forEach(row => {
-                    const tr = document.createElement('tr');
-                    tr.innerHTML = `<td class='px-6 py-4 whitespace-nowrap'>${row.participant_name}</td><td class='px-6 py-4 whitespace-nowrap'>${row.package_name}</td>`;
-                    attendanceTableBody.appendChild(tr);
-                  });
-                } else {
-                  attendanceTableBody.innerHTML = "<tr><td colspan='2' class='text-center text-gray-500 italic'>No participants found.</td></tr>";
-                }
-                // Populate coaches list if available
-                if (data.coaches && data.coaches.length > 0) {
-                  data.coaches.forEach(c => {
-                    const li = document.createElement("li");
-                    li.className = "py-2";
-                    li.textContent = c;
-                    coachList.appendChild(li);
-                  });
-                } else {
-                  const li = document.createElement("li");
-                  li.className = "py-2 text-gray-500 italic";
-                  li.textContent = "No coaches found.";
-                  coachList.appendChild(li);
-                }
-              })
-              .catch(() => {
-                attendanceTableBody.innerHTML = "<tr><td colspan='2' class='text-center text-red-500 italic'>Error loading attendance data.</td></tr>";
-                coachList.innerHTML = "<li class='py-2 text-gray-500 italic'>No coaches found.</li>";
-              });
-          }
-          // Filter Button Logic
-          document.querySelectorAll(".attendance-filter-btn").forEach(btn => {
-            // Set default active state
-            if (btn.dataset.filter === selectedFilter) {
-              btn.classList.add("bg-blue-100");
-            }
-            btn.addEventListener("click", () => {
-              document.querySelectorAll(".attendance-filter-btn").forEach(b => b.classList.remove("bg-blue-100"));
-              btn.classList.add("bg-blue-100");
-              selectedFilter = btn.getAttribute("data-filter");
-              // Re-render the current day with new filter
-              const monthSelect = getEl("attendance-month-select");
-              const yearInput = getEl("attendance-year-input");
-              const month = parseInt(monthSelect.value);
-              const year = parseInt(yearInput.value);
-              const totalDays = getDaysInMonth(month, year);
-              const futureDates = [];
-              const today = new Date();
-              const isCurrentMonth = (month === today.getMonth()) && (year === today.getFullYear());
-              for (let i = 1; i <= totalDays; i++) {
-                if (!isCurrentMonth || i >= today.getDate()) {
-                  futureDates.push(i.toString());
-                }
-              }
-              const mockData = generateMockDataForDates(futureDates);
-              updateSelectedDay(mockData, selectedDate, monthNames[month], year);
-            });
-          });
-          // Event Listeners for month/year
-          const monthSelect = getEl("attendance-month-select");
-          const yearInput = getEl("attendance-year-input");
-          monthSelect.addEventListener("change", () => {
-            currentMonth = parseInt(monthSelect.value);
-            currentYear = parseInt(yearInput.value);
-            updateCalendar(currentMonth, currentYear);
-          });
-          yearInput.addEventListener("input", () => {
-            currentYear = parseInt(yearInput.value);
-            updateCalendar(currentMonth, currentYear);
-          });
-          // Initial load
-          populateMonths();
-          updateCalendar(currentMonth, currentYear);
-        })();
-        </script>
       </div>
-
 
       <div id="coach-pay" class="hidden space-y-6">
         <div class="max-w-7xl mx-auto">
@@ -1116,10 +1083,10 @@
                 </tbody>
               </table>
             </div>
-          </div>
-        </div>
-      
-        <script>
+  </div>
+</div>
+
+<script>
           let coachPay_coaches = [];
           let savedRates = [];
           let searchTerm = "";
@@ -1310,14 +1277,6 @@
         // If the button has an icon, you might want to change its color too,
         // e.g., buttonElement.querySelector('svg').style.stroke = 'white';
       }
-
-      // --- Sidebar auto-close logic for mobile ---
-      const sidebar = document.getElementById('sidebar');
-      const hamburgerButton = document.querySelector('header button[onclick="toggleSidebar()"]');
-      if (sidebar && hamburgerButton && !sidebar.classList.contains('-translate-x-full') && hamburgerButton.offsetParent !== null) {
-        // Sidebar is open and hamburger is visible (mobile)
-        toggleSidebar();
-      }
     }
     
     // Initialize the first active button on page load
@@ -1418,7 +1377,7 @@
     let selectedCoaches = [];
     // Initialize students array for the form
     let students = [{ name: "", amount: "", user_id: null, student_id: null, type: null }];
-    let selectedDate = "";
+  let selectedDate = "";
     let selectedTime = "";
     // adminUsers is used in admin.html for a datalist, which we're replacing with dynamic suggestions.
     // let adminUsers = []; // This can likely be removed if not used by shared functions.
@@ -1660,7 +1619,7 @@
           if (matchedItem.type === 'Parent') {
             students[index].user_id = matchedItem.id;
             delete students[index].student_id;
-          } else if (matchedItem.type === 'Student') {
+          } else {
             students[index].student_id = matchedItem.id;
             delete students[index].user_id;
           }
@@ -1996,7 +1955,7 @@
               let currentYear = today.getFullYear();
               let currentMonth = today.getMonth(); // 0-indexed
 
-              const dayButtonsContainer = document.getElementById("day-buttons");
+    const dayButtonsContainer = document.getElementById("day-buttons");
               const selectedDayTitle = document.getElementById("selected-day-title");
               const participantList = document.getElementById("participant-list");
               const monthTitle = document.getElementById("month-title");
@@ -2021,7 +1980,7 @@
                   if (currentPackageFilter === filterValue) {
                     button.classList.remove('bg-white', 'text-gray-700', 'hover:bg-gray-50');
                     button.classList.add('bg-blue-600', 'text-white');
-                  } else {
+      } else {
                     button.classList.remove('bg-blue-600', 'text-white');
                     button.classList.add('bg-white', 'text-gray-700', 'hover:bg-gray-50');
                   }
@@ -2053,13 +2012,13 @@
                   if (selectedFullDate === fullDateStr) {
                     button.classList.add("bg-blue-600", "text-black", "shadow-md"); // Highlight selected
                   }
-                  button.innerHTML = `
-                    <span class="text-base font-semibold">${day}</span>
-                    <div class="mt-1 flex space-x-1">
-                      ${isToday ? '<span class="block h-1.5 w-1.5 rounded-full bg-red-500"></span>' : ''}
-                    </div>
-                  `;
-                  button.addEventListener("click", () => {
+      button.innerHTML = `
+        <span class="text-base font-semibold">${day}</span>
+        <div class="mt-1 flex space-x-1">
+          ${isToday ? '<span class="block h-1.5 w-1.5 rounded-full bg-red-500"></span>' : ''}
+        </div>
+      `;
+      button.addEventListener("click", () => {
                     selectedFullDate = fullDateStr;
                     renderCalendarDays(); 
                     updateSelectedDayParticipants();
@@ -2184,6 +2143,71 @@
             loadAllLessonsForAdmin(); // Changed to loadAllLessonsForAdmin
         } else if (page === 'drills') {
             loadSavedDrills(); // Load saved drills when 'Saved Drills' page is activated
+        } else if (page === 'users') { // Added for User Management
+            if (allParentPlayersData.length === 0) { // Fetch only if data isn't already loaded
+                fetchParentPlayerData();
+            }
+        } else if (page === 'create-drill') {
+            if (!isReactAppInitialized) {
+                const appDiv = document.getElementById('app');
+                if (appDiv) { // Ensure the div exists
+                    // The `App` component is defined in the text/babel script block
+                    // That script is already included in the page
+                    // We need to make sure Babel has processed it before trying to render.
+                    // A small timeout can often help, or ideally, a callback from Babel.
+                    // For simplicity, direct rendering is attempted. If issues arise,
+                    // this initialization might need to be deferred slightly.
+                    try {
+                        // Ensure App is available in the global scope or accessible here
+                        if (typeof App !== "undefined") {
+                            const root = ReactDOM.createRoot(appDiv);
+                            root.render(React.createElement(App));
+                            isReactAppInitialized = true;
+                            console.log("React app for 'create-drill' initialized.");
+                        } else {
+                            console.error("'App' component not found. Check script loading and Babel compilation.");
+                            // Attempt to re-run babel transformation if possible or alert user.
+                            // This is a fallback, ideally Babel processes on load.
+                            if (window.Babel) {
+                                console.log("Attempting to re-run Babel transformation for script type 'text/babel'.");
+                                document.querySelectorAll('script[type="text/babel"]').forEach(script => {
+                                    try {
+                                        Babel.transformScriptTags(script);
+                                    } catch (e) {
+                                        console.error("Error during manual Babel transform:", e);
+                                    }
+                                });
+                                // Try rendering again after a short delay for Babel to process
+    setTimeout(() => {
+                                    if (typeof App !== "undefined") {
+                                        const root = ReactDOM.createRoot(appDiv);
+                                        root.render(React.createElement(App));
+                                        isReactAppInitialized = true;
+                                        console.log("React app for 'create-drill' initialized after manual Babel run.");
+                                    } else {
+                                         console.error("'App' component still not found after manual Babel run.");
+                                    }
+                                }, 500);
+                            }
+                        }
+                    } catch (e) {
+                        console.error("Error initializing React app for 'create-drill':", e);
+                        // Provide more feedback to the user if possible
+                        appDiv.innerHTML = "<p class='text-red-500'>Error loading the Lesson Plan Builder. Please check the console.</p>";
+                    }
+                } else {
+                    console.error("Div with id 'app' not found for 'create-drill'.");
+                }
+            }
+        }
+        // Optionally, handle other pages or cleanup from 'create' page
+        // if (activePage !== 'create' && page !== 'create') { // Example: if leaving 'create'
+        // resetForm(); 
+        // }
+
+        // Added for History Tab integration
+        if (page === 'history') {
+            initializeHistoryTab(); // Initialize JS for the history tab
         } else if (page === 'attendance') {
             if (typeof initializeAttendanceView === 'function') {
                 initializeAttendanceView();
@@ -2350,7 +2374,7 @@
         const ul = document.createElement("ul");
         ul.className = "mt-2 pl-4 space-y-1 border-l-2 border-gray-200 text-sm";
         drillPlan.children.forEach(drill => {
-          const li = document.createElement("li");
+        const li = document.createElement("li");
           li.className = "flex justify-between text-gray-700";
           li.innerHTML = `<span>${drill.name}</span><span class="text-xs text-gray-500">${drill.duration} mins</span>`;
           ul.appendChild(li);
@@ -2380,7 +2404,7 @@
 
       if (drillPlan.children && drillPlan.children.length > 0) {
         drillPlan.children.forEach(drill => {
-          const li = document.createElement("li");
+        const li = document.createElement("li");
           li.className = "border-b pb-3 last:border-b-0";
           // Using text-gray-800 for title, text-teal-700 on Lesson_display, can unify later
           li.innerHTML = `
@@ -2634,7 +2658,7 @@
     }
 
     function renderUser(user, container) {
-      const li = document.createElement("li");
+          const li = document.createElement("li");
       li.className = "px-4 py-6 sm:px-6 hover:bg-gray-50 transition duration-150 ease-in-out";
 
       const initial = user.parent_name && user.parent_name.length > 0 ? user.parent_name.charAt(0).toUpperCase() : '?';
@@ -2919,7 +2943,7 @@
                                            data-student-booking-id="${studentBookingId}" 
                                            data-group-id="${rowDataId}">Delete Student</button>`; // Tailwind
                 studentsHtml += `</li>`;
-            } else {
+      } else {
                 studentsHtml += `<li class="py-1">${student.name} <span class="text-gray-500 text-sm">(Error: Missing Booking ID)</span></li>`;
             }
           });
@@ -3157,6 +3181,7 @@
         enableHistoryEditingBtnEl = document.getElementById('enable-history-editing-btn');
         saveHistoryBtnEl = document.getElementById('save-history-btn');
         historyTableContainerEl = document.getElementById('past-lessons-table-container');
+        // Note: Modal related elements will be queried when needed or their listeners set up here too.
         
         loadHistory_history();
 
@@ -3600,6 +3625,50 @@
             console.warn('History Tab: View Contact Modal elements not found or history section missing.');
         }
         historyInitialized = true;
+    }
+    // --- End of JS from admin_history.html ---
+
+    const tabs = ['RevenueStreams', 'CoachPayroll', 'AcademyProfit', 'Expenses']; // Use IDs without spaces
+    let activeTab = 'RevenueStreams'; // Default active tab
+
+function switchTab(tabName) {
+  activeTab = tabName;
+
+  // Update tab buttons
+  tabs.forEach(name => {
+    const button = document.getElementById('tab-' + name);
+    if (name === tabName) {
+      button.classList.remove('bg-white', 'text-gray-700', 'border-gray-300');
+      button.classList.add('bg-blue-600', 'text-white');
+    } else {
+      button.classList.remove('bg-blue-600', 'text-white');
+      button.classList.add('bg-white', 'text-gray-700', 'border', 'border-gray-300');
+    }
+  });
+
+  // Show/hide tab content
+  tabs.forEach(name => {
+    const content = document.getElementById(name); // Content div ID
+    content.classList.toggle('hidden', name !== tabName);
+  });
+}
+
+function updateElement(id, value, isCurrency = true, isPercentage = false) {
+    const el = document.getElementById(id);
+    if (!el) return;
+
+    let formattedValue = value;
+    if (typeof value === 'number') {
+        if (isCurrency) {
+            formattedValue = `$${value.toFixed(2)}`;
+        } else if (isPercentage) {
+            formattedValue = `${value.toFixed(2)}%`;
+        } else {
+            formattedValue = value.toFixed(2);
+        }
+    }
+
+    el.textContent = formattedValue;
     }
 
     let assignedCoaches = {};
@@ -4528,7 +4597,7 @@ function renderExpensesList(expenses) {
             });
         }
 
-        // Find the "Add Expense" button directly, without checking for #save_expense_button
+        // Find the “Add Expense” button directly, without checking for #save_expense_button
         const addExpenseButton = document.getElementById('add_expense_button');
         if (addExpenseButton) {
           addExpenseButton.addEventListener('click', async () => {
@@ -5306,6 +5375,9 @@ function renderExpensesList(expenses) {
                       <button
                         onClick={() => {
                           setIsCategoryModalOpen(false);
+                          // Reset states are handled by handleSaveLessonClick for opening,
+                          // and by handleSaveLessonFromModal for saving.
+                          // If cancel is clicked, we might want to reset modalView, lessonCategory, selectedDay
                           setModalView('category');
                           setLessonCategory('');
                           setSelectedDay('');
@@ -5332,15 +5404,15 @@ function renderExpensesList(expenses) {
 
               {/* Input for Lesson Title */}
               {lessonDuration > 0 && (
-                <div className="mt-4 flex justify-end">
-                  <div className="w-3/4 md:w-1/2 lg:w-1/3">
-                    <label className="block text-sm font-medium text-gray-700 mb-1 text-right">Lesson Title</label>
+                <div className="mt-4 flex justify-end"> {/* Align content to the right */}
+                  <div className="w-3/4 md:w-1/2 lg:w-1/3"> {/* Adjust width as needed */}
+                    <label className="block text-sm font-medium text-gray-700 mb-1 text-right">Lesson Title</label> {/* Align label text to the right */}
                     <input
                       type="text"
                       value={lessonTitle}
                       onChange={(e) => setLessonTitle(e.target.value)}
                       placeholder="Enter lesson title"
-                      className="w-full border border-gray-300 rounded px-3 py-2"
+                      className="w-full border border-gray-300 rounded px-3 py-2" // Changed to w-full to fill the parent div
                     />
                   </div>
                 </div>
@@ -5352,7 +5424,7 @@ function renderExpensesList(expenses) {
                   {/* Activity Blocks */}
                   <div className="w-64 flex-shrink-0">
                     <h3 className="font-semibold mb-4">Available Activities</h3>
-                    <div className="space-y-2 max-h-96 overflow-y-auto">
+                    <div className="space-y-2 max-h-96 overflow-y-auto"> {/* Added max-h-96 and overflow-y-auto */}
                       {activities
                         .filter((act) => selectedDrillCategory === 'all' || act.category === selectedDrillCategory)
                         .map((act) => (
@@ -5369,75 +5441,101 @@ function renderExpensesList(expenses) {
                     </div>
                   </div>
                   {/* Timeline Area */}
-                  <div
-                    ref={timelineRef}
-                    onDrop={handleDrop}
-                    onDragOver={(e) => e.preventDefault()}
-                    className="flex-1 flex overflow-hidden bg-white rounded shadow border border-gray-300"
-                  >
-                    {/* Grid Lines */}
-                    <div className="absolute inset-0 pointer-events-none">
-                      {Array.from({ length: lessonDuration / timeStep }).map((_, i) => {
-                        const topPercent = (i * timeStep / lessonDuration) * 100;
-                        const isMajor = i % 2 === 0;
+                  <div className="flex-1 flex overflow-hidden bg-white rounded shadow border border-gray-300">
+                    {/* Time Labels */}
+                    <div className="w-24 border-r border-gray-300 flex-shrink-0 relative">
+                      {Array.from({ length: lessonDuration / timeStep + 1 }).map((_, i) => {
+                        const time = i * timeStep;
+                        const hour = Math.floor(time / 60);
+                        const minute = time % 60;
+                        const formattedTime = `${String(hour).padStart(1, '0')}:${String(minute).padStart(2, '0')}`;
+                        const heightPercent = (timeStep / lessonDuration) * 100;
                         return (
                           <div
                             key={i}
-                            className={`absolute left-0 right-0 h-[1px] ${
-                              isMajor ? 'bg-gray-300' : 'bg-gray-200'
-                            }`}
-                            style={{ top: `${topPercent}%` }}
-                          ></div>
+                            className="absolute left-0 right-0 text-xs text-gray-500 text-center"
+                            style={{
+                              top: `${i * heightPercent}%`,
+                              height: `${heightPercent}%`,
+                              lineHeight: `${heightPercent * 6}px`,
+                            }}
+                          >
+                            {formattedTime}
+                          </div>
                         );
                       })}
                     </div>
-                    {/* Dropped Items */}
-                    {droppedItems.map((item) => {
-                      const topPercent = (item.position / lessonDuration) * 100;
-                      const heightPercent = (item.duration / lessonDuration) * 100;
-                      const showLabel = heightPercent >= 6;
-                      return (
-                        <div
-                          key={item.id}
-                          className={`${getCategoryColor(item.category)} absolute left-4 right-4 rounded text-white p-2 text-sm shadow-md cursor-grab active:cursor-grabbing z-10`}
-                          style={{
-                            top: `${topPercent}%`,
-                            height: `${heightPercent}%`,
-                          }}
-                          onMouseDown={handleMouseDown(item.id, 'move')}
-                        >
-                          <div className="flex justify-between items-start">
-                            <span>{item.name}</span>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                removeItemFromTimeline(item.id);
-                              }}
-                              className="ml-2 text-white hover:text-gray-200 focus:outline-none"
-                              title="Delete activity"
-                            >
-                              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                              </svg>
-                            </button>
-                          </div>
-                          {showLabel && (
-                            <div className="mt-1 text-xs opacity-90">
-                              {Math.round(item.duration)} min
+                    {/* Droppable Area */}
+                    <div
+                      ref={timelineRef}
+                      onDrop={handleDrop}
+                      onDragOver={(e) => e.preventDefault()}
+                      className="flex-1 relative bg-white overflow-hidden"
+                    >
+                      {/* Grid Lines */}
+                      <div className="absolute inset-0 pointer-events-none">
+                        {Array.from({ length: lessonDuration / timeStep }).map((_, i) => {
+                          const topPercent = (i * timeStep / lessonDuration) * 100;
+                          const isMajor = i % 2 === 0;
+                          return (
+                            <div
+                              key={i}
+                              className={`absolute left-0 right-0 h-[1px] ${
+                                isMajor ? 'bg-gray-300' : 'bg-gray-200'
+                              }`}
+                              style={{ top: `${topPercent}%` }}
+                            ></div>
+                          );
+                        })}
+                      </div>
+                      {/* Dropped Items */}
+                      {droppedItems.map((item) => {
+                        const topPercent = (item.position / lessonDuration) * 100;
+                        const heightPercent = (item.duration / lessonDuration) * 100;
+                        const showLabel = heightPercent >= 6;
+                        return (
+                          <div
+                            key={item.id}
+                            className={`${getCategoryColor(item.category)} absolute left-4 right-4 rounded text-white p-2 text-sm shadow-md cursor-grab active:cursor-grabbing z-10`}
+                            style={{
+                              top: `${topPercent}%`,
+                              height: `${heightPercent}%`,
+                            }}
+                            onMouseDown={handleMouseDown(item.id, 'move')}
+                          >
+                            <div className="flex justify-between items-start">
+                              <span>{item.name}</span>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  removeItemFromTimeline(item.id);
+                                }}
+                                className="ml-2 text-white hover:text-gray-200 focus:outline-none"
+                                title="Delete activity"
+                              >
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                              </button>
                             </div>
-                          )}
-                          {/* Resize Handles */}
-                          <div
-                            className="absolute top-0 left-0 right-0 h-2 cursor-ns-resize opacity-0 hover:opacity-100 bg-black bg-opacity-30 rounded-t"
-                            onMouseDown={handleMouseDown(item.id, 'top')}
-                          ></div>
-                          <div
-                            className="absolute bottom-0 left-0 right-0 h-2 cursor-ns-resize opacity-0 hover:opacity-100 bg-black bg-opacity-30 rounded-b"
-                            onMouseDown={handleMouseDown(item.id, 'bottom')}
-                          ></div>
-                        </div>
-                      );
-                    })}
+                            {showLabel && (
+                              <div className="mt-1 text-xs opacity-90">
+                                {Math.round(item.duration)} min
+                              </div>
+                            )}
+                            {/* Resize Handles */}
+                            <div
+                              className="absolute top-0 left-0 right-0 h-2 cursor-ns-resize opacity-0 hover:opacity-100 bg-black bg-opacity-30 rounded-t"
+                              onMouseDown={handleMouseDown(item.id, 'top')}
+                            ></div>
+                            <div
+                              className="absolute bottom-0 left-0 right-0 h-2 cursor-ns-resize opacity-0 hover:opacity-100 bg-black bg-opacity-30 rounded-b"
+                              onMouseDown={handleMouseDown(item.id, 'bottom')}
+                            ></div>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
               ) : (
@@ -5455,6 +5553,26 @@ function renderExpensesList(expenses) {
                   </button>
                 </div>
               )}
+
+              {/* Day of the Week Buttons - This block should be removed as logic moved into modal */}
+              {/* 
+              {showDayOfWeekButtons && (
+                <div className="mt-6 p-4 border-t border-gray-200">
+                  <h3 className="text-lg font-semibold mb-3 text-center">Select Day for Lesson: "{lessonTitle || 'Untitled Lesson'}"</h3>
+                  <div className="flex flex-wrap justify-center gap-3">
+                    {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((day) => (
+                      <button
+                        key={day}
+                        onClick={() => handleDayOfWeekSelect(day)} // This handleDayOfWeekSelect was also updated
+                        className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-lg shadow-md transition-transform transform hover:scale-105"
+                      >
+                        {day}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              */}
             </>
           )}
 
@@ -5494,7 +5612,7 @@ function renderExpensesList(expenses) {
                     <div key={lesson.id} className="bg-white p-4 rounded shadow border border-gray-200">
                       <h3 className="text-lg font-semibold mb-2">{lesson.title}</h3>
                       <p className="text-sm text-gray-600 mb-2">Category: {lesson.category}</p>
-                      {lesson.day && <p className="text-sm text-gray-600 mb-2">Day: {lesson.day}</p>}
+                       {lesson.day && <p className="text-sm text-gray-600 mb-2">Day: {lesson.day}</p>}
                       <p className="text-sm text-gray-600 mb-2">Duration: {lesson.duration} minutes</p>
                       <ul className="list-disc list-inside text-sm">
                         {lesson.activities.map((act, idx) => (
@@ -5503,7 +5621,7 @@ function renderExpensesList(expenses) {
                       </ul>
                       <div className="mt-4 flex justify-end">
                         <button
-                          onClick={() => handleDeleteLesson(lesson.id)}
+                          onClick={() => handleDeleteLesson(lesson.id)} // Assuming handleDeleteLesson will be implemented
                           className="px-3 py-1 bg-red-500 text-white text-xs rounded-md hover:bg-red-600 transition-colors"
                         >
                           Delete
@@ -5513,603 +5631,6 @@ function renderExpensesList(expenses) {
                   ))
                 )}
               </div>
-            </>
-          )}
-
-          {/* Saved Drills View */}
-          {currentView === 'savedDrills' && (
-            <>
-              <div className="mb-6 flex flex-wrap justify-between items-center gap-4">
-                <h2 className="text-2xl font-semibold text-gray-800">All Saved Drills</h2>
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="text-sm font-medium text-gray-700 mr-2">Filter by Category:</span>
-                  {[
-                    ['All', 'all', 'bg-gray-400'],
-                    ['Volleys', 'volley', defaultColors.volley || 'bg-red-500'],
-                    ['Groundstrokes', 'groundstroke', defaultColors.groundstroke || 'bg-blue-500'],
-                    ['Fitness', 'fitness', defaultColors.fitness || 'bg-green-500'],
-                    ['Serves', 'serve', defaultColors.serve || 'bg-purple-500'],
-                    ['Return', 'return', defaultColors.return || 'bg-orange-500'],
-                    ['Footwork', 'footwork', defaultColors.footwork || 'bg-yellow-500'],
-                    ['Point', 'point', defaultColors.point || 'bg-black'],
-                    ['Match', 'match', defaultColors.match || 'bg-amber-700'],
-                    ['Doubles', 'doubles', defaultColors.doubles || 'bg-pink-500'],
-                    ['Mental', 'mental', defaultColors.mental || 'bg-rose-700'],
-                    ['Slice', 'slice', defaultColors.slice || 'bg-teal-600'],
-                    ['Overheads', 'overhead', defaultColors.overhead || 'bg-rose-900'],
-                    ['Lobs', 'lob', defaultColors.lob || 'bg-lime-600'],
-                    ['Patterns', 'pattern', defaultColors.pattern || 'bg-indigo-700'],
-                    ['Fun', 'fun', defaultColors.fun || 'bg-cyan-500'],
-                  ].map(([label, key, color]) => (
-                    <button
-                      key={key}
-                      onClick={() => setSelectedDrillCategory(key)}
-                      className={`flex items-center space-x-1 text-xs px-2 py-1 rounded-full border ${
-                        selectedDrillCategory === key
-                          ? 'border-black font-bold ring-2 ring-offset-1 ring-black'
-                          : 'border-transparent hover:border-gray-400'
-                      }`}
-                    >
-                      <span className={`w-3 h-3 rounded-full ${color}`}></span>
-                      <span>{label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {activities.length === 0 ? (
-                <p className="text-gray-500 italic">No drills created yet. Go to "Lesson Planner" to create some!</p>
-              ) : (
-                <div className="space-y-4">
-                  {activities
-                    .filter(drill => selectedDrillCategory === 'all' || drill.category === selectedDrillCategory)
-                    .map(drill => (
-                      <div key={drill.id || drill.name} className="bg-white p-4 rounded-lg shadow border border-gray-200">
-                        <h3 className="text-lg font-semibold text-gray-800 mb-1">{drill.name}</h3>
-                        <p className="text-sm text-gray-600 whitespace-pre-line">
-                          {drill.description || 'No description provided.'}
-                        </p>
-                        <div className="mt-2">
-                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getCategoryColor(drill.category)} text-white`}>
-                            {drill.category.charAt(0).toUpperCase() + drill.category.slice(1)}
-                          </span>
-                        </div>
-                        <div className="mt-4 flex justify-end">
-                          <button
-                            onClick={() => handleDeleteDrill(drill.id)}
-                            className="px-3 py-1 bg-red-500 text-white text-xs rounded-md hover:bg-red-600 transition-colors"
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  {activities.filter(drill => selectedDrillCategory === 'all' || drill.category === selectedDrillCategory).length === 0 && (
-                      <p className="text-gray-500 italic">No drills found for the selected category.</p>
-                  )}
-                </div>
-              )}
-            </>
-          )}
-        </React.Fragment>
-      );
-    }
-
-    const App = () => {
-      const [activePage, setActivePage] = useState('create-drill');
-      const [currentView, setCurrentView] = useState('create');
-      const [lessonDuration, setLessonDuration] = useState(0);
-      const [lessonTitle, setLessonTitle] = useState('');
-      const [droppedItems, setDroppedItems] = useState([]);
-      const [activities, setActivities] = useState([]);
-      const [selectedCategory, setSelectedCategory] = useState('all');
-      const [savedLessons, setSavedLessons] = useState([]);
-      const [selectedDrillCategory, setSelectedDrillCategory] = useState('all');
-      const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
-      const [lessonCategory, setLessonCategory] = useState('');
-      const [selectedDay, setSelectedDay] = useState('');
-      const [modalView, setModalView] = useState('category');
-      const timelineRef = useRef(null);
-      const timeStep = 5;
-
-      const defaultColors = {
-        volley: 'bg-red-500',
-        groundstroke: 'bg-blue-500',
-        fitness: 'bg-green-500',
-        serve: 'bg-purple-500',
-        return: 'bg-orange-500',
-        footwork: 'bg-yellow-500',
-        point: 'bg-black',
-        match: 'bg-amber-700',
-        doubles: 'bg-pink-500',
-        mental: 'bg-rose-700',
-        slice: 'bg-teal-600',
-        overhead: 'bg-rose-900',
-        lob: 'bg-lime-600',
-        pattern: 'bg-indigo-700',
-        fun: 'bg-cyan-500',
-      };
-
-      const categories = Object.keys(defaultColors);
-
-      const getCategoryColor = (category) => defaultColors[category] || 'bg-gray-500';
-
-      const handleDragStart = (e, activity) => {
-        e.dataTransfer.setData('text/plain', JSON.stringify(activity));
-      };
-
-      const handleDrop = (e) => {
-        e.preventDefault();
-        const activity = JSON.parse(e.dataTransfer.getData('text/plain'));
-        const rect = timelineRef.current.getBoundingClientRect();
-        const y = e.clientY - rect.top;
-        const position = (y / rect.height) * lessonDuration;
-        const newItem = { ...activity, position, duration: activity.duration || 0 };
-        setDroppedItems([...droppedItems, newItem]);
-      };
-
-      const handleMouseDown = (id, handleType) => (e) => {
-        const item = droppedItems.find((i) => i.id === id);
-        if (!item) return;
-
-        const startY = e.clientY;
-        const startPosition = item.position;
-        const startDuration = item.duration;
-
-        const handleMouseMove = (e) => {
-          const deltaY = e.clientY - startY;
-          const rect = timelineRef.current.getBoundingClientRect();
-          const deltaPosition = (deltaY / rect.height) * lessonDuration;
-
-          let newPosition, newDuration;
-
-          if (handleType === 'move') {
-            newPosition = Math.max(0, Math.min(lessonDuration - item.duration, startPosition + deltaPosition));
-            newDuration = startDuration;
-          } else if (handleType === 'top') {
-            newDuration = Math.max(0, startDuration - deltaPosition);
-            newPosition = startPosition + deltaPosition;
-          } else if (handleType === 'bottom') {
-            newDuration = Math.min(lessonDuration - startPosition, startDuration + deltaPosition);
-            newPosition = startPosition;
-          }
-
-          setDroppedItems((prevItems) =>
-            prevItems.map((i) =>
-              i.id === id ? { ...i, position: newPosition, duration: newDuration } : i
-            )
-          );
-        };
-
-        const handleMouseUp = () => {
-          document.removeEventListener('mousemove', handleMouseMove);
-          document.removeEventListener('mouseup', handleMouseUp);
-        };
-
-        document.addEventListener('mousemove', handleMouseMove);
-        document.addEventListener('mouseup', handleMouseUp);
-      };
-
-      const removeItemFromTimeline = (id) => {
-        setDroppedItems((prevItems) => prevItems.filter((i) => i.id !== id));
-      };
-
-      const openDrillInfoModal = (drill) => {
-        const modal = document.getElementById("modal");
-        const modalTitle = document.getElementById("modal-title");
-        const modalContent = document.getElementById("modal-content");
-
-        modalTitle.textContent = drill.name;
-        modalContent.innerHTML = `
-          <p class="text-gray-600 whitespace-pre-line">${drill.description || 'No description provided.'}</p>
-          <div class="mt-2">
-            <span class="${getCategoryColor(drill.category)} inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium text-white">
-              ${drill.category.charAt(0).toUpperCase() + drill.category.slice(1)}
-            </span>
-          </div>
-        `;
-        modal.classList.remove("hidden");
-      };
-
-      const handleSaveLessonClick = async () => {
-        if (lessonDuration === 0 || droppedItems.length === 0) {
-          alert('Please create a lesson before saving.');
-          return;
-        }
-
-        setIsCategoryModalOpen(true);
-      };
-
-      const handleSaveLessonFromModal = async () => {
-        if (modalView === 'category') {
-          setModalView('day');
-        } else if (modalView === 'day') {
-          const lessonData = {
-            title: lessonTitle,
-            category: lessonCategory,
-            day: selectedDay,
-            duration: lessonDuration,
-            activities: droppedItems.map((item) => ({
-              id: item.id,
-              name: item.name,
-              duration: item.duration,
-              position: item.position,
-            })),
-          };
-
-          try {
-            const response = await fetch('/api/admin/lessons/save', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify(lessonData),
-            });
-
-            if (response.ok) {
-              alert('Lesson saved successfully!');
-              setIsCategoryModalOpen(false);
-              setModalView('category');
-              setLessonCategory('');
-              setSelectedDay('');
-              setLessonTitle('');
-              setDroppedItems([]);
-              fetchSavedLessons();
-            } else {
-              alert('Failed to save lesson. See console for details.');
-              console.error('Failed to save lesson:', await response.text());
-            }
-          } catch (error) {
-            alert('Failed to save lesson. See console for details.');
-            console.error('Error saving lesson:', error);
-          }
-        }
-      };
-
-      const fetchSavedLessons = async () => {
-        try {
-          const response = await fetch('/api/admin/lessons/saved');
-          if (response.ok) {
-            const data = await response.json();
-            setSavedLessons(data);
-          } else {
-            console.error('Failed to fetch saved lessons:', await response.text());
-          }
-        } catch (error) {
-          console.error('Error fetching saved lessons:', error);
-        }
-      };
-
-      const handleDeleteLesson = async (id) => {
-        const confirmDelete = window.confirm('Are you sure you want to delete this lesson?');
-        if (!confirmDelete) return;
-
-        try {
-          const response = await fetch(`/api/admin/lessons/delete/${id}`, {
-            method: 'DELETE',
-          });
-
-          if (response.ok) {
-            alert('Lesson deleted successfully!');
-            fetchSavedLessons();
-          } else {
-            alert('Failed to delete lesson. See console for details.');
-            console.error('Failed to delete lesson:', await response.text());
-          }
-        } catch (error) {
-          alert('Failed to delete lesson. See console for details.');
-          console.error('Error deleting lesson:', error);
-        }
-      };
-
-      const handleDeleteDrill = async (id) => {
-        const confirmDelete = window.confirm('Are you sure you want to delete this drill?');
-        if (!confirmDelete) return;
-
-        try {
-          const response = await fetch(`/api/admin/drills/delete/${id}`, {
-            method: 'DELETE',
-          });
-
-          if (response.ok) {
-            alert('Drill deleted successfully!');
-            fetchActivities();
-          } else {
-            alert('Failed to delete drill. See console for details.');
-            console.error('Failed to delete drill:', await response.text());
-          }
-        } catch (error) {
-          alert('Failed to delete drill. See console for details.');
-          console.error('Error deleting drill:', error);
-        }
-      };
-
-      const fetchActivities = async () => {
-        try {
-          const response = await fetch('/api/admin/drills/saved');
-          if (response.ok) {
-            const data = await response.json();
-            setActivities(data);
-          } else {
-            console.error('Failed to fetch activities:', await response.text());
-          }
-        } catch (error) {
-          console.error('Error fetching activities:', error);
-        }
-      };
-
-      useEffect(() => {
-        fetchActivities();
-        fetchSavedLessons();
-      }, []);
-
-      const filteredLessons =
-        selectedCategory === 'all'
-          ? savedLessons
-          : savedLessons.filter((l) => l.category === selectedCategory);
-
-      return (
-        <React.Fragment>
-          {/* Navigation */}
-          <div className="flex justify-center space-x-4 mb-6">
-            <button
-              onClick={() => {
-                setActivePage('create-drill');
-                setCurrentView('create');
-              }}
-              className={`px-4 py-2 rounded-full border transition-colors ${
-                activePage === 'create-drill'
-                  ? 'bg-indigo-600 text-white border-indigo-600'
-                  : 'bg-white text-gray-700 hover:bg-gray-100 border-gray-300'
-              }`}
-            >
-              Create Drill
-            </button>
-            <button
-              onClick={() => {
-                setActivePage('saved');
-                setCurrentView('saved');
-              }}
-              className={`px-4 py-2 rounded-full border transition-colors ${
-                activePage === 'saved'
-                  ? 'bg-teal-600 text-white border-teal-600'
-                  : 'bg-white text-gray-700 hover:bg-gray-100 border-gray-300'
-              }`}
-            >
-              Saved Lessons
-            </button>
-            <button
-              onClick={() => {
-                setActivePage('savedDrills');
-                setCurrentView('savedDrills');
-              }}
-              className={`px-4 py-2 rounded-full border transition-colors ${
-                activePage === 'savedDrills'
-                  ? 'bg-purple-600 text-white border-purple-600'
-                  : 'bg-white text-gray-700 hover:bg-gray-100 border-gray-300'
-              }`}
-            >
-              Saved Drills
-            </button>
-          </div>
-
-          {/* Create Drill View */}
-          {activePage === 'create-drill' && (
-            <>
-              {/* Lesson Duration Input */}
-              <div className="mb-6">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Lesson Duration (minutes)</label>
-                <input
-                  type="number"
-                  value={lessonDuration}
-                  onChange={(e) => setLessonDuration(Math.max(0, parseInt(e.target.value)))}
-                  className="w-full border border-gray-300 rounded px-3 py-2"
-                />
-              </div>
-
-              {/* Category Modal */}
-              {isCategoryModalOpen && (
-                <div className="fixed inset-0 flex items-center justify-center z-50">
-                  <div className="absolute inset-0 bg-black opacity-50"></div>
-                  <div className="bg-white p-6 rounded-lg shadow-lg z-10">
-                    {modalView === 'category' && (
-                      <>
-                        <h3 className="text-lg font-semibold mb-4">Select Lesson Category</h3>
-                        <div className="flex flex-wrap gap-2">
-                          {categories.map((cat) => (
-                            <button
-                              key={cat}
-                              onClick={() => setLessonCategory(cat)}
-                              className={`px-4 py-2 rounded-full border transition-colors ${
-                                lessonCategory === cat
-                                  ? 'bg-teal-600 text-white border-teal-600'
-                                  : 'bg-white text-gray-700 hover:bg-gray-100 border-gray-300'
-                              }`}
-                            >
-                              {cat}
-                            </button>
-                          ))}
-                        </div>
-                        <div className="mt-6 flex justify-end">
-                          <button
-                            onClick={() => setModalView('day')}
-                            disabled={!lessonCategory}
-                            className={`px-4 py-2 bg-teal-600 text-white rounded-lg ${
-                              !lessonCategory ? 'opacity-50 cursor-not-allowed' : 'hover:bg-teal-700'
-                            }`}
-                          >
-                            Next
-                          </button>
-                        </div>
-                      </>
-                    )}
-
-                    {modalView === 'day' && (
-                      <>
-                        <h3 className="text-lg font-semibold mb-4">Select Day for Lesson: "{lessonTitle || 'Untitled Lesson'}"</h3>
-                        <div className="flex flex-wrap justify-center gap-3">
-                          {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((day) => (
-                            <button
-                              key={day}
-                              onClick={() => setSelectedDay(day)}
-                              className={`px-4 py-2 rounded-full border transition-colors ${
-                                selectedDay === day
-                                  ? 'bg-indigo-600 text-white border-indigo-600'
-                                  : 'bg-white text-gray-700 hover:bg-gray-100 border-gray-300'
-                              }`}
-                            >
-                              {day}
-                            </button>
-                          ))}
-                        </div>
-                        <div className="mt-6 flex justify-end space-x-2">
-                          <button
-                            onClick={() => setModalView('category')}
-                            className="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
-                          >
-                            Back
-                          </button>
-                          <button
-                            onClick={handleSaveLessonFromModal}
-                            disabled={!selectedDay}
-                            className={`px-4 py-2 bg-teal-600 text-white rounded-lg ${
-                              !selectedDay ? 'opacity-50 cursor-not-allowed' : 'hover:bg-teal-700'
-                            }`}
-                          >
-                            Save Lesson
-                          </button>
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Input for Lesson Title */}
-              {lessonDuration > 0 && (
-                <div className="mt-4 flex justify-end">
-                  <div className="w-3/4 md:w-1/2 lg:w-1/3">
-                    <label className="block text-sm font-medium text-gray-700 mb-1 text-right">Lesson Title</label>
-                    <input
-                      type="text"
-                      value={lessonTitle}
-                      onChange={(e) => setLessonTitle(e.target.value)}
-                      placeholder="Enter lesson title"
-                      className="w-full border border-gray-300 rounded px-3 py-2"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* Main Content */}
-              {lessonDuration > 0 ? (
-                <div className="flex gap-6 mt-6 h-[600px]">
-                  {/* Activity Blocks */}
-                  <div className="w-64 flex-shrink-0">
-                    <h3 className="font-semibold mb-4">Available Activities</h3>
-                    <div className="space-y-2 max-h-96 overflow-y-auto">
-                      {activities
-                        .filter((act) => selectedDrillCategory === 'all' || act.category === selectedDrillCategory)
-                        .map((act) => (
-                          <div
-                            key={act.id}
-                            draggable
-                            onDragStart={(e) => handleDragStart(e, act)}
-                            onDoubleClick={() => openDrillInfoModal(act)}
-                            className={`${act.color} text-white p-3 rounded cursor-move shadow-md transition-transform hover:scale-105`}
-                          >
-                            {act.name}
-                          </div>
-                        ))}
-                    </div>
-                  </div>
-                  {/* Timeline Area */}
-                  <div
-                    ref={timelineRef}
-                    onDrop={handleDrop}
-                    onDragOver={(e) => e.preventDefault()}
-                    className="flex-1 flex overflow-hidden bg-white rounded shadow border border-gray-300"
-                  >
-                    {/* Grid Lines */}
-                    <div className="absolute inset-0 pointer-events-none">
-                      {Array.from({ length: lessonDuration / timeStep }).map((_, i) => {
-                        const topPercent = (i * timeStep / lessonDuration) * 100;
-                        const isMajor = i % 2 === 0;
-                        return (
-                          <div
-                            key={i}
-                            className={`absolute left-0 right-0 h-[1px] ${
-                              isMajor ? 'bg-gray-300' : 'bg-gray-200'
-                            }`}
-                            style={{ top: `${topPercent}%` }}
-                          ></div>
-                        );
-                      })}
-                    </div>
-                    {/* Dropped Items */}
-                    {droppedItems.map((item) => {
-                      const topPercent = (item.position / lessonDuration) * 100;
-                      const heightPercent = (item.duration / lessonDuration) * 100;
-                      const showLabel = heightPercent >= 6;
-                      return (
-                        <div
-                          key={item.id}
-                          className={`${getCategoryColor(item.category)} absolute left-4 right-4 rounded text-white p-2 text-sm shadow-md cursor-grab active:cursor-grabbing z-10`}
-                          style={{
-                            top: `${topPercent}%`,
-                            height: `${heightPercent}%`,
-                          }}
-                          onMouseDown={handleMouseDown(item.id, 'move')}
-                        >
-                          <div className="flex justify-between items-start">
-                            <span>{item.name}</span>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                removeItemFromTimeline(item.id);
-                              }}
-                              className="ml-2 text-white hover:text-gray-200 focus:outline-none"
-                              title="Delete activity"
-                            >
-                              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                              </svg>
-                            </button>
-                          </div>
-                          {showLabel && (
-                            <div className="mt-1 text-xs opacity-90">
-                              {Math.round(item.duration)} min
-                            </div>
-                          )}
-                          {/* Resize Handles */}
-                          <div
-                            className="absolute top-0 left-0 right-0 h-2 cursor-ns-resize opacity-0 hover:opacity-100 bg-black bg-opacity-30 rounded-t"
-                            onMouseDown={handleMouseDown(item.id, 'top')}
-                          ></div>
-                          <div
-                            className="absolute bottom-0 left-0 right-0 h-2 cursor-ns-resize opacity-0 hover:opacity-100 bg-black bg-opacity-30 rounded-b"
-                            onMouseDown={handleMouseDown(item.id, 'bottom')}
-                          ></div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ) : (
-                <p className="text-gray-500 italic">No lesson created yet.</p>
-              )}
-
-              {/* Save Button */}
-              {lessonDuration > 0 && droppedItems.length > 0 && (
-                <div className="mt-6 flex justify-end">
-                  <button
-                    onClick={handleSaveLessonClick}
-                    className="bg-teal-600 hover:bg-teal-700 text-white px-6 py-2 rounded-lg shadow-md transition-transform transform hover:scale-105"
-                  >
-                    Save Lesson
-                  </button>
-                </div>
-              )}
             </>
           )}
 
