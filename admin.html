@@ -320,6 +320,13 @@
           </svg>
           <span class="ml-3">Coach Scheduler</span></button></li>
 
+        <li><button onclick="setActivePage('coach-pay', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 9.5a2.5 2.5 0 0 1 0 5h-4.5a2.5 2.5 0 0 0 0 5h2a2.5 2.5 0 0 0 2.5-2.5V16"></path>
+            <path d="M12 12H9.5a2.5 2.5 0 0 1-2.5-2.5V8a2.5 2.5 0 0 1 2.5-2.5h5A2.5 2.5 0 0 1 17 8v.5"></path>
+          </svg>
+          <span class="ml-3">Coach Pay</span></button></li>
+
         <li class="relative group">
           <button class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -944,12 +951,27 @@
           </div>
         </div>
       </div>
+
+      <div id="coach-pay" class="hidden space-y-6">
+        <h2 class="text-2xl font-bold">Coach Pay</h2>
+        <div class="bg-white p-6 rounded-lg shadow-md">
+          <div class="mb-4">
+            <label for="coach-pay-select" class="block text-sm font-medium text-gray-700">Select Coach:</label>
+            <select id="coach-pay-select" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md">
+              <!-- Options will be populated by JavaScript -->
+            </select>
+          </div>
+          <div id="coach-pay-details" class="space-y-4">
+            <!-- Coach pay details will be rendered here -->
+          </div>
+        </div>
+      </div>
     </main>
   </div>
 
   <!-- Script -->
   <script>
-    const pages = ['dashboard', 'lessons', 'create', 'create-drill', 'drills', 'finances', 'students', 'users', 'history', 'attendance', 'coach-scheduler'];
+    const pages = ['dashboard', 'lessons', 'create', 'create-drill', 'drills', 'finances', 'students', 'users', 'history', 'attendance', 'coach-scheduler', 'coach-pay'];
     let activePage = 'dashboard'; // Keep track of the content div
     let currentActiveButton = null; // Keep track of the active button
     let isReactAppInitialized = false; // Flag for lesson planner app
@@ -1917,6 +1939,8 @@
             if (typeof initializeAttendanceView === 'function') {
                 initializeAttendanceView();
             }
+        } else if (page === 'coach-pay') {
+            initializeCoachPay();
         }
     }
 
@@ -3577,6 +3601,48 @@ function updateElement(id, value, isCurrency = true, isPercentage = false) {
       days.forEach(day => {
         fetchAndDisplayCoachForDay(program, day, `coach-${day.toLowerCase()}`);
       });
+    }
+
+    async function initializeCoachPay() {
+      const coachSelect = document.getElementById('coach-pay-select');
+      const coachPayDetails = document.getElementById('coach-pay-details');
+
+      try {
+        const response = await fetch('/api/coaches');
+        const coaches = await response.json();
+
+        coachSelect.innerHTML = '<option value="">Select a coach</option>';
+        coaches.forEach(coach => {
+          const option = document.createElement('option');
+          option.value = coach.id;
+          option.textContent = coach.name;
+          coachSelect.appendChild(option);
+        });
+
+        coachSelect.addEventListener('change', async (event) => {
+          const coachId = event.target.value;
+          if (coachId) {
+            const payResponse = await fetch(`/api/coach-pay/${coachId}`);
+            const payDetails = await payResponse.json();
+            
+            coachPayDetails.innerHTML = `
+              <h3 class="text-lg font-medium">Pay Details for ${payDetails.coach_name}</h3>
+              <p>Total Pay: $${payDetails.total_pay}</p>
+              <h4 class="text-md font-medium mt-4">Lessons:</h4>
+              <ul>
+                ${payDetails.lessons.map(lesson => `
+                  <li>${lesson.date} - ${lesson.program}: $${lesson.pay}</li>
+                `).join('')}
+              </ul>
+            `;
+          } else {
+            coachPayDetails.innerHTML = '';
+          }
+        });
+      } catch (error) {
+        console.error('Error initializing coach pay:', error);
+        coachPayDetails.innerHTML = '<p class="text-red-500">Error loading coach pay data.</p>';
+      }
     }
 
     document.addEventListener('DOMContentLoaded', () => {
