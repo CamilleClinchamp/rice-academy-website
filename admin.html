@@ -242,10 +242,10 @@
             transform: rotate(360deg);
         }
     }
-    /* ===== Blue “Explore” button ===== */
+    /* ===== Blue "Explore" button ===== */
 .explore-button {
   font-family: Arial, sans-serif; /* same as <body> */
-  font-size: 1rem;                /* matches nav links’ default */
+  font-size: 1rem;                /* matches nav links' default */
   font-weight: 400;               /* normal weight, like the links */
   background-color: #3b82f6;
   color: white;
@@ -339,6 +339,15 @@
             <line x1="9" y1="13" x2="15" y2="13"></line>
           </svg>
           <span class="ml-3">Attendance</span></button></li>
+
+        <li><button onclick="setActivePage('folders', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+            <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+            <line x1="12" y1="10" x2="12" y2="16"></line>
+            <line x1="9" y1="13" x2="15" y2="13"></line>
+          </svg>
+          <span class="ml-3">Folders</span></button></li>
 
         <li><button onclick="setActivePage('coach-scheduler', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -750,7 +759,6 @@
       
          
         <!-- Old fieldsets related to Financial Summary, Coach Payroll, Dashboard, and Expenses are removed as their content is now in tabs -->
-        <!-- The "Fixed Overhead Inputs" fieldset remains part of the main form, outside/after the tab content -->
       
         </div>
       </main>
@@ -889,56 +897,153 @@
 
       <div id="attendance" class="hidden space-y-6">
         <h2 class="text-2xl font-bold">Attendance</h2>
-        <div class="bg-white p-6 rounded-lg shadow-md">
-         
-          <body class="bg-gray-50 p-6 md:p-8 min-h-screen">
-  <div class="w-full mx-auto max-w-full sm:max-w-2xl md:max-w-3xl lg:max-w-4xl">
-              <!-- Header -->
-              <header class="flex flex-wrap items-center justify-between mb-6">
-                <h1 id="month-title" class="text-3xl font-bold text-gray-900 w-full md:w-auto mb-2 md:mb-0"></h1>
-                <p class="text-gray-600 text-sm sm:text-base w-full md:w-auto">Select a day to view participants</p>
-              </header>
-
-              <!-- Filter Buttons -->
-              <div id="attendance-filter-buttons" class="mb-4 flex flex-wrap gap-2 justify-center md:justify-start">
-                <button id="filter-hp" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">High Performance</button>
-                <button id="filter-kc" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">Kids Camp</button>
-                <button id="filter-ac" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">Adult Clinic</button>
-        </div>
-
-              <!-- Scrollable Day Strip -->
-    <div class="relative mb-8 overflow-x-auto pb-2 scrollbar-hide w-full">
-                <div id="day-buttons" class="flex space-x-3 min-w-max"></div>
+        <p>New attendance tab content goes here.</p>
       </div>
 
-              <!-- Participant List Card -->
-              <div id="coachDisplay" class="text-sm text-gray-600 mt-2 mb-3"></div>
-              <div id="coach-names" class="mb-4 text-lg font-medium text-gray-800"></div>
-              <p id="assignedCoachesDisplay" class="text-gray-700 font-semibold mb-2"></p>
-              <div class="bg-white rounded-lg shadow overflow-hidden w-full">
-                <div class="px-6 py-4 border-b border-gray-200">
-                  <h2 id="selected-day-title" class="text-xl font-semibold text-gray-800"></h2>
-                </div>
+      <div id="folders" class="hidden space-y-6">
+        <h2 class="text-2xl font-bold">Folders</h2>
+        
+        <!-- Attendance Overview Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+          <div class="bg-white p-6 rounded-lg shadow-md">
+            <h3 class="text-sm uppercase tracking-wider text-gray-500">Today's Attendance</h3>
+            <p class="text-3xl font-bold mt-2 text-blue-600" id="today-attendance">0</p>
+          </div>
+          <div class="bg-white p-6 rounded-lg shadow-md">
+            <h3 class="text-sm uppercase tracking-wider text-gray-500">This Week</h3>
+            <p class="text-3xl font-bold mt-2 text-green-600" id="week-attendance">0</p>
+          </div>
+          <div class="bg-white p-6 rounded-lg shadow-md">
+            <h3 class="text-sm uppercase tracking-wider text-gray-500">This Month</h3>
+            <p class="text-3xl font-bold mt-2 text-purple-600" id="month-attendance">0</p>
+          </div>
+          <div class="bg-white p-6 rounded-lg shadow-md">
+            <h3 class="text-sm uppercase tracking-wider text-gray-500">Average Daily</h3>
+            <p class="text-3xl font-bold mt-2 text-orange-600" id="avg-attendance">0</p>
+          </div>
+        </div>
+
+        <!-- Main Attendance Interface -->
+        <div class="bg-white p-6 rounded-lg shadow-md">
+          <div class="w-full mx-auto max-w-full">
+            <!-- Header -->
+            <header class="flex flex-wrap items-center justify-between mb-6">
+              <h1 id="month-title" class="text-3xl font-bold text-gray-900 w-full md:w-auto mb-2 md:mb-0"></h1>
+              <p class="text-gray-600 text-sm sm:text-base w-full md:w-auto">Select a day to view and manage attendance</p>
+            </header>
+
+            <!-- Filter Buttons -->
+            <div id="attendance-filter-buttons" class="mb-4 flex flex-wrap gap-2 justify-center md:justify-start">
+              <button id="filter-all" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-blue-600 text-white">All Programs</button>
+              <button id="filter-hp" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">High Performance</button>
+              <button id="filter-kc" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">Kids Camp</button>
+              <button id="filter-ac" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">Adult Clinic</button>
+              <button id="filter-private" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">Private Lessons</button>
+            </div>
+
+            <!-- Navigation Controls -->
+            <div class="flex justify-between items-center mb-4">
+              <button id="prev-month" class="px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                </svg>
+              </button>
+              <button id="next-month" class="px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Scrollable Day Strip -->
+            <div class="relative mb-8 overflow-x-auto pb-2 scrollbar-hide w-full">
+              <div id="day-buttons" class="flex space-x-3 min-w-max"></div>
+            </div>
+
+            <!-- Attendance Actions -->
+            <div class="mb-4 flex flex-wrap gap-2">
+              <button id="mark-all-present" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 text-sm font-medium">Mark All Present</button>
+              <button id="mark-all-absent" class="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 text-sm font-medium">Mark All Absent</button>
+              <button id="export-attendance" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm font-medium">Export to CSV</button>
+              <button id="print-attendance" class="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 text-sm font-medium">Print Report</button>
+            </div>
+
+            <!-- Participant List Card -->
+            <div id="coachDisplay" class="text-sm text-gray-600 mt-2 mb-3"></div>
+            <div id="coach-names" class="mb-4 text-lg font-medium text-gray-800"></div>
+            <p id="assignedCoachesDisplay" class="text-gray-700 font-semibold mb-2"></p>
+            
+            <div class="bg-white rounded-lg shadow overflow-hidden w-full border border-gray-200">
+              <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
+                <h2 id="selected-day-title" class="text-xl font-semibold text-gray-800"></h2>
+                <p id="attendance-summary" class="text-sm text-gray-600 mt-1"></p>
+              </div>
+              <div class="overflow-x-auto">
                 <table class="min-w-full">
+                  <thead class="bg-gray-50">
+                    <tr>
+                      <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Student</th>
+                      <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Program</th>
+                      <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Coach</th>
+                      <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                      <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                  </thead>
                   <tbody id="attendance-body" class="divide-y divide-gray-200"></tbody>
                 </table>
               </div>
-
-              <!-- Legend -->
-    <div class="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-center gap-4 text-sm text-gray-600 w-full">
-                <div class="flex items-center">
-                  <span class="inline-block w-3 h-3 rounded-full bg-green-500 mr-2"></span>
-                  <span>Currently signed up</span>
-                </div>
-                <div class="flex items-center">
-                  <span class="inline-block w-3 h-3 rounded-full bg-red-500 mr-2"></span>
-                  <span>Today</span>
-                </div>
-              </div>
             </div>
 
-          </body>
-          </html>
+            <!-- Legend -->
+            <div class="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-center gap-4 text-sm text-gray-600 w-full">
+              <div class="flex items-center">
+                <span class="inline-block w-3 h-3 rounded-full bg-green-500 mr-2"></span>
+                <span>Present</span>
+              </div>
+              <div class="flex items-center">
+                <span class="inline-block w-3 h-3 rounded-full bg-red-500 mr-2"></span>
+                <span>Absent</span>
+              </div>
+              <div class="flex items-center">
+                <span class="inline-block w-3 h-3 rounded-full bg-yellow-500 mr-2"></span>
+                <span>Late</span>
+              </div>
+              <div class="flex items-center">
+                <span class="inline-block w-3 h-3 rounded-full bg-blue-500 mr-2"></span>
+                <span>Today</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Attendance Reports Section -->
+        <div class="bg-white p-6 rounded-lg shadow-md">
+          <h3 class="text-xl font-semibold text-gray-800 mb-4">Attendance Reports</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <h4 class="text-lg font-medium text-gray-700 mb-3">Quick Reports</h4>
+              <div class="space-y-2">
+                <button class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-md" onclick="generateReport('weekly')">Weekly Attendance Report</button>
+                <button class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-md" onclick="generateReport('monthly')">Monthly Attendance Report</button>
+                <button class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-md" onclick="generateReport('program')">Program-wise Report</button>
+                <button class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-md" onclick="generateReport('coach')">Coach Performance Report</button>
+              </div>
+            </div>
+            <div>
+              <h4 class="text-lg font-medium text-gray-700 mb-3">Custom Report</h4>
+              <div class="space-y-3">
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
+                  <input type="date" id="report-start-date" class="w-full px-3 py-2 border border-gray-300 rounded-md">
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1">End Date</label>
+                  <input type="date" id="report-end-date" class="w-full px-3 py-2 border border-gray-300 rounded-md">
+                </div>
+                <button class="w-full px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700" onclick="generateCustomReport()">Generate Report</button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1244,7 +1349,7 @@
 
   <!-- Script -->
   <script>
-    const pages = ['dashboard', 'lessons', 'create', 'create-drill', 'drills', 'finances', 'students', 'users', 'history', 'attendance', 'coach-scheduler', 'coach-pay'];
+    const pages = ['dashboard', 'lessons', 'create', 'create-drill', 'drills', 'finances', 'students', 'users', 'history', 'attendance', 'folders', 'coach-scheduler', 'coach-pay'];
     let activePage = 'dashboard'; // Keep track of the content div
     let currentActiveButton = null; // Keep track of the active button
     let isReactAppInitialized = false; // Flag for lesson planner app
@@ -1645,7 +1750,7 @@
               if (newMatch.type === 'Parent') {
                 students[index].user_id = newMatch.id;
                 element.dataset.userId = newMatch.id;
-              } else { 
+              } else {
                 students[index].student_id = newMatch.id;
                 element.dataset.studentId = newMatch.id;
               }
@@ -1964,32 +2069,51 @@
               let currentPackageFilter = 'High Performance'; // 'All', 'High Performance', 'Kids Camp', 'Adult Clinic'
 
               // Filter buttons
+              // Enhanced attendance variables
+              let attendanceData = {};
+              let currentAttendanceStats = {
+                today: 0,
+                week: 0,
+                month: 0,
+                average: 0
+              };
+
+              // Get all filter buttons including the new ones
+              const filterAllButton = document.getElementById('filter-all');
               const filterHpButton = document.getElementById('filter-hp');
               const filterKcButton = document.getElementById('filter-kc');
               const filterAcButton = document.getElementById('filter-ac');
-              const filterButtons = [filterHpButton, filterKcButton, filterAcButton];
+              const filterPrivateButton = document.getElementById('filter-private');
+              const filterButtons = [filterAllButton, filterHpButton, filterKcButton, filterAcButton, filterPrivateButton];
 
               function setActiveFilter(packageType) {
                 currentPackageFilter = packageType;
                 filterButtons.forEach(button => {
                   const buttonPackageType = button.id.replace('filter-', ''); // e.g., 'hp'
-                  let filterValue = 'High Performance';
-                  if (buttonPackageType === 'kc') filterValue = 'Kids Camp';
+                  let filterValue = 'All Programs';
+                  if (buttonPackageType === 'hp') filterValue = 'High Performance';
+                  else if (buttonPackageType === 'kc') filterValue = 'Kids Camp';
                   else if (buttonPackageType === 'ac') filterValue = 'Adult Clinic';
+                  else if (buttonPackageType === 'private') filterValue = 'Private Lessons';
                   
                   if (currentPackageFilter === filterValue) {
                     button.classList.remove('bg-white', 'text-gray-700', 'hover:bg-gray-50');
                     button.classList.add('bg-blue-600', 'text-white');
-      } else {
+                  } else {
                     button.classList.remove('bg-blue-600', 'text-white');
                     button.classList.add('bg-white', 'text-gray-700', 'hover:bg-gray-50');
                   }
                 });
                 updateSelectedDayParticipants(); // Refresh list with new filter
+                updateAttendanceStats(); // Update statistics
               }
-              filterHpButton.addEventListener('click', () => setActiveFilter('High Performance'));
-              filterKcButton.addEventListener('click', () => setActiveFilter('Kids Camp'));
-              filterAcButton.addEventListener('click', () => setActiveFilter('Adult Clinic'));
+
+              // Add event listeners for all filter buttons
+              if (filterAllButton) filterAllButton.addEventListener('click', () => setActiveFilter('All Programs'));
+              if (filterHpButton) filterHpButton.addEventListener('click', () => setActiveFilter('High Performance'));
+              if (filterKcButton) filterKcButton.addEventListener('click', () => setActiveFilter('Kids Camp'));
+              if (filterAcButton) filterAcButton.addEventListener('click', () => setActiveFilter('Adult Clinic'));
+              if (filterPrivateButton) filterPrivateButton.addEventListener('click', () => setActiveFilter('Private Lessons'));
 
               function renderCalendarDays() {
                 dayButtonsContainer.innerHTML = ""; // Clear existing buttons
@@ -1998,27 +2122,38 @@
                 const daysInCurrentMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
                 const firstDayOfMonth = new Date(currentYear, currentMonth, 1).getDay(); // 0 for Sunday, 1 for Monday...
 
-                // Optional: Add previous month button
-                // Optional: Add next month button
-
                 for (let day = 1; day <= daysInCurrentMonth; day++) {
                   const fullDateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
                   const dateObj = new Date(fullDateStr);
                   const isToday = dateObj.toDateString() === today.toDateString();
                   
+                  // Check if this date has attendance data
+                  const hasAttendanceData = attendanceData[fullDateStr] && attendanceData[fullDateStr].students.length > 0;
+                  const attendanceCount = hasAttendanceData ? attendanceData[fullDateStr].students.length : 0;
+                  
                   const button = document.createElement("button");
-                  button.dataset.fulldate = fullDateStr; // Add data attribute for easy selection
-                  button.className = `flex flex-col items-center justify-center w-12 h-12 rounded-full transition-colors bg-white text-gray-700 hover:bg-blue-500 shadow-sm`;
+                  button.dataset.fulldate = fullDateStr;
+                  button.className = `flex flex-col items-center justify-center w-12 h-12 rounded-full transition-colors bg-white text-gray-700 hover:bg-blue-500 shadow-sm relative`;
+                  
                   if (selectedFullDate === fullDateStr) {
-                    button.classList.add("bg-blue-600", "text-black", "shadow-md"); // Highlight selected
+                    button.classList.add("bg-blue-600", "text-white", "shadow-md");
                   }
-      button.innerHTML = `
-        <span class="text-base font-semibold">${day}</span>
-        <div class="mt-1 flex space-x-1">
-          ${isToday ? '<span class="block h-1.5 w-1.5 rounded-full bg-red-500"></span>' : ''}
-        </div>
-      `;
-      button.addEventListener("click", () => {
+                  
+                  // Add attendance indicator if there's data
+                  let attendanceIndicator = '';
+                  if (hasAttendanceData) {
+                    attendanceIndicator = `<div class="absolute -top-1 -right-1 bg-green-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">${attendanceCount}</div>`;
+                  }
+                  
+                  button.innerHTML = `
+                    <span class="text-base font-semibold">${day}</span>
+                    <div class="mt-1 flex space-x-1">
+                      ${isToday ? '<span class="block h-1.5 w-1.5 rounded-full bg-blue-500"></span>' : ''}
+                    </div>
+                    ${attendanceIndicator}
+                  `;
+                  
+                  button.addEventListener("click", () => {
                     selectedFullDate = fullDateStr;
                     renderCalendarDays(); 
                     updateSelectedDayParticipants();
@@ -2029,16 +2164,14 @@
                 // If no date is selected yet, and it's the current month, select today
                 if (!selectedFullDate && currentYear === today.getFullYear() && currentMonth === today.getMonth()) {
                     selectedFullDate = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-                    // Calling renderCalendarDays again will handle highlighting and then scrolling.
-                    // This recursive call is acceptable if it's guaranteed to happen only once during initialization.
                     renderCalendarDays(); 
-                    updateSelectedDayParticipants(); // Fetch data for today
-                    return; // Exit here to avoid running scrollToSelectedDay before re-render
+                    updateSelectedDayParticipants();
+                    return;
                 }
 
-                scrollToSelectedDay(); // Call scroll function after buttons are rendered
+                scrollToSelectedDay();
 
-                // Update selected day title if a date is selected (moved after initial selection logic)
+                // Update selected day title if a date is selected
                 if (selectedFullDate) {
                     const dateParts = selectedFullDate.split('-');
                     const selectedDayOfMonth = parseInt(dateParts[2], 10);
@@ -2059,7 +2192,7 @@
               async function updateSelectedDayParticipants() {
                 if (!selectedFullDate) {
                   const tbody = document.getElementById("attendance-body");
-                  tbody.innerHTML = '<tr><td colspan="2" class="py-2 px-4 border text-gray-500 italic">Select a date to view participants.</td></tr>';
+                  tbody.innerHTML = '<tr><td colspan="5" class="py-2 px-4 border text-gray-500 italic">Select a date to view participants.</td></tr>';
                   selectedDayTitle.textContent = "No date selected";
                   return;
                 }
@@ -2069,7 +2202,7 @@
                 const monthNameDisplay = new Date(currentYear, currentMonth).toLocaleString('default', { month: 'long' });
                 selectedDayTitle.textContent = `${monthNameDisplay} ${dayOfMonth}'s Participants`;
                 const tbody = document.getElementById("attendance-body");
-                tbody.innerHTML = '<tr><td colspan="2" class="py-2 px-4 border text-gray-600">Loading participants...</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="5" class="py-2 px-4 border text-gray-600">Loading participants...</td></tr>';
 
                 try {
                   const selectedProgram = currentPackageFilter;
@@ -2081,31 +2214,246 @@
                     throw new Error("HTTP error " + response.status);
                   }
                   const data = await response.json();
-                  console.log('API Response:', data); // Log the raw API response
+                  console.log('API Response:', data);
                   const { coaches, students } = data;
-                  console.log('Coaches:', coaches); // Log the coaches array
-                  console.log('Students:', students); // Log the students array
-                  debugger; // Pause execution for inspection
+                  
+                  // Store attendance data for this date
+                  attendanceData[selectedDate] = { coaches, students };
+                  
                   tbody.innerHTML = '';
 
                   // Display coach names
                   const coachSection = document.getElementById('coachDisplay');
                   coachSection.innerText = coaches.length > 0 ? `Coaches: ${coaches.join(', ')}` : 'No coaches assigned.';
 
-                  students.forEach(row => {
+                  // Update attendance summary
+                  const summaryElement = document.getElementById('attendance-summary');
+                  if (summaryElement) {
+                    summaryElement.textContent = `${students.length} participants enrolled`;
+                  }
+
+                  if (students.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="py-2 px-4 border text-gray-500 italic">No participants for this date.</td></tr>';
+                    return;
+                  }
+
+                  students.forEach((row, index) => {
                     const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-gray-50';
                     tr.innerHTML = `
-                      <td data-label="Participant" class="py-2 px-4 border-b">${row.participant_name}</td>
-                      <td data-label="Package" class="py-2 px-4 border-b">${row.package_name}</td>
+                      <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${row.participant_name}</td>
+                      <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${row.package_name}</td>
+                      <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${row.coach_name || 'Not assigned'}</td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <select class="attendance-status-select text-sm border border-gray-300 rounded-md px-2 py-1" data-student-id="${row.student_id || index}" data-date="${selectedDate}">
+                          <option value="present" ${row.status === 'present' ? 'selected' : ''}>Present</option>
+                          <option value="absent" ${row.status === 'absent' ? 'selected' : ''}>Absent</option>
+                          <option value="late" ${row.status === 'late' ? 'selected' : ''}>Late</option>
+                          <option value="not-marked" ${!row.status ? 'selected' : ''}>Not Marked</option>
+                        </select>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        <button class="text-blue-600 hover:text-blue-900 mr-2" onclick="viewStudentDetails('${row.student_id || index}')">View</button>
+                        <button class="text-green-600 hover:text-green-900" onclick="addNote('${row.student_id || index}')">Note</button>
+                      </td>
                     `;
                     tbody.appendChild(tr);
                   });
+
+                  // Add event listeners to attendance status selects
+                  tbody.querySelectorAll('.attendance-status-select').forEach(select => {
+                    select.addEventListener('change', function() {
+                      updateAttendanceStatus(this.dataset.studentId, this.dataset.date, this.value);
+                    });
+                  });
+
                 } catch (error) {
                   console.error("Error fetching attendance:", error);
-                  tbody.innerHTML = `<tr><td colspan="2" class="py-2 px-4 border text-red-500 italic">Error loading participants: ${error.message}</td></tr>`;
+                  tbody.innerHTML = `<tr><td colspan="5" class="py-2 px-4 border text-red-500 italic">Error loading participants: ${error.message}</td></tr>`;
                 }
               }
               
+              // Enhanced attendance functions
+              async function updateAttendanceStatus(studentId, date, status) {
+                try {
+                  const response = await fetch('/api/admin/attendance/update', {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                      student_id: studentId,
+                      date: date,
+                      status: status
+                    })
+                  });
+
+                  if (response.ok) {
+                    console.log(`Attendance updated for student ${studentId} on ${date} to ${status}`);
+                    // Update local data
+                    if (attendanceData[date]) {
+                      const student = attendanceData[date].students.find(s => s.student_id == studentId);
+                      if (student) {
+                        student.status = status;
+                      }
+                    }
+                  } else {
+                    console.error('Failed to update attendance status');
+                  }
+                } catch (error) {
+                  console.error('Error updating attendance status:', error);
+                }
+              }
+
+              async function updateAttendanceStats() {
+                try {
+                  const response = await fetch('/api/admin/attendance/stats');
+                  if (response.ok) {
+                    const stats = await response.json();
+                    currentAttendanceStats = stats;
+                    
+                    document.getElementById('today-attendance').textContent = stats.today || 0;
+                    document.getElementById('week-attendance').textContent = stats.week || 0;
+                    document.getElementById('month-attendance').textContent = stats.month || 0;
+                    document.getElementById('avg-attendance').textContent = stats.average || 0;
+                  }
+                } catch (error) {
+                  console.error('Error fetching attendance stats:', error);
+                }
+              }
+
+              function viewStudentDetails(studentId) {
+                // This would open a modal with student details
+                alert(`Viewing details for student ${studentId}`);
+              }
+
+              function addNote(studentId) {
+                const note = prompt('Enter a note for this student:');
+                if (note) {
+                  console.log(`Adding note for student ${studentId}: ${note}`);
+                  // Here you would save the note to the database
+                }
+              }
+
+              function markAllPresent() {
+                const selects = document.querySelectorAll('.attendance-status-select');
+                selects.forEach(select => {
+                  select.value = 'present';
+                  updateAttendanceStatus(select.dataset.studentId, select.dataset.date, 'present');
+                });
+              }
+
+              function markAllAbsent() {
+                const selects = document.querySelectorAll('.attendance-status-select');
+                selects.forEach(select => {
+                  select.value = 'absent';
+                  updateAttendanceStatus(select.dataset.studentId, select.dataset.date, 'absent');
+                });
+              }
+
+              function exportAttendanceToCSV() {
+                if (!selectedFullDate || !attendanceData[selectedFullDate]) {
+                  alert('No attendance data to export');
+                  return;
+                }
+
+                const data = attendanceData[selectedFullDate];
+                let csv = 'Student Name,Program,Coach,Status,Date\n';
+                
+                data.students.forEach(student => {
+                  csv += `"${student.participant_name}","${student.package_name}","${student.coach_name || ''}","${student.status || 'not-marked'}","${selectedFullDate}"\n`;
+                });
+
+                const blob = new Blob([csv], { type: 'text/csv' });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `attendance-${selectedFullDate}.csv`;
+                a.click();
+                window.URL.revokeObjectURL(url);
+              }
+
+              function printAttendanceReport() {
+                if (!selectedFullDate || !attendanceData[selectedFullDate]) {
+                  alert('No attendance data to print');
+                  return;
+                }
+
+                const printWindow = window.open('', '_blank');
+                const data = attendanceData[selectedFullDate];
+                
+                printWindow.document.write(`
+                  <html>
+                    <head>
+                      <title>Attendance Report - ${selectedFullDate}</title>
+                      <style>
+                        body { font-family: Arial, sans-serif; margin: 20px; }
+                        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+                        th { background-color: #f2f2f2; }
+                        h1 { color: #333; }
+                      </style>
+                    </head>
+                    <body>
+                      <h1>Attendance Report</h1>
+                      <p><strong>Date:</strong> ${selectedFullDate}</p>
+                      <p><strong>Program:</strong> ${currentPackageFilter}</p>
+                      <p><strong>Coaches:</strong> ${data.coaches.join(', ')}</p>
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Student Name</th>
+                            <th>Program</th>
+                            <th>Coach</th>
+                            <th>Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          ${data.students.map(student => `
+                            <tr>
+                              <td>${student.participant_name}</td>
+                              <td>${student.package_name}</td>
+                              <td>${student.coach_name || 'Not assigned'}</td>
+                              <td>${student.status || 'Not marked'}</td>
+                            </tr>
+                          `).join('')}
+                        </tbody>
+                      </table>
+                    </body>
+                  </html>
+                `);
+                
+                printWindow.document.close();
+                printWindow.print();
+              }
+
+              function generateReport(type) {
+                const startDate = document.getElementById('report-start-date').value;
+                const endDate = document.getElementById('report-end-date').value;
+                
+                if (!startDate || !endDate) {
+                  alert('Please select start and end dates for the report');
+                  return;
+                }
+
+                // This would generate different types of reports
+                console.log(`Generating ${type} report from ${startDate} to ${endDate}`);
+                alert(`${type} report generation started. Check console for details.`);
+              }
+
+              function generateCustomReport() {
+                const startDate = document.getElementById('report-start-date').value;
+                const endDate = document.getElementById('report-end-date').value;
+                
+                if (!startDate || !endDate) {
+                  alert('Please select start and end dates');
+                  return;
+                }
+
+                console.log(`Generating custom report from ${startDate} to ${endDate}`);
+                alert('Custom report generation started. Check console for details.');
+              }
+
               function initializeAttendanceView() {
                 const localToday = new Date(); 
                 currentYear = localToday.getFullYear();
@@ -2115,8 +2463,46 @@
                 if (typeof renderCalendarDays === 'function') {
                   renderCalendarDays();
                 }
-                if (typeof setActiveFilter === 'function') { // Ensure filter buttons are styled correctly
-                    setActiveFilter('High Performance');
+                if (typeof setActiveFilter === 'function') {
+                    setActiveFilter('All Programs');
+                }
+
+                // Initialize attendance stats
+                updateAttendanceStats();
+
+                // Add event listeners for new buttons
+                const markAllPresentBtn = document.getElementById('mark-all-present');
+                const markAllAbsentBtn = document.getElementById('mark-all-absent');
+                const exportBtn = document.getElementById('export-attendance');
+                const printBtn = document.getElementById('print-attendance');
+                const prevMonthBtn = document.getElementById('prev-month');
+                const nextMonthBtn = document.getElementById('next-month');
+
+                if (markAllPresentBtn) markAllPresentBtn.addEventListener('click', markAllPresent);
+                if (markAllAbsentBtn) markAllAbsentBtn.addEventListener('click', markAllAbsent);
+                if (exportBtn) exportBtn.addEventListener('click', exportAttendanceToCSV);
+                if (printBtn) printBtn.addEventListener('click', printAttendanceReport);
+
+                if (prevMonthBtn) {
+                  prevMonthBtn.addEventListener('click', () => {
+                    currentMonth--;
+                    if (currentMonth < 0) {
+                      currentMonth = 11;
+                      currentYear--;
+                    }
+                    renderCalendarDays();
+                  });
+                }
+
+                if (nextMonthBtn) {
+                  nextMonthBtn.addEventListener('click', () => {
+                    currentMonth++;
+                    if (currentMonth > 11) {
+                      currentMonth = 0;
+                      currentYear++;
+                    }
+                    renderCalendarDays();
+                  });
                 }
               }
 
@@ -3669,7 +4055,7 @@ function updateElement(id, value, isCurrency = true, isPercentage = false) {
     }
 
     el.textContent = formattedValue;
-    }
+}
 
     let assignedCoaches = {};
     let selectedProgram = '';
@@ -4597,7 +4983,7 @@ function renderExpensesList(expenses) {
             });
         }
 
-        // Find the “Add Expense” button directly, without checking for #save_expense_button
+        // Find the "Add Expense" button directly, without checking for #save_expense_button
         const addExpenseButton = document.getElementById('add_expense_button');
         if (addExpenseButton) {
           addExpenseButton.addEventListener('click', async () => {
