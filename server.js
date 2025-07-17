@@ -4854,6 +4854,7 @@ app.post('/api/admin/coach-camp-rates', async (req, res) => {
   }
 
   const { coach_id, camp_name, rate_type, rate_value } = req.body;
+  console.log(req.body);
 
   if (!coach_id || !camp_name || !rate_type || rate_value === undefined) {
     return res.status(400).json({ message: 'Missing required fields.' });
@@ -4869,7 +4870,7 @@ app.post('/api/admin/coach-camp-rates', async (req, res) => {
     res.status(201).json(newRate.rows[0]);
   } catch (err) {
     console.error('Error creating coach camp rate:', err);
-    res.status(500).json({ message: 'Failed to create coach camp rate.' });
+    res.status(500).json({ message: 'Failed to create coach camp rate.', error: err.message });
   }
 });
 
