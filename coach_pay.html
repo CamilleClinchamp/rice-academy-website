@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Tennis Camp Compensation Manager</title>
+  <script src="https://unpkg.com/react @17/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom @17/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/babel-standalone @6/babel.min.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+    }
+    .min-h-screen {
+      min-height: 100vh;
+    }
+    .bg-gray-50 {
+      background-color: #f9fafb;
+    }
+    .p-6 {
+      padding: 1.5rem;
+    }
+    .max-w-7xl {
+      max-width: 80rem;
+    }
+    .mx-auto {
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .text-3xl {
+      font-size: 1.875rem;
+    }
+    .font-bold {
+      font-weight: 700;
+    }
+    .text-gray-800 {
+      color: #1f2937;
+    }
+    .mb-6 {
+      margin-bottom: 1.5rem;
+    }
+    .shadow-lg {
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    }
+    .rounded-lg {
+      border-radius: 0.5rem;
+    }
+    .bg-white {
+      background-color: #fff;
+    }
+    .p-6 {
+      padding: 1.5rem;
+    }
+    .mb-8 {
+      margin-bottom: 2rem;
+    }
+    .text-xl {
+      font-size: 1.25rem;
+    }
+    .font-semibold {
+      font-weight: 600;
+    }
+    .text-gray-700 {
+      color: #374151;
+    }
+    .mb-4 {
+      margin-bottom: 1rem;
+    }
+    .grid-cols-1 {
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+    }
+    @media (min-width: 768px) {
+      .md\:grid-cols-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    .gap-6 {
+      gap: 1.5rem;
+    }
+    .block {
+      display: block;
+    }
+    .text-sm {
+      font-size: 0.875rem;
+    }
+    .font-medium {
+      font-weight: 500;
+    }
+    .mb-1 {
+      margin-bottom: 0.25rem;
+    }
+    .relative {
+      position: relative;
+    }
+    .appearance-none {
+      appearance: none;
+    }
+    .w-full {
+      width: 100%;
+    }
+    .px-4 {
+      padding-left: 1rem;
+      padding-right: 1rem;
+    }
+    .py-3 {
+      padding-top: 0.75rem;
+      padding-bottom: 0.75rem;
+    }
+    .border {
+      border-width: 1px;
+    }
+    .border-gray-300 {
+      border-color: #d1d5db;
+    }
+    .rounded-md {
+      border-radius: 0.375rem;
+    }
+    .shadow-sm {
+      box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    }
+    .text-gray-700 {
+      color: #374151;
+    }
+    .focus\:outline-none:focus {
+      outline: none;
+    }
+    .focus\:ring-2:focus {
+      box-shadow: 0 0 0 2px rgba(0, 0, 0, 0);
+    }
+    .focus\:ring-blue-500:focus {
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5);
+    }
+    .focus\:border-blue-500:focus {
+      border-color: #3b82f6;
+    }
+    .pointer-events-none {
+      pointer-events: none;
+    }
+    .absolute {
+      position: absolute;
+    }
+    .inset-y-0 {
+      top: 0;
+      bottom: 0;
+    }
+    .right-0 {
+      right: 0;
+    }
+    .flex {
+      display: flex;
+    }
+    .items-center {
+      align-items: center;
+    }
+    .px-3 {
+      padding-left: 0.75rem;
+      padding-right: 0.75rem;
+    }
+    .text-gray-700 {
+      color: #374151;
+    }
+    .w-4 {
+      width: 1rem;
+    }
+    .h-4 {
+      height: 1rem;
+    }
+    .fill-current {
+      fill: currentColor;
+    }
+    .mt-6 {
+      margin-top: 1.5rem;
+    }
+    .justify-end {
+      justify-content: flex-end;
+    }
+    .px-6 {
+      padding-left: 1.5rem;
+      padding-right: 1.5rem;
+    }
+    .py-2 {
+      padding-top: 0.5rem;
+      padding-bottom: 0.5rem;
+    }
+    .bg-blue-600 {
+      background-color: #2563eb;
+    }
+    .text-white {
+      color: #fff;
+    }
+    .hover\:bg-blue-700:hover {
+      background-color: #1d4ed8;
+    }
+    .transition-colors {
+      transition-property: background-color, border-color, color;
+      transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+      transition-duration: 150ms;
+    }
+    .overflow-x-auto {
+      overflow-x: auto;
+    }
+    .table-auto {
+      table-layout: auto;
+    }
+    .min-w-full {
+      min-width: 100%;
+    }
+    .bg-gray-100 {
+      background-color: #f3f4f6;
+    }
+    .px-4 {
+      padding-left: 1rem;
+      padding-right: 1rem;
+    }
+    .py-2 {
+      padding-top: 0.5rem;
+      padding-bottom: 0.5rem;
+    }
+    .text-left {
+      text-align: left;
+    }
+    .font-medium {
+      font-weight: 500;
+    }
+    .text-gray-700 {
+      color: #374151;
+    }
+    .border-t {
+      border-top-width: 1px;
+    }
+    .hover\:bg-gray-50:hover {
+      background-color: #f9fafb;
+    }
+    .px-4 {
+      padding-left: 1rem;
+      padding-right: 1rem;
+    }
+    .py-3 {
+      padding-top: 0.75rem;
+      padding-bottom: 0.75rem;
+    }
+    .text-center {
+      text-align: center;
+    }
+    .text-gray-500 {
+      color: #9ca3af;
+    }
+    .inline-flex {
+      display: inline-flex;
+    }
+    .space-x-4 > :not([hidden]) ~ :not([hidden]) {
+      margin-left: 1rem;
+    }
+    .items-center {
+      align-items: center;
+    }
+    .ml-2 {
+      margin-left: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    function App() {
+      // Mock data for coaches and camps
+      const coaches = [
+        { id: 1, name: "John Smith" },
+        { id: 2, name: "Emily Johnson" },
+        { id: 3, name: "Michael Lee" },
+        { id: 4, name: "Sophia Garcia" },
+      ];
+      const campTypes = ["High Performance", "Adult Clinic", "Kids Camp", "Privates"];
+      
+      // State management
+      const [selectedCoach, setSelectedCoach] = useState("");
+      const [selectedCampType, setSelectedCampType] = useState("");
+      const [compensationType, setCompensationType] = useState("fixed");
+      const [amount, setAmount] = useState("");
+      const [percentage, setPercentage] = useState("");
+      const [savedRates, setSavedRates] = useState([]);
+      const [searchTerm, setSearchTerm] = useState("");
+      
+      // Save compensation rate
+      const handleSaveRate = () => {
+        if (
+          !selectedCoach ||
+          !selectedCampType ||
+          (compensationType === "fixed" && !amount) ||
+          (compensationType === "percentage" && !percentage)
+        ) {
+          alert("Please fill in all required fields.");
+          return;
+        }
+        
+        const newRate = {
+          coachId: selectedCoach,
+          coachName: coaches.find((c) => c.id === parseInt(selectedCoach))?.name || "",
+          campType: selectedCampType,
+          compensationType,
+          amount: compensationType === "fixed" ? amount : null,
+          percentage: compensationType === "percentage" ? percentage : null,
+          timestamp: new Date().toISOString(),
+        };
+        
+        setSavedRates([newRate, ...savedRates]);
+        resetForm();
+      };
+      
+      // Reset form after saving
+      const resetForm = () => {
+        setSelectedCoach("");
+        setSelectedCampType("");
+        setCompensationType("fixed");
+        setAmount("");
+        setPercentage("");
+      };
+      
+      // Filter saved rates based on search term
+      const filteredRates = savedRates.filter(
+        (rate) =>
+          rate.campType.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          rate.coachName.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+      
+      return (
+        <div className="min-h-screen bg-gray-50 p-6">
+          <div className="max-w-7xl mx-auto">
+            <h1 className="text-3xl font-bold text-gray-800 mb-6">Tennis Camp Compensation Manager</h1>
+            
+            {/* Form Section */}
+            <div className="bg-white shadow-lg rounded-lg p-6 mb-8">
+              <h2 className="text-xl font-semibold text-gray-700 mb-4">Set Compensation Rate</h2>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Select Coach</label>
+                  <div className="relative">
+                    <select
+                      value={selectedCoach}
+                      onChange={(e) => setSelectedCoach(e.target.value)}
+                      className="appearance-none w-full px-4 py-3 bg-white border border-gray-300 rounded-md shadow-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    >
+                      <option value="">-- Select Coach --</option>
+                      {coaches.map((coach) => (
+                        <option key={coach.id} value={coach.id}>
+                          {coach.name}
+                        </option>
+                      ))}
+                    </select>
+                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-700">
+                      <svg
+                        className="w-4 h-4 fill-current"
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 20 20"
+                      >
+                        <path
+                          fillRule="evenodd"
+                          d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                          clipRule="evenodd"
+                        />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Select Camp Type</label>
+                  <div className="relative">
+                    <select
+                      value={selectedCampType}
+                      onChange={(e) => setSelectedCampType(e.target.value)}
+                      className="appearance-none w-full px-4 py-3 bg-white border border-gray-300 rounded-md shadow-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    >
+                      <option value="">-- Select Camp Type --</option>
+                      {campTypes.map((type) => (
+                        <option key={type} value={type}>
+                          {type}
+                        </option>
+                      ))}
+                    </select>
+                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-700">
+                      <svg
+                        className="w-4 h-4 fill-current"
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 20 20"
+                      >
+                        <path
+                          fillRule="evenodd"
+                          d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                          clipRule="evenodd"
+                        />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Compensation Type</label>
+                  <div className="flex space-x-4">
+                    <label className="inline-flex items-center">
+                      <input
+                        type="radio"
+                        checked={compensationType === "fixed"}
+                        onChange={() => setCompensationType("fixed")}
+                        className="form-radio h-4 w-4 text-blue-600"
+                      />
+                      <span className="ml-2">Fixed Amount</span>
+                    </label>
+                    <label className="inline-flex items-center">
+                      <input
+                        type="radio"
+                        checked={compensationType === "percentage"}
+                        onChange={() => setCompensationType("percentage")}
+                        className="form-radio h-4 w-4 text-blue-600"
+                      />
+                      <span className="ml-2">Percentage</span>
+                    </label>
+                  </div>
+                </div>
+                
+                {compensationType === "fixed" ? (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Fixed Amount ($)</label>
+                    <input
+                      type="number"
+                      value={amount}
+                      onChange={(e) => setAmount(e.target.value)}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      placeholder="e.g., 500"
+                    />
+                  </div>
+                ) : (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Percentage (%)</label>
+                    <input
+                      type="number"
+                      value={percentage}
+                      onChange={(e) => setPercentage(e.target.value.replace(/[^0-9.]/g, ""))}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      placeholder="e.g., 10"
+                    />
+                  </div>
+                )}
+              </div>
+              
+              <div className="mt-6 flex justify-end">
+                <button
+                  onClick={handleSaveRate}
+                  className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+                >
+                  Save Compensation Rate
+                </button>
+              </div>
+            </div>
+            
+            {/* Saved Rates Section */}
+            <div className="bg-white shadow-lg rounded-lg p-6">
+              <h2 className="text-xl font-semibold text-gray-700 mb-4">Saved Compensation Rates</h2>
+              
+              <div className="mb-4">
+                <input
+                  type="text"
+                  placeholder="Search by coach or camp type..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              
+              <div className="overflow-x-auto">
+                <table className="min-w-full table-auto">
+                  <thead className="bg-gray-100">
+                    <tr>
+                      <th className="px-4 py-2 text-left text-sm font-medium text-gray-700">Coach</th>
+                      <th className="px-4 py-2 text-left text-sm font-medium text-gray-700">Camp Type</th>
+                      <th className="px-4 py-2 text-left text-sm font-medium text-gray-700">Compensation</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredRates.length === 0 ? (
+                      <tr>
+                        <td colSpan="3" className="px-4 py-6 text-center text-gray-500">
+                          No compensation rates found.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredRates.map((rate, index) => (
+                        <tr key={index} className="border-t hover:bg-gray-50">
+                          <td className="px-4 py-3">{rate.coachName}</td>
+                          <td className="px-4 py-3">{rate.campType}</td>
+                          <td className="px-4 py-3">
+                            {rate.compensationType === "fixed"
+                              ? `$${parseFloat(rate.amount).toFixed(2)}`
+                              : `${rate.percentage}%`}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.render(<App />, document.getElementById('root'));
+  </script>
+</body>
+</html>

@@ -953,18 +953,218 @@
       </div>
 
       <div id="coach-pay" class="hidden space-y-6">
-        <h2 class="text-2xl font-bold">Coach Pay</h2>
-        <div class="bg-white p-6 rounded-lg shadow-md">
-          <div class="mb-4">
-            <label for="coach-pay-select" class="block text-sm font-medium text-gray-700">Select Coach:</label>
-            <select id="coach-pay-select" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md">
-              <!-- Options will be populated by JavaScript -->
-            </select>
+        <div class="max-w-7xl mx-auto">
+          <h1 class="text-3xl font-bold text-gray-800 mb-6">Tennis Camp Compensation Manager</h1>
+      
+          <!-- Form Section -->
+          <div class="bg-white shadow-lg rounded-lg p-6 mb-8">
+            <h2 class="text-xl font-semibold text-gray-700 mb-4">Set Compensation Rate</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Select Coach</label>
+                <div class="relative">
+                  <select id="coach-select" class="appearance-none w-full px-4 py-3 bg-white border border-gray-300 rounded-md shadow-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <option value="">-- Select Coach --</option>
+                    <option value="1">John Smith</option>
+                    <option value="2">Emily Johnson</option>
+                    <option value="3">Michael Lee</option>
+                    <option value="4">Sophia Garcia</option>
+                  </select>
+                  <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-700">
+                    <svg class="w-4 h-4 fill-current" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                      <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+      
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Select Camp Type</label>
+                <div class="relative">
+                  <select id="camp-type-select" class="appearance-none w-full px-4 py-3 bg-white border border-gray-300 rounded-md shadow-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <option value="">-- Select Camp Type --</option>
+                    <option>High Performance</option>
+                    <option>Adult Clinic</option>
+                    <option>Kids Camp</option>
+                    <option>Privates</option>
+                  </select>
+                  <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-700">
+                    <svg class="w-4 h-4 fill-current" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                      <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+      
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Compensation Type</label>
+                <div class="flex space-x-4">
+                  <label class="inline-flex items-center">
+                    <input type="radio" name="compensation-type" value="fixed" checked class="form-radio h-4 w-4 text-blue-600"/>
+                    <span class="ml-2">Fixed Amount</span>
+                  </label>
+                  <label class="inline-flex items-center">
+                    <input type="radio" name="compensation-type" value="percentage" class="form-radio h-4 w-4 text-blue-600"/>
+                    <span class="ml-2">Percentage</span>
+                  </label>
+                </div>
+              </div>
+      
+              <div id="amount-input-container">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Fixed Amount ($)</label>
+                <input id="fixed-amount" type="number" placeholder="e.g., 500" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+              </div>
+      
+              <div id="percentage-input-container" style="display: none;">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Percentage (%)</label>
+                <input id="percentage" type="number" placeholder="e.g., 10" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+              </div>
+            </div>
+      
+            <div class="mt-6 flex justify-end">
+              <button id="save-button" class="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors">Save Compensation Rate</button>
+            </div>
           </div>
-          <div id="coach-pay-details" class="space-y-4">
-            <!-- Coach pay details will be rendered here -->
+      
+          <!-- Saved Rates Section -->
+          <div class="bg-white shadow-lg rounded-lg p-6">
+            <h2 class="text-xl font-semibold text-gray-700 mb-4">Saved Compensation Rates</h2>
+            <div class="mb-4">
+              <input id="search-input" type="text" placeholder="Search by coach or camp type..." class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+            </div>
+            <div class="overflow-x-auto">
+              <table id="rates-table" class="min-w-full table-auto">
+                <thead class="bg-gray-100">
+                  <tr>
+                    <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Coach</th>
+                    <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Camp Type</th>
+                    <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Compensation</th>
+                  </tr>
+                </thead>
+                <tbody id="rates-body">
+                  <tr>
+                    <td colspan="3" class="px-4 py-6 text-center text-gray-500">No compensation rates found.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
+      
+        <script>
+          const coaches2 = [
+            { id: 1, name: "Ricardo Carvajalino" },
+            { id: 2, name: "Diana Carvajalino" },
+            { id: 3, name: "Paula Carvajalino" },
+            { id: 4, name: "Zachary Capone" }
+          ];
+      
+          let savedRates = [];
+          let searchTerm = "";
+      
+          const coachSelect = document.getElementById("coach-select");
+          const campTypeSelect = document.getElementById("camp-type-select");
+          const compTypeRadios = document.querySelectorAll('input[name="compensation-type"]');
+          const fixedAmountInput = document.getElementById("fixed-amount");
+          const percentageInput = document.getElementById("percentage");
+          const amountContainer = document.getElementById("amount-input-container");
+          const percentageContainer = document.getElementById("percentage-input-container");
+          const saveButton = document.getElementById("save-button");
+          const searchInput = document.getElementById("search-input");
+          const ratesBody = document.getElementById("rates-body");
+      
+          // Toggle input based on compensation type
+          compTypeRadios.forEach(radio => {
+            radio.addEventListener("change", () => {
+              if (radio.value === "fixed") {
+                amountContainer.style.display = "block";
+                percentageContainer.style.display = "none";
+              } else {
+                amountContainer.style.display = "none";
+                percentageContainer.style.display = "block";
+              }
+            });
+          });
+      
+          // Save rate handler
+          saveButton.addEventListener("click", () => {
+            const selectedCoachId = parseInt(coachSelect.value);
+            const selectedCampType = campTypeSelect.value;
+            const compensationType = document.querySelector('input[name="compensation-type"]:checked').value;
+            const amount = fixedAmountInput.value.trim();
+            const percentage = percentageInput.value.trim();
+      
+            if (!selectedCoachId || !selectedCampType ||
+              (compensationType === "fixed" && !amount) ||
+              (compensationType === "percentage" && !percentage)) {
+              alert("Please fill in all required fields.");
+              return;
+            }
+      
+            const coachName = coaches.find(c => c.id === selectedCoachId).name;
+      
+            const newRate = {
+              coachId: selectedCoachId,
+              coachName,
+              campType: selectedCampType,
+              compensationType,
+              amount: compensationType === "fixed" ? amount : null,
+              percentage: compensationType === "percentage" ? percentage : null,
+              timestamp: new Date().toISOString()
+            };
+      
+            savedRates.unshift(newRate);
+            renderTable();
+            resetForm();
+          });
+      
+          // Reset form
+          function resetForm() {
+            coachSelect.value = "";
+            campTypeSelect.value = "";
+            fixedAmountInput.value = "";
+            percentageInput.value = "";
+            compTypeRadios[0].checked = true;
+            amountContainer.style.display = "block";
+            percentageContainer.style.display = "none";
+          }
+      
+          // Search filter
+          searchInput.addEventListener("input", (e) => {
+            searchTerm = e.target.value.toLowerCase();
+            renderTable();
+          });
+      
+          // Render table
+          function renderTable() {
+            ratesBody.innerHTML = "";
+            const filteredRates = savedRates.filter(rate =>
+              rate.campType.toLowerCase().includes(searchTerm) ||
+              rate.coachName.toLowerCase().includes(searchTerm)
+            );
+      
+            if (filteredRates.length === 0) {
+              ratesBody.innerHTML = `
+                <tr>
+                  <td colspan="3" class="px-4 py-6 text-center text-gray-500">No compensation rates found.</td>
+                </tr>`;
+              return;
+            }
+      
+            filteredRates.forEach((rate) => {
+              const row = document.createElement("tr");
+              row.className = "border-t hover:bg-gray-50";
+              row.innerHTML = `
+                <td class="px-4 py-3">${rate.coachName}</td>
+                <td class="px-4 py-3">${rate.campType}</td>
+                <td class="px-4 py-3">
+                  ${rate.compensationType === "fixed" ? `$${parseFloat(rate.amount).toFixed(2)}` : `${rate.percentage}%`}
+                </td>`;
+              ratesBody.appendChild(row);
+            });
+          }
+        </script>
       </div>
     </main>
   </div>
