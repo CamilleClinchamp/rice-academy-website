@@ -154,14 +154,19 @@
 
     /* Responsive adjustments from admin_history.html */
     @media (max-width: 768px) {
-      #history .responsive-table thead { /* Scope to history tab */
+      #history .responsive-table thead,
+      #attendance .min-w-full thead { /* Scope to history and attendance tables */
         display: none;
       }
 
       #history .responsive-table,
       #history .responsive-table tbody,
       #history .responsive-table tr,
-      #history .responsive-table td {
+      #history .responsive-table td,
+      #attendance .min-w-full,
+      #attendance .min-w-full tbody,
+      #attendance .min-w-full tr,
+      #attendance .min-w-full td {
         display: block;
         width: 100%;
       }
@@ -186,10 +191,34 @@
         border-bottom: none; 
       }
 
-      #history .responsive-table td::before {
+      #history .responsive-table td::before,
+      #attendance .min-w-full td::before {
         content: attr(data-label);
         font-weight: bold;
         color: #6b7280; /* Consider var(--text-secondary-color) if defined */
+        float: left;
+        padding-right: 1rem;
+      }
+
+      #attendance .min-w-full tr {
+        margin-bottom: 1rem;
+        border: 1px solid var(--border-color);
+        border-radius: 0.5rem;
+        background-color: var(--card-bg);
+        box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+      }
+
+      #attendance .min-w-full td {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.6rem 1rem;
+        font-size: 0.95rem;
+        border-bottom: 1px solid var(--border-color);
+        text-align: right;
+      }
+
+      #attendance .min-w-full td:last-child {
+        border-bottom: none;
       }
     }
     /* End of Styles from admin_history.html */
@@ -865,13 +894,13 @@
           <body class="bg-gray-50 p-6 md:p-8 min-h-screen">
   <div class="w-full mx-auto max-w-full sm:max-w-2xl md:max-w-3xl lg:max-w-4xl">
               <!-- Header -->
-              <header class="flex items-center justify-between mb-6">
-                <h1 id="month-title" class="text-3xl font-bold text-gray-900"></h1>
-      <p class="text-gray-600 text-sm sm:text-base">Select a day to view participants</p>
+              <header class="flex flex-wrap items-center justify-between mb-6">
+                <h1 id="month-title" class="text-3xl font-bold text-gray-900 w-full md:w-auto mb-2 md:mb-0"></h1>
+                <p class="text-gray-600 text-sm sm:text-base w-full md:w-auto">Select a day to view participants</p>
               </header>
 
               <!-- Filter Buttons -->
-              <div id="attendance-filter-buttons" class="mb-4 flex flex-wrap gap-2">
+              <div id="attendance-filter-buttons" class="mb-4 flex flex-wrap gap-2 justify-center md:justify-start">
                 <button id="filter-hp" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">High Performance</button>
                 <button id="filter-kc" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">Kids Camp</button>
                 <button id="filter-ac" class="px-4 py-2 text-sm font-medium rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 bg-white text-gray-700 hover:bg-gray-50">Adult Clinic</button>
@@ -2066,8 +2095,8 @@
                   students.forEach(row => {
                     const tr = document.createElement('tr');
                     tr.innerHTML = `
-                      <td class="py-2 px-4 border-b">${row.participant_name}</td>
-                      <td class="py-2 px-4 border-b">${row.package_name}</td>
+                      <td data-label="Participant" class="py-2 px-4 border-b">${row.participant_name}</td>
+                      <td data-label="Package" class="py-2 px-4 border-b">${row.package_name}</td>
                     `;
                     tbody.appendChild(tr);
                   });
