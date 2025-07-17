@@ -4851,6 +4851,70 @@ app.delete('/api/admin/expenses/:id', async (req, res) => {
   }
 });
 
+// ---- Coach Camp Rates API Routes ----
+app.post('/api/admin/coach-camp-rates', async (req, res) => {
+  if (!req.session?.user?.isAdmin) {
+    return res.status(403).json({ message: 'Forbidden: Admin access required.' });
+  }
+
+  const { coach_id, camp_name, rate_type, rate_value } = req.body;
+
+  if (!coach_id || !camp_name || !rate_type || rate_value === undefined) {
+    return res.status(400).json({ message: 'Missing required fields.' });
+  }
+
+  try {
+    const newRate = await pool.query(
+      `INSERT INTO coach_camp_rates (coach_id, camp_name, rate_type, rate_value)
+       VALUES ($1, $2, $3, $4)
+       RETURNING *`,
+      [coach_id, camp_name, rate_type, rate_value]
+    );
+    res.status(201).json(newRate.rows[0]);
+  } catch (err) {
+    console.error('Error creating coach camp rate:', err);
+    res.status(500).json({ message: 'Failed to create coach camp rate.' });
+  }
+});
+
+app.get('/api/admin/coach-camp-rates', async (req, res) => {
+    if (!req.session?.user?.isAdmin) {
+    return res.status(403).json({ message: 'Forbidden: Admin access required.' });
+    }
+    
+    try {
+    const { rows } = await pool.query(`
+        SELECT 
+            ccr.id, 
+            ccr.coach_id, 
+            c.full_name as coach_name,
+            ccr.camp_name, 
+            ccr.rate_type, 
+            ccr.rate_value
+        FROM coach_camp_rates ccr
+        JOIN coaches c ON ccr.coach_id = c.id
+        ORDER BY c.full_name, ccr.camp_name
+    `);
+    res.json(rows);
+    } catch (err) {
+    console.error('Error fetching coach camp rates:', err);
+    res.status(500).json({ message: 'Failed to fetch coach camp rates.' });
+    }
+});
+
+app.get('/api/coaches', async (req, res) => {
+    if (!req.session?.user?.isAdmin) {
+        return res.status(403).json({ message: 'Forbidden: Admin access required.' });
+    }
+    try {
+        const { rows } = await pool.query('SELECT id, full_name as name FROM coaches ORDER BY full_name');
+        res.json(rows);
+    } catch (err) {
+        console.error('Error fetching coaches:', err);
+        res.status(500).json({ message: 'Failed to fetch coaches.' });
+    }
+});
+
 // GET /api/general-schedule - Fetches the general weekly schedule
 app.get('/api/general-schedule', async (req, res) => {
   try {
