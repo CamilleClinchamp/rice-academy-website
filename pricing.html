@@ -533,8 +533,24 @@
         }
       });
 
+      // Coupon code modal
+      let couponModal = document.createElement('div');
+      couponModal.id = 'coupon-modal';
+      couponModal.style.display = 'none';
+      couponModal.innerHTML = `
+        <div style="position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.4);z-index:10000;display:flex;align-items:center;justify-content:center;">
+          <div style="background:white;padding:2rem;border-radius:1rem;box-shadow:0 2px 16px rgba(0,0,0,0.2);min-width:300px;max-width:90vw;">
+            <h2 style="font-size:1.25rem;font-weight:bold;margin-bottom:1rem;">Enter Coupon Code (optional)</h2>
+            <input id="coupon-input" type="text" placeholder="Coupon code" style="width:100%;padding:0.5rem;margin-bottom:1rem;border:1px solid #ccc;border-radius:0.5rem;" />
+            <div style="display:flex;justify-content:flex-end;gap:0.5rem;">
+              <button id="coupon-cancel" style="padding:0.5rem 1rem;border:none;background:#eee;border-radius:0.5rem;">Cancel</button>
+              <button id="coupon-continue" style="padding:0.5rem 1rem;border:none;background:#2563eb;color:white;border-radius:0.5rem;">Continue</button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(couponModal);
 
-      // Event listener for purchase buttons (modified to use currentUser)
       document.getElementById('pricing-grid').addEventListener('click', async function(event) {
         const purchaseButton = event.target.closest('button');
 
@@ -583,7 +599,7 @@
             const fullName = currentUser.firstName || "N/A"; // `firstName` from session is usually just first name.
                                                               // `server.js` /api/user-info provides `fullName`.
                                                               // For now, we'll use firstName as fullName, or fetch if critical.
-                                                              // Let's assume `currentUser.firstName` is acceptable as `fullName` for `/api/save-package`
+                                                              // Let's assume `currentUser.firstName` is acceptable as fullName for `/api/save-package`
             const email = currentUser.email;
             const phone = currentUser.phone || "";
 
@@ -635,69 +651,84 @@
             console.log("Package details saved successfully.");
             purchaseButton.textContent = 'Processing payment...'; // Update loader
 
-            // Proceed with Stripe payment
-            const programLowerCase = programTitle.toLowerCase();
-            let isRecurring = programLowerCase.includes("monthly") || programLowerCase.includes("/wk");
-
-            const studentNameForStripePayload = currentUser.firstName || "Valued Customer";
-            const emailForStripePayload = currentUser.email;
-            const phoneForStripePayload = currentUser.phone || "";
-
-            const stripePayload = {
-              studentName: studentNameForStripePayload,
-              email: emailForStripePayload,
-              phone: phoneForStripePayload,
-              program: programTitle // Use the original programTitle for Stripe's product lookup
-            };
-
-            const targetStripeUrl = isRecurring ? '/api/create-setup-intent-checkout-session' : '/api/create-checkout-session';
-
-            console.log(`Attempting to create Stripe session for: ${programTitle}, Recurring: ${isRecurring}`);
-            console.log(`Payload for ${targetStripeUrl}:`, stripePayload);
-
-            const stripeBackendRes = await fetch(targetStripeUrl, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(stripePayload),
+            // Coupon modal logic
+            couponModal.style.display = 'block';
+            return new Promise((resolve) => {
+              document.getElementById('coupon-cancel').onclick = () => {
+                couponModal.style.display = 'none';
+                purchaseButton.disabled = false;
+                purchaseButton.textContent = originalButtonText;
+                resolve('cancel');
+              };
+              document.getElementById('coupon-continue').onclick = async () => {
+                couponModal.style.display = 'none';
+                const couponCode = document.getElementById('coupon-input').value.trim();
+                // Proceed with Stripe payment
+                const programLowerCase = programTitle.toLowerCase();
+                let isRecurring = programLowerCase.includes("monthly") || programLowerCase.includes("/wk");
+                const studentNameForStripePayload = currentUser.firstName || "Valued Customer";
+                const emailForStripePayload = currentUser.email;
+                const phoneForStripePayload = currentUser.phone || "";
+                const stripePayload = {
+                  studentName: studentNameForStripePayload,
+                  email: emailForStripePayload,
+                  phone: phoneForStripePayload,
+                  program: programTitle // Use the original programTitle for Stripe's product lookup
+                };
+                if (couponCode) {
+                  stripePayload.promoCode = couponCode;
+                }
+                const targetStripeUrl = isRecurring ? '/api/create-setup-intent-checkout-session' : '/api/create-checkout-session';
+                const stripeBackendRes = await fetch(targetStripeUrl, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(stripePayload),
+                });
+                if (!stripeBackendRes.ok) {
+                  let errorMsg = 'Payment setup failed. Please try again.';
+                  try {
+                    const errorData = await stripeBackendRes.json();
+                    if (errorData && errorData.error) {
+                      errorMsg = errorData.error;
+                      if (errorData.details) errorMsg += ` Details: ${errorData.details}`;
+                    } else if (stripeBackendRes.statusText) {
+                      errorMsg = stripeBackendRes.statusText;
+                    }
+                  } catch (parseErr) { /* ignore parsing error */ }
+                  alert(errorMsg);
+                  purchaseButton.disabled = false;
+                  purchaseButton.textContent = originalButtonText;
+                  resolve('error');
+                  return;
+                }
+                const stripeSessionData = await stripeBackendRes.json();
+                if (stripeSessionData.sessionId) {
+                  purchaseButton.textContent = 'Redirecting...';
+                  const { error } = await stripe.redirectToCheckout({ sessionId: stripeSessionData.sessionId });
+                  if (error) {
+                    alert(`Stripe redirect error: ${error.message}`);
+                  }
+                  setTimeout(() => {
+                    if (document.contains(purchaseButton)) {
+                        purchaseButton.disabled = false;
+                        purchaseButton.textContent = originalButtonText;
+                    }
+                  }, 3000);
+                  resolve('success');
+                } else if (stripeSessionData.url) {
+                  purchaseButton.textContent = 'Redirecting...';
+                  window.location.href = stripeSessionData.url;
+                  resolve('success');
+                } else {
+                  alert('Failed to get Stripe session ID or URL from the server.');
+                  purchaseButton.disabled = false;
+                  purchaseButton.textContent = originalButtonText;
+                  resolve('error');
+                }
+              };
             });
-
-            if (!stripeBackendRes.ok) {
-              let errorMsg = 'Payment setup failed. Please try again.';
-              try {
-                const errorData = await stripeBackendRes.json();
-                if (errorData && errorData.error) {
-                  errorMsg = errorData.error;
-                  if (errorData.details) errorMsg += ` Details: ${errorData.details}`;
-                } else if (stripeBackendRes.statusText) {
-                  errorMsg = stripeBackendRes.statusText;
-                }
-              } catch (parseErr) { /* ignore parsing error */ }
-              throw new Error(errorMsg);
-            }
-
-            const stripeSessionData = await stripeBackendRes.json();
-
-            if (stripeSessionData.sessionId) {
-              purchaseButton.textContent = 'Redirecting...';
-              const { error } = await stripe.redirectToCheckout({ sessionId: stripeSessionData.sessionId });
-              if (error) {
-                throw new Error(`Stripe redirect error: ${error.message}`);
-              }
-              // Fallback to re-enable button if redirect fails and user is still on page
-              setTimeout(() => {
-                if (document.contains(purchaseButton)) {
-                    purchaseButton.disabled = false;
-                    purchaseButton.textContent = originalButtonText;
-                }
-              }, 3000);
-            } else if (stripeSessionData.url) { // Fallback for direct URL redirection if needed
-                 purchaseButton.textContent = 'Redirecting...';
-                 window.location.href = stripeSessionData.url;
-            }
-            else {
-              throw new Error('Failed to get Stripe session ID or URL from the server.');
-            }
-
+            // End coupon modal logic
+            return;
           } catch (error) {
             console.error("Purchase process error:", error);
             alert(`Error: ${error.message}`); // Bonus: Error message
