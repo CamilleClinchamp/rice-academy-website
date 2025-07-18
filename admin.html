@@ -1164,7 +1164,7 @@
             const rateValue = compensationType === 'fixed_amount' ? amount : percentage;
 
             // Convert rate_type to shorter values for database compatibility
-            const dbRateType = compensationType === 'fixed_amount' ? 'fixed' : 'pct';
+            const dbRateType = compensationType === 'fixed_amount' ? 'fixed' : 'percent';
             
             const newRate = {
               coach_id: selectedCoachId,
