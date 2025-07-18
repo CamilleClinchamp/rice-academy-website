@@ -655,6 +655,9 @@
             <button id="tab-Expenses" type="button" onclick="switchTab('Expenses')" class="px-4 py-2 rounded-lg capitalize bg-white text-gray-700 border border-gray-300">
               Expenses
             </button>
+            <button id="tab-Overhead" type="button" onclick="switchTab('Overhead')" class="px-4 py-2 rounded-lg capitalize bg-white text-gray-700 border border-gray-300">
+              Overhead
+            </button>
           </div>
       
           <!-- Tab Content -->
@@ -789,6 +792,46 @@
               </div>
               <div id="totalSummary" class="mt-4 text-right font-semibold text-lg text-gray-800">
                 Total Expenses: <span id="totalAmount">$0.00</span>
+              </div>
+            </section>
+          </div>
+      
+          <!-- Overhead Tab -->
+          <div id="Overhead" class="hidden bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-6">
+            <h2 class="text-xl font-semibold mb-4">Overhead Expenses</h2>
+            <section class="mb-6 p-4 bg-gray-50 rounded-lg">
+              <h3 class="text-lg font-semibold mb-3">Add / Update Overhead for Period</h3>
+              <form id="overheadForm" class="flex flex-wrap items-end gap-4">
+                <div class="flex-1 min-w-[150px]">
+                  <label for="overhead_period" class="block text-sm font-medium text-gray-700 mb-1">Period</label>
+                  <input id="overhead_period" type="month" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <div class="flex-1 min-w-[150px]">
+                  <label for="director_salary" class="block text-sm font-medium text-gray-700 mb-1">Director Salary ($)</label>
+                  <input id="director_salary" type="number" step="0.01" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <div class="flex-1 min-w-[150px]">
+                  <label for="admin_expenses" class="block text-sm font-medium text-gray-700 mb-1">Admin Expenses ($)</label>
+                  <input id="admin_expenses" type="number" step="0.01" required class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <button type="button" id="add_overhead_button" class="px-4 py-2 bg-indigo-600 text-white rounded-md shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 whitespace-nowrap">Save Overhead</button>
+              </form>
+            </section>
+            <section>
+              <h3 class="text-lg font-semibold mb-3">Overhead Entries</h3>
+              <div class="overflow-x-auto">
+                <table id="overhead-table" class="min-w-full divide-y divide-gray-200">
+                  <thead class="bg-gray-50">
+                    <tr>
+                      <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Period</th>
+                      <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Director Salary</th>
+                      <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Admin Expenses</th>
+                    </tr>
+                  </thead>
+                  <tbody id="overheadTableBody" class="bg-white divide-y divide-gray-200">
+                    <!-- Rows will be injected here by JS -->
+                  </tbody>
+                </table>
               </div>
             </section>
           </div>
@@ -1263,7 +1306,7 @@
 
   <!-- Script -->
   <script>
-    const pages = ['dashboard', 'lessons', 'create', 'create-drill', 'drills', 'finances', 'students', 'users', 'history', 'attendance', 'coach-scheduler', 'coach-pay'];
+    const pages = ['dashboard', 'lessons', 'create', 'create-drill', 'drills', 'finances', 'students', 'users', 'history', 'attendance', 'coach-scheduler', 'coach-pay', 'Overhead'];
     let activePage = 'dashboard'; // Keep track of the content div
     let currentActiveButton = null; // Keep track of the active button
     let isReactAppInitialized = false; // Flag for lesson planner app
@@ -1306,6 +1349,75 @@
           updateCalendar();
         }
       }
+
+      // --- Overhead Tab Logic ---
+      async function fetchOverheadEntries(period) {
+        let url = '/api/admin/overhead-expenses';
+        if (period) url += `?period=${encodeURIComponent(period)}`;
+        const res = await fetch(url, { credentials: 'include' });
+        if (!res.ok) return [];
+        return await res.json();
+      }
+
+      async function renderOverheadTable(period) {
+        const tbody = document.getElementById('overheadTableBody');
+        tbody.innerHTML = '<tr><td colspan="3" class="text-center py-4">Loading...</td></tr>';
+        const entries = await fetchOverheadEntries(period);
+        if (!entries.length) {
+          tbody.innerHTML = '<tr><td colspan="3" class="text-center py-4">No entries found.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = entries.map(e => `
+          <tr>
+            <td class="px-6 py-4 whitespace-nowrap">${e.period}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-right">$${parseFloat(e.director_salary).toFixed(2)}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-right">$${parseFloat(e.admin_expenses).toFixed(2)}</td>
+          </tr>
+        `).join('');
+      }
+
+      document.getElementById('add_overhead_button').addEventListener('click', async () => {
+        const periodInput = document.getElementById('overhead_period');
+        const directorInput = document.getElementById('director_salary');
+        const adminInput = document.getElementById('admin_expenses');
+        const period = periodInput.value;
+        const director_salary = directorInput.value;
+        const admin_expenses = adminInput.value;
+        if (!period || !director_salary || !admin_expenses) {
+          alert('All fields are required.');
+          return;
+        }
+        const payload = {
+          period: period + '-01', // convert YYYY-MM to YYYY-MM-01
+          director_salary,
+          admin_expenses
+        };
+        const res = await fetch('/api/admin/overhead-expenses', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          alert('Overhead saved!');
+          renderOverheadTable(period);
+        } else {
+          const err = await res.json().catch(() => ({}));
+          alert('Failed to save overhead: ' + (err.message || res.status));
+        }
+      });
+
+      document.getElementById('overhead_period').addEventListener('change', (e) => {
+        renderOverheadTable(e.target.value);
+      });
+
+      // Initial load for current month
+      document.addEventListener('DOMContentLoaded', () => {
+        const now = new Date();
+        const month = now.toISOString().slice(0,7);
+        document.getElementById('overhead_period').value = month;
+        renderOverheadTable(month);
+      });
     }
     
     // Initialize the first active button on page load
