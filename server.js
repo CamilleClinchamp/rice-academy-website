@@ -6227,10 +6227,10 @@ app.get('/api/instructor/attendance', async (req, res) => {
         FROM daily_coach_assignments
         WHERE assignment_date = $2 AND (
           CASE 
-            WHEN $1 = 'Summer Camp' THEN LOWER(program) LIKE '%summer%'
-            WHEN $1 = 'Kids Camp' THEN LOWER(program) LIKE '%kid%' AND NOT LOWER(program) LIKE '%summer%'
-            WHEN $1 = 'Group Lesson' THEN (LOWER(program) LIKE '%group%' OR LOWER(program) LIKE '%adult%')
-            WHEN $1 = 'Private Lessons' THEN (LOWER(program) LIKE '%private%' OR LOWER(program) LIKE '%tennis private%')
+            WHEN $1 = 'Summer Camp' THEN program = 'High Performance'
+            WHEN $1 = 'Kids Camp' THEN program = 'Kids Camp'
+            WHEN $1 = 'Group Lesson' THEN program = 'Adult Clinic'
+            WHEN $1 = 'Private Lessons' THEN program = 'Private Lessons'
             ELSE program = $1
           END
         );
