@@ -1163,13 +1163,18 @@
       
             const rateValue = compensationType === 'fixed_amount' ? amount : percentage;
 
+            // Convert rate_type to shorter values for database compatibility
+            const dbRateType = compensationType === 'fixed_amount' ? 'fixed' : 'percentage';
+            
             const newRate = {
               coach_id: selectedCoachId,
               camp_name: selectedCampType,
-              rate_type: compensationType,
+              rate_type: dbRateType,
               rate_value: rateValue,
             };
             
+            console.log('[DEBUG] Original compensationType:', compensationType);
+            console.log('[DEBUG] Converted dbRateType:', dbRateType);
             console.log('[DEBUG] Sending rate data:', newRate);
 
             try {
