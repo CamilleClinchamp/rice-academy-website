@@ -1138,11 +1138,21 @@
       
           // Save rate handler
           saveButton.addEventListener("click", async () => {
+            console.log('[DEBUG] Save button clicked');
+            
             const selectedCoachId = parseInt(coachSelect.value);
             const selectedCampType = campTypeSelect.value;
             const compensationType = document.querySelector('input[name="compensation-type"]:checked').value;
             const amount = fixedAmountInput.value.trim();
             const percentage = percentageInput.value.trim();
+            
+            console.log('[DEBUG] Form data:', {
+              selectedCoachId,
+              selectedCampType,
+              compensationType,
+              amount,
+              percentage
+            });
       
             if (!selectedCoachId || !selectedCampType ||
               (compensationType === "fixed_amount" && !amount) ||
@@ -1159,8 +1169,11 @@
               rate_type: compensationType,
               rate_value: rateValue,
             };
+            
+            console.log('[DEBUG] Sending rate data:', newRate);
 
             try {
+              console.log('[DEBUG] Making POST request to /api/admin/coach-camp-rates');
               const response = await fetch('/api/admin/coach-camp-rates', {
                 method: 'POST',
                 headers: {
@@ -1168,12 +1181,18 @@
                 },
                 body: JSON.stringify(newRate),
               });
+              
+              console.log('[DEBUG] Response status:', response.status);
+              console.log('[DEBUG] Response ok:', response.ok);
 
               if (response.ok) {
+                console.log('[DEBUG] Rate saved successfully');
                 await fetchRates();
                 resetForm();
               } else {
+                console.log('[DEBUG] Error response received');
                 const errorData = await response.json();
+                console.log('[DEBUG] Error data:', errorData);
                 alert(`Error saving rate: ${errorData.message}`);
               }
             } catch (error) {
@@ -2522,7 +2541,8 @@
                 initializeAttendanceView();
             }
         } else if (page === 'coach-pay') {
-            initializeCoachPay();
+            // Coach pay section has its own initialization in the HTML
+            console.log('[DEBUG] Coach pay page activated - using built-in initialization');
         }
     }
 
@@ -4142,12 +4162,36 @@
     }
 
     async function initializeCoachPay() {
+      console.log('[DEBUG] Starting initializeCoachPay function');
+      
       const coachSelect = document.getElementById('coach-pay-select');
       const coachPayDetails = document.getElementById('coach-pay-details');
+      
+      console.log('[DEBUG] coachSelect element:', coachSelect);
+      console.log('[DEBUG] coachPayDetails element:', coachPayDetails);
+      
+      // Check if elements exist before proceeding
+      if (!coachSelect) {
+        console.error('[DEBUG] coach-pay-select element not found');
+        return;
+      }
+      
+      if (!coachPayDetails) {
+        console.error('[DEBUG] coach-pay-details element not found');
+        return;
+      }
 
       try {
+        console.log('[DEBUG] Fetching coaches from /api/coaches');
         const response = await fetch('/api/coaches');
+        console.log('[DEBUG] Coaches API response status:', response.status);
+        
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
         const coaches = await response.json();
+        console.log('[DEBUG] Coaches data received:', coaches);
 
         coachSelect.innerHTML = '<option value="">Select a coach</option>';
         coaches.forEach(coach => {
@@ -4159,9 +4203,19 @@
 
         coachSelect.addEventListener('change', async (event) => {
           const coachId = event.target.value;
+          console.log('[DEBUG] Coach selected:', coachId);
+          
           if (coachId) {
+            console.log('[DEBUG] Fetching pay details for coach:', coachId);
             const payResponse = await fetch(`/api/coach-pay/${coachId}`);
+            console.log('[DEBUG] Pay API response status:', payResponse.status);
+            
+            if (!payResponse.ok) {
+              throw new Error(`HTTP error! status: ${payResponse.status}`);
+            }
+            
             const payDetails = await payResponse.json();
+            console.log('[DEBUG] Pay details received:', payDetails);
             
             coachPayDetails.innerHTML = `
               <h3 class="text-lg font-medium">Pay Details for ${payDetails.coach_name}</h3>
@@ -4179,7 +4233,9 @@
         });
       } catch (error) {
         console.error('Error initializing coach pay:', error);
-        coachPayDetails.innerHTML = '<p class="text-red-500">Error loading coach pay data.</p>';
+        if (coachPayDetails) {
+          coachPayDetails.innerHTML = '<p class="text-red-500">Error loading coach pay data.</p>';
+        }
       }
     }
 
