@@ -1758,7 +1758,7 @@ WHERE date >= $1 AND date <= $2
           date:             sessionDateString,
           coaches:          new Set(),
           totalRevenue:     0,
-          participants:     new Set(),    // track who’s been billed
+          participants:     new Set(),    // track who's been billed
         };
       }
 
@@ -4322,16 +4322,9 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
       payment_method_types: ['card'],
       customer: customer.id,
       line_items: [{ price: priceId, quantity: 1 }],
-      mode: 'subscription',
-      setup_intent_data: {
-          metadata: {
-              ...metadata
-          }
-      },
-      subscription_data: {
-          metadata: {
-            ...metadata
-          }
+      mode: 'payment',
+      payment_intent_data: {
+        setup_future_usage: 'off_session',
       },
       success_url: `${req.protocol}://${req.get('host')}/parent_portal.html?payment_success=true&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${req.protocol}://${req.get('host')}/cancel.html`,
@@ -4464,6 +4457,10 @@ app.post('/api/create-payment', async (req, res) => {
         price: priceId, // Use the priceId from PRICE_IDS
         quantity: 1
       }],
+      mode: 'payment',
+      payment_intent_data: {
+        setup_future_usage: 'off_session',
+      },
       success_url: `${req.protocol}://${req.get('host')}/parent_portal.html?payment_success=true&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${req.protocol}://${req.get('host')}/cancel.html`,
       metadata: {
@@ -4759,7 +4756,7 @@ app.post('/api/admin/expenses', async (req, res) => {
   if (isNaN(safeDate.getTime())) {
     return res.status(400).json({ message: 'Invalid period (cannot form a real date).' });
   }
-  const periodDate = safeDate.toISOString().slice(0, 10); // “YYYY-MM-01”
+  const periodDate = safeDate.toISOString().slice(0, 10); // "YYYY-MM-01"
   // --- End of change ---
 
   // Validation for expense_date (YYYY-MM-DD from req.body.expense_date)
@@ -5101,8 +5098,8 @@ app.put('/api/admin/history/:id', async (req, res) => {
   } else if (/^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/.test(processedValue)) {
     // already HH:MM or HH:MM:SS → okay
   } else if (/^\d{1,2}:\d{2}\s?(AM|PM)$/i.test(processedValue)) {
-    // parse “h:mm AM/PM” into “HH:MM” or “HH:MM:SS” here
-    // e.g. convert “2:00 PM” → “14:00”
+    // parse "h:mm AM/PM" into "HH:MM" or "HH:MM:SS" here
+    // e.g. convert "2:00 PM" → "14:00"
     const [_, timePart, ampm] = processedValue.match(/^(\d{1,2}:\d{2})\s?(AM|PM)$/i);
     let [h, m] = timePart.split(':').map(Number);
     if (ampm.toUpperCase() === 'PM' && h < 12) h += 12;
