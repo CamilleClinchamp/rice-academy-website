@@ -623,7 +623,7 @@ const PRICE_IDS = {
 
   // New Weekly Recurring Price IDs
   "High Performance - 5 Classes / Week": "price_1Rl07TRwmEclK3zKETgLDa8v",
-  "High Performance - 4 Classes / Week": "price_1Rl06rRwmEclK3zKkFuaFuF5",
+  "High Performance - 4 Classes / Week": "price_1RmIqjRwmEclK3zKDjZ80wov",
   "High Performance - 2 Classes / Week": "price_1Rl06FRwmEclK3zKNAhmD1IC",
   "Kids Camp - Weekly (3/wk)": "price_1Rl08XRwmEclK3zKGoycEQev",
   "Adult Clinic - 1/wk": "price_placeholder_adult_clinic_1wk"
