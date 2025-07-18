@@ -4861,6 +4861,11 @@ app.post('/api/admin/coach-camp-rates', async (req, res) => {
   }
 
   try {
+    // Debug: Check what values are currently in the table
+    console.log('[DEBUG] Attempting to insert rate_type:', rate_type);
+    const existingRates = await pool.query('SELECT DISTINCT rate_type FROM coach_camp_rates');
+    console.log('[DEBUG] Existing rate_type values:', existingRates.rows.map(r => r.rate_type));
+    
     const newRate = await pool.query(
       `INSERT INTO coach_camp_rates (coach_id, camp_name, rate_type, rate_value)
        VALUES ($1, $2, $3, $4)
