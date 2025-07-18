@@ -4244,6 +4244,7 @@ app.post('/api/create-checkout-session', async (req, res) => {
         // trial_period_days: 30, // Example: Add a trial period if needed
         // Add other subscription_data parameters as required
       };
+      sessionCreateParams.allow_promotion_codes = true;
       console.log(`[create-checkout-session] Mode set to 'subscription' for Price ID: ${priceId}`);
     } else {
       // One-time payment + card saving
@@ -4276,7 +4277,7 @@ app.post('/api/create-checkout-session', async (req, res) => {
 
 // ---- New Route for Stripe Setup Intent Checkout Session ----
 app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
-  const { studentName, program, email, phone } = req.body;
+  const { studentName, program, email, phone, promoCode } = req.body;
 
   if (!email) {
     return res.status(400).json({ error: 'Email is required.' });
@@ -4330,7 +4331,8 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
       cancel_url: `${req.protocol}://${req.get('host')}/cancel.html`,
       metadata: {
         ...metadata
-      }
+      },
+      allow_promotion_codes: true
     };
 
     const session = await stripe.checkout.sessions.create(sessionCreateParams);
