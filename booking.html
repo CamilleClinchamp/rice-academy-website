@@ -772,17 +772,17 @@
 
       try {
         // Step 1: Save package details to our backend
-        const savePackageRes = await fetch('/api/save-package', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(packageData)
-        });
+        // const savePackageRes = await fetch('/api/save-package', {
+        //   method: 'POST',
+        //   headers: { 'Content-Type': 'application/json' },
+        //   body: JSON.stringify(packageData)
+        // });
 
-        if (!savePackageRes.ok) {
-          const errorData = await savePackageRes.json();
-          throw new Error(errorData.message || 'Error saving package details.');
-        }
-        console.log("Package details saved successfully.");
+        // if (!savePackageRes.ok) {
+        //   const errorData = await savePackageRes.json();
+        //   throw new Error(errorData.message || 'Error saving package details.');
+        // }
+        // console.log("Package details saved successfully.");
 
         // Step 2: Proceed with Stripe payment
         // Prepare data for the Stripe API (similar to existing logic)
