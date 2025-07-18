@@ -6225,9 +6225,19 @@ app.get('/api/instructor/attendance', async (req, res) => {
       const coachQuery = `
         SELECT coach_name
         FROM daily_coach_assignments
-        WHERE program = $1 AND assignment_date = $2;
+        WHERE assignment_date = $2 AND (
+          CASE 
+            WHEN $1 = 'Summer Camp' THEN LOWER(program) LIKE '%summer%'
+            WHEN $1 = 'Kids Camp' THEN LOWER(program) LIKE '%kid%' AND NOT LOWER(program) LIKE '%summer%'
+            WHEN $1 = 'Group Lesson' THEN (LOWER(program) LIKE '%group%' OR LOWER(program) LIKE '%adult%')
+            WHEN $1 = 'Private Lessons' THEN (LOWER(program) LIKE '%private%' OR LOWER(program) LIKE '%tennis private%')
+            ELSE program = $1
+          END
+        );
       `;
+      console.log(`[API DEBUG] Coach query params: program=${program}, date=${selectedDate}`);
       const coachResult = await client.query(coachQuery, [program, selectedDate]);
+      console.log(`[API DEBUG] Coach query result rows:`, coachResult.rows);
       const coaches = coachResult.rows.map(row => row.coach_name);
       console.log(`[API /api/instructor/attendance] Coaches query result:`, coaches);
 

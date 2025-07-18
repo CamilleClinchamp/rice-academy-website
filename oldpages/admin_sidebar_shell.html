@@ -144,6 +144,8 @@
             }
             const data = await response.json();
             console.log(`[DEBUG] API Response:`, data);
+            console.log(`[DEBUG] Coaches in response:`, data.coaches);
+            console.log(`[DEBUG] Students in response:`, data.students);
             dailyAttendanceData[cacheKey] = data;
             return data;
           } catch (error) {
