@@ -35,6 +35,42 @@
       transform: none; /* Prevent any hover scale/transform effects */
       box-shadow: none; /* Prevent any hover shadow effects */
     }
+    .shiny-btn {
+      position: relative;
+      overflow: hidden;
+    }
+    .shiny-btn::before {
+      content: '';
+      position: absolute;
+      top: 0; left: -75%;
+      width: 50%; height: 100%;
+      background: linear-gradient(120deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.8) 50%, rgba(255,255,255,0.2) 100%);
+      transform: skewX(-20deg);
+      animation: shine 2s infinite;
+    }
+    @keyframes shine {
+      0% { left: -75%; }
+      100% { left: 125%; }
+    }
+    .pulsate-btn {
+      animation: pulsate 1.2s 1;
+      box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.7);
+      transition: box-shadow 0.3s;
+    }
+    @keyframes pulsate {
+      0% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.7);
+      }
+      50% {
+        transform: scale(1.06);
+        box-shadow: 0 0 16px 8px rgba(37, 99, 235, 0.15);
+      }
+      100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.7);
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen bg-gray-100 flex">
@@ -326,7 +362,10 @@
       if (activePage === 'dashboard') {
         html = `
           <div class="space-y-6">
-            <h2 class="text-2xl font-bold">Welcome back, ${userName}!</h2>
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between">
+              <h2 class="text-2xl font-bold">Welcome back, ${userName}!</h2>
+              <a href="booking.html" id="register-package-btn" class="mt-4 md:mt-0 inline-block bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-xl shadow-lg text-base transition-colors duration-150 ease-in-out">Register for a Package</a>
+            </div>
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
                 <h3 class="text-sm uppercase tracking-wider text-gray-500">Active Packages</h3>
@@ -349,6 +388,7 @@
             <div id="studentFilterButtonsContainer" class="mb-4">
               <!-- Buttons will be injected here by renderPage -->
             </div>
+            ${userPackagesData && userPackagesData.length > 0 ? `
             <!-- NEW Tennis Class Scheduler Start (based on standalone example) -->
             <div class="bg-white p-6 rounded-lg shadow-md mb-6">
                 <!-- Header from standalone (adjusted for context) -->
@@ -431,12 +471,7 @@
                  <p class="text-xs text-gray-500 px-6 pb-6 text-right">Class schedules are updated in real-time for coaches and staff.</p>
             </div>
             <!-- NEW Tennis Class Scheduler End -->
-
-            <div class="mt-6"> <!-- Added a div for margin top -->
-              <a href="booking.html" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition-colors duration-150 ease-in-out">
-                Book a Package
-              </a>
-            </div>
+            ` : ''}
           </div>`;
         pageContent.innerHTML = html;
         const dynamicWelcomeMessageElement = pageContent.querySelector('h2.text-2xl.font-bold');
@@ -1486,6 +1521,22 @@
         });
       }
     });
+
+    function triggerPulsateOnce() {
+      const btn = document.getElementById('register-package-btn');
+      if (btn) {
+        btn.classList.add('pulsate-btn');
+        btn.addEventListener('animationend', function handler() {
+          btn.classList.remove('pulsate-btn');
+          btn.removeEventListener('animationend', handler);
+        });
+      }
+    }
+    // Call on initial dashboard render
+    if (window.location.hash === '' || window.location.hash === '#dashboard' || typeof activePage === 'undefined' || activePage === 'dashboard') {
+      setTimeout(triggerPulsateOnce, 100); // slight delay to ensure DOM is ready
+    }
+    // If you have tab switching logic, call triggerPulsateOnce() when switching to dashboard
 
   </script>
 
