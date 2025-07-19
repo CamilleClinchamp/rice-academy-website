@@ -330,77 +330,214 @@
       el.textContent = formattedValue;
     }
   </script>
-  <script>
-    // Load financial data from API
-    async function loadFinancialData() {
-      const startDate = document.getElementById('start_date').value;
-      const endDate = document.getElementById('end_date').value;
-      
-      if (!startDate || !endDate) {
-        alert('Please select both start and end dates');
-        return;
-      }
-      
-      try {
-        const response = await fetch(`/api/financials?start=${startDate}&end=${endDate}`);
-        const data = await response.json();
-        
-        if (response.ok) {
-          // Update summary cards
-          document.getElementById('display_total_revenue').textContent = `$${data.display_total_revenue.toFixed(2)}`;
-          document.getElementById('display_total_expenses').textContent = `$${data.display_total_expenses.toFixed(2)}`;
-          document.getElementById('display_net_profit').textContent = `$${data.display_net_profit.toFixed(2)}`;
-          document.getElementById('display_total_coach_payroll').textContent = `$${data.display_total_coach_payroll.toFixed(2)}`;
-          document.getElementById('display_profit_margin').textContent = data.display_profit_margin;
-          document.getElementById('display_gross_profit').textContent = `$${data.display_gross_profit.toFixed(2)}`;
-          document.getElementById('display_total_overhead_card').textContent = `$${data.display_total_overhead_card.toFixed(2)}`;
-          
-          // Update coach payroll table
-          const coachPayrollBody = document.getElementById('coachPayrollBody');
-          coachPayrollBody.innerHTML = '';
-          
-          if (data.coachPayrollBody && data.coachPayrollBody.length > 0) {
-            data.coachPayrollBody.forEach(coach => {
-              const row = document.createElement('tr');
-              row.innerHTML = `
-                <td class="px-4 py-2">${coach.coach}</td>
-                <td class="px-4 py-2 text-right">${coach.lessons}</td>
-                <td class="px-4 py-2 text-right">${coach.lessons}</td>
-                <td class="px-4 py-2 text-right">$${coach.payout.toFixed(2)}</td>
-                <td class="px-4 py-2 text-right">$${coach.payout.toFixed(2)}</td>
-                <td class="px-4 py-2 text-right font-medium">$${coach.payout.toFixed(2)}</td>
-              `;
-              coachPayrollBody.appendChild(row);
-            });
-          } else {
-            coachPayrollBody.innerHTML = '<tr><td colspan="6" class="px-4 py-2 text-center text-gray-500">No coach data available</td></tr>';
-          }
-          
+      <script>
+      // Debug function to log element status
+      function debugElement(elementId, description) {
+        const element = document.getElementById(elementId);
+        if (element) {
+          console.log(`✅ Found element: ${elementId} - ${description}`);
+          return element;
         } else {
-          console.error('API Error:', data.error);
-          alert('Error loading financial data: ' + data.error);
+          console.error(`❌ Missing element: ${elementId} - ${description}`);
+          return null;
         }
-      } catch (error) {
-        console.error('Fetch Error:', error);
-        alert('Error loading financial data. Please try again.');
       }
-    }
+
+      // Load financial data from API
+      async function loadFinancialData() {
+        console.log('🚀 Starting loadFinancialData function...');
+        
+        const startDate = document.getElementById('start_date').value;
+        const endDate = document.getElementById('end_date').value;
+        
+        console.log('📅 Date range:', { startDate, endDate });
+        
+        if (!startDate || !endDate) {
+          console.error('❌ Missing dates:', { startDate, endDate });
+          alert('Please select both start and end dates');
+          return;
+        }
+        
+        const apiUrl = `/api/financials?start=${startDate}&end=${endDate}`;
+        console.log('🌐 Making API call to:', apiUrl);
+        
+        try {
+          console.log('⏳ Fetching data...');
+          const response = await fetch(apiUrl);
+          console.log('📡 Response status:', response.status);
+          console.log('📡 Response headers:', Object.fromEntries(response.headers.entries()));
+          
+          const data = await response.json();
+          console.log('📊 Raw API response:', data);
+          
+          if (response.ok) {
+            console.log('✅ API call successful, updating UI...');
+            
+            // Debug all elements before updating
+            const elementsToUpdate = [
+              'display_total_revenue',
+              'display_total_expenses', 
+              'display_net_profit',
+              'display_total_coach_payroll',
+              'display_profit_margin',
+              'display_gross_profit',
+              'display_total_overhead_card',
+              'coachPayrollBody'
+            ];
+            
+            elementsToUpdate.forEach(id => {
+              debugElement(id, 'summary card element');
+            });
+            
+            // Update summary cards with error checking
+            try {
+              const revenueElement = debugElement('display_total_revenue', 'total revenue');
+              if (revenueElement) {
+                revenueElement.textContent = `$${data.display_total_revenue.toFixed(2)}`;
+                console.log('💰 Updated total revenue:', data.display_total_revenue);
+              }
+              
+              const expensesElement = debugElement('display_total_expenses', 'total expenses');
+              if (expensesElement) {
+                expensesElement.textContent = `$${data.display_total_expenses.toFixed(2)}`;
+                console.log('💸 Updated total expenses:', data.display_total_expenses);
+              }
+              
+              const profitElement = debugElement('display_net_profit', 'net profit');
+              if (profitElement) {
+                profitElement.textContent = `$${data.display_net_profit.toFixed(2)}`;
+                console.log('📈 Updated net profit:', data.display_net_profit);
+              }
+              
+              const payrollElement = debugElement('display_total_coach_payroll', 'coach payroll');
+              if (payrollElement) {
+                payrollElement.textContent = `$${data.display_total_coach_payroll.toFixed(2)}`;
+                console.log('👥 Updated coach payroll:', data.display_total_coach_payroll);
+              }
+              
+              const marginElement = debugElement('display_profit_margin', 'profit margin');
+              if (marginElement) {
+                marginElement.textContent = data.display_profit_margin;
+                console.log('📊 Updated profit margin:', data.display_profit_margin);
+              }
+              
+              const grossElement = debugElement('display_gross_profit', 'gross profit');
+              if (grossElement) {
+                grossElement.textContent = `$${data.display_gross_profit.toFixed(2)}`;
+                console.log('📊 Updated gross profit:', data.display_gross_profit);
+              }
+              
+              const overheadElement = debugElement('display_total_overhead_card', 'overhead');
+              if (overheadElement) {
+                overheadElement.textContent = `$${data.display_total_overhead_card.toFixed(2)}`;
+                console.log('🏢 Updated overhead:', data.display_total_overhead_card);
+              }
+              
+            } catch (updateError) {
+              console.error('❌ Error updating summary cards:', updateError);
+            }
+            
+            // Update coach payroll table
+            console.log('👥 Updating coach payroll table...');
+            const coachPayrollBody = debugElement('coachPayrollBody', 'coach payroll table body');
+            
+            if (coachPayrollBody) {
+              coachPayrollBody.innerHTML = '';
+              console.log('📋 Coach payroll data:', data.coachPayrollBody);
+              
+              if (data.coachPayrollBody && data.coachPayrollBody.length > 0) {
+                console.log(`📊 Adding ${data.coachPayrollBody.length} coach rows...`);
+                data.coachPayrollBody.forEach((coach, index) => {
+                  console.log(`👤 Processing coach ${index + 1}:`, coach);
+                  const row = document.createElement('tr');
+                  row.innerHTML = `
+                    <td class="px-4 py-2">${coach.coach}</td>
+                    <td class="px-4 py-2 text-right">${coach.lessons}</td>
+                    <td class="px-4 py-2 text-right">${coach.lessons}</td>
+                    <td class="px-4 py-2 text-right">$${coach.payout.toFixed(2)}</td>
+                    <td class="px-4 py-2 text-right">$${coach.payout.toFixed(2)}</td>
+                    <td class="px-4 py-2 text-right font-medium">$${coach.payout.toFixed(2)}</td>
+                  `;
+                  coachPayrollBody.appendChild(row);
+                  console.log(`✅ Added row for coach: ${coach.coach}`);
+                });
+              } else {
+                console.log('📭 No coach data available, showing empty message');
+                coachPayrollBody.innerHTML = '<tr><td colspan="6" class="px-4 py-2 text-center text-gray-500">No coach data available</td></tr>';
+              }
+            }
+            
+            console.log('✅ UI update completed successfully!');
+            
+          } else {
+            console.error('❌ API Error:', data.error);
+            console.error('❌ Full error response:', data);
+            alert('Error loading financial data: ' + data.error);
+          }
+        } catch (error) {
+          console.error('❌ Fetch Error:', error);
+          console.error('❌ Error details:', {
+            name: error.name,
+            message: error.message,
+            stack: error.stack
+          });
+          alert('Error loading financial data. Please try again.');
+        }
+      }
   
-    // Add event listener to load data button
-    document.addEventListener('DOMContentLoaded', function() {
-      const loadButton = document.getElementById('load_period_data_button');
-      if (loadButton) {
-        loadButton.addEventListener('click', loadFinancialData);
-      }
-      
-      // Set default dates (current month)
-      const today = new Date();
-      const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
-      const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-      
-      document.getElementById('start_date').value = firstDay.toISOString().split('T')[0];
-      document.getElementById('end_date').value = lastDay.toISOString().split('T')[0];
-    });
+          // Add event listener to load data button
+      document.addEventListener('DOMContentLoaded', function() {
+        console.log('🏠 DOM Content Loaded - Starting initialization...');
+        
+        // Debug all important elements
+        const importantElements = [
+          'start_date',
+          'end_date', 
+          'load_period_data_button',
+          'display_total_revenue',
+          'display_total_expenses',
+          'display_net_profit',
+          'display_total_coach_payroll',
+          'display_profit_margin',
+          'display_gross_profit',
+          'display_total_overhead_card',
+          'coachPayrollBody'
+        ];
+        
+        console.log('🔍 Checking for required elements...');
+        importantElements.forEach(id => {
+          debugElement(id, 'required element');
+        });
+        
+        const loadButton = debugElement('load_period_data_button', 'load data button');
+        if (loadButton) {
+          console.log('✅ Adding click event listener to load button');
+          loadButton.addEventListener('click', loadFinancialData);
+        } else {
+          console.error('❌ Could not find load button - cannot add event listener');
+        }
+        
+        // Set default dates (current month)
+        const today = new Date();
+        const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+        const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+        
+        const startDateElement = debugElement('start_date', 'start date input');
+        const endDateElement = debugElement('end_date', 'end date input');
+        
+        if (startDateElement && endDateElement) {
+          startDateElement.value = firstDay.toISOString().split('T')[0];
+          endDateElement.value = lastDay.toISOString().split('T')[0];
+          console.log('📅 Set default date range:', {
+            start: firstDay.toISOString().split('T')[0],
+            end: lastDay.toISOString().split('T')[0]
+          });
+        } else {
+          console.error('❌ Could not set default dates - missing date inputs');
+        }
+        
+        console.log('✅ Initialization completed');
+      });
   </script>
 </body>
 </html> 

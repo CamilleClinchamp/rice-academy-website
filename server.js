@@ -6558,13 +6558,23 @@ app.get('/api/financials', async (req, res) => {
       SELECT c.full_name as coach, up.program, COUNT(up.id) as lessons, 
         COALESCE(SUM(
           CASE
-            WHEN cr.rate_type = 'fixed' THEN cr.rate_value
-            WHEN cr.rate_type = 'percent' THEN (CAST(p.package AS numeric) * cr.rate_value / 100)
+            WHEN cr.rate_type = 'fixed' THEN cr.rate_value / coach_count_per_lesson
+            WHEN cr.rate_type = 'percent' THEN (CAST(p.package AS numeric) * cr.rate_value / 100) / coach_count_per_lesson
             ELSE 0
           END
         ),0) as payout
       FROM user_package_dates up
       JOIN packages p ON up.package_id = p.id
+      JOIN (
+        -- Subquery to count coaches per lesson (program + date combination)
+        SELECT 
+          program, 
+          selected_date, 
+          COUNT(DISTINCT coach_name) as coach_count_per_lesson
+        FROM user_package_dates 
+        WHERE selected_date BETWEEN $1 AND $2
+        GROUP BY program, selected_date
+      ) lesson_coaches ON lesson_coaches.program = p.program AND lesson_coaches.selected_date = up.selected_date
       JOIN daily_coach_assignments dca ON dca.program = p.program AND dca.assignment_date = up.selected_date AND dca.coach_name = up.coach_name
       JOIN coaches c ON c.full_name = up.coach_name
       LEFT JOIN coach_camp_rates cr ON cr.coach_id = c.id AND cr.camp_name = p.program

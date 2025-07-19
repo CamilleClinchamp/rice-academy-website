@@ -54,6 +54,8 @@ GET /api/financials?start=2024-01-01&end=2024-01-31
 
 - **Total Revenue**: Sum of package prices from packages table
 - **Coach Payouts**: Calculated based on coach_camp_rates (fixed or percentage)
+  - **Co-teaching Split**: When multiple coaches teach the same lesson, each coach's rate is automatically divided by the number of coaches
+  - **Example**: If John (90%) and Sarah (90%) co-teach Summer Camp, each gets 45% (90% ÷ 2 coaches)
 - **Academy Share**: Revenue - Coach Payouts
 - **Total Overhead**: Sum of director_salary + admin_expenses
 - **Gross Profit**: Revenue - Coach Payouts
@@ -83,10 +85,35 @@ The `finances_standalone.html` file includes JavaScript that:
 4. Start the server: `npm start` or `node server.js`
 5. Access the finance dashboard through the admin portal or directly at `finances_standalone.html`
 
+## Co-teaching Logic
+
+The system automatically handles co-teaching scenarios by:
+
+1. **Counting Coaches Per Lesson**: For each lesson (program + date combination), the system counts how many distinct coaches were assigned
+2. **Splitting Rates**: Each coach's rate is divided by the total number of coaches for that lesson
+3. **Preventing Overpayment**: This ensures the total payout never exceeds the intended rate
+
+### Examples:
+
+**Single Coach:**
+- Coach John (90% rate) teaches Summer Camp alone
+- Payout: 90% of package price
+
+**Two Coaches:**
+- Coach John (90% rate) and Coach Sarah (90% rate) co-teach Summer Camp
+- Each coach gets: 90% ÷ 2 = 45% of package price
+- Total payout: 90% (45% + 45%)
+
+**Three Coaches:**
+- Coach John (90% rate), Coach Sarah (90% rate), and Coach Mike (90% rate) co-teach
+- Each coach gets: 90% ÷ 3 = 30% of package price
+- Total payout: 90% (30% + 30% + 30%)
+
 ## Notes
 
 - The API requires both start and end dates to be provided
 - All monetary values are returned as numbers (not strings)
 - Coach payouts are calculated based on the rate_type (fixed or percent) in coach_camp_rates
+- Co-teaching splits are calculated automatically based on actual coach assignments
 - The API handles cases where no data is found by returning zeros
 - Error handling includes proper HTTP status codes and error messages 
