@@ -1636,12 +1636,30 @@ WHERE date >= $1 AND date <= $2
       }
     }
 
+    // Calculate revenue from packages table for Adult Clinics
+    const adultClinicPackagesQuery = `
+      SELECT COUNT(*) as package_count, 
+             SUM(CASE WHEN package = 'Adult Clinic' THEN 1 ELSE 0 END) as adult_clinic_count
+      FROM packages 
+      WHERE program = 'Adult Clinic' 
+        AND date_of_purchase >= $1 
+        AND date_of_purchase <= $2
+    `;
+    const adultClinicPackagesResult = await pool.query(adultClinicPackagesQuery, [sqlStartDate, sqlEndDate]);
+    const adultClinicPackageCount = parseInt(adultClinicPackagesResult.rows[0]?.adult_clinic_count || 0);
+    
+    console.log(`🔍 [DEBUG] Adult Clinic Packages Query Results:`);
+    console.log(`   - Date Range: ${sqlStartDate} to ${sqlEndDate}`);
+    console.log(`   - Adult Clinic Package Count: ${adultClinicPackageCount}`);
+    console.log(`   - Adult Group Fee: ${getSetting('adult_group_fee')}`);
+    console.log(`   - Calculated Adult Group Revenue: ${getSetting('adult_group_fee') * adultClinicPackageCount}`);
+    
     // Calculate revenue and coach pay for other lesson types
     // const kidsGroupRevenue = getSetting('kids_group_fee') * num_kids_enrolled; // Removed, no longer used for display
-    const adultGroupRevenue = getSetting('adult_group_fee') * num_adults_enrolled; // This maps to "Adult Clinic Revenue" on frontend
+    const adultGroupRevenue = getSetting('adult_group_fee') * adultClinicPackageCount; // Calculate from actual packages purchased
 
     const kidsGroupCoachPay = getSetting('coach_kids_group_rate') * num_kids_enrolled; // Still needed for total coach payroll
-    const adultGroupCoachPay = getSetting('coach_adult_group_rate') * num_adults_enrolled; // Still needed for total coach payroll
+    const adultGroupCoachPay = getSetting('coach_adult_group_rate') * adultClinicPackageCount; // Calculate from actual packages purchased
     // const clinicCampCoachPay = getSetting('coach_clinic_camp_fee') * num_clinic_participants; // Replaced by totalCampCoachPayout
 
     // New Camp Financial Logic
@@ -1964,7 +1982,7 @@ WHERE date >= $1 AND date <= $2
 
       // Calculated financial metrics
       // kids_group_revenue:     kidsGroupRevenue, // Removed
-      adult_group_revenue:    adult_clinic_revenue_from_bookings, // This is "Adult Clinic Revenue"
+      adult_group_revenue:    adultGroupRevenue, // This is "Adult Clinic Revenue" - calculated from packages
       private_lesson_revenue: totalPrivateRevenue, 
       summer_camp_revenue:    summer_camp_revenue, // New
       kids_camp_revenue:      kids_camp_revenue,   // New
