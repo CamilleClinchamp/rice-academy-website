@@ -369,6 +369,8 @@
           
           const data = await response.json();
           console.log('📊 Raw API response:', data);
+          console.log('📊 API response keys:', Object.keys(data));
+          console.log('📊 API response type:', typeof data);
           
           if (response.ok) {
             console.log('✅ API call successful, updating UI...');
@@ -391,46 +393,80 @@
             
             // Update summary cards with error checking
             try {
+              console.log('🔍 Checking for expected data properties...');
+              const expectedProperties = [
+                'display_total_revenue',
+                'display_total_expenses',
+                'display_net_profit',
+                'display_total_coach_payroll',
+                'display_profit_margin',
+                'display_gross_profit',
+                'display_total_overhead_card',
+                'coachPayrollBody'
+              ];
+              
+              expectedProperties.forEach(prop => {
+                if (data.hasOwnProperty(prop)) {
+                  console.log(`✅ Found property: ${prop} =`, data[prop]);
+                } else {
+                  console.log(`❌ Missing property: ${prop}`);
+                }
+              });
+              
               const revenueElement = debugElement('display_total_revenue', 'total revenue');
-              if (revenueElement) {
+              if (revenueElement && data.display_total_revenue !== undefined) {
                 revenueElement.textContent = `$${data.display_total_revenue.toFixed(2)}`;
                 console.log('💰 Updated total revenue:', data.display_total_revenue);
+              } else {
+                console.log('⚠️ Skipping revenue update - element or data missing');
               }
               
               const expensesElement = debugElement('display_total_expenses', 'total expenses');
-              if (expensesElement) {
+              if (expensesElement && data.display_total_expenses !== undefined) {
                 expensesElement.textContent = `$${data.display_total_expenses.toFixed(2)}`;
                 console.log('💸 Updated total expenses:', data.display_total_expenses);
+              } else {
+                console.log('⚠️ Skipping expenses update - element or data missing');
               }
               
               const profitElement = debugElement('display_net_profit', 'net profit');
-              if (profitElement) {
+              if (profitElement && data.display_net_profit !== undefined) {
                 profitElement.textContent = `$${data.display_net_profit.toFixed(2)}`;
                 console.log('📈 Updated net profit:', data.display_net_profit);
+              } else {
+                console.log('⚠️ Skipping profit update - element or data missing');
               }
               
               const payrollElement = debugElement('display_total_coach_payroll', 'coach payroll');
-              if (payrollElement) {
+              if (payrollElement && data.display_total_coach_payroll !== undefined) {
                 payrollElement.textContent = `$${data.display_total_coach_payroll.toFixed(2)}`;
                 console.log('👥 Updated coach payroll:', data.display_total_coach_payroll);
+              } else {
+                console.log('⚠️ Skipping payroll update - element or data missing');
               }
               
               const marginElement = debugElement('display_profit_margin', 'profit margin');
-              if (marginElement) {
+              if (marginElement && data.display_profit_margin !== undefined) {
                 marginElement.textContent = data.display_profit_margin;
                 console.log('📊 Updated profit margin:', data.display_profit_margin);
+              } else {
+                console.log('⚠️ Skipping margin update - element or data missing');
               }
               
               const grossElement = debugElement('display_gross_profit', 'gross profit');
-              if (grossElement) {
+              if (grossElement && data.display_gross_profit !== undefined) {
                 grossElement.textContent = `$${data.display_gross_profit.toFixed(2)}`;
                 console.log('📊 Updated gross profit:', data.display_gross_profit);
+              } else {
+                console.log('⚠️ Skipping gross profit update - element or data missing');
               }
               
               const overheadElement = debugElement('display_total_overhead_card', 'overhead');
-              if (overheadElement) {
+              if (overheadElement && data.display_total_overhead_card !== undefined) {
                 overheadElement.textContent = `$${data.display_total_overhead_card.toFixed(2)}`;
                 console.log('🏢 Updated overhead:', data.display_total_overhead_card);
+              } else {
+                console.log('⚠️ Skipping overhead update - element or data missing');
               }
               
             } catch (updateError) {
