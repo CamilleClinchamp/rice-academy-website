@@ -358,16 +358,46 @@
 
     // Show calculations modal
     function showCalculationsModal() {
+      console.log('🔍 [DEBUG] showCalculationsModal called');
+      
       const modal = document.getElementById('calculations-modal');
       const content = document.getElementById('calculations-content');
       
+      console.log('🔍 [DEBUG] Modal element:', modal);
+      console.log('🔍 [DEBUG] Content element:', content);
+      console.log('🔍 [DEBUG] latestFinancialData:', latestFinancialData);
+      console.log('🔍 [DEBUG] latestFinancialData type:', typeof latestFinancialData);
+      console.log('🔍 [DEBUG] latestFinancialData keys:', latestFinancialData ? Object.keys(latestFinancialData) : 'null/undefined');
+      
       if (!latestFinancialData) {
-        content.innerHTML = '<p class="text-red-500 text-center">No financial data available. Please load data first.</p>';
+        console.log('❌ [DEBUG] No financial data available - showing error message');
+        content.innerHTML = `
+          <div class="bg-red-50 p-6 rounded-lg border border-red-200">
+            <h3 class="text-lg font-semibold text-red-800 mb-4">🔍 Debug Information</h3>
+            <div class="space-y-2 text-sm">
+              <p><strong>Status:</strong> <span class="text-red-600">No financial data available</span></p>
+              <p><strong>latestFinancialData:</strong> ${latestFinancialData}</p>
+              <p><strong>Type:</strong> ${typeof latestFinancialData}</p>
+              <p><strong>Has loadFinancialData been called?</strong> ${latestFinancialData ? 'Yes' : 'No'}</p>
+              <p><strong>Current date range:</strong> ${document.getElementById('start_date')?.value || 'Not set'} to ${document.getElementById('end_date')?.value || 'Not set'}</p>
+            </div>
+            <div class="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded">
+              <p class="text-yellow-800 text-sm">
+                <strong>Troubleshooting:</strong><br>
+                1. Make sure you've selected a date range<br>
+                2. Click "Load Data for Selected Period"<br>
+                3. Check browser console for any errors<br>
+                4. Verify the API is returning data
+              </p>
+            </div>
+          </div>
+        `;
         modal.classList.remove('hidden');
         modal.classList.add('flex');
         return;
       }
 
+      console.log('✅ [DEBUG] Financial data available, generating calculations');
       const data = latestFinancialData;
       content.innerHTML = generateCalculationsHTML(data);
       modal.classList.remove('hidden');
@@ -699,6 +729,10 @@
           
           // Store the data globally for calculations modal
           latestFinancialData = data;
+          console.log('💾 [DEBUG] Stored data in latestFinancialData:', latestFinancialData);
+          console.log('💾 [DEBUG] latestFinancialData type:', typeof latestFinancialData);
+          console.log('💾 [DEBUG] latestFinancialData keys:', Object.keys(latestFinancialData));
+          console.log('💾 [DEBUG] latestFinancialData is null/undefined:', latestFinancialData === null || latestFinancialData === undefined);
           
           if (response.ok) {
             console.log('✅ API call successful, updating UI...');
@@ -975,25 +1009,44 @@
         console.log('✅ Initialization completed');
         
         // Add event listeners for calculations modal
+        console.log('🔍 [DEBUG] Setting up calculations modal event listeners...');
+        
         const showCalculationsBtn = document.getElementById('show-calculations-btn');
         const closeCalculationsBtn = document.getElementById('close-calculations-modal');
         const calculationsModal = document.getElementById('calculations-modal');
         
+        console.log('🔍 [DEBUG] Show calculations button:', showCalculationsBtn);
+        console.log('🔍 [DEBUG] Close calculations button:', closeCalculationsBtn);
+        console.log('🔍 [DEBUG] Calculations modal:', calculationsModal);
+        
         if (showCalculationsBtn) {
-          showCalculationsBtn.addEventListener('click', showCalculationsModal);
+          console.log('✅ [DEBUG] Adding click event listener to show calculations button');
+          showCalculationsBtn.addEventListener('click', () => {
+            console.log('🔍 [DEBUG] Show calculations button clicked');
+            console.log('🔍 [DEBUG] Current latestFinancialData:', latestFinancialData);
+            showCalculationsModal();
+          });
+        } else {
+          console.error('❌ [DEBUG] Could not find show calculations button');
         }
         
         if (closeCalculationsBtn) {
+          console.log('✅ [DEBUG] Adding click event listener to close calculations button');
           closeCalculationsBtn.addEventListener('click', closeCalculationsModal);
+        } else {
+          console.error('❌ [DEBUG] Could not find close calculations button');
         }
         
         // Close modal when clicking outside
         if (calculationsModal) {
+          console.log('✅ [DEBUG] Adding click outside event listener to calculations modal');
           calculationsModal.addEventListener('click', (e) => {
             if (e.target === calculationsModal) {
               closeCalculationsModal();
             }
           });
+        } else {
+          console.error('❌ [DEBUG] Could not find calculations modal');
         }
       });
   </script>
