@@ -52,10 +52,18 @@
         <h3 class="text-lg font-semibold text-gray-600 mb-2">Total Overhead</h3>
         <p class="text-2xl font-bold text-gray-800"><span id="display_total_overhead_card">$0.00</span></p>
       </div>
+
     </div>
 
     <div id="error-banner" class="hidden bg-red-600 text-white text-center p-3 mb-4 rounded-md"></div>
     <div id="loading-message" class="hidden text-center p-5 text-lg text-blue-700">Loading financial data...</div>
+    
+    <!-- Show Calculations Button -->
+    <div class="mb-6 text-center">
+      <button id="show-calculations-btn" class="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors shadow-md">
+        📊 Show All Calculations
+      </button>
+    </div>
   
     <h2>Financial Overview</h2>
 
@@ -92,6 +100,7 @@
         <button id="tab-Overhead" type="button" onclick="switchTab('Overhead')" class="px-4 py-2 rounded-lg capitalize bg-white text-gray-700 border border-gray-300">
           Overhead
         </button>
+
       </div>
 
       <!-- Tab Content -->
@@ -239,6 +248,9 @@
         </section>
       </div>
 
+
+          </div>
+
       <!-- Overhead Tab -->
       <div id="Overhead" class="hidden bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-6">
         <h2 class="text-xl font-semibold mb-4">Overhead Expenses</h2>
@@ -283,8 +295,19 @@
           </div>
         </section>
       </div>
+    </main>
+
+  <!-- Calculations Modal -->
+  <div id="calculations-modal" class="fixed inset-0 bg-black bg-opacity-50 items-center justify-center p-4 hidden z-50">
+    <div class="bg-white rounded-lg shadow-lg max-w-6xl w-full p-6 relative max-h-[90vh] overflow-y-auto">
+      <button id="close-calculations-modal" class="absolute top-3 right-3 text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+      <h2 class="text-2xl font-bold text-gray-800 mb-6">📊 Detailed Financial Calculations</h2>
+      
+      <div id="calculations-content" class="space-y-6">
+        <!-- Content will be populated by JavaScript -->
+      </div>
     </div>
-  </main>
+  </div>
 
   <script>
     const tabs = ['RevenueStreams', 'CoachPayroll', 'AcademyProfit', 'Expenses', 'Overhead'];
@@ -329,6 +352,308 @@
 
       el.textContent = formattedValue;
     }
+
+    // Global variable to store the latest financial data
+    let latestFinancialData = null;
+
+    // Show calculations modal
+    function showCalculationsModal() {
+      const modal = document.getElementById('calculations-modal');
+      const content = document.getElementById('calculations-content');
+      
+      if (!latestFinancialData) {
+        content.innerHTML = '<p class="text-red-500 text-center">No financial data available. Please load data first.</p>';
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        return;
+      }
+
+      const data = latestFinancialData;
+      content.innerHTML = generateCalculationsHTML(data);
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    // Generate detailed calculations HTML
+    function generateCalculationsHTML(data) {
+      const startDate = document.getElementById('start_date').value;
+      const endDate = document.getElementById('end_date').value;
+      
+      return `
+        <div class="bg-gray-50 p-4 rounded-lg mb-6">
+          <h3 class="text-lg font-semibold text-gray-800 mb-2">📅 Period: ${startDate} to ${endDate}</h3>
+          <p class="text-sm text-gray-600">All calculations are based on this date range</p>
+        </div>
+
+        <!-- Revenue Calculations -->
+        <div class="bg-white p-6 rounded-lg shadow-md">
+          <h3 class="text-xl font-semibold text-gray-800 mb-4">💰 Revenue Calculations</h3>
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="space-y-3">
+              <div class="border-l-4 border-blue-500 pl-4">
+                <h4 class="font-semibold text-blue-700">Summer Camp Revenue</h4>
+                <p class="text-sm text-gray-600">Raw value: $${(data.summer_camp_revenue || 0).toFixed(2)}</p>
+                <p class="text-xs text-gray-500">From API: summer_camp_revenue</p>
+              </div>
+              
+              <div class="border-l-4 border-green-500 pl-4">
+                <h4 class="font-semibold text-green-700">Kids Camp Revenue</h4>
+                <p class="text-sm text-gray-600">Raw value: $${(data.kids_camp_revenue || 0).toFixed(2)}</p>
+                <p class="text-xs text-gray-500">From API: kids_camp_revenue</p>
+              </div>
+              
+              <div class="border-l-4 border-purple-500 pl-4">
+                <h4 class="font-semibold text-purple-700">Adult Clinics Revenue</h4>
+                <p class="text-sm text-gray-600">Raw value: $${(data.adult_group_revenue || 0).toFixed(2)}</p>
+                <p class="text-xs text-gray-500">From API: adult_group_revenue</p>
+              </div>
+              
+              <div class="border-l-4 border-orange-500 pl-4">
+                <h4 class="font-semibold text-orange-700">Private Lessons Revenue</h4>
+                <p class="text-sm text-gray-600">Raw value: $${(data.private_lesson_revenue || 0).toFixed(2)}</p>
+                <p class="text-xs text-gray-500">From API: private_lesson_revenue</p>
+              </div>
+            </div>
+            
+            <div class="bg-blue-50 p-4 rounded-lg">
+              <h4 class="font-semibold text-blue-800 mb-2">Total Revenue Calculation</h4>
+              <div class="space-y-2 text-sm">
+                <div class="flex justify-between">
+                  <span>Summer Camp:</span>
+                  <span>$${(data.summer_camp_revenue || 0).toFixed(2)}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span>Kids Camp:</span>
+                  <span>$${(data.kids_camp_revenue || 0).toFixed(2)}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span>Adult Clinics:</span>
+                  <span>$${(data.adult_group_revenue || 0).toFixed(2)}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span>Private Lessons:</span>
+                  <span>$${(data.private_lesson_revenue || 0).toFixed(2)}</span>
+                </div>
+                <hr class="border-blue-300">
+                <div class="flex justify-between font-semibold">
+                  <span>Total Revenue:</span>
+                  <span>$${(data.totalRevenue || 0).toFixed(2)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Coach Payroll Calculations -->
+        <div class="bg-white p-6 rounded-lg shadow-md">
+          <h3 class="text-xl font-semibold text-gray-800 mb-4">👥 Coach Payroll Calculations</h3>
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="space-y-3">
+              <div class="border-l-4 border-blue-500 pl-4">
+                <h4 class="font-semibold text-blue-700">Kids Group Coach Pay</h4>
+                <p class="text-sm text-gray-600">Raw value: $${(data.kids_group_coach_pay || 0).toFixed(2)}</p>
+                <p class="text-xs text-gray-500">From API: kids_group_coach_pay</p>
+              </div>
+              
+              <div class="border-l-4 border-green-500 pl-4">
+                <h4 class="font-semibold text-green-700">Adult Group Coach Pay</h4>
+                <p class="text-sm text-gray-600">Raw value: $${(data.adult_group_coach_pay || 0).toFixed(2)}</p>
+                <p class="text-xs text-gray-500">From API: adult_group_coach_pay</p>
+              </div>
+              
+              <div class="border-l-4 border-purple-500 pl-4">
+                <h4 class="font-semibold text-purple-700">Private Lessons Coach Pay</h4>
+                <p class="text-sm text-gray-600">Raw value: $${(data.total_private_coach_pay || 0).toFixed(2)}</p>
+                <p class="text-xs text-gray-500">From API: total_private_coach_pay</p>
+              </div>
+              
+              <div class="border-l-4 border-orange-500 pl-4">
+                <h4 class="font-semibold text-orange-700">Camp Coach Payout</h4>
+                <p class="text-sm text-gray-600">Raw value: $${(data.totalCampCoachPayout || 0).toFixed(2)}</p>
+                <p class="text-xs text-gray-500">From API: totalCampCoachPayout</p>
+              </div>
+            </div>
+            
+            <div class="bg-green-50 p-4 rounded-lg">
+              <h4 class="font-semibold text-green-800 mb-2">Total Coach Payroll Calculation</h4>
+              <div class="space-y-2 text-sm">
+                <div class="flex justify-between">
+                  <span>Kids Group:</span>
+                  <span>$${(data.kids_group_coach_pay || 0).toFixed(2)}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span>Adult Group:</span>
+                  <span>$${(data.adult_group_coach_pay || 0).toFixed(2)}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span>Private Lessons:</span>
+                  <span>$${(data.total_private_coach_pay || 0).toFixed(2)}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span>Camp Payout:</span>
+                  <span>$${(data.totalCampCoachPayout || 0).toFixed(2)}</span>
+                </div>
+                <hr class="border-green-300">
+                <div class="flex justify-between font-semibold">
+                  <span>Total Coach Payroll:</span>
+                  <span>$${(data.totalCoachPayroll || 0).toFixed(2)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Academy Profit Calculations -->
+        <div class="bg-white p-6 rounded-lg shadow-md">
+          <h3 class="text-xl font-semibold text-gray-800 mb-4">💼 Academy Profit Calculations</h3>
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="space-y-3">
+              <div class="border-l-4 border-blue-500 pl-4">
+                <h4 class="font-semibold text-blue-700">Private Lessons Commission</h4>
+                <p class="text-sm text-gray-600">Raw value: $${(data.total_academy_commission_from_privates || 0).toFixed(2)}</p>
+                <p class="text-xs text-gray-500">From API: total_academy_commission_from_privates</p>
+              </div>
+              
+              <div class="border-l-4 border-green-500 pl-4">
+                <h4 class="font-semibold text-green-700">Camp Academy Earnings</h4>
+                <p class="text-sm text-gray-600">Raw value: $${(data.totalCampAcademyEarnings || 0).toFixed(2)}</p>
+                <p class="text-xs text-gray-500">From API: totalCampAcademyEarnings</p>
+              </div>
+            </div>
+            
+            <div class="bg-purple-50 p-4 rounded-lg">
+              <h4 class="font-semibold text-purple-800 mb-2">Academy Profit Calculation</h4>
+              <div class="space-y-2 text-sm">
+                <div class="flex justify-between">
+                  <span>Private Commission:</span>
+                  <span>$${(data.total_academy_commission_from_privates || 0).toFixed(2)}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span>Camp Earnings:</span>
+                  <span>$${(data.totalCampAcademyEarnings || 0).toFixed(2)}</span>
+                </div>
+                <hr class="border-purple-300">
+                <div class="flex justify-between font-semibold">
+                  <span>Total Academy Profit:</span>
+                  <span>$${((data.total_academy_commission_from_privates || 0) + (data.totalCampAcademyEarnings || 0)).toFixed(2)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Expenses and Overhead -->
+        <div class="bg-white p-6 rounded-lg shadow-md">
+          <h3 class="text-xl font-semibold text-gray-800 mb-4">💸 Expenses & Overhead</h3>
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="space-y-3">
+              <div class="border-l-4 border-red-500 pl-4">
+                <h4 class="font-semibold text-red-700">Total Expenses</h4>
+                <p class="text-sm text-gray-600">Raw value: $${(data.totalExpenses || 0).toFixed(2)}</p>
+                <p class="text-xs text-gray-500">From API: totalExpenses</p>
+              </div>
+              
+              <div class="border-l-4 border-orange-500 pl-4">
+                <h4 class="font-semibold text-orange-700">Total Overhead</h4>
+                <p class="text-sm text-gray-600">Raw value: $${(data.totalOverhead || 0).toFixed(2)}</p>
+                <p class="text-xs text-gray-500">From API: totalOverhead (Director Salary + Admin Expenses)</p>
+              </div>
+            </div>
+            
+            <div class="bg-red-50 p-4 rounded-lg">
+              <h4 class="font-semibold text-red-800 mb-2">Total Costs</h4>
+              <div class="space-y-2 text-sm">
+                <div class="flex justify-between">
+                  <span>Expenses:</span>
+                  <span>$${(data.totalExpenses || 0).toFixed(2)}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span>Overhead:</span>
+                  <span>$${(data.totalOverhead || 0).toFixed(2)}</span>
+                </div>
+                <hr class="border-red-300">
+                <div class="flex justify-between font-semibold">
+                  <span>Total Costs:</span>
+                  <span>$${((data.totalExpenses || 0) + (data.totalOverhead || 0)).toFixed(2)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Final Calculations -->
+        <div class="bg-white p-6 rounded-lg shadow-md">
+          <h3 class="text-xl font-semibold text-gray-800 mb-4">📊 Final Profit Calculations</h3>
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-yellow-50 p-4 rounded-lg">
+              <h4 class="font-semibold text-yellow-800 mb-2">Gross Profit Calculation</h4>
+              <div class="space-y-2 text-sm">
+                <div class="flex justify-between">
+                  <span>Total Revenue:</span>
+                  <span>$${(data.totalRevenue || 0).toFixed(2)}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span>Coach Payroll:</span>
+                  <span>-$${(data.totalCoachPayroll || 0).toFixed(2)}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span>Total Expenses:</span>
+                  <span>-$${(data.totalExpenses || 0).toFixed(2)}</span>
+                </div>
+                <hr class="border-yellow-300">
+                <div class="flex justify-between font-semibold">
+                  <span>Gross Profit:</span>
+                  <span>$${(data.grossProfit || 0).toFixed(2)}</span>
+                </div>
+              </div>
+            </div>
+            
+            <div class="bg-green-50 p-4 rounded-lg">
+              <h4 class="font-semibold text-green-800 mb-2">Net Profit Calculation</h4>
+              <div class="space-y-2 text-sm">
+                <div class="flex justify-between">
+                  <span>Gross Profit:</span>
+                  <span>$${(data.grossProfit || 0).toFixed(2)}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span>Total Overhead:</span>
+                  <span>-$${(data.totalOverhead || 0).toFixed(2)}</span>
+                </div>
+                <hr class="border-green-300">
+                <div class="flex justify-between font-semibold">
+                  <span>Net Profit:</span>
+                  <span>$${(data.netProfit || 0).toFixed(2)}</span>
+                </div>
+                <div class="flex justify-between text-xs text-gray-600 mt-2">
+                  <span>Profit Margin:</span>
+                  <span>${(data.profitMargin || 0).toFixed(2)}%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- API Data Summary -->
+        <div class="bg-gray-100 p-6 rounded-lg">
+          <h3 class="text-lg font-semibold text-gray-800 mb-4">🔍 Raw API Data Summary</h3>
+          <div class="bg-white p-4 rounded border">
+            <pre class="text-xs text-gray-700 overflow-x-auto">${JSON.stringify(data, null, 2)}</pre>
+          </div>
+        </div>
+      `;
+    }
+
+    // Close calculations modal
+    function closeCalculationsModal() {
+      const modal = document.getElementById('calculations-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
   </script>
       <script>
       // Debug function to log element status
@@ -371,6 +696,9 @@
           console.log('📊 Raw API response:', data);
           console.log('📊 API response keys:', Object.keys(data));
           console.log('📊 API response type:', typeof data);
+          
+          // Store the data globally for calculations modal
+          latestFinancialData = data;
           
           if (response.ok) {
             console.log('✅ API call successful, updating UI...');
@@ -457,7 +785,7 @@
               if (grossElement && data.grossProfit !== undefined) {
                 grossElement.textContent = `$${data.grossProfit.toFixed(2)}`;
                 console.log('📊 Updated gross profit:', data.grossProfit);
-              } else {
+                            } else {
                 console.log('⚠️ Skipping gross profit update - element or data missing');
               }
               
@@ -468,8 +796,8 @@
               } else {
                 console.log('⚠️ Skipping overhead update - element or data missing');
               }
-              
-            } catch (updateError) {
+                
+              } catch (updateError) {
               console.error('❌ Error updating summary cards:', updateError);
             }
             
@@ -645,6 +973,28 @@
         }
         
         console.log('✅ Initialization completed');
+        
+        // Add event listeners for calculations modal
+        const showCalculationsBtn = document.getElementById('show-calculations-btn');
+        const closeCalculationsBtn = document.getElementById('close-calculations-modal');
+        const calculationsModal = document.getElementById('calculations-modal');
+        
+        if (showCalculationsBtn) {
+          showCalculationsBtn.addEventListener('click', showCalculationsModal);
+        }
+        
+        if (closeCalculationsBtn) {
+          closeCalculationsBtn.addEventListener('click', closeCalculationsModal);
+        }
+        
+        // Close modal when clicking outside
+        if (calculationsModal) {
+          calculationsModal.addEventListener('click', (e) => {
+            if (e.target === calculationsModal) {
+              closeCalculationsModal();
+            }
+          });
+        }
       });
   </script>
 </body>
