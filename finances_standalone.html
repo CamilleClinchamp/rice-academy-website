@@ -395,14 +395,14 @@
             try {
               console.log('🔍 Checking for expected data properties...');
               const expectedProperties = [
-                'display_total_revenue',
-                'display_total_expenses',
-                'display_net_profit',
-                'display_total_coach_payroll',
-                'display_profit_margin',
-                'display_gross_profit',
-                'display_total_overhead_card',
-                'coachPayrollBody'
+                'totalRevenue',
+                'totalExpenses',
+                'netProfit',
+                'totalCoachPayroll',
+                'profitMargin',
+                'grossProfit',
+                'totalOverhead',
+                'coachDetails'
               ];
               
               expectedProperties.forEach(prop => {
@@ -414,57 +414,57 @@
               });
               
               const revenueElement = debugElement('display_total_revenue', 'total revenue');
-              if (revenueElement && data.display_total_revenue !== undefined) {
-                revenueElement.textContent = `$${data.display_total_revenue.toFixed(2)}`;
-                console.log('💰 Updated total revenue:', data.display_total_revenue);
+              if (revenueElement && data.totalRevenue !== undefined) {
+                revenueElement.textContent = `$${data.totalRevenue.toFixed(2)}`;
+                console.log('💰 Updated total revenue:', data.totalRevenue);
               } else {
                 console.log('⚠️ Skipping revenue update - element or data missing');
               }
               
               const expensesElement = debugElement('display_total_expenses', 'total expenses');
-              if (expensesElement && data.display_total_expenses !== undefined) {
-                expensesElement.textContent = `$${data.display_total_expenses.toFixed(2)}`;
-                console.log('💸 Updated total expenses:', data.display_total_expenses);
+              if (expensesElement && data.totalExpenses !== undefined) {
+                expensesElement.textContent = `$${data.totalExpenses.toFixed(2)}`;
+                console.log('💸 Updated total expenses:', data.totalExpenses);
               } else {
                 console.log('⚠️ Skipping expenses update - element or data missing');
               }
               
               const profitElement = debugElement('display_net_profit', 'net profit');
-              if (profitElement && data.display_net_profit !== undefined) {
-                profitElement.textContent = `$${data.display_net_profit.toFixed(2)}`;
-                console.log('📈 Updated net profit:', data.display_net_profit);
+              if (profitElement && data.netProfit !== undefined) {
+                profitElement.textContent = `$${data.netProfit.toFixed(2)}`;
+                console.log('📈 Updated net profit:', data.netProfit);
               } else {
                 console.log('⚠️ Skipping profit update - element or data missing');
               }
               
               const payrollElement = debugElement('display_total_coach_payroll', 'coach payroll');
-              if (payrollElement && data.display_total_coach_payroll !== undefined) {
-                payrollElement.textContent = `$${data.display_total_coach_payroll.toFixed(2)}`;
-                console.log('👥 Updated coach payroll:', data.display_total_coach_payroll);
+              if (payrollElement && data.totalCoachPayroll !== undefined) {
+                payrollElement.textContent = `$${data.totalCoachPayroll.toFixed(2)}`;
+                console.log('👥 Updated coach payroll:', data.totalCoachPayroll);
               } else {
                 console.log('⚠️ Skipping payroll update - element or data missing');
               }
               
               const marginElement = debugElement('display_profit_margin', 'profit margin');
-              if (marginElement && data.display_profit_margin !== undefined) {
-                marginElement.textContent = data.display_profit_margin;
-                console.log('📊 Updated profit margin:', data.display_profit_margin);
+              if (marginElement && data.profitMargin !== undefined) {
+                marginElement.textContent = `${data.profitMargin.toFixed(2)}%`;
+                console.log('📊 Updated profit margin:', data.profitMargin);
               } else {
                 console.log('⚠️ Skipping margin update - element or data missing');
               }
               
               const grossElement = debugElement('display_gross_profit', 'gross profit');
-              if (grossElement && data.display_gross_profit !== undefined) {
-                grossElement.textContent = `$${data.display_gross_profit.toFixed(2)}`;
-                console.log('📊 Updated gross profit:', data.display_gross_profit);
+              if (grossElement && data.grossProfit !== undefined) {
+                grossElement.textContent = `$${data.grossProfit.toFixed(2)}`;
+                console.log('📊 Updated gross profit:', data.grossProfit);
               } else {
                 console.log('⚠️ Skipping gross profit update - element or data missing');
               }
               
               const overheadElement = debugElement('display_total_overhead_card', 'overhead');
-              if (overheadElement && data.display_total_overhead_card !== undefined) {
-                overheadElement.textContent = `$${data.display_total_overhead_card.toFixed(2)}`;
-                console.log('🏢 Updated overhead:', data.display_total_overhead_card);
+              if (overheadElement && data.totalOverhead !== undefined) {
+                overheadElement.textContent = `$${data.totalOverhead.toFixed(2)}`;
+                console.log('🏢 Updated overhead:', data.totalOverhead);
               } else {
                 console.log('⚠️ Skipping overhead update - element or data missing');
               }
@@ -479,28 +479,100 @@
             
             if (coachPayrollBody) {
               coachPayrollBody.innerHTML = '';
-              console.log('📋 Coach payroll data:', data.coachPayrollBody);
+              console.log('📋 Coach payroll data:', data.coachDetails);
               
-              if (data.coachPayrollBody && data.coachPayrollBody.length > 0) {
-                console.log(`📊 Adding ${data.coachPayrollBody.length} coach rows...`);
-                data.coachPayrollBody.forEach((coach, index) => {
+              if (data.coachDetails && data.coachDetails.length > 0) {
+                console.log(`📊 Adding ${data.coachDetails.length} coach rows...`);
+                data.coachDetails.forEach((coach, index) => {
                   console.log(`👤 Processing coach ${index + 1}:`, coach);
                   const row = document.createElement('tr');
                   row.innerHTML = `
-                    <td class="px-4 py-2">${coach.coach}</td>
-                    <td class="px-4 py-2 text-right">${coach.lessons}</td>
-                    <td class="px-4 py-2 text-right">${coach.lessons}</td>
-                    <td class="px-4 py-2 text-right">$${coach.payout.toFixed(2)}</td>
-                    <td class="px-4 py-2 text-right">$${coach.payout.toFixed(2)}</td>
-                    <td class="px-4 py-2 text-right font-medium">$${coach.payout.toFixed(2)}</td>
+                    <td class="px-4 py-2">${coach.coachName}</td>
+                    <td class="px-4 py-2 text-right">${coach.lessonsTaught}</td>
+                    <td class="px-4 py-2 text-right">${coach.totalHours}</td>
+                    <td class="px-4 py-2 text-right">$${coach.privatesPay.toFixed(2)}</td>
+                    <td class="px-4 py-2 text-right">$${coach.campsPay.toFixed(2)}</td>
+                    <td class="px-4 py-2 text-right font-medium">$${coach.totalPay.toFixed(2)}</td>
                   `;
                   coachPayrollBody.appendChild(row);
-                  console.log(`✅ Added row for coach: ${coach.coach}`);
+                  console.log(`✅ Added row for coach: ${coach.coachName}`);
                 });
               } else {
                 console.log('📭 No coach data available, showing empty message');
                 coachPayrollBody.innerHTML = '<tr><td colspan="6" class="px-4 py-2 text-center text-gray-500">No coach data available</td></tr>';
               }
+            }
+            
+            // Update revenue streams table
+            console.log('💰 Updating revenue streams table...');
+            
+            // Update Summer Camp revenue
+            const summerCampRevenueElement = debugElement('display_summer_camp_revenue', 'summer camp revenue');
+            if (summerCampRevenueElement && data.summer_camp_revenue !== undefined) {
+              summerCampRevenueElement.textContent = `$${data.summer_camp_revenue.toFixed(2)}`;
+              console.log('🏕️ Updated summer camp revenue:', data.summer_camp_revenue);
+            }
+            
+            // Update Kids Camp revenue
+            const kidsCampRevenueElement = debugElement('display_kids_camp_revenue', 'kids camp revenue');
+            if (kidsCampRevenueElement && data.kids_camp_revenue !== undefined) {
+              kidsCampRevenueElement.textContent = `$${data.kids_camp_revenue.toFixed(2)}`;
+              console.log('👶 Updated kids camp revenue:', data.kids_camp_revenue);
+            }
+            
+            // Update Adult Clinics revenue
+            const adultGroupRevenueElement = debugElement('display_adult_group_revenue', 'adult group revenue');
+            if (adultGroupRevenueElement && data.adult_group_revenue !== undefined) {
+              adultGroupRevenueElement.textContent = `$${data.adult_group_revenue.toFixed(2)}`;
+              console.log('👥 Updated adult group revenue:', data.adult_group_revenue);
+            }
+            
+            // Update Private Lessons revenue
+            const privateLessonRevenueElement = debugElement('display_private_lesson_revenue', 'private lesson revenue');
+            if (privateLessonRevenueElement && data.private_lesson_revenue !== undefined) {
+              privateLessonRevenueElement.textContent = `$${data.private_lesson_revenue.toFixed(2)}`;
+              console.log('🎾 Updated private lesson revenue:', data.private_lesson_revenue);
+            }
+            
+            // Update coach payouts
+            const kidsGroupCoachPayElement = debugElement('display_kids_group_coach_pay', 'kids group coach pay');
+            if (kidsGroupCoachPayElement && data.kids_group_coach_pay !== undefined) {
+              kidsGroupCoachPayElement.textContent = `$${data.kids_group_coach_pay.toFixed(2)}`;
+              console.log('👶 Updated kids group coach pay:', data.kids_group_coach_pay);
+            }
+            
+            const adultGroupCoachPayElement = debugElement('display_adult_group_coach_pay', 'adult group coach pay');
+            if (adultGroupCoachPayElement && data.adult_group_coach_pay !== undefined) {
+              adultGroupCoachPayElement.textContent = `$${data.adult_group_coach_pay.toFixed(2)}`;
+              console.log('👥 Updated adult group coach pay:', data.adult_group_coach_pay);
+            }
+            
+            const privateLessonCoachPayElement = debugElement('display_private_lesson_coach_pay', 'private lesson coach pay');
+            if (privateLessonCoachPayElement && data.total_private_coach_pay !== undefined) {
+              privateLessonCoachPayElement.textContent = `$${data.total_private_coach_pay.toFixed(2)}`;
+              console.log('🎾 Updated private lesson coach pay:', data.total_private_coach_pay);
+            }
+            
+            // Update academy commission
+            const academyCommissionElement = debugElement('display_academy_commission_privates_alt', 'academy commission');
+            if (academyCommissionElement && data.total_academy_commission_from_privates !== undefined) {
+              academyCommissionElement.textContent = `$${data.total_academy_commission_from_privates.toFixed(2)}`;
+              console.log('💼 Updated academy commission:', data.total_academy_commission_from_privates);
+            }
+            
+            // Update Academy Profit tab
+            console.log('💼 Updating Academy Profit tab...');
+            
+            const academyCommissionPrivatesElement = debugElement('display_academy_commission_privates', 'academy commission privates');
+            if (academyCommissionPrivatesElement && data.total_academy_commission_from_privates !== undefined) {
+              academyCommissionPrivatesElement.textContent = `$${data.total_academy_commission_from_privates.toFixed(2)}`;
+              console.log('💼 Updated academy commission privates:', data.total_academy_commission_from_privates);
+            }
+            
+            const totalCampAcademyEarningsElement = debugElement('display_total_camp_academy_earnings', 'total camp academy earnings');
+            if (totalCampAcademyEarningsElement && data.totalCampAcademyEarnings !== undefined) {
+              totalCampAcademyEarningsElement.textContent = `$${data.totalCampAcademyEarnings.toFixed(2)}`;
+              console.log('🏕️ Updated total camp academy earnings:', data.totalCampAcademyEarnings);
             }
             
             console.log('✅ UI update completed successfully!');

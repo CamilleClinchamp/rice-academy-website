@@ -95,7 +95,7 @@
   <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
   <line x1="12" x2="12" y1="22.08" y2="12"/>
 </svg> <span class="ml-3">My Packages</span></button></li>
-        <li><button onclick="setActivePage('messages')" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h0.5a8.48 8.48 0 018 8v.5z" /></svg> <span class="ml-3">Messages</span></button></li>
+
         <li><button onclick="setActivePage('blogs')" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z" /></svg> <span class="ml-3">Blogs</span></button></li>
 
         <li class="relative group">
@@ -183,23 +183,7 @@
 
     let activePackagesCount = 0; // Variable to store the count, might need to be student-specific
 
-    // Mock Data for other sections (can be replaced by API calls too if needed)
-    const messagesData = [
-      {
-        id: 1,
-        title: "Your child is improving!",
-        content: "Great progress in footwork during today's lesson.",
-        date: "April 3, 2025",
-        coach: "Coach Alex"
-      },
-      {
-        id: 2,
-        title: "Upcoming Tournament",
-        content: "Invitation to participate in the junior tournament on April 20.",
-        date: "April 1, 2025",
-        coach: "Coach Samantha"
-      }
-    ];
+
 
     function toggleSidebar() {
       isSidebarOpen = !isSidebarOpen;
@@ -744,21 +728,7 @@
           pkgsPageFilterContainer.innerHTML = ''; // Clear if no students
         }
 
-      } else if (activePage === 'messages') {
-        html = `
-          <div class="space-y-6">
-            <h2 class="text-2xl font-bold">Messages from Coach</h2>
-            <div class="space-y-4">
-              ${messagesData.map(msg => `
-                <div class="bg-white p-6 rounded-lg shadow-md">
-                  <h3 class="text-lg font-semibold">${msg.title}</h3>
-                  <p class="text-gray-700 mt-2">${msg.content}</p>
-                  <p class="text-sm text-gray-500 mt-3">From: ${msg.coach} | ${msg.date}</p>
-                </div>
-              `).join('')}
-            </div>
-          </div>`;
-        pageContent.innerHTML = html;
+
       } else if (activePage === 'blogs') {
         html = `
           <div class="space-y-6">
