@@ -1326,7 +1326,7 @@ app.post('/api/admin/update-enrollments-summary', async (req, res) => {
                      NOT (LOWER(program) LIKE '%private%' OR LOWER(program) LIKE '%tennis private%') AND 
                      NOT LOWER(program) LIKE '%summer%' 
                 THEN 1
-                ELSE 0
+            ELSE 0
             END) AS num_kids_enrolled, -- Sums "Summer Camp" and "Kids Camp"
 
             SUM(CASE
@@ -1861,7 +1861,7 @@ WHERE date >= $1 AND date <= $2
     let totalExpenses = 0;
     const expensesQuery = `
       SELECT SUM(amount) AS total_expenses
-      FROM expenses
+       FROM expenses
       WHERE expense_date >= $1 AND expense_date <= $2
     `;
     const expensesResult = await pool.query(expensesQuery, [sqlStartDate, sqlEndDate]);
@@ -6530,5 +6530,93 @@ app.post('/api/save-selected-dates', async (req, res) => {
     res.status(500).json({ message: 'Failed to save selected dates due to a server error.' });
   } finally {
     client.release();
+  }
+});
+
+// Financials API endpoint
+app.get('/api/financials', async (req, res) => {
+  const { start, end } = req.query;
+  if (!start || !end) return res.status(400).json({ error: 'start and end required' });
+
+  try {
+    // 1. Revenue per program
+    const revenueRes = await pool.query(
+      `SELECT program, SUM(CAST(package AS numeric)) AS revenue
+       FROM packages
+       WHERE date_of_purchase BETWEEN $1 AND $2
+       GROUP BY program`, [start, end]
+    );
+    const revenueByProgram = {};
+    let totalRevenue = 0;
+    revenueRes.rows.forEach(row => {
+      revenueByProgram[row.program] = parseFloat(row.revenue);
+      totalRevenue += parseFloat(row.revenue);
+    });
+
+    // 2. Coach Payouts
+    const coachPayoutsRes = await pool.query(`
+      SELECT c.full_name as coach, up.program, COUNT(up.id) as lessons, 
+        COALESCE(SUM(
+          CASE
+            WHEN cr.rate_type = 'fixed' THEN cr.rate_value
+            WHEN cr.rate_type = 'percent' THEN (CAST(p.package AS numeric) * cr.rate_value / 100)
+            ELSE 0
+          END
+        ),0) as payout
+      FROM user_package_dates up
+      JOIN packages p ON up.package_id = p.id
+      JOIN daily_coach_assignments dca ON dca.program = p.program AND dca.assignment_date = up.selected_date AND dca.coach_name = up.coach_name
+      JOIN coaches c ON c.full_name = up.coach_name
+      LEFT JOIN coach_camp_rates cr ON cr.coach_id = c.id AND cr.camp_name = p.program
+      WHERE up.selected_date BETWEEN $1 AND $2
+      GROUP BY c.full_name, up.program
+    `, [start, end]);
+    let totalCoachPayouts = 0;
+    const coachPayrollBody = coachPayoutsRes.rows.map(row => {
+      totalCoachPayouts += parseFloat(row.payout);
+      return {
+        coach: row.coach,
+        program: row.program,
+        lessons: parseInt(row.lessons),
+        payout: parseFloat(row.payout)
+      };
+    });
+
+    // 3. Overhead
+    const overheadRes = await pool.query(
+      `SELECT COALESCE(SUM(director_salary),0) as director_salary, COALESCE(SUM(admin_expenses),0) as admin_expenses
+       FROM overhead_expenses
+       WHERE period BETWEEN $1 AND $2`, [start, end]
+    );
+    const totalOverhead = parseFloat(overheadRes.rows[0].director_salary) + parseFloat(overheadRes.rows[0].admin_expenses);
+
+    // 4. Expenses
+    const expensesRes = await pool.query(
+      `SELECT COALESCE(SUM(amount),0) as total_expenses
+       FROM expenses
+       WHERE date BETWEEN $1 AND $2`, [start, end]
+    );
+    const totalExpenses = parseFloat(expensesRes.rows[0].total_expenses);
+
+    // 5. Calculations
+    const grossProfit = totalRevenue - totalCoachPayouts;
+    const netProfit = grossProfit - totalOverhead - totalExpenses;
+    const profitMargin = totalRevenue ? (netProfit / totalRevenue) * 100 : 0;
+
+    // 6. JSON Response (span ids)
+    res.json({
+      display_total_revenue: totalRevenue,
+      display_total_expenses: totalExpenses,
+      display_net_profit: netProfit,
+      display_total_coach_payroll: totalCoachPayouts,
+      display_profit_margin: profitMargin.toFixed(2) + '%',
+      display_gross_profit: grossProfit,
+      display_total_overhead_card: totalOverhead,
+      coachPayrollBody, // for table
+      // Add more keys as needed for your HTML spans/tables
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
   }
 });
