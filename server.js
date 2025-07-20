@@ -1572,7 +1572,6 @@ WHERE date >= $1 AND date <= $2
     // rates[...] = ... (removed)
 
     // 7) Implement new Commission Calculation Logic for Private Lessons
-    let totalPrivateRevenue = 0;
     let totalCoachPayrollForPrivates = 0;
     let totalAcademyCommissionForPrivates = 0;
 
@@ -1588,7 +1587,6 @@ WHERE date >= $1 AND date <= $2
     // skip invalid/missing cost
     continue;
   }
-  totalPrivateRevenue += lessonCost; // This will now sum lesson_cost from both sources
 
   // Use coach if present (from bookings), otherwise use coach1 (from admin_history)
   const primaryCoachName = booking.coach || booking.coach1 || 'Unknown Coach'; 
@@ -1597,9 +1595,13 @@ WHERE date >= $1 AND date <= $2
   const referral = booking.referral_source ? booking.referral_source.trim() : '';
   const program = booking.program;
 
+  // Only process Private Lessons for revenue calculation
   if (normalizeProgramType(program) !== "Private Lessons") {
     continue;
   }
+  
+  // Note: Private Lesson revenue now comes from Stripe, not bookings
+  // This loop is only for commission calculations
 
   let coachGetsThisLesson = 0;
   let academyGetsThisLesson = 0;
@@ -1668,6 +1670,7 @@ WHERE date >= $1 AND date <= $2
     let adultGroupRevenue = 0;
     let summer_camp_revenue = 0;
     let kids_camp_revenue = 0;
+    let private_lesson_revenue = 0; // Add Private Lessons revenue from Stripe
     
     try {
     
@@ -1680,9 +1683,10 @@ WHERE date >= $1 AND date <= $2
         SELECT 
           SUM(CASE WHEN program = 'Adult Clinic' THEN 1 ELSE 0 END) as adult_clinic_count,
           SUM(CASE WHEN program = 'Summer Camp' THEN 1 ELSE 0 END) as summer_camp_count,
-          SUM(CASE WHEN program = 'Kids Camp' THEN 1 ELSE 0 END) as kids_camp_count
+          SUM(CASE WHEN program = 'Kids Camp' THEN 1 ELSE 0 END) as kids_camp_count,
+          SUM(CASE WHEN program = 'Private Lesson' THEN 1 ELSE 0 END) as private_lesson_count
         FROM packages 
-        WHERE (program = 'Adult Clinic' OR program = 'Summer Camp' OR program = 'Kids Camp')
+        WHERE (program = 'Adult Clinic' OR program = 'Summer Camp' OR program = 'Kids Camp' OR program = 'Private Lesson')
           AND date_of_purchase >= $1 
           AND date_of_purchase <= $2
       `;
@@ -1698,22 +1702,26 @@ WHERE date >= $1 AND date <= $2
       const adultClinicPackageCount = parseInt(row.adult_clinic_count || 0);
       const summerCampPackageCount = parseInt(row.summer_camp_count || 0);
       const kidsCampPackageCount = parseInt(row.kids_camp_count || 0);
+      const privateLessonPackageCount = parseInt(row.private_lesson_count || 0);
       
       // Correct fees per package
       const ADULT_CLINIC_FEE = 25;    // $25 per Adult Clinic session
       const SUMMER_CAMP_FEE = 30;     // $30 per Summer Camp day pass
       const KIDS_CAMP_FEE = 35;       // $35 per Kids Camp day pass
+      const PRIVATE_LESSON_FEE = 80;  // $80 per Private Lesson (estimated)
       
       console.log(`🔍 [DEBUG] Fallback Packages Query Results:`);
       console.log(`   - Date Range: ${sqlStartDate} to ${sqlEndDate}`);
       console.log(`   - Adult Clinic Packages: ${adultClinicPackageCount} × $${ADULT_CLINIC_FEE} = $${ADULT_CLINIC_FEE * adultClinicPackageCount}`);
       console.log(`   - Summer Camp Packages: ${summerCampPackageCount} × $${SUMMER_CAMP_FEE} = $${SUMMER_CAMP_FEE * summerCampPackageCount}`);
       console.log(`   - Kids Camp Packages: ${kidsCampPackageCount} × $${KIDS_CAMP_FEE} = $${KIDS_CAMP_FEE * kidsCampPackageCount}`);
+      console.log(`   - Private Lesson Packages: ${privateLessonPackageCount} × $${PRIVATE_LESSON_FEE} = $${PRIVATE_LESSON_FEE * privateLessonPackageCount}`);
       
       // Calculate revenue from packages (fallback)
       adultGroupRevenue = ADULT_CLINIC_FEE * adultClinicPackageCount;
       summer_camp_revenue = SUMMER_CAMP_FEE * summerCampPackageCount;
       kids_camp_revenue = KIDS_CAMP_FEE * kidsCampPackageCount;
+      private_lesson_revenue = PRIVATE_LESSON_FEE * privateLessonPackageCount;
     } else {
       // Calculate revenue from actual Stripe payments
       console.log(`🔍 [DEBUG] Calculating revenue from Stripe payments:`);
@@ -1771,6 +1779,9 @@ WHERE date >= $1 AND date <= $2
             } else if (program && program.toLowerCase().includes('kids camp')) {
               kids_camp_revenue += amount;
               console.log(`🔍 [DEBUG] Categorized as Kids Camp via metadata`);
+            } else if (program && program.toLowerCase().includes('private')) {
+              private_lesson_revenue += amount;
+              console.log(`🔍 [DEBUG] Categorized as Private Lesson via metadata`);
             } else if (description.toLowerCase().includes('adult clinic')) {
               // Use description as fallback
               adultGroupRevenue += amount;
@@ -1781,6 +1792,9 @@ WHERE date >= $1 AND date <= $2
             } else if (description.toLowerCase().includes('summer camp') || description.toLowerCase().includes('high performance')) {
               summer_camp_revenue += amount;
               console.log(`🔍 [DEBUG] Categorized as Summer Camp via description`);
+            } else if (description.toLowerCase().includes('private')) {
+              private_lesson_revenue += amount;
+              console.log(`🔍 [DEBUG] Categorized as Private Lesson via description`);
             } else {
               // Fallback: categorize by amount patterns based on actual Stripe products
               if (Math.abs(amount - 25.26) < 1.00 || Math.abs(amount - 26.02) < 1.00) {
@@ -1812,13 +1826,13 @@ WHERE date >= $1 AND date <= $2
                 summer_camp_revenue += amount;
                 console.log(`🔍 [DEBUG] Categorized as High Performance 2/wk via amount ($${amount})`);
               } else if (Math.abs(amount - 82.62) < 0.50) {
-                // Private: $82.62 (handled separately, but logging for completeness)
-                console.log(`🔍 [DEBUG] Found Private Lesson payment: $${amount} (handled separately)`);
+                // Private: $82.62
+                private_lesson_revenue += amount;
+                console.log(`🔍 [DEBUG] Categorized as Private Lesson via amount ($${amount})`);
               } else {
                 console.log(`🔍 [DEBUG] Could not categorize payment: $${amount} - skipping`);
               }
             }
-            // Private lessons are handled separately from bookings
           }
         }
         
@@ -1826,6 +1840,7 @@ WHERE date >= $1 AND date <= $2
         console.log(`   - Adult Clinic Revenue: $${adultGroupRevenue}`);
         console.log(`   - Summer Camp Revenue: $${summer_camp_revenue}`);
         console.log(`   - Kids Camp Revenue: $${kids_camp_revenue}`);
+        console.log(`   - Private Lesson Revenue: $${private_lesson_revenue}`);
         
       } catch (stripeError) {
         console.error('❌ [DEBUG] Stripe API Error Details:', {
@@ -1841,9 +1856,10 @@ WHERE date >= $1 AND date <= $2
           SELECT 
             SUM(CASE WHEN program = 'Adult Clinic' THEN 1 ELSE 0 END) as adult_clinic_count,
             SUM(CASE WHEN program = 'Summer Camp' THEN 1 ELSE 0 END) as summer_camp_count,
-            SUM(CASE WHEN program = 'Kids Camp' THEN 1 ELSE 0 END) as kids_camp_count
+            SUM(CASE WHEN program = 'Kids Camp' THEN 1 ELSE 0 END) as kids_camp_count,
+            SUM(CASE WHEN program = 'Private Lesson' THEN 1 ELSE 0 END) as private_lesson_count
           FROM packages 
-          WHERE (program = 'Adult Clinic' OR program = 'Summer Camp' OR program = 'Kids Camp')
+          WHERE (program = 'Adult Clinic' OR program = 'Summer Camp' OR program = 'Kids Camp' OR program = 'Private Lesson')
             AND date_of_purchase >= $1 
             AND date_of_purchase <= $2
         `;
@@ -1853,14 +1869,17 @@ WHERE date >= $1 AND date <= $2
         const adultClinicPackageCount = parseInt(row.adult_clinic_count || 0);
         const summerCampPackageCount = parseInt(row.summer_camp_count || 0);
         const kidsCampPackageCount = parseInt(row.kids_camp_count || 0);
+        const privateLessonPackageCount = parseInt(row.private_lesson_count || 0);
         
         const ADULT_CLINIC_FEE = 25;
         const SUMMER_CAMP_FEE = 30;
         const KIDS_CAMP_FEE = 35;
+        const PRIVATE_LESSON_FEE = 80;
         
         adultGroupRevenue = ADULT_CLINIC_FEE * adultClinicPackageCount;
         summer_camp_revenue = SUMMER_CAMP_FEE * summerCampPackageCount;
         kids_camp_revenue = KIDS_CAMP_FEE * kidsCampPackageCount;
+        private_lesson_revenue = PRIVATE_LESSON_FEE * privateLessonPackageCount;
       }
     }
     
@@ -1875,6 +1894,7 @@ WHERE date >= $1 AND date <= $2
       adultGroupRevenue = 0;
       summer_camp_revenue = 0;
       kids_camp_revenue = 0;
+      private_lesson_revenue = 0;
       
       console.log('⚠️ [DEBUG] Using default revenue values due to error');
     }
@@ -1901,10 +1921,10 @@ WHERE date >= $1 AND date <= $2
     // but NOT added to individual coachFinancials[coachName].totalPay as per subtask instructions.
     // kidsGroupRevenue is removed from overallTotalRevenue as it's no longer displayed.
     // adultGroupRevenue is "Adult Clinic Revenue"
-    // totalPrivateRevenue is "Private Lesson Revenue"
+    // private_lesson_revenue is "Private Lesson Revenue" (from Stripe)
     // summer_camp_revenue is "Summer Camp Revenue"
     // kids_camp_revenue is "Kids Camp Revenue"
-    const overallTotalRevenue = summer_camp_revenue + kids_camp_revenue + adultGroupRevenue + totalPrivateRevenue;
+    const overallTotalRevenue = summer_camp_revenue + kids_camp_revenue + adultGroupRevenue + private_lesson_revenue;
     const overallTotalCoachPayroll = kidsGroupCoachPay + adultGroupCoachPay + totalCoachPayrollForPrivates + totalCampCoachPayout;
 
     // Fetch total expenses for the date range using expense_date
@@ -1973,7 +1993,7 @@ WHERE date >= $1 AND date <= $2
 
     // 8) Build and send the JSON response
     console.log('🔍 [DEBUG] Building response...');
-    console.log(`🔍 [DEBUG] Final revenue values: adultGroup=${adultGroupRevenue}, summer=${summer_camp_revenue}, kids=${kids_camp_revenue}, private=${totalPrivateRevenue}`);
+    console.log(`🔍 [DEBUG] Final revenue values: adultGroup=${adultGroupRevenue}, summer=${summer_camp_revenue}, kids=${kids_camp_revenue}, private=${private_lesson_revenue}`);
     
     const financialData = {
       // period: period || `${sqlStartDate.substring(0,7)}`, // Old period field removed
@@ -2000,7 +2020,7 @@ WHERE date >= $1 AND date <= $2
       // Calculated financial metrics
       // kids_group_revenue:     kidsGroupRevenue, // Removed
       adult_group_revenue:    adultGroupRevenue, // This is "Adult Clinic Revenue" - calculated from packages
-      private_lesson_revenue: totalPrivateRevenue, 
+      private_lesson_revenue: private_lesson_revenue, 
       summer_camp_revenue:    summer_camp_revenue, // New
       kids_camp_revenue:      kids_camp_revenue,   // New
       // totalCampRevenue:       totalCampRevenue, // Old generic one removed from response
