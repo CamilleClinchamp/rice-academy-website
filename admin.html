@@ -514,7 +514,12 @@
       </div>
 
       <div id="create" class="hidden max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8"> <!-- Adjusted max-width and padding -->
-        <h2 class="text-3xl font-bold text-center text-gray-900 mb-8">Create New Lesson</h2> <!-- Centered title -->
+        <div class="flex justify-between items-center mb-8">
+          <h2 class="text-3xl font-bold text-gray-900">Create New Lesson</h2>
+          <button onclick="window.location.href='oldpages/finances.html'" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors">
+            View Finances
+          </button>
+        </div>
         <!-- Form View from admin.html, adjusted for instructor portal context -->
         <div id="form-view"> <!-- Removed hidden class, visibility controlled by parent #create -->
           <form id="lesson-form" class="bg-white shadow-lg rounded-lg p-6 space-y-6">
