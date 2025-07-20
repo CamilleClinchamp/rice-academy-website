@@ -1747,22 +1747,65 @@ WHERE date >= $1 AND date <= $2
           amount: p.amount,
           status: p.status,
           metadata: p.metadata,
-          created: p.created
+          created: p.created,
+          description: p.description,
+          receipt_email: p.receipt_email,
+          customer: p.customer
         })));
         
         for (const payment of payments.data) {
-          if (payment.status === 'succeeded' && payment.metadata) {
-            const program = payment.metadata.program || payment.metadata.programName;
+          if (payment.status === 'succeeded') {
             const amount = payment.amount / 100; // Convert from cents to dollars
+            const program = payment.metadata?.program || payment.metadata?.programName;
             
-            console.log(`🔍 [DEBUG] Payment: $${amount} for program: ${program}`);
+            console.log(`🔍 [DEBUG] Payment: $${amount} for program: ${program || 'undefined'}`);
             
+            // Try metadata first
             if (program && program.toLowerCase().includes('adult clinic')) {
               adultGroupRevenue += amount;
+              console.log(`🔍 [DEBUG] Categorized as Adult Clinic via metadata`);
             } else if (program && program.toLowerCase().includes('summer camp')) {
               summer_camp_revenue += amount;
+              console.log(`🔍 [DEBUG] Categorized as Summer Camp via metadata`);
             } else if (program && program.toLowerCase().includes('kids camp')) {
               kids_camp_revenue += amount;
+              console.log(`🔍 [DEBUG] Categorized as Kids Camp via metadata`);
+            } else {
+              // Fallback: categorize by amount patterns based on actual Stripe products
+              if (Math.abs(amount - 25.26) < 0.50) {
+                // Adult Clinic: $25.26
+                adultGroupRevenue += amount;
+                console.log(`🔍 [DEBUG] Categorized as Adult Clinic via amount ($${amount})`);
+              } else if (Math.abs(amount - 36.31) < 0.50) {
+                // Kids Daily Rate: $36.31
+                kids_camp_revenue += amount;
+                console.log(`🔍 [DEBUG] Categorized as Kids Daily Rate via amount ($${amount})`);
+              } else if (Math.abs(amount - 92.91) < 0.50) {
+                // Kids Weekly Plan: $92.91
+                kids_camp_revenue += amount;
+                console.log(`🔍 [DEBUG] Categorized as Kids Weekly Plan via amount ($${amount})`);
+              } else if (Math.abs(amount - 41.46) < 0.50) {
+                // Single Day Drop-in: $41.46 (likely Summer Camp)
+                summer_camp_revenue += amount;
+                console.log(`🔍 [DEBUG] Categorized as Single Day Drop-in via amount ($${amount})`);
+              } else if (Math.abs(amount - 154.65) < 0.50) {
+                // High Performance 5 Classes / Week: $154.65
+                summer_camp_revenue += amount;
+                console.log(`🔍 [DEBUG] Categorized as High Performance 5/wk via amount ($${amount})`);
+              } else if (Math.abs(amount - 140.24) < 0.50) {
+                // High Performance 4 Classes / Week: $140.24
+                summer_camp_revenue += amount;
+                console.log(`🔍 [DEBUG] Categorized as High Performance 4/wk via amount ($${amount})`);
+              } else if (Math.abs(amount - 72.33) < 0.50) {
+                // High Performance 2 Classes / Week: $72.33
+                summer_camp_revenue += amount;
+                console.log(`🔍 [DEBUG] Categorized as High Performance 2/wk via amount ($${amount})`);
+              } else if (Math.abs(amount - 82.62) < 0.50) {
+                // Private: $82.62 (handled separately, but logging for completeness)
+                console.log(`🔍 [DEBUG] Found Private Lesson payment: $${amount} (handled separately)`);
+              } else {
+                console.log(`🔍 [DEBUG] Could not categorize payment: $${amount} - skipping`);
+              }
             }
             // Private lessons are handled separately from bookings
           }
@@ -5802,6 +5845,29 @@ app.get('/api/packages', async (req, res) => {
   if (!req.session?.user?.isAdmin) {
     // console.warn('/api/packages: Admin access check failed. User:', req.session?.user);
     // return res.status(403).json({ message: 'Forbidden: Admin access required.' });
+  }
+
+  // Add a debug endpoint to check packages for July 2025
+  const { debug } = req.query;
+  if (debug === 'july2025') {
+    try {
+      const debugQuery = `
+        SELECT program, package, date_of_purchase, COUNT(*) as count
+        FROM packages 
+        WHERE date_of_purchase >= '2025-07-01' AND date_of_purchase <= '2025-07-31'
+        GROUP BY program, package, date_of_purchase
+        ORDER BY date_of_purchase
+      `;
+      const debugResult = await pool.query(debugQuery);
+      return res.json({
+        message: 'Debug data for July 2025',
+        totalPackages: debugResult.rows.length,
+        packages: debugResult.rows
+      });
+    } catch (error) {
+      console.error('Debug query error:', error);
+      return res.status(500).json({ error: error.message });
+    }
   }
 
   const client = await pool.connect();
