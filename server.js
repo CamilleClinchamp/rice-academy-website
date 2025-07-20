@@ -1675,6 +1675,7 @@ WHERE date >= $1 AND date <= $2
       console.warn('⚠️ Stripe not initialized. Using fallback calculation from packages table.');
       
       // Fallback to packages table if Stripe is not available
+      console.log('🔍 [DEBUG] Using packages table fallback...');
       const packagesQuery = `
         SELECT 
           SUM(CASE WHEN program = 'Adult Clinic' THEN 1 ELSE 0 END) as adult_clinic_count,
@@ -1685,8 +1686,14 @@ WHERE date >= $1 AND date <= $2
           AND date_of_purchase >= $1 
           AND date_of_purchase <= $2
       `;
+      console.log('🔍 [DEBUG] Packages query:', packagesQuery);
+      console.log('🔍 [DEBUG] Query parameters:', [sqlStartDate, sqlEndDate]);
+      
       const packagesResult = await pool.query(packagesQuery, [sqlStartDate, sqlEndDate]);
+      console.log('🔍 [DEBUG] Packages query result:', packagesResult.rows);
+      
       const row = packagesResult.rows[0] || {};
+      console.log('🔍 [DEBUG] Packages row data:', row);
       
       const adultClinicPackageCount = parseInt(row.adult_clinic_count || 0);
       const summerCampPackageCount = parseInt(row.summer_camp_count || 0);
@@ -1711,6 +1718,12 @@ WHERE date >= $1 AND date <= $2
       // Calculate revenue from actual Stripe payments
       console.log(`🔍 [DEBUG] Calculating revenue from Stripe payments:`);
       console.log(`   - Date Range: ${sqlStartDate} to ${sqlEndDate}`);
+      console.log(`🔍 [DEBUG] Stripe object details:`, {
+        hasStripe: !!stripe,
+        stripeType: typeof stripe,
+        hasPaymentIntents: !!(stripe && stripe.paymentIntents),
+        hasList: !!(stripe && stripe.paymentIntents && stripe.paymentIntents.list)
+      });
       
       // Convert dates to Unix timestamps for Stripe
       const startTimestamp = Math.floor(new Date(sqlStartDate).getTime() / 1000);
