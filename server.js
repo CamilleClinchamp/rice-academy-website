@@ -1757,8 +1757,9 @@ WHERE date >= $1 AND date <= $2
           if (payment.status === 'succeeded') {
             const amount = payment.amount / 100; // Convert from cents to dollars
             const program = payment.metadata?.program || payment.metadata?.programName;
+            const description = payment.description || '';
             
-            console.log(`🔍 [DEBUG] Payment: $${amount} for program: ${program || 'undefined'}`);
+            console.log(`🔍 [DEBUG] Payment: $${amount} | Program: ${program || 'undefined'} | Description: "${description}"`);
             
             // Try metadata first
             if (program && program.toLowerCase().includes('adult clinic')) {
@@ -1770,10 +1771,20 @@ WHERE date >= $1 AND date <= $2
             } else if (program && program.toLowerCase().includes('kids camp')) {
               kids_camp_revenue += amount;
               console.log(`🔍 [DEBUG] Categorized as Kids Camp via metadata`);
+            } else if (description.toLowerCase().includes('adult clinic')) {
+              // Use description as fallback
+              adultGroupRevenue += amount;
+              console.log(`🔍 [DEBUG] Categorized as Adult Clinic via description`);
+            } else if (description.toLowerCase().includes('kids camp') || description.toLowerCase().includes('kids')) {
+              kids_camp_revenue += amount;
+              console.log(`🔍 [DEBUG] Categorized as Kids Camp via description`);
+            } else if (description.toLowerCase().includes('summer camp') || description.toLowerCase().includes('high performance')) {
+              summer_camp_revenue += amount;
+              console.log(`🔍 [DEBUG] Categorized as Summer Camp via description`);
             } else {
               // Fallback: categorize by amount patterns based on actual Stripe products
-              if (Math.abs(amount - 25.26) < 0.50) {
-                // Adult Clinic: $25.26
+              if (Math.abs(amount - 25.26) < 1.00 || Math.abs(amount - 26.02) < 1.00) {
+                // Adult Clinic: $25.26 or $26.02 (with fees)
                 adultGroupRevenue += amount;
                 console.log(`🔍 [DEBUG] Categorized as Adult Clinic via amount ($${amount})`);
               } else if (Math.abs(amount - 36.31) < 0.50) {
