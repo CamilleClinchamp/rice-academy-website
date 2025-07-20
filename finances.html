@@ -1436,6 +1436,12 @@ function renderExpensesList(expenses) {
             }
 
             // Step 2: Fetch data directly from database using old approach
+            console.log('🔍 [DEBUG] Fetching bookings data...');
+            console.log('🔍 [DEBUG] Request payload:', {
+                start_date: startDate,
+                end_date: endDate
+            });
+            
             const bookingsResponse = await fetch('/api/admin/bookings', {
                 method: 'POST',
                 headers: {
@@ -1447,6 +1453,9 @@ function renderExpensesList(expenses) {
                     end_date: endDate
                 })
             });
+            
+            console.log('🔍 [DEBUG] Bookings response status:', bookingsResponse.status);
+            console.log('🔍 [DEBUG] Bookings response headers:', Object.fromEntries(bookingsResponse.headers.entries()));
 
             if (bookingsResponse.status === 401) {
                 window.location.href = 'login.html';
@@ -1454,18 +1463,43 @@ function renderExpensesList(expenses) {
             }
 
             if (!bookingsResponse.ok) {
-                const errorData = await bookingsResponse.json().catch(() => null);
-                displayError(errorData?.message || `Error ${bookingsResponse.status}: Failed to load booking data.`);
+                console.error('❌ [DEBUG] Bookings response not OK');
+                console.error('❌ [DEBUG] Status:', bookingsResponse.status);
+                console.error('❌ [DEBUG] Status text:', bookingsResponse.statusText);
+                
+                // Try to get error details
+                let errorData = null;
+                let errorText = '';
+                
+                try {
+                    errorData = await bookingsResponse.json();
+                    console.error('❌ [DEBUG] Error JSON:', errorData);
+                } catch (jsonError) {
+                    console.error('❌ [DEBUG] Could not parse error as JSON');
+                    try {
+                        errorText = await bookingsResponse.text();
+                        console.error('❌ [DEBUG] Error text:', errorText);
+                    } catch (textError) {
+                        console.error('❌ [DEBUG] Could not get error text either');
+                    }
+                }
+                
+                const errorMessage = errorData?.message || errorText || `Error ${bookingsResponse.status}: Failed to load booking data.`;
+                console.error('❌ [DEBUG] Final error message:', errorMessage);
+                displayError(errorMessage);
                 setLoadingState(false);
                 return;
             }
 
+            console.log('✅ [DEBUG] Bookings response OK, parsing JSON...');
             const bookingsData = await bookingsResponse.json();
-            console.log("Raw bookings data:", bookingsData);
+            console.log("✅ [DEBUG] Raw bookings data:", bookingsData);
+            console.log("✅ [DEBUG] Number of bookings:", bookingsData.bookings?.length || 0);
 
             // Step 3: Calculate financial data from bookings (old approach)
+            console.log('🔍 [DEBUG] Starting financial calculation...');
             const financialData = calculateFinancialDataFromBookings(bookingsData, startDate, endDate);
-            console.log("Calculated financial data:", financialData);
+            console.log("✅ [DEBUG] Calculated financial data:", financialData);
 
             // Step 4: Fetch expenses for the period
             const expensesResponse = await fetch(`/api/admin/expenses?period=${periodToLoad}`, { 
@@ -1498,13 +1532,17 @@ function renderExpensesList(expenses) {
             setLoadingState(false);
 
         } catch (error) {
-            console.error('Error in fetchFinancialData:', error);
+            console.error('❌ [DEBUG] Error in fetchFinancialData:', error);
+            console.error('❌ [DEBUG] Error stack:', error.stack);
             displayError(`Failed to load financial data: ${error.message}`);
             setLoadingState(false);
         }
     }
 
     function calculateFinancialDataFromBookings(bookingsData, startDate, endDate) {
+        console.log('🔍 [DEBUG] calculateFinancialDataFromBookings called');
+        console.log('🔍 [DEBUG] Input data:', { bookingsData, startDate, endDate });
+        
         const financialData = {
             totalRevenue: 0,
             private_lesson_revenue: 0,
@@ -1528,24 +1566,45 @@ function renderExpensesList(expenses) {
             'Kids Camp': 0
         };
 
-        bookingsData.bookings.forEach(booking => {
+        console.log('🔍 [DEBUG] Processing bookings...');
+        console.log('🔍 [DEBUG] Number of bookings to process:', bookingsData.bookings?.length || 0);
+        
+        if (!bookingsData.bookings || !Array.isArray(bookingsData.bookings)) {
+            console.error('❌ [DEBUG] bookingsData.bookings is not an array:', bookingsData.bookings);
+            return financialData;
+        }
+
+        bookingsData.bookings.forEach((booking, index) => {
+            console.log(`🔍 [DEBUG] Processing booking ${index + 1}:`, booking);
             const lessonCost = parseFloat(booking.lesson_cost) || 0;
             const program = booking.program || '';
             const coach = booking.coach || 'Unknown Coach';
+            
+            console.log(`🔍 [DEBUG] Booking ${index + 1} details:`, {
+                lessonCost,
+                program,
+                coach
+            });
             
             // Calculate revenue by program type
             if (program.toLowerCase().includes('private')) {
                 programRevenue['Private Lessons'] += lessonCost;
                 financialData.private_lesson_revenue += lessonCost;
+                console.log(`🔍 [DEBUG] Categorized as Private Lesson: $${lessonCost}`);
             } else if (program.toLowerCase().includes('adult clinic') || program.toLowerCase().includes('adult')) {
                 programRevenue['Adult Clinic'] += lessonCost;
                 financialData.adult_group_revenue += lessonCost;
+                console.log(`🔍 [DEBUG] Categorized as Adult Clinic: $${lessonCost}`);
             } else if (program.toLowerCase().includes('summer camp') || program.toLowerCase().includes('high performance')) {
                 programRevenue['Summer Camp'] += lessonCost;
                 financialData.summer_camp_revenue += lessonCost;
+                console.log(`🔍 [DEBUG] Categorized as Summer Camp: $${lessonCost}`);
             } else if (program.toLowerCase().includes('kids camp') || program.toLowerCase().includes('kids')) {
                 programRevenue['Kids Camp'] += lessonCost;
                 financialData.kids_camp_revenue += lessonCost;
+                console.log(`🔍 [DEBUG] Categorized as Kids Camp: $${lessonCost}`);
+            } else {
+                console.log(`🔍 [DEBUG] Unknown program type: "${program}" - skipping revenue calculation`);
             }
 
             // Calculate coach payroll
@@ -1578,15 +1637,24 @@ function renderExpensesList(expenses) {
         // Convert coach stats to array
         financialData.coachDetails = Object.values(coachStats);
         
+        console.log('🔍 [DEBUG] Coach stats:', coachStats);
+        console.log('🔍 [DEBUG] Program revenue breakdown:', programRevenue);
+        
         // Calculate totals
         financialData.totalRevenue = Object.values(programRevenue).reduce((sum, revenue) => sum + revenue, 0);
         financialData.totalCoachPayroll = financialData.coachDetails.reduce((sum, coach) => sum + coach.totalPay, 0);
+        
+        console.log('🔍 [DEBUG] Calculated totals:', {
+            totalRevenue: financialData.totalRevenue,
+            totalCoachPayroll: financialData.totalCoachPayroll
+        });
         
         // Calculate profits
         financialData.grossProfit = financialData.totalRevenue - financialData.totalCoachPayroll;
         financialData.netProfit = financialData.grossProfit - financialData.totalExpenses;
         financialData.profitMargin = financialData.totalRevenue > 0 ? (financialData.netProfit / financialData.totalRevenue) * 100 : 0;
 
+        console.log('🔍 [DEBUG] Final financial data:', financialData);
         return financialData;
     }
 
