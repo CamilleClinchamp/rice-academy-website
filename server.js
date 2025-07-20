@@ -1449,11 +1449,14 @@ app.post('/api/admin/update-enrollments-summary', async (req, res) => {
 
 // ---- Admin Financials Route ----
 app.get('/api/financials', async (req, res) => {
+  console.log('🔍 [DEBUG] /api/financials endpoint called');
+  
   // 1) Session check
   if (!req.session?.user?.isAdmin) {
+    console.log('❌ [DEBUG] Unauthorized access attempt');
     return res.status(401).json({ message: 'Unauthorized: Admin access required.' });
   }
-  // console.log('WARN: /api/financials auth bypassed for testing.'); // Auth enabled
+  console.log('✅ [DEBUG] Admin access verified');
 
   function addDays(input, days) {
     const baseDate = input instanceof Date
@@ -1464,8 +1467,11 @@ app.get('/api/financials', async (req, res) => {
   }
 
   try {
+    console.log('🔍 [DEBUG] Starting financial calculation...');
   // 2) Determine period → startDate/endDate (YYYY-MM-DD or default to current month)
   const { start_date: startDateQuery, end_date: endDateQuery } = req.query;
+  console.log(`🔍 [DEBUG] Query parameters: start_date=${startDateQuery}, end_date=${endDateQuery}`);
+  
   let sqlStartDate, sqlEndDate;
 
   if (startDateQuery && endDateQuery) {
@@ -1478,19 +1484,26 @@ app.get('/api/financials', async (req, res) => {
         // Since they are already validated as YYYY-MM-DD, we can use them directly.
         sqlStartDate = startDateQuery;
         sqlEndDate = endDateQuery;
+        console.log(`✅ [DEBUG] Using provided dates: ${sqlStartDate} to ${sqlEndDate}`);
+      } else {
+        console.log('❌ [DEBUG] Invalid date range provided');
       }
-      }
+    } else {
+      console.log('❌ [DEBUG] Invalid date format provided');
+    }
   }
 
   if (!sqlStartDate || !sqlEndDate) { // If validation failed or dates were not provided
-      const now = new Date();
+    const now = new Date();
     const firstDayCurrentMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     const lastDayCurrentMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
     sqlStartDate = firstDayCurrentMonth.toISOString().slice(0, 10);
     sqlEndDate = lastDayCurrentMonth.toISOString().slice(0, 10);
-    }
+    console.log(`✅ [DEBUG] Using default dates: ${sqlStartDate} to ${sqlEndDate}`);
+  }
 
     // 3) Fetch fee/rate/overhead values from settings.value_numeric
+    console.log('🔍 [DEBUG] Fetching settings...');
     const settingsKeys = [
       'kids_group_fee', 'adult_group_fee', 'private_lesson_rate', 'clinic_camp_fee',
       'coach_kids_group_rate', 'coach_adult_group_rate', 'coach_private_hourly_pay',
@@ -1502,6 +1515,8 @@ app.get('/api/financials', async (req, res) => {
       WHERE key = ANY($1::text[])
     `;
     const settingsResult = await pool.query(settingsQuery, [settingsKeys]);
+    console.log(`✅ [DEBUG] Fetched ${settingsResult.rows.length} settings`);
+    
     const settings = {};
     settingsResult.rows.forEach(row => {
       const num = parseFloat(row.value);
@@ -1511,10 +1526,14 @@ app.get('/api/financials', async (req, res) => {
       }
     });
     const getSetting = key => (settings[key] || 0);
+    console.log('🔍 [DEBUG] Settings loaded:', settings);
 
     // 4) Fetch enrollment totals from enrollments_summary (kids/adults/clinic)
+    console.log('🔍 [DEBUG] Fetching enrollment summary...');
     // Derive summaryPeriodForQuery (YYYY-MM-01) from sqlStartDate for enrollments_summary
     const summaryPeriodForQuery = sqlStartDate.substring(0, 8) + '01';
+    console.log(`🔍 [DEBUG] Summary period: ${summaryPeriodForQuery}`);
+    
     const summaryQuery = `
       SELECT num_kids_enrolled, num_adults_enrolled, total_private_hours
       FROM enrollments_summary
@@ -1526,14 +1545,19 @@ app.get('/api/financials', async (req, res) => {
     const num_adults_enrolled     = parseInt(summaryRow.num_adults_enrolled)     || 0;
     const total_private_hours     = parseFloat(summaryRow.total_private_hours)   || 0;
     // const num_clinic_participants = parseInt(summaryRow.num_clinic_participants) || 0; // Replaced by new camp logic
+    
+    console.log(`🔍 [DEBUG] Enrollment summary: kids=${num_kids_enrolled}, adults=${num_adults_enrolled}, private_hours=${total_private_hours}`);
 
     // Fetch data from admin_history
+    console.log('🔍 [DEBUG] Fetching booking data...');
     const adminHistoryQuery = `
 SELECT coach AS coach1, NULL AS coach2, NULL AS coach3, program, referral_source, lesson_cost, date
 FROM bookings
 WHERE date >= $1 AND date <= $2
     `;
     const allBookingRows = (await pool.query(adminHistoryQuery, [sqlStartDate, sqlEndDate])).rows;
+    console.log(`✅ [DEBUG] Fetched ${allBookingRows.length} booking records`);
+    
     // Data merging and integration will be handled in the next steps.
     // console.log('Admin History Rows:', allBookingRows); // For debugging, remove later
 
@@ -1637,6 +1661,9 @@ WHERE date >= $1 AND date <= $2
     }
 
     // Calculate revenue from Stripe payments for all programs
+    console.log('🔍 [DEBUG] Starting revenue calculation...');
+    console.log(`🔍 [DEBUG] Stripe initialized: ${stripe ? 'Yes' : 'No'}`);
+    
     if (!stripe) {
       console.warn('⚠️ Stripe not initialized. Using fallback calculation from packages table.');
       
@@ -1845,6 +1872,9 @@ WHERE date >= $1 AND date <= $2
     }
 
     // 8) Build and send the JSON response
+    console.log('🔍 [DEBUG] Building response...');
+    console.log(`🔍 [DEBUG] Final revenue values: adultGroup=${adultGroupRevenue}, summer=${summer_camp_revenue}, kids=${kids_camp_revenue}, private=${totalPrivateRevenue}`);
+    
     const financialData = {
       // period: period || `${sqlStartDate.substring(0,7)}`, // Old period field removed
       startDate: sqlStartDate,
@@ -1903,10 +1933,12 @@ WHERE date >= $1 AND date <= $2
       })).sort((a, b) => b.totalPay - a.totalPay) // Sort by pay, descending
     };
 
+    console.log('✅ [DEBUG] Sending response...');
     return res.json(financialData);
   }
   catch (error) {
-    console.error('Error fetching financial data:', error);
+    console.error('❌ [DEBUG] Error in /api/financials:', error);
+    console.error('❌ [DEBUG] Error stack:', error.stack);
     if (error.code && error.table) {
       console.error(`Database error: ${error.message}. Table: ${error.table}, Code: ${error.code}`);
       return res.status(500).json({ message: `Database error while fetching financial data: ${error.message}` });
