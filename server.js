@@ -4175,6 +4175,49 @@ app.get('/api/public-availability', async (req, res) => {
   }
 });
 
+// ---- Admin Bookings API Endpoint ----
+app.post('/api/admin/bookings', async (req, res) => {
+  try {
+    const { start_date, end_date } = req.body;
+    
+    if (!start_date || !end_date) {
+      return res.status(400).json({ error: 'start_date and end_date are required' });
+    }
+
+    const query = `
+      SELECT 
+        id,
+        coach,
+        program,
+        lesson_cost,
+        date,
+        time,
+        student_name,
+        email,
+        phone,
+        referral_source,
+        paid,
+        created_at
+      FROM bookings 
+      WHERE date >= $1 AND date <= $2
+      ORDER BY date DESC, time ASC
+    `;
+
+    const result = await pool.query(query, [start_date, end_date]);
+    
+    res.json({
+      success: true,
+      bookings: result.rows,
+      count: result.rows.length,
+      dateRange: { start_date, end_date }
+    });
+
+  } catch (error) {
+    console.error('Error fetching bookings:', error);
+    res.status(500).json({ error: 'Failed to fetch bookings data' });
+  }
+});
+
 // ---- Payment and Booking Creation ----
 const PRODUCTS = {
   // Existing Products (from booking.html and original setup)

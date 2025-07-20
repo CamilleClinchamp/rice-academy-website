@@ -26,10 +26,10 @@
             transform: rotate(360deg);
         }
     }
-    /* ===== Blue “Explore” button ===== */
+    /* ===== Blue "Explore" button ===== */
 .explore-button {
   font-family: Arial, sans-serif; /* same as <body> */
-  font-size: 1rem;                /* matches nav links’ default */
+  font-size: 1rem;                /* matches nav links' default */
   font-weight: 400;               /* normal weight, like the links */
   background-color: #3b82f6;
   color: white;
@@ -388,12 +388,12 @@ ul.nav-links-desktop li a.highlighted-nav {
 ul.nav-links-mobile li a {
   border-radius: 9999px;
 }
-/* Override the highlighted “Book” pill to be fully rounded */
+/* Override the highlighted "Book" pill to be fully rounded */
 ul.nav-links-desktop li a.highlighted-nav {
   border-radius: 9999px;
 }
 
-/* If you also want the mobile “Book” link rounded, do: */
+/* If you also want the mobile "Book" link rounded, do: */
 ul.nav-links-mobile li a.highlighted-nav {
   border-radius: 9999px;
 }
@@ -1379,322 +1379,215 @@ function renderExpensesList(expenses) {
         }
     }
 
-    async function fetchFinancialData(selectedPeriod = null, customApiUrl = null) { // selectedPeriod can be deprecated or derived
+    async function fetchFinancialData(selectedPeriod = null, customApiUrl = null) {
         setLoadingState(true);
         if (errorBanner) errorBanner.style.display = 'none';
 
-        let periodToLoad; // This will be YYYY-MM, derived from start_date for summary update and expenses
-        let apiUrl = customApiUrl;
+        let periodToLoad;
+        let startDate, endDate;
 
-        if (!apiUrl) { // Logic for initial load or if customApiUrl is not provided
+        if (!customApiUrl) {
             const now = new Date();
             const firstDayCurrentMonth = new Date(now.getFullYear(), now.getMonth(), 1);
             const lastDayCurrentMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
-            const defaultStartDate = firstDayCurrentMonth.toISOString().split('T')[0];
-            const defaultEndDate = lastDayCurrentMonth.toISOString().split('T')[0];
+            startDate = firstDayCurrentMonth.toISOString().split('T')[0];
+            endDate = lastDayCurrentMonth.toISOString().split('T')[0];
 
-            if (startDateInput) startDateInput.value = defaultStartDate;
-            if (endDateInput) endDateInput.value = defaultEndDate;
+            if (startDateInput) startDateInput.value = startDate;
+            if (endDateInput) endDateInput.value = endDate;
             
-            periodToLoad = defaultStartDate.substring(0, 7); // YYYY-MM for summary and expenses
-            apiUrl = `/api/financials?start_date=${defaultStartDate}&end_date=${defaultEndDate}`;
+            periodToLoad = startDate.substring(0, 7); // YYYY-MM
         } else {
-            // If customApiUrl is provided, derive periodToLoad from the start_date input for summary and expenses
             const startDateValue = startDateInput ? startDateInput.value : null;
-            if (startDateValue) {
-                periodToLoad = startDateValue.substring(0, 7); // YYYY-MM
+            const endDateValue = endDateInput ? endDateInput.value : null;
+            
+            if (startDateValue && endDateValue) {
+                startDate = startDateValue;
+                endDate = endDateValue;
+                periodToLoad = startDate.substring(0, 7);
             } else {
-                // Fallback or error if start date isn't available when a custom URL is used
-                // This case should ideally not happen if UI ensures start_date is populated
                 const now = new Date();
-                periodToLoad = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-                console.warn("fetchFinancialData called with customApiUrl but start_date input was empty. Defaulting periodToLoad.");
+                startDate = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+                endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().split('T')[0];
+                periodToLoad = startDate.substring(0, 7);
+                console.warn("fetchFinancialData called with customApiUrl but dates were empty. Defaulting to current month.");
             }
         }
         
-        currentPeriod = periodToLoad; // Update currentPeriod global (YYYY-MM)
+        currentPeriod = periodToLoad;
 
         try {
-            // Step 1: Update enrollments summary for the derived periodToLoad (YYYY-MM)
+            // Step 1: Update enrollments summary
             const summaryUpdateResponse = await fetch('/api/admin/update-enrollments-summary', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
                 },
                 credentials: 'include',
-                body: JSON.stringify({ period: periodToLoad }) // period is YYYY-MM
+                body: JSON.stringify({ period: periodToLoad })
             });
 
             if (!summaryUpdateResponse.ok) {
-                const errorData = await summaryUpdateResponse.json().catch(() => ({ message: 'Summary update failed, and error response was not valid JSON.' }));
-                let errorMessage = `Failed to update financial summaries for period ${periodToLoad}.`;
-                if (errorData && errorData.message) {
-                    errorMessage += ` Details: ${errorData.message}`;
-                } else {
-                    const textError = await summaryUpdateResponse.text().catch(() => '');
-                    if (textError) errorMessage += ` Raw error: ${textError}`;
-                }
-                displayError(errorMessage);
+                const errorData = await summaryUpdateResponse.json().catch(() => ({ message: 'Summary update failed.' }));
+                displayError(`Failed to update financial summaries for period ${periodToLoad}. Details: ${errorData.message}`);
                 setLoadingState(false);
-                return; 
+                return;
             }
-            
-            // Step 2: Fetch financial data for the target period
-            // apiUrl is now either customApiUrl or the default constructed one.
-            const financialsResponse = await fetch(apiUrl, { credentials: 'include' });
 
-            if (financialsResponse.status === 401) {
+            // Step 2: Fetch data directly from database using old approach
+            const bookingsResponse = await fetch('/api/admin/bookings', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                credentials: 'include',
+                body: JSON.stringify({
+                    start_date: startDate,
+                    end_date: endDate
+                })
+            });
+
+            if (bookingsResponse.status === 401) {
                 window.location.href = 'login.html';
                 return;
             }
 
-            if (!financialsResponse.ok) {
-                const errorData = await financialsResponse.json().catch(() => null);
-                displayError(errorData?.message || `Error ${financialsResponse.status}: Failed to load financial data for period ${periodToLoad}.`);
+            if (!bookingsResponse.ok) {
+                const errorData = await bookingsResponse.json().catch(() => null);
+                displayError(errorData?.message || `Error ${bookingsResponse.status}: Failed to load booking data.`);
                 setLoadingState(false);
                 return;
             }
 
-            const data = await financialsResponse.json();
-            console.log("Original data from /api/financials (before deduplication):", JSON.stringify(data, null, 2));
+            const bookingsData = await bookingsResponse.json();
+            console.log("Raw bookings data:", bookingsData);
 
-            // --- BEGIN DE-DUPLICATION LOGIC ---
-            if (data.allRawLessons && Array.isArray(data.allRawLessons)) {
-                console.log("Found data.allRawLessons. Proceeding with de-duplication.");
-                const processedCoachLessons = new Set(); // Stores uniqueCoachLessonKey strings
-                const deDupCoachStats = {}; // Stores { coachName: { lessonsTaught: 0, totalHours: 0, privatesPay: 0, campsPay: 0, totalPay: 0 } }
+            // Step 3: Calculate financial data from bookings (old approach)
+            const financialData = calculateFinancialDataFromBookings(bookingsData, startDate, endDate);
+            console.log("Calculated financial data:", financialData);
 
-                data.allRawLessons.forEach(lesson => {
-                    const studentIdentifier = lesson.student_id || lesson.studentName || 'UnknownStudent';
-                    const lessonType = lesson.lessonType || 'UnknownType';
-                    const coachName = lesson.coachName || 'UnknownCoach'; // Ensure coachName is available
+            // Step 4: Fetch expenses for the period
+            const expensesResponse = await fetch(`/api/admin/expenses?period=${periodToLoad}`, { 
+                credentials: 'include' 
+            });
 
-                    const lessonPartKey = lesson.lesson_id ? lesson.lesson_id : `${lesson.date}|${lesson.time}|${studentIdentifier}|${lessonType}`;
-                    const uniqueCoachLessonKey = `${lessonPartKey}|${coachName}`;
-
-                    if (!processedCoachLessons.has(uniqueCoachLessonKey)) {
-                        processedCoachLessons.add(uniqueCoachLessonKey);
-
-                        if (!deDupCoachStats[coachName]) {
-                            deDupCoachStats[coachName] = { lessonsTaught: 0, totalHours: 0, privatesPay: 0, campsPay: 0, totalPay: 0 };
-                        }
-                        deDupCoachStats[coachName].lessonsTaught++;
-                        deDupCoachStats[coachName].totalHours += (parseFloat(lesson.duration) || 1);
-                        
-                        const lessonPay = parseFloat(lesson.pay_for_coach) || 0; // ASSUMED FIELD
-
-                        if (lessonType && lessonType.toLowerCase().includes('private')) {
-                             deDupCoachStats[coachName].privatesPay += lessonPay;
-                        } else if (lessonType && (lessonType.toLowerCase().includes('camp') || lessonType.toLowerCase().includes('clinic'))) {
-                             deDupCoachStats[coachName].campsPay += lessonPay;
-                        }
-                        // totalPay will be summed when updating data.coachDetails
-                    }
-                });
-
-                if (data.coachDetails && Array.isArray(data.coachDetails)) {
-                    data.coachDetails.forEach(coach => {
-                        const stats = deDupCoachStats[coach.coachName];
-                        if (stats) {
-                            coach.lessonsTaught = stats.lessonsTaught;
-                            coach.totalHours = stats.totalHours;
-                            coach.privatesPay = stats.privatesPay;
-                            coach.campsPay = stats.campsPay;
-                            coach.totalPay = stats.privatesPay + stats.campsPay;
-                        } else {
-                            coach.lessonsTaught = 0;
-                            coach.totalHours = 0;
-                            coach.privatesPay = 0;
-                            coach.campsPay = 0;
-                            coach.totalPay = 0;
-                        }
-                    });
-                    console.log("data.coachDetails after de-duplication (allRawLessons path):", JSON.stringify(data.coachDetails, null, 2));
-                }
-            } else if (data.coachDetails && Array.isArray(data.coachDetails)) {
-                let foundNestedLessons = false;
-                data.coachDetails.forEach(coach => {
-                    if (coach.individualLessonsList && Array.isArray(coach.individualLessonsList)) {
-                        foundNestedLessons = true;
-                        const coachLessonKeys = new Set();
-                        let newLessonsTaught = 0;
-                        let newTotalHours = 0;
-                        let newPrivatesPay = 0;
-                        let newCampsPay = 0;
-
-                        coach.individualLessonsList.forEach(lesson => {
-                            const studentIdentifier = lesson.student_id || lesson.studentName || 'UnknownStudent';
-                            const lessonType = lesson.lessonType || 'UnknownType';
-                            
-                            const lessonPartKey = lesson.lesson_id ? lesson.lesson_id : `${lesson.date}|${lesson.time}|${studentIdentifier}|${lessonType}`;
-
-                            if (!coachLessonKeys.has(lessonPartKey)) {
-                                coachLessonKeys.add(lessonPartKey);
-                                newLessonsTaught++;
-                                newTotalHours += (parseFloat(lesson.duration) || 1);
-
-                                const lessonPay = parseFloat(lesson.pay_for_coach) || 0; // ASSUMED FIELD
-                                if (lessonType && lessonType.toLowerCase().includes('private')) {
-                                     newPrivatesPay += lessonPay;
-                                } else if (lessonType && (lessonType.toLowerCase().includes('camp') || lessonType.toLowerCase().includes('clinic'))) {
-                                     newCampsPay += lessonPay;
-                                }
-                            }
-                        });
-                        coach.lessonsTaught = newLessonsTaught;
-                        coach.totalHours = newTotalHours;
-                        coach.privatesPay = newPrivatesPay;
-                        coach.campsPay = newCampsPay;
-                        coach.totalPay = newPrivatesPay + newCampsPay;
-                    }
-                });
-                if (foundNestedLessons) {
-                    console.log("De-duplicated based on nested individualLessonsList in coachDetails.");
-                    console.log("data.coachDetails after de-duplication (nested logic):", JSON.stringify(data.coachDetails, null, 2));
-                } else {
-                    console.log("De-duplication skipped: data.allRawLessons not found, and no coach.individualLessonsList found. Using values as is.");
-                }
+            if (expensesResponse.ok) {
+                const expensesData = await expensesResponse.json();
+                financialData.totalExpenses = expensesData.totalExpenses || 0;
             } else {
-                console.log("De-duplication skipped: data.allRawLessons not found or data.coachDetails is not as expected. Using values as is.");
+                financialData.totalExpenses = 0;
             }
-            // --- END DE-DUPLICATION LOGIC ---
 
-            // Populate the read-only input fields from the API response.
-            // The inputFieldIds array now primarily lists these.
+            // Step 5: Update UI with calculated data
             inputFieldIds.forEach(id => {
                 const element = document.getElementById(id);
-                if (element && data[id] !== undefined) {
-                    element.value = data[id];
-                } else if (element) {
-                    // If data for a read-only field is not in API, clear it or set to default.
-                    // element.value = ''; // Or 0, or some placeholder
+                if (element && financialData[id] !== undefined) {
+                    element.value = financialData[id];
                 }
             });
             
-            // The main function to update all display spans using API data.
-            renderFinancialDashboard(data); 
+            renderFinancialDashboard(financialData);
             
             // Populate Coach Payroll Summary
             const coachPayrollContainer = document.getElementById('coach-payroll-summary-container');
-            const coachLoadingP = document.getElementById('coach-payroll-loading');
-
-            if (coachPayrollContainer) {
-                if (coachLoadingP) coachLoadingP.style.display = 'none'; // Hide loading message
-                coachPayrollContainer.innerHTML = ''; // Clear any previous content (or just the loading message)
-
-                if (data.coachDetails && Array.isArray(data.coachDetails)) {
-                    if (data.coachDetails.length > 0) {
-                        data.coachDetails.forEach(coach => {
-                            const coachDiv = document.createElement('div');
-                            coachDiv.className = 'coach-summary-item'; // For styling
-                            coachDiv.style.marginBottom = '10px';
-                            coachDiv.style.padding = '10px';
-                            coachDiv.style.border = '1px solid #eee';
-                            coachDiv.style.borderRadius = '5px';
-
-                            const nameP = document.createElement('p');
-                            nameP.innerHTML = `<strong>Coach:</strong> ${coach.coachName}`;
-                            nameP.style.margin = '5px 0';
-                            
-                            const lessonsP = document.createElement('p');
-                            // Ensure lessonsTaught is a number before toFixed, default to 0 if undefined/null
-                            const lessonsTaught = typeof coach.lessonsTaught === 'number' ? coach.lessonsTaught : 0;
-                            lessonsP.innerHTML = `<strong>Lessons Taught:</strong> ${lessonsTaught}`;
-                            lessonsP.style.margin = '5px 0';
-
-                            const hoursP = document.createElement('p');
-                             // Ensure totalHours is a number before toFixed, default to 0 if undefined/null
-                            const totalHours = typeof coach.totalHours === 'number' ? coach.totalHours : 0;
-                            hoursP.innerHTML = `<strong>Total Hours:</strong> ${totalHours.toFixed(1)} hrs`;
-                            hoursP.style.margin = '5px 0';
-
-                            const privatesPayP = document.createElement('p');
-                            privatesPayP.innerHTML = `<strong>Privates Pay:</strong> $${(coach.privatesPay || 0).toFixed(2)}`;
-                            privatesPayP.style.margin = '5px 0';
-
-                            const campsPayP = document.createElement('p');
-                            campsPayP.innerHTML = `<strong>Camps Pay:</strong> $${(coach.campsPay || 0).toFixed(2)}`;
-                            campsPayP.style.margin = '5px 0';
-
-                            const payP = document.createElement('p');
-                            payP.innerHTML = `<strong>Total Pay:</strong> $${coach.totalPay.toFixed(2)}`;
-                            payP.style.margin = '5px 0';
-
-                            coachDiv.appendChild(nameP);
-                            coachDiv.appendChild(lessonsP);
-                            coachDiv.appendChild(hoursP);
-                            coachDiv.appendChild(privatesPayP);
-                            coachDiv.appendChild(campsPayP);
-                            coachDiv.appendChild(payP);
-                            coachPayrollContainer.appendChild(coachDiv);
-                        });
-                    } else {
-                        coachPayrollContainer.textContent = 'No coach payroll data available for this period.';
-                    }
-                } else {
-                    coachPayrollContainer.textContent = 'Coach payroll data is not available or in an unexpected format.';
-                }
-            }
-            
-            // Populate Coach Payroll Table
-            const coachPayrollBody = document.getElementById('coachPayrollBody');
-
-            if (coachPayrollBody) {
-                coachPayrollBody.innerHTML = ''; // Clear any previous content
-
-                if (data.coachDetails && Array.isArray(data.coachDetails)) {
-                    if (data.coachDetails.length > 0) {
-                        data.coachDetails.forEach(coach => {
-                            const coachName = coach.coachName || 'N/A';
-                            const lessonsTaught = typeof coach.lessonsTaught === 'number' ? coach.lessonsTaught : 0;
-                            const totalHours = typeof coach.totalHours === 'number' ? coach.totalHours.toFixed(1) : '0.0';
-                            const privatesPay = typeof coach.privatesPay === 'number' ? coach.privatesPay.toFixed(2) : '0.00';
-                            const campsPay = typeof coach.campsPay === 'number' ? coach.campsPay.toFixed(2) : '0.00';
-                            const totalPay = typeof coach.totalPay === 'number' ? coach.totalPay.toFixed(2) : '0.00';
-
-                            const rowString = `
-                              <tr class="border-b hover:bg-gray-50">
-                                <td class="px-4 py-3">${coachName}</td>
-                                <td class="px-4 py-3 text-right">${lessonsTaught}</td>
-                                <td class="px-4 py-3 text-right">${totalHours} hrs</td>
-                                <td class="px-4 py-3 text-right">$${privatesPay}</td>
-                                <td class="px-4 py-3 text-right">$${campsPay}</td>
-                                <td class="px-4 py-3 text-right">$${totalPay}</td>
-                              </tr>
-                            `;
-                            coachPayrollBody.insertAdjacentHTML('beforeend', rowString);
-                        });
-                    } else {
-                        const noDataRowString = `
-                          <tr class="border-b hover:bg-gray-50">
-                            <td colspan="6" class="px-4 py-3 text-center">No coach payroll data available for this period.</td>
-                          </tr>
-                        `;
-                        coachPayrollBody.insertAdjacentHTML('beforeend', noDataRowString);
-                    }
-                } else {
-                    // This else block handles cases where data.coachDetails is null, undefined, or not an array.
-                    // For consistency, we can also use insertAdjacentHTML here, or set innerHTML directly
-                    // as the coachPayrollBody is already cleared.
-                    const errorRowString = `
-                      <tr class="border-b hover:bg-gray-50">
-                        <td colspan="6" class="px-4 py-3 text-center">Coach payroll table data is not available or in an unexpected format.</td>
-                      </tr>
-                    `;
-                    coachPayrollBody.insertAdjacentHTML('beforeend', errorRowString);
-                }
+            if (coachPayrollContainer && financialData.coachDetails) {
+                populateCoachPayrollSummary(financialData.coachDetails);
             }
 
-            // After financial data is fetched and dashboard rendered, load expenses for the same period
-            await loadExpensesForPeriod(periodToLoad);
+            setLoadingState(false);
 
         } catch (error) {
-            console.error('Error during financial data processing:', error);
-            displayError(`A network or processing error occurred: ${error.message}. Please try again.`);
-        } finally {
+            console.error('Error in fetchFinancialData:', error);
+            displayError(`Failed to load financial data: ${error.message}`);
             setLoadingState(false);
         }
+    }
+
+    function calculateFinancialDataFromBookings(bookingsData, startDate, endDate) {
+        const financialData = {
+            totalRevenue: 0,
+            private_lesson_revenue: 0,
+            adult_group_revenue: 0,
+            summer_camp_revenue: 0,
+            kids_camp_revenue: 0,
+            totalCoachPayroll: 0,
+            totalExpenses: 0,
+            grossProfit: 0,
+            netProfit: 0,
+            profitMargin: 0,
+            coachDetails: []
+        };
+
+        // Group bookings by coach and calculate revenue
+        const coachStats = {};
+        const programRevenue = {
+            'Private Lessons': 0,
+            'Adult Clinic': 0,
+            'Summer Camp': 0,
+            'Kids Camp': 0
+        };
+
+        bookingsData.bookings.forEach(booking => {
+            const lessonCost = parseFloat(booking.lesson_cost) || 0;
+            const program = booking.program || '';
+            const coach = booking.coach || 'Unknown Coach';
+            
+            // Calculate revenue by program type
+            if (program.toLowerCase().includes('private')) {
+                programRevenue['Private Lessons'] += lessonCost;
+                financialData.private_lesson_revenue += lessonCost;
+            } else if (program.toLowerCase().includes('adult clinic') || program.toLowerCase().includes('adult')) {
+                programRevenue['Adult Clinic'] += lessonCost;
+                financialData.adult_group_revenue += lessonCost;
+            } else if (program.toLowerCase().includes('summer camp') || program.toLowerCase().includes('high performance')) {
+                programRevenue['Summer Camp'] += lessonCost;
+                financialData.summer_camp_revenue += lessonCost;
+            } else if (program.toLowerCase().includes('kids camp') || program.toLowerCase().includes('kids')) {
+                programRevenue['Kids Camp'] += lessonCost;
+                financialData.kids_camp_revenue += lessonCost;
+            }
+
+            // Calculate coach payroll
+            if (!coachStats[coach]) {
+                coachStats[coach] = {
+                    coachName: coach,
+                    lessonsTaught: 0,
+                    totalHours: 0,
+                    privatesPay: 0,
+                    campsPay: 0,
+                    totalPay: 0
+                };
+            }
+
+            coachStats[coach].lessonsTaught++;
+            coachStats[coach].totalHours += 1; // Assuming 1 hour per lesson
+
+            // Calculate coach pay based on program type
+            let coachPay = 0;
+            if (program.toLowerCase().includes('private')) {
+                coachPay = lessonCost * 0.8; // 80% for private lessons
+                coachStats[coach].privatesPay += coachPay;
+            } else {
+                coachPay = lessonCost * 0.7; // 70% for group lessons
+                coachStats[coach].campsPay += coachPay;
+            }
+            coachStats[coach].totalPay += coachPay;
+        });
+
+        // Convert coach stats to array
+        financialData.coachDetails = Object.values(coachStats);
+        
+        // Calculate totals
+        financialData.totalRevenue = Object.values(programRevenue).reduce((sum, revenue) => sum + revenue, 0);
+        financialData.totalCoachPayroll = financialData.coachDetails.reduce((sum, coach) => sum + coach.totalPay, 0);
+        
+        // Calculate profits
+        financialData.grossProfit = financialData.totalRevenue - financialData.totalCoachPayroll;
+        financialData.netProfit = financialData.grossProfit - financialData.totalExpenses;
+        financialData.profitMargin = financialData.totalRevenue > 0 ? (financialData.netProfit / financialData.totalRevenue) * 100 : 0;
+
+        return financialData;
     }
 
     if (financialsForm) {
@@ -1736,7 +1629,7 @@ function renderExpensesList(expenses) {
             });
         }
 
-        // Find the “Add Expense” button directly, without checking for #save_expense_button
+        // Find the "Add Expense" button directly, without checking for #save_expense_button
         const addExpenseButton = document.getElementById('add_expense_button');
         if (addExpenseButton) {
           addExpenseButton.addEventListener('click', async () => {
