@@ -1191,7 +1191,7 @@
         const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(i).padStart(2, "0")}`;
         const currentDayObj = new Date(year, month, i);
         const dayOfWeek = currentDayObj.getDay();
-        const isWeekend = dayOfWeek === 0 || dayOfWeek === 6; 
+        const isWeekend = dayOfWeek === 0; // Only Sunday is considered a weekend now
         const isSelected = currentSelectedDays.includes(dateStr);
         const isPast = new Date(dateStr) < new Date().setHours(0, 0, 0, 0);
         const isSaved = currentSavedDates.includes(dateStr);

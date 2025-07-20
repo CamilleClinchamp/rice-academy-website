@@ -4177,13 +4177,20 @@ app.get('/api/public-availability', async (req, res) => {
 
 // ---- Admin Bookings API Endpoint ----
 app.post('/api/admin/bookings', async (req, res) => {
+  console.log('🔍 [DEBUG] /api/admin/bookings endpoint called');
+  console.log('🔍 [DEBUG] Request body:', req.body);
+  
   try {
     const { start_date, end_date } = req.body;
     
+    console.log('🔍 [DEBUG] Extracted dates:', { start_date, end_date });
+    
     if (!start_date || !end_date) {
+      console.error('❌ [DEBUG] Missing required dates');
       return res.status(400).json({ error: 'start_date and end_date are required' });
     }
 
+    console.log('🔍 [DEBUG] Building SQL query...');
     const query = `
       SELECT 
         id,
@@ -4192,28 +4199,40 @@ app.post('/api/admin/bookings', async (req, res) => {
         lesson_cost,
         date,
         time,
-        student_name,
+        student,
         email,
         phone,
         referral_source,
-        paid,
-        created_at
+        paid
       FROM bookings 
       WHERE date >= $1 AND date <= $2
       ORDER BY date DESC, time ASC
     `;
 
+    console.log('🔍 [DEBUG] SQL query:', query);
+    console.log('🔍 [DEBUG] Query parameters:', [start_date, end_date]);
+    
+    console.log('🔍 [DEBUG] Executing database query...');
     const result = await pool.query(query, [start_date, end_date]);
     
-    res.json({
+    console.log('🔍 [DEBUG] Query executed successfully');
+    console.log('🔍 [DEBUG] Number of rows returned:', result.rows.length);
+    console.log('🔍 [DEBUG] First few rows:', result.rows.slice(0, 3));
+    
+    const response = {
       success: true,
       bookings: result.rows,
       count: result.rows.length,
       dateRange: { start_date, end_date }
-    });
+    };
+    
+    console.log('🔍 [DEBUG] Sending response:', response);
+    res.json(response);
 
   } catch (error) {
-    console.error('Error fetching bookings:', error);
+    console.error('❌ [DEBUG] Error in /api/admin/bookings:', error);
+    console.error('❌ [DEBUG] Error message:', error.message);
+    console.error('❌ [DEBUG] Error stack:', error.stack);
     res.status(500).json({ error: 'Failed to fetch bookings data' });
   }
 });
