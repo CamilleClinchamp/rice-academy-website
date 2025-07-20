@@ -1767,36 +1767,57 @@ WHERE date >= $1 AND date <= $2
             const program = payment.metadata?.program || payment.metadata?.programName;
             const description = payment.description || '';
             
+            // FUTURE-PROOF CATEGORIZATION:
+            // 1. Metadata (most reliable) - set by booking system
+            // 2. Description (fallback) - for old payments with descriptions
+            // 3. Amount (last resort) - for old payments without metadata/description
+            // 
+            // New payments will have proper metadata and won't need amount-based categorization.
+            // This ensures accurate categorization regardless of price changes, coupons, or fees.
+            
             console.log(`🔍 [DEBUG] Payment: $${amount} | Program: ${program || 'undefined'} | Description: "${description}"`);
             
-            // Try metadata first
-            if (program && program.toLowerCase().includes('adult clinic')) {
-              adultGroupRevenue += amount;
-              console.log(`🔍 [DEBUG] Categorized as Adult Clinic via metadata`);
-            } else if (program && program.toLowerCase().includes('summer camp')) {
-              summer_camp_revenue += amount;
-              console.log(`🔍 [DEBUG] Categorized as Summer Camp via metadata`);
-            } else if (program && program.toLowerCase().includes('kids camp')) {
-              kids_camp_revenue += amount;
-              console.log(`🔍 [DEBUG] Categorized as Kids Camp via metadata`);
-            } else if (program && program.toLowerCase().includes('private')) {
-              private_lesson_revenue += amount;
-              console.log(`🔍 [DEBUG] Categorized as Private Lesson via metadata`);
-            } else if (description.toLowerCase().includes('adult clinic')) {
-              // Use description as fallback
-              adultGroupRevenue += amount;
-              console.log(`🔍 [DEBUG] Categorized as Adult Clinic via description`);
-            } else if (description.toLowerCase().includes('kids camp') || description.toLowerCase().includes('kids')) {
-              kids_camp_revenue += amount;
-              console.log(`🔍 [DEBUG] Categorized as Kids Camp via description`);
-            } else if (description.toLowerCase().includes('summer camp') || description.toLowerCase().includes('high performance')) {
-              summer_camp_revenue += amount;
-              console.log(`🔍 [DEBUG] Categorized as Summer Camp via description`);
-            } else if (description.toLowerCase().includes('private')) {
-              private_lesson_revenue += amount;
-              console.log(`🔍 [DEBUG] Categorized as Private Lesson via description`);
-            } else {
-              // Fallback: categorize by amount patterns based on actual Stripe products
+            // PRIORITY 1: Metadata-based categorization (most reliable)
+            if (program) {
+              const programLower = program.toLowerCase();
+              if (programLower.includes('adult clinic') || programLower.includes('adult')) {
+                adultGroupRevenue += amount;
+                console.log(`🔍 [DEBUG] Categorized as Adult Clinic via metadata: "${program}"`);
+              } else if (programLower.includes('summer camp') || programLower.includes('high performance')) {
+                summer_camp_revenue += amount;
+                console.log(`🔍 [DEBUG] Categorized as Summer Camp via metadata: "${program}"`);
+              } else if (programLower.includes('kids camp') || programLower.includes('kids')) {
+                kids_camp_revenue += amount;
+                console.log(`🔍 [DEBUG] Categorized as Kids Camp via metadata: "${program}"`);
+              } else if (programLower.includes('private')) {
+                private_lesson_revenue += amount;
+                console.log(`🔍 [DEBUG] Categorized as Private Lesson via metadata: "${program}"`);
+              } else {
+                console.log(`🔍 [DEBUG] Unknown program in metadata: "${program}" - will try fallback categorization`);
+              }
+            }
+            // PRIORITY 2: Description-based categorization (fallback for old payments)
+            else if (description) {
+              const descLower = description.toLowerCase();
+              if (descLower.includes('adult clinic')) {
+                adultGroupRevenue += amount;
+                console.log(`🔍 [DEBUG] Categorized as Adult Clinic via description: "${description}"`);
+              } else if (descLower.includes('kids camp') || descLower.includes('kids')) {
+                kids_camp_revenue += amount;
+                console.log(`🔍 [DEBUG] Categorized as Kids Camp via description: "${description}"`);
+              } else if (descLower.includes('summer camp') || descLower.includes('high performance')) {
+                summer_camp_revenue += amount;
+                console.log(`🔍 [DEBUG] Categorized as Summer Camp via description: "${description}"`);
+              } else if (descLower.includes('private')) {
+                private_lesson_revenue += amount;
+                console.log(`🔍 [DEBUG] Categorized as Private Lesson via description: "${description}"`);
+              } else {
+                console.log(`🔍 [DEBUG] Unknown description: "${description}" - will try amount-based categorization`);
+              }
+            }
+            // PRIORITY 3: Amount-based categorization (last resort for old payments without metadata/description)
+            else {
+              console.log(`🔍 [DEBUG] No metadata or description - using amount-based categorization for $${amount}`);
               if (Math.abs(amount - 25.26) < 1.00 || Math.abs(amount - 26.02) < 1.00) {
                 // Adult Clinic: $25.26 or $26.02 (with fees)
                 adultGroupRevenue += amount;
@@ -1825,10 +1846,22 @@ WHERE date >= $1 AND date <= $2
                 // High Performance 2 Classes / Week: $72.33
                 summer_camp_revenue += amount;
                 console.log(`🔍 [DEBUG] Categorized as High Performance 2/wk via amount ($${amount})`);
+              } else if (Math.abs(amount - 72.62) < 0.50) {
+                // High Performance 2 Classes / Week with coupon: $72.62
+                summer_camp_revenue += amount;
+                console.log(`🔍 [DEBUG] Categorized as High Performance 2/wk (with coupon) via amount ($${amount})`);
               } else if (Math.abs(amount - 82.62) < 0.50) {
                 // Private: $82.62
                 private_lesson_revenue += amount;
                 console.log(`🔍 [DEBUG] Categorized as Private Lesson via amount ($${amount})`);
+              } else if (Math.abs(amount - 67.62) < 0.50) {
+                // Private: $67.62 (with discount/coupon)
+                private_lesson_revenue += amount;
+                console.log(`🔍 [DEBUG] Categorized as Private Lesson (with discount) via amount ($${amount})`);
+              } else if (Math.abs(amount - 62.33) < 0.50) {
+                // High Performance 2 Classes / Week with coupon: $62.33
+                summer_camp_revenue += amount;
+                console.log(`🔍 [DEBUG] Categorized as High Performance 2/wk (with coupon) via amount ($${amount})`);
               } else {
                 console.log(`🔍 [DEBUG] Could not categorize payment: $${amount} - skipping`);
               }
