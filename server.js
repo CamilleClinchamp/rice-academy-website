@@ -1648,15 +1648,18 @@ WHERE date >= $1 AND date <= $2
     const adultClinicPackagesResult = await pool.query(adultClinicPackagesQuery, [sqlStartDate, sqlEndDate]);
     const adultClinicPackageCount = parseInt(adultClinicPackagesResult.rows[0]?.adult_clinic_count || 0);
     
+    // Adult Clinic fee is $25 per session, not the adult_group_fee setting
+    const ADULT_CLINIC_FEE = 25;
+    
     console.log(`🔍 [DEBUG] Adult Clinic Packages Query Results:`);
     console.log(`   - Date Range: ${sqlStartDate} to ${sqlEndDate}`);
     console.log(`   - Adult Clinic Package Count: ${adultClinicPackageCount}`);
-    console.log(`   - Adult Group Fee: ${getSetting('adult_group_fee')}`);
-    console.log(`   - Calculated Adult Group Revenue: ${getSetting('adult_group_fee') * adultClinicPackageCount}`);
+    console.log(`   - Adult Clinic Fee: $${ADULT_CLINIC_FEE}`);
+    console.log(`   - Calculated Adult Group Revenue: $${ADULT_CLINIC_FEE * adultClinicPackageCount}`);
     
     // Calculate revenue and coach pay for other lesson types
     // const kidsGroupRevenue = getSetting('kids_group_fee') * num_kids_enrolled; // Removed, no longer used for display
-    const adultGroupRevenue = getSetting('adult_group_fee') * adultClinicPackageCount; // Calculate from actual packages purchased
+    const adultGroupRevenue = ADULT_CLINIC_FEE * adultClinicPackageCount; // Use correct $25 fee for Adult Clinics
 
     const kidsGroupCoachPay = getSetting('coach_kids_group_rate') * num_kids_enrolled; // Still needed for total coach payroll
     const adultGroupCoachPay = getSetting('coach_adult_group_rate') * adultClinicPackageCount; // Calculate from actual packages purchased
