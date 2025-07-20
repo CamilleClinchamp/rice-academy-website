@@ -1664,6 +1664,11 @@ WHERE date >= $1 AND date <= $2
     console.log('🔍 [DEBUG] Starting revenue calculation...');
     console.log(`🔍 [DEBUG] Stripe initialized: ${stripe ? 'Yes' : 'No'}`);
     
+    // Initialize revenue variables in the correct scope
+    let adultGroupRevenue = 0;
+    let summer_camp_revenue = 0;
+    let kids_camp_revenue = 0;
+    
     if (!stripe) {
       console.warn('⚠️ Stripe not initialized. Using fallback calculation from packages table.');
       
@@ -1697,9 +1702,9 @@ WHERE date >= $1 AND date <= $2
       console.log(`   - Kids Camp Packages: ${kidsCampPackageCount} × $${KIDS_CAMP_FEE} = $${KIDS_CAMP_FEE * kidsCampPackageCount}`);
       
       // Calculate revenue from packages (fallback)
-      const adultGroupRevenue = ADULT_CLINIC_FEE * adultClinicPackageCount;
-      const summer_camp_revenue = SUMMER_CAMP_FEE * summerCampPackageCount;
-      const kids_camp_revenue = KIDS_CAMP_FEE * kidsCampPackageCount;
+      adultGroupRevenue = ADULT_CLINIC_FEE * adultClinicPackageCount;
+      summer_camp_revenue = SUMMER_CAMP_FEE * summerCampPackageCount;
+      kids_camp_revenue = KIDS_CAMP_FEE * kidsCampPackageCount;
     } else {
       // Calculate revenue from actual Stripe payments
       console.log(`🔍 [DEBUG] Calculating revenue from Stripe payments:`);
@@ -1708,10 +1713,6 @@ WHERE date >= $1 AND date <= $2
       // Convert dates to Unix timestamps for Stripe
       const startTimestamp = Math.floor(new Date(sqlStartDate).getTime() / 1000);
       const endTimestamp = Math.floor(new Date(sqlEndDate + 'T23:59:59').getTime() / 1000);
-      
-      let adultGroupRevenue = 0;
-      let summer_camp_revenue = 0;
-      let kids_camp_revenue = 0;
       
       try {
         // Get all successful payments in the date range
