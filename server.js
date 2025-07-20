@@ -1669,6 +1669,8 @@ WHERE date >= $1 AND date <= $2
     let summer_camp_revenue = 0;
     let kids_camp_revenue = 0;
     
+    try {
+    
     if (!stripe) {
       console.warn('⚠️ Stripe not initialized. Using fallback calculation from packages table.');
       
@@ -1715,6 +1717,8 @@ WHERE date >= $1 AND date <= $2
       const endTimestamp = Math.floor(new Date(sqlEndDate + 'T23:59:59').getTime() / 1000);
       
       try {
+        console.log(`🔍 [DEBUG] Stripe API call parameters: startTimestamp=${startTimestamp}, endTimestamp=${endTimestamp}`);
+        
         // Get all successful payments in the date range
         const payments = await stripe.paymentIntents.list({
           created: {
@@ -1725,6 +1729,13 @@ WHERE date >= $1 AND date <= $2
         });
         
         console.log(`🔍 [DEBUG] Found ${payments.data.length} Stripe payments in date range`);
+        console.log(`🔍 [DEBUG] First few payments:`, payments.data.slice(0, 3).map(p => ({
+          id: p.id,
+          amount: p.amount,
+          status: p.status,
+          metadata: p.metadata,
+          created: p.created
+        })));
         
         for (const payment of payments.data) {
           if (payment.status === 'succeeded' && payment.metadata) {
@@ -1750,7 +1761,12 @@ WHERE date >= $1 AND date <= $2
         console.log(`   - Kids Camp Revenue: $${kids_camp_revenue}`);
         
       } catch (stripeError) {
-        console.error('❌ Error fetching Stripe payments:', stripeError);
+        console.error('❌ [DEBUG] Stripe API Error Details:', {
+          message: stripeError.message,
+          code: stripeError.code,
+          type: stripeError.type,
+          stack: stripeError.stack
+        });
         console.warn('⚠️ Falling back to packages table calculation');
         
         // Fallback to packages table
@@ -1780,9 +1796,25 @@ WHERE date >= $1 AND date <= $2
         kids_camp_revenue = KIDS_CAMP_FEE * kidsCampPackageCount;
       }
     }
+    
+    console.log(`🔍 [DEBUG] Revenue calculation completed successfully`);
+    console.log(`🔍 [DEBUG] Final revenue values: adultGroup=${adultGroupRevenue}, summer=${summer_camp_revenue}, kids=${kids_camp_revenue}`);
+    
+    } catch (revenueError) {
+      console.error('❌ [DEBUG] Error in revenue calculation:', revenueError);
+      console.error('❌ [DEBUG] Revenue error stack:', revenueError.stack);
+      
+      // Set default values to prevent undefined errors
+      adultGroupRevenue = 0;
+      summer_camp_revenue = 0;
+      kids_camp_revenue = 0;
+      
+      console.log('⚠️ [DEBUG] Using default revenue values due to error');
+    }
 
     const kidsGroupCoachPay = getSetting('coach_kids_group_rate') * num_kids_enrolled; // Still needed for total coach payroll
-    const adultGroupCoachPay = getSetting('coach_adult_group_rate') * adultClinicPackageCount; // Calculate from actual packages purchased
+    // Note: adultGroupCoachPay calculation removed since we're not using package counts anymore
+    const adultGroupCoachPay = 0; // Will be calculated differently if needed
     // const clinicCampCoachPay = getSetting('coach_clinic_camp_fee') * num_clinic_participants; // Replaced by totalCampCoachPayout
 
     // Simplified camp coach payout calculation based on packages
