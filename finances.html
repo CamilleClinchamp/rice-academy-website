@@ -1180,6 +1180,15 @@ document.addEventListener('DOMContentLoaded', () => {
         // updateElement('display_num_adults', data.num_adults_enrolled, false, false);
         // updateElement('display_private_lessons_count', data.total_private_hours, false, false); // 'total_private_hours' is lesson count
         // updateElement('display_clinic_participants', data.num_clinic_participants, false, false);
+
+        // Add debug log
+        console.log('[DEBUG] renderFinancialDashboard called. Data:', data);
+        if (data.coachDetails) {
+            console.log('[DEBUG] Calling populateCoachPayrollSummary with coachDetails:', data.coachDetails);
+            populateCoachPayrollSummary(data.coachDetails);
+        } else {
+            console.warn('[DEBUG] No coachDetails found in data for payroll rendering.');
+        }
     }
     
     // updateFinancialDashboard_OLD is no longer needed as renderFinancialDashboard now uses API data.
@@ -1771,7 +1780,12 @@ function renderExpensesList(expenses) {
 });
 
 function populateCoachPayrollSummary(coachDetails) {
+  console.log('[DEBUG] populateCoachPayrollSummary called. coachDetails:', coachDetails);
   const tbody = document.getElementById('coachPayrollBody');
+  if (!tbody) {
+    console.error('[DEBUG] coachPayrollBody element not found!');
+    return;
+  }
   tbody.innerHTML = '';
   if (!coachDetails || coachDetails.length === 0) {
     tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-2 text-center text-gray-500">No coach data available</td></tr>';
