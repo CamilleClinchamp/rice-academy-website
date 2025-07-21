@@ -1571,95 +1571,41 @@ WHERE date >= $1 AND date <= $2
     // const rates = {}; (removed)
     // rates[...] = ... (removed)
 
-    // 7) Implement new Commission Calculation Logic for Private Lessons
-    let totalCoachPayrollForPrivates = 0;
-    let totalAcademyCommissionForPrivates = 0;
-
-    // Initialize coachFinancials earlier, as it's used in the commission loop
+    // 7) Implement new Coach Pay Split Logic: 90% of lesson_cost split among all coaches for each booking
+    let totalCoachPayroll = 0;
     const coachFinancials = {};
 
-    // Define PROGRAM_DURATIONS earlier if needed by logic within the loop, or ensure it's before the second loop.
-    // For now, commission loop first.
-    
-    for (const booking of combinedLessonData) { // Iterate over combined data
-  const lessonCost = parseFloat(booking.lesson_cost);
-  if (isNaN(lessonCost) || lessonCost < 0) {
-    // skip invalid/missing cost
-    continue;
-  }
+    for (const booking of combinedLessonData) {
+      const lessonCost = parseFloat(booking.lesson_cost);
+      if (isNaN(lessonCost) || lessonCost <= 0) continue;
 
-  // Use coach if present (from bookings), otherwise use coach1 (from admin_history)
-  const primaryCoachName = booking.coach || booking.coach1 || 'Unknown Coach'; 
-  const simpleCoachName = primaryCoachName.split(' ')[0];
-  // referral_source from DB will now be 'Ricardo', 'RicardoOwn', 'Jacob', 'Paula', etc.
-  const referral = booking.referral_source ? booking.referral_source.trim() : '';
-  const program = booking.program;
-
-  // Only process Private Lessons for revenue calculation
-  if (normalizeProgramType(program) !== "Private Lessons") {
-    continue;
-  }
-  
-  // Note: Private Lesson revenue now comes from Stripe, not bookings
-  // This loop is only for commission calculations
-
-  let coachGetsThisLesson = 0;
-  let academyGetsThisLesson = 0;
-
-  // Standard Pay Logic based on referral_source and coach name
-  if (simpleCoachName === 'Ricardo') {
-      // Ricardo always gets the full lesson cost if he is the coach.
-      // Covers 'RicardoOwn' (if he booked for himself via instructor portal or admin set it)
-      // or 'Ricardo' (if referred to him by another coach/admin).
-      coachGetsThisLesson = lessonCost;
-      academyGetsThisLesson = 0;
-  } else if (referral === 'Ricardo') { // Referred by Ricardo (and coach is not Ricardo)
-      academyGetsThisLesson = 20; // Academy gets $20
-      coachGetsThisLesson = Math.max(0, lessonCost - academyGetsThisLesson);
-  } else if (referral === 'FriendReferral') { // This is likely an admin-set value
-      academyGetsThisLesson = 10; // Academy gets $10
-      coachGetsThisLesson = Math.max(0, lessonCost - academyGetsThisLesson);
-  } else if (referral === 'WebsiteReferral') { // This is likely an admin-set value
-      academyGetsThisLesson = 20; // Academy gets $20
-      coachGetsThisLesson = Math.max(0, lessonCost - academyGetsThisLesson);
-  } else if (referral === simpleCoachName || referral === simpleCoachName + "Own" || referral === '' || referral === null) {
-      // This covers "Jacob", "JacobOwn", "Paula", "PaulaOwn", "Zach", "ZachOwn"
-      // or empty/null referral (which implies coach's own session).
-      // `instructor_portal` sends coach's name (e.g. "Jacob") for their own sessions.
-      // `admin.html` also uses coach's name (e.g. "Jacob") for "Jacob's Own".
-      if (simpleCoachName === 'Jacob') {
-          academyGetsThisLesson = 10; // Jacob's own, academy gets $10
-          coachGetsThisLesson = Math.max(0, lessonCost - academyGetsThisLesson);
-      } else if (simpleCoachName === 'Paula' || simpleCoachName === 'Zach') {
-          academyGetsThisLesson = lessonCost * 0.10; // Paula/Zach's own, academy gets 10%
-          coachGetsThisLesson = lessonCost - academyGetsThisLesson;
-          if (coachGetsThisLesson < 0) coachGetsThisLesson = 0;
-      } else {
-          // Default for other coaches' own lessons if not specified above
-          coachGetsThisLesson = lessonCost; // Coach gets full amount
-          academyGetsThisLesson = 0;
-      }
-  } else {
-      // Fallback for any other referral_source values or unhandled coach names
-      // This case might indicate a new referral type or an issue with data consistency.
-      coachGetsThisLesson = lessonCost; // Default to coach gets full amount
-      academyGetsThisLesson = 0;
-      console.warn(
-        `WARN: /api/financials: Fallback commission case for booking (coach: ${primaryCoachName}, referral: '${referral}', cost: ${lessonCost}). Defaulting to full pay for coach.`
-      );
-  }
-
-  totalCoachPayrollForPrivates += coachGetsThisLesson;
-  totalAcademyCommissionForPrivates += academyGetsThisLesson;
-
-      // Add to coachFinancials privatesPay for private lessons
-      if (primaryCoachName !== 'Unknown Coach') {
-        if (!coachFinancials[primaryCoachName]) {
-          coachFinancials[primaryCoachName] = { lessonsTaught: 0, totalHours: 0, totalPay: 0, privatesPay: 0, campsPay: 0 };
-          // console.warn(`Financials: Coach ${primaryCoachName} from commission loop not found in coachFinancials. Initializing.`);
+      // Collect all coaches for this booking
+      const allCoachNames = new Set();
+      const processCoachField = (fieldValue) => {
+        if (fieldValue && typeof fieldValue === 'string') {
+          fieldValue.split(',').forEach(name => {
+            const trimmedName = name.trim();
+            if (trimmedName) allCoachNames.add(trimmedName);
+          });
         }
-        coachFinancials[primaryCoachName].privatesPay += coachGetsThisLesson;
-      }
+      };
+      processCoachField(booking.coach);
+      processCoachField(booking.coach1);
+      processCoachField(booking.coach2);
+      processCoachField(booking.coach3);
+      const coaches = Array.from(allCoachNames);
+      if (coaches.length === 0) continue;
+
+      const sharedPayout = (0.9 * lessonCost) / coaches.length;
+      totalCoachPayroll += 0.9 * lessonCost;
+      coaches.forEach(coachName => {
+        if (!coachFinancials[coachName]) {
+          coachFinancials[coachName] = { lessonsTaught: 0, totalHours: 0, totalPay: 0 };
+        }
+        coachFinancials[coachName].totalPay += sharedPayout;
+        coachFinancials[coachName].lessonsTaught += 1;
+        // Optionally, add hours if you have duration info
+      });
     }
 
     // Calculate revenue from Stripe payments for all programs
@@ -1917,7 +1863,7 @@ WHERE date >= $1 AND date <= $2
     }
     
     console.log(`🔍 [DEBUG] Revenue calculation completed successfully`);
-    console.log(`🔍 [DEBUG] Final revenue values: adultGroup=${adultGroupRevenue}, summer=${summer_camp_revenue}, kids=${kids_camp_revenue}`);
+    console.log(`🔍 [DEBUG] Final revenue values: adultGroup=${adultGroupRevenue}, summer=${summer_camp_revenue}, kids=${kids_camp_revenue}, private=${private_lesson_revenue}`);
     
     } catch (revenueError) {
       console.error('❌ [DEBUG] Error in revenue calculation:', revenueError);
@@ -1958,7 +1904,7 @@ WHERE date >= $1 AND date <= $2
     // summer_camp_revenue is "Summer Camp Revenue"
     // kids_camp_revenue is "Kids Camp Revenue"
     const overallTotalRevenue = summer_camp_revenue + kids_camp_revenue + adultGroupRevenue + private_lesson_revenue;
-    const overallTotalCoachPayroll = kidsGroupCoachPay + adultGroupCoachPay + totalCoachPayrollForPrivates + totalCampCoachPayout;
+    const overallTotalCoachPayroll = kidsGroupCoachPay + adultGroupCoachPay + totalCoachPayroll + totalCampCoachPayout;
 
     // Fetch total expenses for the date range using expense_date
     let totalExpenses = 0;
@@ -1976,9 +1922,6 @@ WHERE date >= $1 AND date <= $2
     const totalOverhead = getSetting('director_salary') + getSetting('admin_expenses');
     const netProfit = grossProfit - totalOverhead;
     const profitMargin = overallTotalRevenue > 0 ? (netProfit / overallTotalRevenue) * 100 : 0;
-
-    // coachFinancials is already initialized before the commission loop.
-    // const coachFinancials = {}; // Remove re-initialization
 
     // Define PROGRAM_DURATIONS
     const PROGRAM_DURATIONS = {
@@ -2063,7 +2006,7 @@ WHERE date >= $1 AND date <= $2
       kids_group_coach_pay:   kidsGroupCoachPay,
       adult_group_coach_pay:  adultGroupCoachPay,
       // clinic_camp_coach_pay:  clinicCampCoachPay, // Replaced by totalCampCoachPayout
-      total_private_coach_pay: totalCoachPayrollForPrivates, 
+      total_private_coach_pay: totalCoachPayroll, 
       totalCampCoachPayout:   totalCampCoachPayout, // New: Coach payout for camp-style programs
       totalCoachPayroll:      overallTotalCoachPayroll, 
       
