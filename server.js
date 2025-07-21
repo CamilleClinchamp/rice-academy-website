@@ -1551,8 +1551,246 @@ app.get('/api/financials', async (req, res) => {
     // Fetch data from admin_history
     console.log('🔍 [DEBUG] Fetching booking data...');
     const adminHistoryQuery = `
-SELECT coach AS coach1, NULL AS coach2, NULL AS coach3, program, referral_source, lesson_cost, date
+SELECT coach, coach2, coach3, program, referral_source, lesson_cost, date
 FROM bookings
+WHERE date >= $1 AND date <= $2
+    `;
+    const allBookingRows = (await pool.query(adminHistoryQuery, [sqlStartDate, sqlEndDate])).rows;
+    console.log(`✅ [DEBUG] Fetched ${allBookingRows.length} booking records`);
+
+    // Process bookings and calculate financials
+    const financialData = calculateFinancialDataFromBookings(allBookingRows, settings);
+    console.log('🔍 [DEBUG] Calculated financial data:', financialData);
+
+    res.status(200).json(financialData);
+  } catch (error) {
+    console.error('Error in /api/financials endpoint:', error);
+    res.status(500).json({ message: 'Failed to fetch financial data due to a server error.' });
+  }
+});
+
+function calculateFinancialDataFromBookings(bookings, settings) {
+  console.log('🔍 [DEBUG] calculateFinancialDataFromBookings called');
+  console.log('🔍 [DEBUG] Input data:', bookings);
+
+  const financialData = {
+    totalRevenue: 0,
+    totalExpenses: 0,
+    totalProfit: 0,
+    programRevenue: {},
+    coachPayroll: {},
+    coachDetails: [],
+    programDetails: [],
+    totalPrivateHours: 0,
+    totalCampParticipants: 0,
+    totalKidsEnrolled: 0,
+    totalAdultsEnrolled: 0,
+    totalPrivateLessons: 0,
+    totalPrivateRevenue: 0,
+    totalCampRevenue: 0,
+    totalKidsRevenue: 0,
+    totalAdultsRevenue: 0,
+    totalCoachPay: 0,
+    totalDirectorSalary: 0,
+    totalAdminExpenses: 0,
+    totalProfitAfterExpenses: 0,
+    totalProfitAfterCoachPay: 0,
+    totalProfitAfterDirectorSalary: 0,
+    totalProfitAfterAdminExpenses: 0,
+    totalProfitAfterAllExpenses: 0,
+  };
+
+  console.log('🔍 [DEBUG] Processing bookings...');
+  console.log(`🔍 [DEBUG] Number of bookings to process: ${bookings.length}`);
+
+  const coachStats = {};
+  const programRevenue = {};
+
+  for (let i = 0; i < bookings.length; i++) {
+    const booking = bookings[i];
+    console.log(`🔍 [DEBUG] Processing booking ${i + 1}:`, booking);
+
+    const {
+      coach: coach1,
+      coach2,
+      coach3,
+      program,
+      referral_source,
+      lesson_cost,
+      date,
+    } = booking;
+
+    console.log(`🔍 [DEBUG] Booking ${i + 1} details:`, {
+      coach1,
+      coach2,
+      coach3,
+      program,
+      referral_source,
+      lesson_cost,
+      date,
+    });
+
+    const lessonCost = parseFloat(lesson_cost);
+    const normalizedProgram = normalizeProgramType(program);
+
+    // Update coach stats
+    [coach1, coach2, coach3].forEach(coach => {
+      if (coach) {
+        if (!coachStats[coach]) {
+          coachStats[coach] = {
+            lessonsTaught: 0,
+            totalHours: 0,
+            privatesPay: 0,
+            campsPay: 0,
+            totalPay: 0,
+          };
+        }
+        coachStats[coach].lessonsTaught++;
+        coachStats[coach].totalHours++;
+      }
+    });
+
+    // Update program revenue
+    if (!programRevenue[normalizedProgram]) {
+      programRevenue[normalizedProgram] = 0;
+    }
+    programRevenue[normalizedProgram] += lessonCost;
+
+    // Categorize bookings
+    if (normalizedProgram.includes('Kids Camp')) {
+      financialData.totalCampParticipants++;
+      financialData.totalKidsEnrolled++;
+      financialData.totalCampRevenue += lessonCost;
+      console.log(`🔍 [DEBUG] Categorized as Kids Camp: $${lessonCost}`);
+    } else if (normalizedProgram.includes('Summer Camp')) {
+      financialData.totalCampParticipants++;
+      financialData.totalCampRevenue += lessonCost;
+      console.log(`🔍 [DEBUG] Categorized as Summer Camp: $${lessonCost}`);
+    } else if (normalizedProgram.includes('Group Lesson')) {
+      financialData.totalAdultsEnrolled++;
+      financialData.totalAdultsRevenue += lessonCost;
+      console.log(`🔍 [DEBUG] Categorized as Group Lesson: $${lessonCost}`);
+    } else if (normalizedProgram.includes('Private Lessons')) {
+      financialData.totalPrivateLessons++;
+      financialData.totalPrivateRevenue += lessonCost;
+      financialData.totalPrivateHours++;
+      console.log(`🔍 [DEBUG] Categorized as Private Lessons: $${lessonCost}`);
+    }
+
+    financialData.totalRevenue += lessonCost;
+  }
+
+  console.log('🔍 [DEBUG] Coach stats:', coachStats);
+  console.log('🔍 [DEBUG] Program revenue breakdown:', programRevenue);
+
+  // Calculate totals
+  financialData.programRevenue = programRevenue;
+  financialData.coachDetails = Object.entries(coachStats).map(([coachName, stats]) => ({
+    coachName,
+    ...stats,
+  }));
+
+  financialData.totalExpenses =
+    financialData.totalDirectorSalary +
+    financialData.totalAdminExpenses +
+    financialData.totalCoachPay;
+
+  financialData.totalProfit =
+    financialData.totalRevenue - financialData.totalExpenses;
+
+  financialData.totalProfitAfterExpenses =
+    financialData.totalProfit -
+    financialData.totalDirectorSalary -
+    financialData.totalAdminExpenses;
+
+  financialData.totalProfitAfterCoachPay =
+    financialData.totalProfitAfterExpenses - financialData.totalCoachPay;
+
+  financialData.totalProfitAfterDirectorSalary =
+    financialData.totalProfitAfterCoachPay - financialData.totalDirectorSalary;
+
+  financialData.totalProfitAfterAdminExpenses =
+    financialData.totalProfitAfterDirectorSalary - financialData.totalAdminExpenses;
+
+  financialData.totalProfitAfterAllExpenses =
+    financialData.totalProfitAfterAdminExpenses;
+
+  console.log('🔍 [DEBUG] Calculated totals:', financialData);
+  console.log('🔍 [DEBUG] Final financial data:', financialData);
+
+  return financialData;
+}
+
+// Helper function to normalize program type
+function normalizeProgramType(program) {
+  if (!program || typeof program !== 'string') {
+    return "Other";
+  }
+  const lowerProgram = program.toLowerCase();
+  // Consolidate "Tennis Private" and "Private Lesson" into "Private Lessons"
+  if (lowerProgram.includes("private lesson") || lowerProgram.includes("tennis private")) {
+    return "Private Lessons";
+  }
+  if (lowerProgram.includes("summer")) {
+    return "Summer Camp";
+  }
+  if (lowerProgram.includes("kid")) {
+    return "Kids Camp";
+  }
+  if (lowerProgram.includes("group") || lowerProgram.includes("adult")) {
+    return "Group Lesson";
+  }
+  return "Other";
+}
+
+// Helper function to add days to a date (handles 'YYYY-MM-DD' strings)
+function addDays(input, days) {
+  const baseDate = input instanceof Date ? new Date(input) : new Date(input); // Parses 'YYYY-MM-DD'
+  // Create date in UTC using parts from baseDate to avoid timezone issues with day arithmetic
+  const utcDate = new Date(Date.UTC(baseDate.getUTCFullYear(), baseDate.getUTCMonth(), baseDate.getUTCDate()));
+  utcDate.setUTCDate(utcDate.getUTCDate() + days);
+  return utcDate.toISOString().slice(0, 10);
+}
+
+// ─── Helper Functions ──────────────────────────────────────────────────
+
+// Helper function to normalize program type
+function normalizeProgramType(program) {
+  if (!program || typeof program !== 'string') {
+    return "Other";
+  }
+  const lowerProgram = program.toLowerCase();
+  // Consolidate "Tennis Private" and "Private Lesson" into "Private Lessons"
+  if (lowerProgram.includes("private lesson") || lowerProgram.includes("tennis private")) {
+    return "Private Lessons";
+  }
+  if (lowerProgram.includes("summer")) {
+    return "Summer Camp";
+  }
+  if (lowerProgram.includes("kid")) {
+    return "Kids Camp";
+  }
+  if (lowerProgram.includes("group") || lowerProgram.includes("adult")) {
+    return "Group Lesson";
+  }
+  return "Other";
+}
+
+// Helper function to add days to a date (handles 'YYYY-MM-DD' strings)
+function addDays(input, days) {
+  const baseDate = input instanceof Date ? new Date(input) : new Date(input); // Parses 'YYYY-MM-DD'
+  // Create date in UTC using parts from baseDate to avoid timezone issues with day arithmetic
+  const utcDate = new Date(Date.UTC(baseDate.getUTCFullYear(), baseDate.getUTCMonth(), baseDate.getUTCDate()));
+  utcDate.setUTCDate(utcDate.getUTCDate() + days);
+  return utcDate.toISOString().slice(0, 10);
+}
+
+// ─── Start Server ──────────────────────────────────────────────────────
+
+const PORT = process.env.PORT || 3001;
+app.listen(PORT, () => {
+  console.log(`Server is running on port ${PORT}`);
+});
 WHERE date >= $1 AND date <= $2
     `;
     const allBookingRows = (await pool.query(adminHistoryQuery, [sqlStartDate, sqlEndDate])).rows;
