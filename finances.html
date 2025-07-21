@@ -1769,6 +1769,27 @@ function renderExpensesList(expenses) {
         // }
   }
 });
+
+function populateCoachPayrollSummary(coachDetails) {
+  const tbody = document.getElementById('coachPayrollBody');
+  tbody.innerHTML = '';
+  if (!coachDetails || coachDetails.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-2 text-center text-gray-500">No coach data available</td></tr>';
+    return;
+  }
+  coachDetails.forEach(coach => {
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td class="px-4 py-2">${coach.coachName || ''}</td>
+      <td class="px-4 py-2 text-right">${coach.lessonsTaught || 0}</td>
+      <td class="px-4 py-2 text-right">${coach.totalHours !== undefined ? coach.totalHours.toFixed(2) : '0.00'}</td>
+      <td class="px-4 py-2 text-right">$${coach.privatesPay !== undefined ? coach.privatesPay.toFixed(2) : '0.00'}</td>
+      <td class="px-4 py-2 text-right">$${coach.campsPay !== undefined ? coach.campsPay.toFixed(2) : '0.00'}</td>
+      <td class="px-4 py-2 text-right font-bold">$${coach.totalPay !== undefined ? coach.totalPay.toFixed(2) : '0.00'}</td>
+    `;
+    tbody.appendChild(row);
+  });
+}
 </script>
 </body>
 </html>
