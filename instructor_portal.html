@@ -294,13 +294,7 @@
       </div>
 
       <div id="create-drill" class="hidden space-y-6">
-        <!-- Content from create_lesson_plan.html starts here -->
-        <div class="mb-8 text-center">
-          <div class="text-3xl font-bold text-gray-900">Lesson Plan Builder</div>
-          <p class="mt-1 text-sm text-gray-600">Create, save, and manage your custom tennis lesson plans</p>
-        </div>
-        <div id="app" class="p-6"></div>
-        <!-- Content from create_lesson_plan.html ends here -->
+        <iframe src="oldpages/create_lesson_plan.html" style="width:100%;height:800px;border:none;" title="Lesson Plan Builder"></iframe>
       </div>
 
       <div id="payments" class="hidden space-y-6">
@@ -1733,6 +1727,7 @@
         name: '',
         description: '',
         category: 'other',
+        difficulty: 1 // default to 1
       });
       const [droppedItems, setDroppedItems] = useState([]);
       const [savedLessons, setSavedLessons] = useState([]);
@@ -2306,6 +2301,22 @@
                           <option value="pattern">Patterns (Indigo)</option>
                           <option value="fun">Fun (Cyan)</option>
                           <option value="other">Other (Dark Green)</option>
+                        </select>
+                      </div>
+                      <div className="mb-4">
+                        <label htmlFor="drill-difficulty" className="block text-sm font-medium text-gray-700">Difficulty</label>
+                        <select
+                          id="drill-difficulty"
+                          name="difficulty"
+                          className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
+                          value={newDrill.difficulty}
+                          onChange={e => setNewDrill(prev => ({ ...prev, difficulty: parseInt(e.target.value, 10) }))}
+                        >
+                          <option value={1}>1 - Red ball difficulty</option>
+                          <option value={2}>2 - Orange Ball difficulty</option>
+                          <option value={3}>3 - Red dot difficulty</option>
+                          <option value={4}>4 - Yellow ball difficulty</option>
+                          <option value={5}>5 - Elite</option>
                         </select>
                       </div>
                     </div>

@@ -25,10 +25,10 @@
             transform: rotate(360deg);
         }
     }
-    /* ===== Blue “Explore” button ===== */
+    /* ===== Blue "Explore" button ===== */
     .explore-button {
       font-family: Arial, sans-serif; /* same as <body> */
-      font-size: 1rem;                /* matches nav links’ default */
+      font-size: 1rem;                /* matches nav links' default */
       font-weight: 400;               /* normal weight, like the links */
       background-color: #3b82f6;
       color: white;
@@ -353,12 +353,12 @@
     ul.nav-links-mobile li a {
       border-radius: 9999px;
     }
-    /* Override the highlighted “Book” pill to be fully rounded */
+    /* Override the highlighted "Book" pill to be fully rounded */
     ul.nav-links-desktop li a.highlighted-nav {
       border-radius: 9999px;
     }
 
-    /* If you also want the mobile “Book” link rounded, do: */
+    /* If you also want the mobile "Book" link rounded, do: */
     ul.nav-links-mobile li a.highlighted-nav {
       border-radius: 9999px;
     }
@@ -570,51 +570,6 @@
   </style>
 </head>
 <body>
-  <header>
-    <div class="header-content">
-      <div class="site-title">
-        <h1>C2 Tennis Academy</h1>
-        <p>Developing Champions On and Off the Court</p>
-      </div>
-      <button class="mobile-menu-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mainNavigation">
-        &#9776; <!-- Hamburger icon -->
-      </button>
-    </div>
-    <div class="auth-buttons-desktop" id="authContainerDesktop">
-      <a href="register.html"><button id="registerBtnDesktop">Register</button></a>
-      <a href="login.html"><button id="loginBtnDesktop">Login</button></a>
-    </div>
-  </header>
-
-  <nav class="main-navigation" id="mainNavigation">
-    <div class="nav-wrapper-desktop"> 
-       <ul class="nav-links-desktop">
-         <li><a href="/index.html">Home</a></li>
-         <li><a href="/about.html">About</a></li>
-         <li><a href="/programs.html">Programs</a></li>
-         <li><a href="/schedule.html">Schedule</a></li>
-         <li><a href="/contact.html">Contact</a></li>
-         <li><a href="booking.html" class="highlighted-nav">Book</a></li>
-       </ul>
-    </div>
-
-    <div class="mobile-menu-container">
-      <button class="mobile-menu-close" aria-label="Close navigation menu">&times;</button>
-      <ul class="nav-links-mobile">
-        <li><a href="/index.html">Home</a></li>
-        <li><a href="/about.html">About</a></li>
-        <li><a href="/programs.html">Programs</a></li>
-        <li><a href="/schedule.html">Schedule</a></li>
-        <li><a href="/contact.html">Contact</a></li>
-        <li><a href="booking.html">Book</a></li>
-      </ul>
-      <div class="auth-buttons-mobile" id="authContainerMobile">
-        <a href="register.html"><button id="registerBtnMobile">Register</button></a>
-        <a href="login.html"><button id="loginBtnMobile">Login</button></a>
-      </div>
-    </div>
-  </nav>
-
   <main class="pt-12">
   <div class="w-full px-4 pb-24">
     <div class="mb-8 text-center">
@@ -645,7 +600,8 @@
     "lob": "bg-lime-600",         // Label: Lobs
     "pattern": "bg-indigo-700",   // Label: Patterns
     "fun": "bg-cyan-500",         // Label: Fun
-    "other": "bg-green-800"       // Label: Other
+    "warmup": "bg-green-800",     // Label: Warm Up (dark green)
+    "other": "bg-gray-400"        // Label: Other (grey)
     // The getCategoryColor function has a fallback for unknown categories: || 'bg-gray-300'
   };
 
@@ -658,12 +614,14 @@
     const [isDrillInfoModalOpen, setIsDrillInfoModalOpen] = useState(false);
     const [lessonCategory, setLessonCategory] = useState('');
     const [lessonTitle, setLessonTitle] = useState(''); // NEW: Lesson Title
+    const [drillSearch, setDrillSearch] = useState("");
     const [selectedDrill, setSelectedDrill] = useState(null);
     const [activities, setActivities] = useState([]); // Initialize as empty, will be populated from backend
     const [newDrill, setNewDrill] = useState({
       name: '',
       description: '',
       category: 'other',
+      difficulty: 1 // default to 1
     });
     const [droppedItems, setDroppedItems] = useState([]);
     const [savedLessons, setSavedLessons] = useState([]);
@@ -692,14 +650,14 @@
     };
 
     const openDrillModal = () => {
-      setNewDrill({ name: '', description: '', category: 'other' });
+      setNewDrill({ name: '', description: '', category: 'other', difficulty: 1 });
       setIsDrillModalOpen(true);
     };
     const closeDrillModal = () => setIsDrillModalOpen(false);
 
     const handleInputChange = (e) => {
       const { name, value } = e.target;
-      setNewDrill((prev) => ({ ...prev, [name]: value }));
+      setNewDrill((prev) => ({ ...prev, [name]: name === 'difficulty' ? parseInt(value) : value }));
     };
 
     const getCategoryColor = (category) => {
@@ -716,6 +674,7 @@
         name: newDrill.name.trim(),
         description: newDrill.description.trim(),
         category: newDrill.category,
+        difficulty: newDrill.difficulty,
       };
 
       try {
@@ -1131,6 +1090,8 @@
                   ['Lobs', 'lob', 'bg-lime-600'],
                   ['Patterns', 'pattern', 'bg-indigo-700'],
                   ['Fun', 'fun', 'bg-cyan-500'],
+                  ['Warm Up', 'warmup', 'bg-green-800'],
+                  ['Other', 'other', 'bg-gray-400'],
                 ].map(([label, key, color]) => (
                   <button
                     key={key}
@@ -1236,7 +1197,23 @@
                         <option value="lob">Lobs (Lime)</option>
                         <option value="pattern">Patterns (Indigo)</option>
                         <option value="fun">Fun (Cyan)</option>
-                        <option value="other">Other (Dark Green)</option>
+                        <option value="warmup">Warm Up (Dark Green)</option>
+                        <option value="other">Other (Grey)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700">Difficulty</label>
+                      <select
+                        name="difficulty"
+                        value={newDrill.difficulty}
+                        onChange={handleInputChange}
+                        className="w-full border border-gray-300 rounded px-3 py-2 mt-1"
+                      >
+                        <option value={1}>1 Red Ball difficulty</option>
+                        <option value={2}>2 Orange Ball difficulty</option>
+                        <option value={3}>3 Green dot difficulty</option>
+                        <option value={4}>4 Yellow ball difficulty</option>
+                        <option value={5}>5 Elite</option>
                       </select>
                     </div>
                   </div>
@@ -1340,17 +1317,33 @@
               </div>
             )}
 
-            {/* Input for Lesson Title */}
+            {/* Input for Lesson Title and Drill Search Bar */}
             {lessonDuration > 0 && (
-              <div className="mt-4">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Lesson Title</label>
-                <input
-                  type="text"
-                  value={lessonTitle}
-                  onChange={(e) => setLessonTitle(e.target.value)}
-                  placeholder="Enter lesson title"
-                  className="w-1/4 border border-gray-300 rounded px-3 py-2"
-                />
+              <div className="mt-4 flex flex-row items-end justify-between gap-4">
+                {/* Search Bar for Drills */}
+                <div className="flex-1 max-w-xs">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Search Drills</label>
+                  <input
+                    type="text"
+                    value={drillSearch}
+                    onChange={e => setDrillSearch(e.target.value)}
+                    placeholder="Search by drill name"
+                    className="w-full border border-gray-300 rounded px-3 py-2"
+                  />
+                </div>
+                {/* Lesson Title Input aligned right */}
+                <div className="w-2/3 flex justify-end">
+                  <div className="w-1/3">
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Lesson Title</label>
+                    <input
+                      type="text"
+                      value={lessonTitle}
+                      onChange={(e) => setLessonTitle(e.target.value)}
+                      placeholder="Enter lesson title"
+                      className="w-full border border-gray-300 rounded px-3 py-2"
+                    />
+                  </div>
+                </div>
               </div>
             )}
 
@@ -1362,7 +1355,9 @@
                   <h3 className="font-semibold mb-4">Available Activities</h3>
                   <div className="space-y-2 max-h-96 overflow-y-auto"> {/* Added max-h-96 and overflow-y-auto */}
                     {activities
-                      .filter((act) => selectedDrillCategory === 'all' || act.category === selectedDrillCategory)
+                      .filter((act) => (selectedDrillCategory === 'all' || act.category === selectedDrillCategory) &&
+                        (drillSearch.trim() === '' || act.name.toLowerCase().includes(drillSearch.trim().toLowerCase()))
+                      )
                       .map((act) => (
                         <div
                           key={act.id}
@@ -1380,23 +1375,24 @@
                 <div className="flex-1 flex overflow-hidden bg-white rounded shadow border border-gray-300">
                   {/* Time Labels */}
                   <div className="w-24 border-r border-gray-300 flex-shrink-0 relative">
-                    {Array.from({ length: lessonDuration / timeStep + 1 }).map((_, i) => {
-                      const time = i * timeStep;
-                      const hour = Math.floor(time / 60);
-                      const minute = time % 60;
-                      const formattedTime = `${String(hour).padStart(1, '0')}:${String(minute).padStart(2, '0')}`;
+                    {Array.from({ length: lessonDuration / timeStep + 1 }).map((_, i, arr) => {
+                      const minuteMark = i * timeStep;
                       const heightPercent = (timeStep / lessonDuration) * 100;
+                      let style = { top: `${i * heightPercent}%` };
+                      if (i === 0) {
+                        style.transform = 'translateY(0)'; // No shift for first label
+                      } else if (i === arr.length - 1) {
+                        style.transform = 'translateY(-100%)'; // Shift up for last label
+                      } else {
+                        style.transform = 'translateY(-50%)'; // Center for others
+                      }
                       return (
                         <div
                           key={i}
-                          className="absolute left-0 right-0 text-xs text-gray-500 text-center"
-                          style={{
-                            top: `${i * heightPercent}%`,
-                            height: `${heightPercent}%`,
-                            lineHeight: `${heightPercent * 6}px`,
-                          }}
+                          className="absolute left-0 right-0 text-sm font-semibold text-blue-900 text-center"
+                          style={style}
                         >
-                          {formattedTime}
+                          {minuteMark}
                         </div>
                       );
                     })}
@@ -1594,6 +1590,8 @@
                   ['Lobs', 'lob', defaultColors.lob || 'bg-lime-600'],
                   ['Patterns', 'pattern', defaultColors.pattern || 'bg-indigo-700'],
                   ['Fun', 'fun', defaultColors.fun || 'bg-cyan-500'],
+                  ['Warm Up', 'warmup', defaultColors.warmup || 'bg-green-800'],
+                  ['Other', 'other', defaultColors.other || 'bg-gray-400'],
                 ].map(([label, key, color]) => (
                   <button
                     key={key}
@@ -1654,190 +1652,5 @@
 </script>
     <!-- Original content of create_lesson_plan.html ends here -->
   </main>
-
-  <footer class="site-footer">
-    <div class="footer-wrapper">
-     <!-- Contact Details -->
-      <div class="footer-col">
-        <img src="C2white.png" alt="C2 Tennis Academy logo" class="footer-logo" />
-        <h4>Contact Us</h4>
-      
-        <p class="contact-item">
-          <!-- Phone icon (Heroicon phone) -->
-          <svg xmlns="http://www.w3.org/2000/svg" class="contact-icon" viewBox="0 0 24 24">
-            <path d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l.82 2.464a1 1 0 01-.161.995l-2.16 2.16a16.025 16.025 0 006.586 6.586l2.16-2.16a1 1 0 01.995-.161l2.464.82a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.715 21 3 14.285 3 6V5z"/>
-          </svg>
-          <a href="tel:6827022027">682-702-2027</a>
-        </p>
-      
-        <p class="contact-item">
-        <!-- Mail icon (Material Design envelope) -->
-        <svg xmlns="http://www.w3.org/2000/svg" class="contact-icon" viewBox="0 0 24 24">
-          <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16
-                   c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
-        </svg>
-        <a href="mailto:c2tennisacademy@gmail.com">c2tennisacademy@gmail.com</a>
-      </p>
-      </div>
-  
-      <!-- Newsletter Signup Form -->
-      <div class="footer-col newsletter-signup">
-        <h4>Subscribe to our Newsletter</h4>
-        <form id="newsletterForm">
-          <input type="email" id="newsletterEmail" name="email" placeholder="Enter your email" required>
-          <button type="submit">Subscribe</button>
-        </form>
-        <div id="newsletterMessage" class="newsletter-message" style="display: none;"></div>
-      </div>
-  
-      <!-- Social Icons -->
-      <!-- Social Icons -->
-<div class="footer-col social">
-  <h4>Follow Us</h4>
-  <div class="social-icons">
-    <a href="https://www.instagram.com/c2tennisacademy/" target="_blank" rel="noopener">
-      <img src="https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/instagram.svg" alt="Instagram" class="social-icon">
-    </a>
-    <a href="https://www.facebook.com" target="_blank" rel="noopener">
-      <img src="https://cdn.jsdelivr.net/npm/simple-icons@v9/icons/facebook.svg" alt="Facebook" class="social-icon">
-    </a>
-  </div>
-</div>
-  
-      <!-- Branding -->
-      <div class="footer-col">
-        <p>© 2025 C2 Tennis Academy. All Rights Reserved.<br>
-        Developing Champions On &amp; Off the Court</p>
-      </div>
-    </div>
-  </footer>
-
-  <!-- Scripts from index.html (menu toggle, session check) -->
-  <script>
-  document.addEventListener('DOMContentLoaded', () => {
-    // --- Menu Toggle Script ---
-    const menuToggle = document.querySelector('.mobile-menu-toggle');
-    const mobileMenuClose = document.querySelector('.mobile-menu-close');
-    const mainNav = document.querySelector('nav.main-navigation');
-
-    if (menuToggle && mainNav && mobileMenuClose) {
-        menuToggle.addEventListener('click', () => {
-            const isMenuOpen = mainNav.classList.toggle('mobile-menu--open');
-            menuToggle.setAttribute('aria-expanded', isMenuOpen);
-        });
-
-        mobileMenuClose.addEventListener('click', () => {
-            mainNav.classList.remove('mobile-menu--open');
-            menuToggle.setAttribute('aria-expanded', 'false');
-        });
-    }
-
-    const mobileNavLinks = document.querySelectorAll('.mobile-menu-container a');
-    if (mainNav && mobileNavLinks.length > 0) {
-        mobileNavLinks.forEach(link => {
-            link.addEventListener('click', () => {
-                if (mainNav.classList.contains('mobile-menu--open')) {
-                    mainNav.classList.remove('mobile-menu--open');
-                    if(menuToggle) menuToggle.setAttribute('aria-expanded', 'false');
-                }
-            });
-        });
-    }
-
-    // --- Session Check Script ---
-    async function checkSession() {
-      try {
-        const res = await fetch('/api/check-session', {
-          credentials: 'include'
-        });
-        
-        const data = await res.json(); 
-        
-        const authContainerDesktop = document.getElementById('authContainerDesktop');
-        const authContainerMobile = document.getElementById('authContainerMobile');
-
-        const portal = data.isAdmin ? 'admin.html' 
-                     : data.isCoach ? 'instructor_portal.html' 
-                     : 'parent_portal.html';
-        const portalName = data.isAdmin ? 'Admin Portal' 
-                         : data.isCoach ? 'Instructor Portal' 
-                         : 'Parent Portal';
-
-        const loggedInHTML =
-            '<a href="' + portal + '"><button>' + portalName + '</button></a>' +
-            '<button onclick="logout()">Logout</button>';
-
-        const loggedInMobileHTML =
-            '<a href="' + portal + '"><button>' + portalName + '</button></a>' +
-            '<button onclick="logout()">Logout</button>';
-
-        const loggedOutHTML = `
-            <a href="register.html"><button id="registerBtnDesktop">Register</button></a>
-            <a href="login.html"><button id="loginBtnDesktop">Login</button></a>
-        `;
-        const loggedOutMobileHTML = `
-            <a href="register.html"><button id="registerBtnMobile">Register</button></a>
-            <a href="login.html"><button id="loginBtnMobile">Login</button></a>
-        `;
-
-        if (data.loggedIn) {
-            if (authContainerDesktop) authContainerDesktop.innerHTML = loggedInHTML;
-            if (authContainerMobile) authContainerMobile.innerHTML = loggedInMobileHTML;
-            
-            const existingGreeting = document.querySelector('.welcome-greeting');
-            if (existingGreeting) existingGreeting.remove();
-
-            const greeting = document.createElement('div');
-            greeting.className = 'welcome-greeting'; 
-            greeting.textContent = 'Welcome, ' + (data.firstName || 'User') + '!';
-            greeting.style.cssText = 'background:#0c3c78;color:white;padding:10px;text-align:center;font-weight:bold;';
-            
-            if(document.body.firstChild) {
-                 document.body.insertBefore(greeting, document.body.firstChild);
-            } else {
-                 document.body.appendChild(greeting);
-            }
-
-        } else {
-            if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
-            if (authContainerMobile) authContainerMobile.innerHTML = loggedOutMobileHTML;
-            const existingGreeting = document.querySelector('.welcome-greeting');
-            if (existingGreeting) existingGreeting.remove();
-        }
-      } catch (err) {
-        console.log('Session check or user not logged in:', err.message);
-        const authContainerDesktop = document.getElementById('authContainerDesktop');
-        const authContainerMobile = document.getElementById('authContainerMobile');
-        const loggedOutHTML = `
-            <a href="register.html"><button id="registerBtnDesktop">Register</button></a>
-            <a href="login.html"><button id="loginBtnDesktop">Login</button></a>
-        `;
-        const loggedOutMobileHTML = `
-            <a href="register.html"><button id="registerBtnMobile">Register</button></a>
-            <a href="login.html"><button id="loginBtnMobile">Login</button></a>
-        `;
-        if (authContainerDesktop) authContainerDesktop.innerHTML = loggedOutHTML;
-        if (authContainerMobile) authContainerMobile.innerHTML = loggedOutMobileHTML;
-        const existingGreeting = document.querySelector('.welcome-greeting');
-        if (existingGreeting) existingGreeting.remove();
-      }
-    }
-
-    checkSession(); 
-  });
-
-  function logout() {
-    fetch('/api/logout', {
-      method: 'POST',
-      credentials: 'include'
-    }).then(() => {
-        document.cookie = "userFirstName=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-        const existingGreeting = document.querySelector('.welcome-greeting');
-        if (existingGreeting) existingGreeting.remove();
-        location.reload();
-    });
-  }
-</script>
-
 </body>
 </html>
