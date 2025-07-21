@@ -1587,7 +1587,10 @@ function renderExpensesList(expenses) {
             console.log(`🔍 [DEBUG] Processing booking ${index + 1}:`, booking);
             const lessonCost = parseFloat(booking.lesson_cost) || 0;
             const program = booking.program || '';
-            const coach = booking.coach || 'Unknown Coach';
+            // Normalize coach name: trim whitespace and standardize capitalization
+            let coach = booking.coach || 'Unknown Coach';
+            coach = coach.trim().replace(/\s+/g, ' ');
+            coach = coach.split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ');
             
             console.log(`🔍 [DEBUG] Booking ${index + 1} details:`, {
                 lessonCost,
