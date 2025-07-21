@@ -1587,6 +1587,9 @@ function renderExpensesList(expenses) {
             console.log(`🔍 [DEBUG] Processing booking ${index + 1}:`, booking);
             const lessonCost = parseFloat(booking.lesson_cost) || 0;
             const program = booking.program || '';
+            // Debug: Log coach2 and coach3 fields
+            console.log(`🔍 [DEBUG] Booking ${index + 1} coach2:`, booking.coach2);
+            console.log(`🔍 [DEBUG] Booking ${index + 1} coach3:`, booking.coach3);
             // Gather all coaches for this booking (coach, coach2, coach3)
             const coachNames = [
                 booking.coach,
