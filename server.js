@@ -4135,22 +4135,24 @@ app.post('/api/admin/bookings', async (req, res) => {
 
     console.log('🔍 [DEBUG] Building SQL query...');
     const query = `
-      SELECT 
-        id,
-        coach,
-        program,
-        lesson_cost,
-        date,
-        time,
-        student,
-        email,
-        phone,
-        referral_source,
-        paid
-      FROM bookings 
-      WHERE date >= $1 AND date <= $2
-      ORDER BY date DESC, time ASC
-    `;
+  SELECT 
+    id,
+    coach,
+    coach2,
+    coach3,
+    program,
+    lesson_cost,
+    date,
+    time,
+    student,
+    email,
+    phone,
+    referral_source,
+    paid
+  FROM bookings 
+  WHERE date >= $1 AND date <= $2
+  ORDER BY date DESC, time ASC
+`;
 
     console.log('🔍 [DEBUG] SQL query:', query);
     console.log('🔍 [DEBUG] Query parameters:', [start_date, end_date]);
