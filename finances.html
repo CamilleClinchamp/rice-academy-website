@@ -1587,63 +1587,52 @@ function renderExpensesList(expenses) {
             console.log(`🔍 [DEBUG] Processing booking ${index + 1}:`, booking);
             const lessonCost = parseFloat(booking.lesson_cost) || 0;
             const program = booking.program || '';
-            // Normalize coach name: trim whitespace and standardize capitalization
-            let coach = booking.coach || 'Unknown Coach';
-            coach = coach.trim().replace(/\s+/g, ' ');
-            coach = coach.split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ');
-            
-            console.log(`🔍 [DEBUG] Booking ${index + 1} details:`, {
-                lessonCost,
-                program,
-                coach
+            // Gather all coaches for this booking (coach, coach2, coach3)
+            const coachNames = [
+                booking.coach,
+                booking.coach2,
+                booking.coach3
+            ].map(name => (name || '').trim())
+             .filter(name => name.length > 0);
+
+            // If no coach at all, use 'Unknown Coach'
+            if (coachNames.length === 0) coachNames.push('Unknown Coach');
+
+            // Split lesson hours and pay equally among all coaches
+            const numCoaches = coachNames.length;
+            const splitLessonCost = lessonCost / numCoaches;
+            const splitLessonHour = 1 / numCoaches; // Assuming 1 hour per lesson
+
+            coachNames.forEach(coach => {
+                // Normalize name
+                coach = coach.replace(/\s+/g, ' ');
+                coach = coach.split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ');
+
+                if (!coachStats[coach]) {
+                    coachStats[coach] = {
+                        coachName: coach,
+                        lessonsTaught: 0,
+                        totalHours: 0,
+                        privatesPay: 0,
+                        campsPay: 0,
+                        totalPay: 0
+                    };
+                }
+
+                coachStats[coach].lessonsTaught += 1 / numCoaches; // Split lesson count
+                coachStats[coach].totalHours += splitLessonHour;
+
+                // Calculate coach pay based on program type
+                let coachPay = 0;
+                if (program.toLowerCase().includes('private')) {
+                    coachPay = splitLessonCost * 0.8;
+                    coachStats[coach].privatesPay += coachPay;
+                } else {
+                    coachPay = splitLessonCost * 0.7;
+                    coachStats[coach].campsPay += coachPay;
+                }
+                coachStats[coach].totalPay += coachPay;
             });
-            
-            // Calculate revenue by program type
-            if (program.toLowerCase().includes('private')) {
-                programRevenue['Private Lessons'] += lessonCost;
-                financialData.private_lesson_revenue += lessonCost;
-                console.log(`🔍 [DEBUG] Categorized as Private Lesson: $${lessonCost}`);
-            } else if (program.toLowerCase().includes('adult clinic') || program.toLowerCase().includes('adult')) {
-                programRevenue['Adult Clinic'] += lessonCost;
-                financialData.adult_group_revenue += lessonCost;
-                console.log(`🔍 [DEBUG] Categorized as Adult Clinic: $${lessonCost}`);
-            } else if (program.toLowerCase().includes('summer camp') || program.toLowerCase().includes('high performance')) {
-                programRevenue['Summer Camp'] += lessonCost;
-                financialData.summer_camp_revenue += lessonCost;
-                console.log(`🔍 [DEBUG] Categorized as Summer Camp: $${lessonCost}`);
-            } else if (program.toLowerCase().includes('kids camp') || program.toLowerCase().includes('kids')) {
-                programRevenue['Kids Camp'] += lessonCost;
-                financialData.kids_camp_revenue += lessonCost;
-                console.log(`🔍 [DEBUG] Categorized as Kids Camp: $${lessonCost}`);
-            } else {
-                console.log(`🔍 [DEBUG] Unknown program type: "${program}" - skipping revenue calculation`);
-            }
-
-            // Calculate coach payroll
-            if (!coachStats[coach]) {
-                coachStats[coach] = {
-                    coachName: coach,
-                    lessonsTaught: 0,
-                    totalHours: 0,
-                    privatesPay: 0,
-                    campsPay: 0,
-                    totalPay: 0
-                };
-            }
-
-            coachStats[coach].lessonsTaught++;
-            coachStats[coach].totalHours += 1; // Assuming 1 hour per lesson
-
-            // Calculate coach pay based on program type
-            let coachPay = 0;
-            if (program.toLowerCase().includes('private')) {
-                coachPay = lessonCost * 0.8; // 80% for private lessons
-                coachStats[coach].privatesPay += coachPay;
-            } else {
-                coachPay = lessonCost * 0.7; // 70% for group lessons
-                coachStats[coach].campsPay += coachPay;
-            }
-            coachStats[coach].totalPay += coachPay;
         });
 
         // Convert coach stats to array
