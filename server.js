@@ -1878,6 +1878,9 @@ WHERE date >= $1 AND date <= $2
       console.log('⚠️ [DEBUG] Using default revenue values due to error');
     }
 
+    // Calculate Academy Commission for Private Lessons (10% of private lesson revenue)
+    const totalAcademyCommissionForPrivates = private_lesson_revenue * 0.10;
+
     const kidsGroupCoachPay = getSetting('coach_kids_group_rate') * num_kids_enrolled; // Still needed for total coach payroll
     // Note: adultGroupCoachPay calculation removed since we're not using package counts anymore
     const adultGroupCoachPay = 0; // Will be calculated differently if needed
