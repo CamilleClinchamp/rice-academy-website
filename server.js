@@ -1865,18 +1865,8 @@ WHERE date >= $1 AND date <= $2
     console.log(`🔍 [DEBUG] Revenue calculation completed successfully`);
     console.log(`🔍 [DEBUG] Final revenue values: adultGroup=${adultGroupRevenue}, summer=${summer_camp_revenue}, kids=${kids_camp_revenue}, private=${private_lesson_revenue}`);
     
-    } catch (revenueError) {
-      console.error('❌ [DEBUG] Error in revenue calculation:', revenueError);
-      console.error('❌ [DEBUG] Revenue error stack:', revenueError.stack);
-      
-      // Set default values to prevent undefined errors
-      adultGroupRevenue = 0;
-      summer_camp_revenue = 0;
-      kids_camp_revenue = 0;
-      private_lesson_revenue = 0;
-      
-      console.log('⚠️ [DEBUG] Using default revenue values due to error');
-    }
+    // Calculate academy commission from privates (10% of private lesson revenue)
+    let totalAcademyCommissionForPrivates = private_lesson_revenue * 0.10;
 
     const kidsGroupCoachPay = getSetting('coach_kids_group_rate') * num_kids_enrolled; // Still needed for total coach payroll
     // Note: adultGroupCoachPay calculation removed since we're not using package counts anymore
@@ -4793,7 +4783,7 @@ app.post('/api/update-payment-status', async (req, res) => {
     if (!req.session.coachId || !req.session.coachName) {
         return res.status(403).json({ message: 'Forbidden: Admin or Coach access required.' });
     }
-    // If it is a coach, let's augment req.session.user for consistent checks later if needed,
+    // If it is a coach, let's augment req.session.user for consistent checks later,
     // or simply rely on this check. For this route, this check is sufficient.
     // console.log('Access granted to coach:', req.session.coachName);
   }
