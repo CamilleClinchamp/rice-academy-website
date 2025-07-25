@@ -2282,7 +2282,8 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
       packageId: metadataPackageId,
       packagePrice: metadataPackagePrice,
       packageDescription: metadataPackageDescription,
-      packageDuration: metadataPackageDuration
+      packageDuration: metadataPackageDuration,
+      totalLessons: metadataTotalLessons
     } = session.metadata || {};
 
     // Determine the primary email for user lookup and invoice
@@ -2370,6 +2371,69 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
                         linkedStudentIdToStore        // linked_student_id
                     ]);
                     console.log(`Webhook (Setup Mode): Created initial booking ID ${bookingInsertResult.rows[0].id} for recurring program "${program}". Student: ${studentNameToStore}, Parent User ID: ${parentUserIdToStore}, Linked Student ID: ${linkedStudentIdToStore}`);
+                    
+                    // Create package record for setup mode as well
+                    
+                    // Check for required metadata before creating package
+                    if (!studentNameToStore || !program || !customerEmail) {
+                      console.warn('[Webhook Debug] Skipping package creation: missing metadata', {
+                        studentNameToStore, program, customerEmail, sessionId: session.id
+                      });
+                    } else {
+                      const existingPackageResult = await client.query(
+                        'SELECT id FROM packages WHERE email = $1 AND program = $2 AND date_of_purchase::date = CURRENT_DATE',
+                        [customerEmail, program]
+                      );
+                      if (existingPackageResult.rows.length === 0) {
+                      // Determine total lessons from metadata or fallback
+                      let totalLessons = 1;
+                      if (metadataTotalLessons && !isNaN(Number(metadataTotalLessons))) {
+                        totalLessons = Number(metadataTotalLessons);
+                      } else if (typeof metadataPackageDuration === 'string' && !isNaN(Number(metadataPackageDuration))) {
+                        totalLessons = Number(metadataPackageDuration);
+                      } else if (session.metadata?.totalLessons && !isNaN(Number(session.metadata.totalLessons))) {
+                        totalLessons = Number(session.metadata.totalLessons);
+                      }
+                      
+                      // Set classes_remaining equal to total_lessons at creation
+                      let classesRemaining = totalLessons;
+                      
+                      // Set package_ending_date to 1 month from now
+                      let packageEndingDate = null;
+                      try {
+                        const now = new Date();
+                        now.setMonth(now.getMonth() + 1);
+                        packageEndingDate = now.toISOString().slice(0, 10);
+                      } catch (e) {
+                        packageEndingDate = null;
+                      }
+                      
+                      // Insert the package with all required fields
+                      const packageInsertQuery = `
+                        INSERT INTO packages (
+                          user_id, full_name, program, package, email, phone, date_of_purchase, total_lessons, classes_remaining, package_ending_date, stripe_payment_id, student_id
+                        ) VALUES ($1, $2, $3, $4, $5, $6, NOW(), $7, $8, $9, $10, $11)
+                        RETURNING id;
+                      `;
+                      const packageValues = [
+                        parentUserIdToStore, // user_id (parent's user ID)
+                        studentNameToStore, // full_name
+                        program,            // program
+                        metadataPackageDescription || program, // package name/description
+                        customerEmail,      // email
+                        metadataPhone || null, // phone
+                        totalLessons,       // total_lessons
+                        classesRemaining,   // classes_remaining
+                        packageEndingDate,  // package_ending_date
+                        session.id,         // stripe_payment_id (Stripe session ID)
+                        linkedStudentIdToStore // student_id (null for parent/self, or the student's ID)
+                      ];
+                      const newPackageResult = await client.query(packageInsertQuery, packageValues);
+                      console.log(`Webhook (Setup Mode): Created new package ID ${newPackageResult.rows[0].id} for user ${customerEmail}, student: ${studentNameToStore}, user_id: ${parentUserIdToStore}`);
+                    } else {
+                      console.log(`Webhook (Setup Mode): Package already exists for user ${customerEmail}, program ${program} today. Skipping duplicate insert.`);
+                    }
+                  }
                     
                     // Send invoice email for this initial "setup" that might also be the first payment
                     if (customerEmail) {
@@ -2486,41 +2550,68 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
 
           // After creating the booking, also create a package record for the parent portal
           // Only do this if a package for this session does not already exist (idempotency)
-          const existingPackageResult = await client.query(
-            'SELECT id FROM packages WHERE email = $1 AND program = $2 AND date_of_purchase::date = CURRENT_DATE',
-            [customerEmail, program]
-          );
-          if (existingPackageResult.rows.length === 0) {
+          
+          // Check for required metadata before creating package
+          if (!studentNameToStore || !program || !customerEmail) {
+            console.warn('[Webhook Debug] Skipping package creation: missing metadata', {
+              studentNameToStore, program, customerEmail, sessionId: session.id
+            });
+          } else {
+            const existingPackageResult = await client.query(
+              'SELECT id FROM packages WHERE email = $1 AND program = $2 AND date_of_purchase::date = CURRENT_DATE',
+              [customerEmail, program]
+            );
+            if (existingPackageResult.rows.length === 0) {
             // Determine total lessons from metadata or fallback
             let totalLessons = 1;
-            if (typeof session.metadata?.packageDuration === 'string' && !isNaN(Number(session.metadata.packageDuration))) {
-              totalLessons = Number(session.metadata.packageDuration);
+            if (metadataTotalLessons && !isNaN(Number(metadataTotalLessons))) {
+              totalLessons = Number(metadataTotalLessons);
+            } else if (typeof metadataPackageDuration === 'string' && !isNaN(Number(metadataPackageDuration))) {
+              totalLessons = Number(metadataPackageDuration);
             } else if (session.metadata?.totalLessons && !isNaN(Number(session.metadata.totalLessons))) {
               totalLessons = Number(session.metadata.totalLessons);
             }
-            // Insert the package
+            
+            // Set classes_remaining equal to total_lessons at creation
+            let classesRemaining = totalLessons;
+            
+            // Set package_ending_date to 1 month from now
+            let packageEndingDate = null;
+            try {
+              const now = new Date();
+              now.setMonth(now.getMonth() + 1);
+              packageEndingDate = now.toISOString().slice(0, 10);
+            } catch (e) {
+              packageEndingDate = null;
+            }
+            
+            // Insert the package with all required fields
             const packageInsertQuery = `
               INSERT INTO packages (
-                full_name, program, package, email, phone, package_ending_date, total_lessons, student_id, date_of_purchase
-              ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())
+                user_id, full_name, program, package, email, phone, date_of_purchase, total_lessons, classes_remaining, package_ending_date, stripe_payment_id, student_id
+              ) VALUES ($1, $2, $3, $4, $5, $6, NOW(), $7, $8, $9, $10, $11)
               RETURNING id;
             `;
             const packageValues = [
+              parentUserIdToStore, // user_id (parent's user ID)
               studentNameToStore, // full_name
               program,            // program
-              packageDescription || program, // package name/description
+              metadataPackageDescription || program, // package name/description
               customerEmail,      // email
               metadataPhone || null, // phone
-              null,               // package_ending_date (set if you have logic for this)
               totalLessons,       // total_lessons
+              classesRemaining,   // classes_remaining
+              packageEndingDate,  // package_ending_date
+              session.id,         // stripe_payment_id (Stripe session ID)
               linkedStudentIdToStore // student_id (null for parent/self, or the student's ID)
             ];
             const newPackageResult = await client.query(packageInsertQuery, packageValues);
-            console.log(`Webhook: Created new package ID ${newPackageResult.rows[0].id} for user ${customerEmail}, student ID: ${linkedStudentIdToStore}`);
+            console.log(`Webhook: Created new package ID ${newPackageResult.rows[0].id} for user ${customerEmail}, student: ${studentNameToStore}, user_id: ${parentUserIdToStore}`);
           } else {
             console.log(`Webhook: Package already exists for user ${customerEmail}, program ${program} today. Skipping duplicate insert.`);
           }
         }
+      }
 
         // Save Stripe customer and payment method details if available (especially for new customers or new payment methods)
         if (session.customer && session.payment_intent) { // payment_intent is for 'payment' mode
@@ -5156,6 +5247,11 @@ app.delete('/api/general-schedule/:id', async (req, res) => {
 app.put('/api/admin/history/:id', async (req, res) => {
   // 1. Add console.log at the beginning of the route handler for debugging purposes.
   console.log('Original req.body:', req.body);
+  // console.log(`PUT /api/admin/history/:id - Received ID: ${req.params.id}`); // Kept for context
+  // console.log(`PUT /api/admin/history/:id - Received body:`, req.body); // Covered by above
+  // if(req.body){ // Covered by above
+  //   console.log(`PUT /api/admin/history/:id - Field: ${req.body.field}, Value: ${req.body.value}`);
+  // }
 
   if (!req.session?.user?.isAdmin) {
     return res.status(401).json({ message: 'Unauthorized: Admin only.' });
@@ -5172,6 +5268,8 @@ app.put('/api/admin/history/:id', async (req, res) => {
   if (typeof field !== 'string' || field.trim() === '') {
     return res.status(400).json({ message: 'Field name is required and must be a string.' });
   }
+  // Value can be null or other types, so typeof value === 'undefined' might be too strict if null is a valid input.
+  // The validation below will handle specific types.
 
   const allowedFields = ['program', 'coach', 'coach2', 'coach3', 'date', 'time', 'student', 'lesson_cost', 'referral_source', 'paid', 'payout_type'];
   if (!allowedFields.includes(field)) {
@@ -5318,6 +5416,10 @@ app.put('/api/admin/history/:id', async (req, res) => {
     console.error('DB Error Message:', dbError.message);
     console.error('DB Error Code:', dbError.code);
     console.error('DB Error Detail:', dbError.detail);
+    // console.error('DB Error Table:', dbError.table); // Table might not always be present
+    // console.error('DB Error Column:', dbError.column); // Column might not always be present
+    // console.error('DB Error Constraint:', dbError.constraint); // Constraint might not always be present
+    // console.error('DB Error Routine:', dbError.routine); // Routine might not always be present
     console.error('DB Error Stack:', dbError.stack); // Full stack trace
     res.status(500).json({ message: `Database error updating booking: ${dbError.message}` });
   }
@@ -5932,6 +6034,51 @@ async function ensurePackagesTable() {
         await client.query('ALTER TABLE packages ADD CONSTRAINT fk_student_package FOREIGN KEY(student_id) REFERENCES students(id) ON DELETE SET NULL;');
         console.log('Foreign key "fk_student_package" added successfully.');
       }
+    }
+
+    // Check and add 'user_id' column if it doesn't exist
+    const checkUserIdColumnQuery = `
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name='packages' AND column_name='user_id';
+    `;
+    const { rows: userIdRows } = await client.query(checkUserIdColumnQuery);
+    if (userIdRows.length === 0) {
+      console.log('"user_id" column not found in "packages" table. Attempting to add it...');
+      await client.query('ALTER TABLE packages ADD COLUMN user_id INTEGER REFERENCES users(id) ON DELETE SET NULL;');
+      console.log('"user_id" column and FK added successfully to "packages" table.');
+    } else {
+      console.log('"user_id" column already exists in "packages" table.');
+    }
+
+    // Check and add 'classes_remaining' column if it doesn't exist
+    const checkClassesRemainingColumnQuery = `
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name='packages' AND column_name='classes_remaining';
+    `;
+    const { rows: classesRemainingRows } = await client.query(checkClassesRemainingColumnQuery);
+    if (classesRemainingRows.length === 0) {
+      console.log('"classes_remaining" column not found in "packages" table. Attempting to add it...');
+      await client.query('ALTER TABLE packages ADD COLUMN classes_remaining INTEGER;');
+      console.log('"classes_remaining" column added successfully to "packages" table.');
+    } else {
+      console.log('"classes_remaining" column already exists in "packages" table.');
+    }
+
+    // Check and add 'stripe_payment_id' column if it doesn't exist
+    const checkStripePaymentIdColumnQuery = `
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name='packages' AND column_name='stripe_payment_id';
+    `;
+    const { rows: stripePaymentIdRows } = await client.query(checkStripePaymentIdColumnQuery);
+    if (stripePaymentIdRows.length === 0) {
+      console.log('"stripe_payment_id" column not found in "packages" table. Attempting to add it...');
+      await client.query('ALTER TABLE packages ADD COLUMN stripe_payment_id TEXT;');
+      console.log('"stripe_payment_id" column added successfully to "packages" table.');
+    } else {
+      console.log('"stripe_payment_id" column already exists in "packages" table.');
     }
 
   } catch (err) {
