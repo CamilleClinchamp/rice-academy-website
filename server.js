@@ -4473,6 +4473,23 @@ app.post('/api/create-checkout-session', async (req, res) => {
       allow_promotion_codes: true, 
     };
 
+    // --- Ensure metadata is also set on payment_intent_data ---
+    const paymentIntentMetadata = {
+      studentName: req.body.studentName,
+      program: req.body.program,
+      coach: req.body.coach,
+      date: req.body.date,
+      time: req.body.time,
+      email: req.body.email, // Ensure email is in metadata
+      phone: req.body.phone || '',
+      amount: req.body.amount, // This is the total amount string from booking.html
+      promoCodeAttempted: req.body.promoCode || "None",
+      packageId: req.body.packageId || '',
+      packagePrice: req.body.packagePrice || '',
+      packageDescription: req.body.packageDescription || '',
+      packageDuration: req.body.packageDuration || ''
+    };
+
     if (isRecurring) {
       // Subscription mode for recurring prices
       sessionCreateParams.mode = 'subscription';
@@ -4481,12 +4498,14 @@ app.post('/api/create-checkout-session', async (req, res) => {
         // Add other subscription_data parameters as required
       };
       sessionCreateParams.allow_promotion_codes = true;
+      // Stripe does not use payment_intent_data for subscriptions, so skip here
       console.log(`[create-checkout-session] Mode set to 'subscription' for Price ID: ${priceId}`);
     } else {
       // One-time payment + card saving
       sessionCreateParams.mode = 'payment';
       sessionCreateParams.payment_intent_data = {
         setup_future_usage: 'off_session',
+        metadata: paymentIntentMetadata
       };
       console.log(`[create-checkout-session] Mode set to 'payment' for Price ID: ${priceId}`);
     }
@@ -4562,6 +4581,9 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
       mode: 'payment',
       payment_intent_data: {
         setup_future_usage: 'off_session',
+        metadata: {
+          ...metadata
+        }
       },
       success_url: `${req.protocol}://${req.get('host')}/parent_portal.html?payment_success=true&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${req.protocol}://${req.get('host')}/cancel.html`,
@@ -4698,6 +4720,15 @@ app.post('/api/create-payment', async (req, res) => {
       mode: 'payment',
       payment_intent_data: {
         setup_future_usage: 'off_session',
+        metadata: {
+          studentName: student,
+          program: program, 
+          coach: coachesToProcess[0] || '', 
+          date: date, 
+          time: time, 
+          phone: phone || '',
+          promoCodeApplied: promoCode || "None" 
+        }
       },
       success_url: `${req.protocol}://${req.get('host')}/parent_portal.html?payment_success=true&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${req.protocol}://${req.get('host')}/cancel.html`,
@@ -4723,6 +4754,15 @@ app.post('/api/create-payment', async (req, res) => {
       sessionCreateParams.mode = 'payment';
       sessionCreateParams.payment_intent_data = {
         setup_future_usage: 'off_session',
+        metadata: {
+          studentName: student,
+          program: program, 
+          coach: coachesToProcess[0] || '', 
+          date: date, 
+          time: time, 
+          phone: phone || '',
+          promoCodeApplied: promoCode || "None" 
+        }
       };
       console.log(`[create-payment] Mode set to 'payment' for Price ID: ${priceId}`);
     }
