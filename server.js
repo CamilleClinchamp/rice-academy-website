@@ -2278,7 +2278,11 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
       amount: metadataAmount, // Amount from metadata (as string)
       // New metadata fields
       selectedStudentId: metadataSelectedStudentId,
-      actualStudentName: metadataActualStudentName
+      actualStudentName: metadataActualStudentName,
+      packageId: metadataPackageId,
+      packagePrice: metadataPackagePrice,
+      packageDescription: metadataPackageDescription,
+      packageDuration: metadataPackageDuration
     } = session.metadata || {};
 
     // Determine the primary email for user lookup and invoice
@@ -4237,7 +4241,7 @@ const PROMO_CODE_PRICES = {
 };
 
 app.post('/api/create-checkout-session', async (req, res) => {
-  const { studentName, promoCode } = req.body;
+  const { studentName, promoCode, packageId, packagePrice, packageDescription, packageDuration } = req.body;
   // Email and phone will be prioritized from request body, then session
   let { email, phone, program } = req.body;
 
@@ -4332,7 +4336,11 @@ app.post('/api/create-checkout-session', async (req, res) => {
         phone: req.body.phone || '',
         amount: req.body.amount, // This is the total amount string from booking.html
         // originalRequestAmount: originalAmountFromRequest !== undefined ? originalAmountFromRequest.toString() : "N/A", // This can be simplified if 'amount' is reliable
-        promoCodeAttempted: req.body.promoCode || "None"
+        promoCodeAttempted: req.body.promoCode || "None",
+        packageId: req.body.packageId || '',
+        packagePrice: req.body.packagePrice || '',
+        packageDescription: req.body.packageDescription || '',
+        packageDuration: req.body.packageDuration || ''
       },
       allow_promotion_codes: true, 
     };
