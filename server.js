@@ -2483,6 +2483,43 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
           const newBookingResult = await client.query(insertQuery, insertValues);
           bookingId = newBookingResult.rows[0].id;
           console.log(`Webhook: Created new booking ID ${bookingId} for session ${session.id}. Student: ${studentNameToStore}, ParentUID: ${parentUserIdToStore}, LinkedStudentUID: ${linkedStudentIdToStore}`);
+
+          // After creating the booking, also create a package record for the parent portal
+          // Only do this if a package for this session does not already exist (idempotency)
+          const existingPackageResult = await client.query(
+            'SELECT id FROM packages WHERE email = $1 AND program = $2 AND date_of_purchase::date = CURRENT_DATE',
+            [customerEmail, program]
+          );
+          if (existingPackageResult.rows.length === 0) {
+            // Determine total lessons from metadata or fallback
+            let totalLessons = 1;
+            if (typeof session.metadata?.packageDuration === 'string' && !isNaN(Number(session.metadata.packageDuration))) {
+              totalLessons = Number(session.metadata.packageDuration);
+            } else if (session.metadata?.totalLessons && !isNaN(Number(session.metadata.totalLessons))) {
+              totalLessons = Number(session.metadata.totalLessons);
+            }
+            // Insert the package
+            const packageInsertQuery = `
+              INSERT INTO packages (
+                full_name, program, package, email, phone, package_ending_date, total_lessons, student_id, date_of_purchase
+              ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())
+              RETURNING id;
+            `;
+            const packageValues = [
+              studentNameToStore, // full_name
+              program,            // program
+              packageDescription || program, // package name/description
+              customerEmail,      // email
+              metadataPhone || null, // phone
+              null,               // package_ending_date (set if you have logic for this)
+              totalLessons,       // total_lessons
+              linkedStudentIdToStore // student_id (null for parent/self, or the student's ID)
+            ];
+            const newPackageResult = await client.query(packageInsertQuery, packageValues);
+            console.log(`Webhook: Created new package ID ${newPackageResult.rows[0].id} for user ${customerEmail}, student ID: ${linkedStudentIdToStore}`);
+          } else {
+            console.log(`Webhook: Package already exists for user ${customerEmail}, program ${program} today. Skipping duplicate insert.`);
+          }
         }
 
         // Save Stripe customer and payment method details if available (especially for new customers or new payment methods)
