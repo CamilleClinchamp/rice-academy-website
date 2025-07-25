@@ -5156,11 +5156,6 @@ app.delete('/api/general-schedule/:id', async (req, res) => {
 app.put('/api/admin/history/:id', async (req, res) => {
   // 1. Add console.log at the beginning of the route handler for debugging purposes.
   console.log('Original req.body:', req.body);
-  // console.log(`PUT /api/admin/history/:id - Received ID: ${req.params.id}`); // Kept for context
-  // console.log(`PUT /api/admin/history/:id - Received body:`, req.body); // Covered by above
-  // if(req.body){ // Covered by above
-  //   console.log(`PUT /api/admin/history/:id - Field: ${req.body.field}, Value: ${req.body.value}`);
-  // }
 
   if (!req.session?.user?.isAdmin) {
     return res.status(401).json({ message: 'Unauthorized: Admin only.' });
@@ -5177,8 +5172,6 @@ app.put('/api/admin/history/:id', async (req, res) => {
   if (typeof field !== 'string' || field.trim() === '') {
     return res.status(400).json({ message: 'Field name is required and must be a string.' });
   }
-  // Value can be null or other types, so typeof value === 'undefined' might be too strict if null is a valid input.
-  // The validation below will handle specific types.
 
   const allowedFields = ['program', 'coach', 'coach2', 'coach3', 'date', 'time', 'student', 'lesson_cost', 'referral_source', 'paid', 'payout_type'];
   if (!allowedFields.includes(field)) {
@@ -5325,10 +5318,6 @@ app.put('/api/admin/history/:id', async (req, res) => {
     console.error('DB Error Message:', dbError.message);
     console.error('DB Error Code:', dbError.code);
     console.error('DB Error Detail:', dbError.detail);
-    // console.error('DB Error Table:', dbError.table); // Table might not always be present
-    // console.error('DB Error Column:', dbError.column); // Column might not always be present
-    // console.error('DB Error Constraint:', dbError.constraint); // Constraint might not always be present
-    // console.error('DB Error Routine:', dbError.routine); // Routine might not always be present
     console.error('DB Error Stack:', dbError.stack); // Full stack trace
     res.status(500).json({ message: `Database error updating booking: ${dbError.message}` });
   }
