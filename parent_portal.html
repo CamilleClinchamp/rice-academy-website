@@ -438,25 +438,7 @@
             </div>
             <!-- NEW Tennis Class Scheduler End -->
             ` : ''}
-            <!-- Active Packages Stats - Moved to bottom -->
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
-                <h3 class="text-sm uppercase tracking-wider text-gray-500">Active Packages</h3>
-                <p id="parentActivePackages" class="text-3xl font-bold mt-2">0</p> 
-              </div>
-              <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
-                <h3 class="text-sm uppercase tracking-wider text-gray-500">Total Lessons</h3>
-                <p id="parentTotalLessons" class="text-3xl font-bold mt-2">0</p>
-              </div>
-              <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
-                <h3 class="text-sm uppercase tracking-wider text-gray-500">Remaining Lessons</h3>
-                <p id="parentRemainingLessons" class="text-3xl font-bold mt-2">0</p>
-              </div>
-              <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
-                <h3 class="text-sm uppercase tracking-wider text-gray-500">Package Expires</h3>
-                <p id="parentPackageExpires" class="text-3xl font-bold mt-2">N/A</p>
-              </div>
-            </div>
+
           </div>`;
         pageContent.innerHTML = html;
         const dynamicWelcomeMessageElement = pageContent.querySelector('h2.text-2xl.font-bold');
@@ -493,60 +475,7 @@
           studentFilterButtonsContainer.innerHTML = '<p class="text-sm text-gray-500">No students with active packages found for scheduling.</p>';
         }
 
-        // Calculate and populate parent-specific package data for dashboard
-        // This needs to be adapted if dashboard stats should reflect the currentActiveStudentId
-        // For now, it shows aggregate data for the parent.
-        if (userPackagesData && userPackagesData.length > 0) {
-          const parentActivePackagesCount = userPackagesData.filter(pkg => {
-            const endDate = pkg.package_ending_date ? new Date(pkg.package_ending_date) : null;
-            return !endDate || endDate >= new Date(); // Active if no end date or end date is in the future
-          }).length;
-          
-          const parentTotalLessonsCount = userPackagesData.reduce((sum, pkg) => sum + (pkg.total_lessons || 0), 0);
-          
-          // Remaining lessons and expiry would ideally be fetched from a student-specific package if currentActiveStudentId is set.
-          // For now, this is still parent aggregate.
-          // This logic for remaining lessons is a placeholder.
-          let parentRemainingLessonsCount = 0; // Placeholder
-          let soonestExpiry = null;
-          // This calculation will be more accurate once calendar data per student is integrated
-          // For now, sum up from userPackagesData or use data from studentSchedulesState if available for currentActiveStudentId
 
-          if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId]) {
-            parentRemainingLessonsCount = studentSchedulesState[currentActiveStudentId].remainingLessons;
-            if (studentSchedulesState[currentActiveStudentId].expirationDate) {
-                soonestExpiry = new Date(studentSchedulesState[currentActiveStudentId].expirationDate);
-            }
-          } else { // Fallback to less accurate parent-level aggregate if no student selected or state not ready
-             userPackagesData.forEach(pkg => {
-                const purchaseDate = new Date(pkg.date_of_purchase);
-                const currentDate = new Date();
-                const millisecondsPerWeek = 1000 * 60 * 60 * 24 * 7;
-                const weeksPassed = Math.floor((currentDate - purchaseDate) / millisecondsPerWeek);
-                const totalLessonsInPackage = Number(pkg.total_lessons) || 0;
-                parentRemainingLessonsCount += Math.max(0, totalLessonsInPackage - (weeksPassed * 4)); // Example placeholder
-
-                if (pkg.package_ending_date) {
-                    const expiry = new Date(pkg.package_ending_date);
-                    if (expiry >= currentDate && (!soonestExpiry || expiry < soonestExpiry)) {
-                        soonestExpiry = expiry;
-                    }
-                }
-            });
-          }
-          const parentSoonestExpiryDateString = soonestExpiry ? soonestExpiry.toLocaleDateString() : "N/A";
-
-          document.getElementById('parentActivePackages').textContent = parentActivePackagesCount;
-          document.getElementById('parentTotalLessons').textContent = parentTotalLessonsCount;
-          document.getElementById('parentRemainingLessons').textContent = parentRemainingLessonsCount;
-          document.getElementById('parentPackageExpires').textContent = parentSoonestExpiryDateString;
-
-        } else {
-          document.getElementById('parentActivePackages').textContent = '0';
-          document.getElementById('parentTotalLessons').textContent = '0';
-          document.getElementById('parentRemainingLessons').textContent = '0';
-          document.getElementById('parentPackageExpires').textContent = 'N/A';
-        }
         
         // Initialize or re-initialize calendar data, filtered by currentActiveStudentId
         await initializeCalendarData(currentActiveStudentId); 
