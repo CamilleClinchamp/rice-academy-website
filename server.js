@@ -671,9 +671,86 @@ async function handleCheckoutSessionCompleted(session) {
 
     console.log(`💳 Payment record created with ID: ${paymentResult.rows[0].id}`);
 
+    // NEW: Fetch line items from Stripe to get product information
+    let lineItems = [];
+    let productInfo = null;
+    
+    try {
+      if (!stripe) {
+        console.warn('⚠️ Stripe not initialized, skipping line item fetch');
+        throw new Error('Stripe not initialized');
+      }
+      
+      console.log('🔍 Fetching line items from Stripe session...');
+      lineItems = await stripe.checkout.sessions.listLineItems(session.id);
+      console.log(`📦 Found ${lineItems.data.length} line items in session`);
+      
+      if (lineItems.data.length > 0) {
+        console.log(`📦 Processing ${lineItems.data.length} line item(s)...`);
+        
+        // For now, we'll process the first line item
+        // In the future, you might want to handle multiple line items differently
+        const lineItem = lineItems.data[0];
+        console.log('📋 Line item details:', {
+          price_id: lineItem.price?.id,
+          product_id: lineItem.price?.product,
+          description: lineItem.description,
+          amount_total: lineItem.amount_total,
+          quantity: lineItem.quantity
+        });
+        
+        // Extract product information from line item
+        productInfo = {
+          priceId: lineItem.price?.id,
+          productId: lineItem.price?.product,
+          description: lineItem.description,
+          amountTotal: lineItem.amount_total,
+          quantity: lineItem.quantity
+        };
+        
+        // Log additional line items if there are more than one
+        if (lineItems.data.length > 1) {
+          console.log(`⚠️ Multiple line items found (${lineItems.data.length}). Only processing the first one.`);
+          lineItems.data.slice(1).forEach((item, index) => {
+            console.log(`📋 Additional line item ${index + 2}:`, {
+              price_id: item.price?.id,
+              description: item.description,
+              amount_total: item.amount_total,
+              quantity: item.quantity
+            });
+          });
+        }
+        
+        // Map price ID to program/package using the helper function
+        const mappedProgram = mapPriceIdToProgram(lineItem.price?.id);
+        if (mappedProgram) {
+          console.log(`🎯 Mapped price ID ${lineItem.price?.id} to program: ${mappedProgram}`);
+          
+          // Update the session metadata with the mapped program if not already present
+          if (!session.metadata) session.metadata = {};
+          if (!session.metadata.program) {
+            session.metadata.program = mappedProgram;
+            console.log(`📝 Updated session metadata with program: ${mappedProgram}`);
+          }
+          
+          // Also update the local program variable
+          if (!program) {
+            program = mappedProgram;
+            console.log(`📝 Updated local program variable: ${mappedProgram}`);
+          }
+        } else {
+          console.warn(`⚠️ Price ID ${lineItem.price?.id} not found in PRICE_IDS mapping and could not be inferred`);
+        }
+      }
+    } catch (stripeError) {
+      console.error('❌ Error fetching line items from Stripe:', stripeError);
+      console.log('⚠️ Continuing with metadata-based program detection...');
+    }
+
     // Create package using the dedicated function for consistency
-    if (program) {
-      const packageResult = await createPackageFromStripeSession(session, client);
+    // Now we have both metadata and line item information
+    if (program || productInfo) {
+      const packageResult = await createPackageFromStripeSession(session, client, productInfo);
       
       if (packageResult.success) {
         console.log(`📦 Package created with ID: ${packageResult.packageId}`);
@@ -683,7 +760,7 @@ async function handleCheckoutSessionCompleted(session) {
         // The payment was still successful
       }
     } else {
-      console.log('⚠️ Skipping package creation - missing program in metadata');
+      console.log('⚠️ Skipping package creation - missing program in metadata and no product info from line items');
     }
 
     // Update user with Stripe customer info if available
@@ -908,6 +985,33 @@ const PRICE_IDS = {
   "Adult Clinic - 1/wk": "price_placeholder_adult_clinic_1wk"
 };
 
+// Helper function to map price ID to program name
+function mapPriceIdToProgram(priceId) {
+  if (!priceId) return null;
+  
+  const mappedProgram = Object.entries(PRICE_IDS).find(([name, id]) => id === priceId);
+  if (mappedProgram) {
+    return mappedProgram[0]; // Return the program name
+  }
+  
+  // If not found in PRICE_IDS, try to infer from the price ID itself
+  console.log(`🔍 Price ID ${priceId} not found in PRICE_IDS mapping, attempting to infer program...`);
+  
+  // You can add additional logic here to infer programs based on price ID patterns
+  // For example, if price IDs follow a naming convention
+  if (priceId.includes('private') || priceId.includes('lesson')) {
+    return 'Private Lesson';
+  } else if (priceId.includes('kids') || priceId.includes('camp')) {
+    return 'Kids Camp';
+  } else if (priceId.includes('adult') || priceId.includes('clinic')) {
+    return 'Adult Clinic';
+  } else if (priceId.includes('high') || priceId.includes('performance')) {
+    return 'High Performance';
+  }
+  
+  return null;
+}
+
 let stripe;
 const stripeEnv = process.env.STRIPE_ENV;
 let secretKey;
@@ -1006,11 +1110,46 @@ app.post('/api/webhook/validate', async (req, res) => {
     const metadata = session.metadata || {};
     const customerEmail = session.customer_details?.email || metadata.email;
     
+    // NEW: Fetch line items
+    let lineItems = [];
+    let productInfo = null;
+    let mappedProgram = null;
+    
+    try {
+      if (stripe) {
+        lineItems = await stripe.checkout.sessions.listLineItems(sessionId);
+        if (lineItems.data.length > 0) {
+          const lineItem = lineItems.data[0];
+          productInfo = {
+            priceId: lineItem.price?.id,
+            productId: lineItem.price?.product,
+            description: lineItem.description,
+            amountTotal: lineItem.amount_total,
+            quantity: lineItem.quantity
+          };
+          mappedProgram = mapPriceIdToProgram(lineItem.price?.id);
+        }
+      }
+    } catch (stripeError) {
+      console.error('Error fetching line items:', stripeError);
+    }
+    
     const validation = {
       sessionId: session.id,
       status: session.status,
       customerEmail,
       metadata: metadata,
+      lineItems: {
+        count: lineItems.data?.length || 0,
+        items: lineItems.data?.map(item => ({
+          price_id: item.price?.id,
+          description: item.description,
+          amount_total: item.amount_total,
+          quantity: item.quantity
+        })) || []
+      },
+      productInfo,
+      mappedProgram,
       requiredFields: {
         email: !!customerEmail,
         program: !!metadata.program,
@@ -1018,7 +1157,7 @@ app.post('/api/webhook/validate', async (req, res) => {
         package_name: !!metadata.package_name,
         lesson_count: !!metadata.lesson_count
       },
-      allRequiredPresent: !!(customerEmail && metadata.program && metadata.studentName)
+      allRequiredPresent: !!(customerEmail && (metadata.program || mappedProgram) && metadata.studentName)
     };
 
     res.json(validation);
@@ -2760,7 +2899,7 @@ app.post('/api/test-create-package', async (req, res) => {
 });
 
 // ---- Standalone Package Creation Function ----
-async function createPackageFromStripeSession(session, client) {
+async function createPackageFromStripeSession(session, client, productInfo = null) {
   try {
     // Extract metadata from Stripe session with proper validation
     const {
@@ -2798,10 +2937,34 @@ async function createPackageFromStripeSession(session, client) {
       return { success: false, error: 'Missing required metadata: customer email' };
     }
 
-    if (!program) {
+    // Enhanced program detection: use productInfo if available, fallback to metadata
+    let finalProgram = program;
+    let finalPackageDescription = metadataPackageDescription || metadataPackageName || program;
+    
+    if (productInfo) {
+      console.log('🔍 Using product information from line items for package creation');
+      
+      // If we have product info but no program from metadata, try to derive it
+      if (!finalProgram && productInfo.priceId) {
+        const mappedProgram = mapPriceIdToProgram(productInfo.priceId);
+        if (mappedProgram) {
+          finalProgram = mappedProgram;
+          console.log(`🎯 Derived program from price ID: ${finalProgram}`);
+        }
+      }
+      
+      // Use line item description if available and no package description from metadata
+      if (!finalPackageDescription && productInfo.description) {
+        finalPackageDescription = productInfo.description;
+        console.log(`📝 Using line item description: ${finalPackageDescription}`);
+      }
+    }
+
+    if (!finalProgram) {
       console.error('❌ Package creation failed: Missing program', {
         sessionId: session.id,
         program,
+        productInfo,
         metadata: session.metadata
       });
       return { success: false, error: 'Missing required metadata: program' };
@@ -2819,13 +2982,14 @@ async function createPackageFromStripeSession(session, client) {
     }
 
     // Additional validation: ensure we have at least a program name
-    if (!program || program.trim() === '') {
+    if (!finalProgram || finalProgram.trim() === '') {
       console.error('❌ Package creation failed: Invalid program name', {
         sessionId: session.id,
-        program,
+        finalProgram,
+        productInfo,
         metadata: session.metadata
       });
-      return { success: false, error: 'Invalid program name in metadata' };
+      return { success: false, error: 'Invalid program name in metadata or product info' };
     }
 
     // Find user (parent) by email
@@ -2879,8 +3043,8 @@ async function createPackageFromStripeSession(session, client) {
     const packageValues = [
       parentUserId, // user_id (parent's user ID)
       studentNameToStore || 'Unknown Student', // full_name (fallback)
-      program.trim(), // program (trimmed)
-      metadataPackageDescription || metadataPackageName || program, // package name/description
+      finalProgram.trim(), // program (trimmed) - using finalProgram
+      finalPackageDescription, // package name/description - using finalPackageDescription
       customerEmail, // email
       metadataPhone || null, // phone
       totalLessons, // total_lessons
@@ -2893,7 +3057,7 @@ async function createPackageFromStripeSession(session, client) {
     const newPackageResult = await client.query(packageInsertQuery, packageValues);
     const packageId = newPackageResult.rows[0].id;
 
-    console.log(`✅ Successfully created package ID ${packageId} for user ${customerEmail}, student: ${studentNameToStore}, program: ${program}`);
+    console.log(`✅ Successfully created package ID ${packageId} for user ${customerEmail}, student: ${studentNameToStore}, program: ${finalProgram}`);
     
     return { 
       success: true, 
