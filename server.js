@@ -555,6 +555,230 @@ const sessionStore = new pgSession({
   createTableIfMissing: true,
 });
 
+// ---- Stripe Webhook ----
+// IMPORTANT: This route must be BEFORE the express.json() middleware
+// to ensure raw body is available for signature verification
+app.post('/api/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
+  console.log('🔔 Webhook received:', {
+    method: req.method,
+    url: req.url,
+    headers: {
+      'stripe-signature': req.headers['stripe-signature'] ? 'present' : 'missing',
+      'content-type': req.headers['content-type'],
+      'user-agent': req.headers['user-agent']
+    },
+    bodyLength: req.body ? req.body.length : 0
+  });
+
+  let event;
+  
+  try {
+    // Verify webhook signature
+    event = stripe.webhooks.constructEvent(
+      req.body,
+      req.headers['stripe-signature'],
+      process.env.STRIPE_WEBHOOK_SECRET
+    );
+    console.log('✅ Webhook signature verified successfully');
+  } catch (err) {
+    console.error('❌ Webhook signature verification failed:', {
+      error: err.message,
+      type: err.type,
+      code: err.code
+    });
+    return res.status(400).json({ 
+      error: 'Webhook signature verification failed',
+      message: err.message 
+    });
+  }
+
+  // Handle the event
+  try {
+    switch (event.type) {
+      case 'checkout.session.completed':
+        await handleCheckoutSessionCompleted(event.data.object);
+        break;
+      case 'payment_intent.succeeded':
+        console.log('💰 Payment succeeded:', event.data.object.id);
+        break;
+      case 'payment_intent.payment_failed':
+        console.log('❌ Payment failed:', event.data.object.id);
+        break;
+      default:
+        console.log(`ℹ️ Unhandled event type: ${event.type}`);
+    }
+
+    res.json({ received: true });
+  } catch (err) {
+    console.error('❌ Error processing webhook:', {
+      eventType: event.type,
+      error: err.message,
+      stack: err.stack
+    });
+    res.status(500).json({ 
+      error: 'Webhook processing failed',
+      message: err.message 
+    });
+  }
+});
+
+// Handle checkout.session.completed events
+async function handleCheckoutSessionCompleted(session) {
+  console.log(`🎯 Processing checkout.session.completed for session: ${session.id}`);
+  console.log('📋 Session details:', {
+    id: session.id,
+    mode: session.mode,
+    customer_email: session.customer_details?.email,
+    amount_total: session.amount_total,
+    currency: session.currency,
+    metadata: session.metadata
+  });
+
+  const client = await pool.connect();
+  
+  try {
+    // Extract metadata
+    const {
+      studentName,
+      program,
+      email: metadataEmail,
+      phone: metadataPhone,
+      billing,
+      student: metadataStudentId,
+      package_name: metadataPackageName,
+      package_price: metadataPackagePrice,
+      lesson_count: metadataLessonCount,
+      selectedStudentId: metadataSelectedStudentId,
+      actualStudentName: metadataActualStudentName,
+      packageId: metadataPackageId,
+      packageDescription: metadataPackageDescription,
+      packageDuration: metadataPackageDuration,
+      totalLessons: metadataTotalLessons
+    } = session.metadata || {};
+
+    const customerEmail = session.customer_details?.email || metadataEmail;
+    
+    if (!customerEmail) {
+      throw new Error('No customer email found in session');
+    }
+
+    console.log('📊 Extracted metadata:', {
+      customerEmail,
+      studentName,
+      program,
+      phone: metadataPhone,
+      billing,
+      studentId: metadataStudentId,
+      packageName: metadataPackageName,
+      packagePrice: metadataPackagePrice,
+      lessonCount: metadataLessonCount
+    });
+
+    // Find or create user
+    let userId = null;
+    const userResult = await client.query(
+      'SELECT id FROM users WHERE email = $1',
+      [customerEmail]
+    );
+
+    if (userResult.rows.length > 0) {
+      userId = userResult.rows[0].id;
+      console.log(`👤 Found existing user ID: ${userId}`);
+    } else {
+      // Create new user if not exists
+      const newUserResult = await client.query(
+        'INSERT INTO users (email, full_name, phone) VALUES ($1, $2, $3) RETURNING id',
+        [customerEmail, studentName || 'Unknown', metadataPhone || null]
+      );
+      userId = newUserResult.rows[0].id;
+      console.log(`👤 Created new user ID: ${userId}`);
+    }
+
+    // Insert payment record
+    const paymentResult = await client.query(
+      `INSERT INTO payments (
+        user_id, 
+        stripe_session_id, 
+        amount, 
+        currency, 
+        status, 
+        metadata
+      ) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+      [
+        userId,
+        session.id,
+        session.amount_total,
+        session.currency,
+        'completed',
+        JSON.stringify(session.metadata)
+      ]
+    );
+
+    console.log(`💳 Payment record created with ID: ${paymentResult.rows[0].id}`);
+
+    // Create package if metadata is available
+    if (metadataPackageName && metadataLessonCount) {
+      const packageResult = await client.query(
+        `INSERT INTO packages (
+          full_name,
+          program,
+          package,
+          email,
+          phone,
+          date_of_purchase,
+          package_ends,
+          package_ending_date,
+          total_lessons,
+          classes_remaining,
+          user_id,
+          student_id,
+          stripe_payment_id
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
+        [
+          studentName || metadataActualStudentName || 'Unknown',
+          program || 'Unknown Program',
+          metadataPackageName,
+          customerEmail,
+          metadataPhone || null,
+          new Date(),
+          new Date(Date.now() + (parseInt(metadataPackageDuration) || 30) * 24 * 60 * 60 * 1000),
+          new Date(Date.now() + (parseInt(metadataPackageDuration) || 30) * 24 * 60 * 60 * 1000),
+          parseInt(metadataLessonCount) || parseInt(metadataTotalLessons) || 1,
+          parseInt(metadataLessonCount) || parseInt(metadataTotalLessons) || 1,
+          userId,
+          metadataStudentId || metadataSelectedStudentId || null,
+          session.id
+        ]
+      );
+
+      console.log(`📦 Package created with ID: ${packageResult.rows[0].id}`);
+    } else {
+      console.log('⚠️ Skipping package creation - missing required metadata');
+    }
+
+    // Update user with Stripe customer info if available
+    if (session.customer) {
+      await client.query(
+        'UPDATE users SET stripe_customer_id = $1 WHERE id = $2',
+        [session.customer, userId]
+      );
+      console.log(`🔗 Updated user ${userId} with Stripe customer ID: ${session.customer}`);
+    }
+
+    console.log(`✅ Successfully processed checkout session: ${session.id}`);
+
+  } catch (error) {
+    console.error('❌ Error in handleCheckoutSessionCompleted:', {
+      sessionId: session.id,
+      error: error.message,
+      stack: error.stack
+    });
+    throw error; // Re-throw to be caught by the main webhook handler
+  } finally {
+    client.release();
+  }
+}
+
 // Core Global Middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -2249,472 +2473,70 @@ app.put('/api/admin/update-booking/:id', async (req, res) => {
 });
 
 // ---- Stripe Webhook ----
-app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
+// IMPORTANT: This route must be BEFORE the express.json() middleware
+// to ensure raw body is available for signature verification
+app.post('/api/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
+  console.log('🔔 Webhook received:', {
+    method: req.method,
+    url: req.url,
+    headers: {
+      'stripe-signature': req.headers['stripe-signature'] ? 'present' : 'missing',
+      'content-type': req.headers['content-type'],
+      'user-agent': req.headers['user-agent']
+    },
+    bodyLength: req.body ? req.body.length : 0
+  });
+
   let event;
+  
   try {
+    // Verify webhook signature
     event = stripe.webhooks.constructEvent(
       req.body,
       req.headers['stripe-signature'],
       process.env.STRIPE_WEBHOOK_SECRET
     );
+    console.log('✅ Webhook signature verified successfully');
   } catch (err) {
-    console.error('⚠️ Webhook signature verification failed.', err);
-    return res.status(400).send('Webhook error');
-  }
-
-  if (event.type === 'checkout.session.completed') {
-    const session = event.data.object; // Renamed to 'session' for clarity
-    console.log(`Webhook: checkout.session.completed for session ID: ${session.id}, mode: ${session.mode}, metadata: ${JSON.stringify(session.metadata)}`);
-    
-    // Log specific webhook metadata fields for debugging
-    console.log('[Webhook Debug] Key metadata fields:', {
-      student: session.metadata?.student,
-      package_name: session.metadata?.package_name,
-      package_price: session.metadata?.package_price,
-      lesson_count: session.metadata?.lesson_count,
-      studentName: session.metadata?.studentName,
-      program: session.metadata?.program,
-      email: session.metadata?.email
+    console.error('❌ Webhook signature verification failed:', {
+      error: err.message,
+      type: err.type,
+      code: err.code
     });
-
-    // Destructure metadata safely
-    const {
-      studentName,
-      program,
-      coach,
-      date: lessonDate, // Renamed to avoid conflict with Date object
-      time: lessonTime,
-      email: metadataEmail, // Email from metadata
-      phone: metadataPhone,
-      amount: metadataAmount, // Amount from metadata (as string)
-      
-      // Webhook-specific metadata fields (new format)
-      student: metadataStudentId, // Student ID for webhook
-      package_name: metadataPackageName, // Package name for webhook
-      package_price: metadataPackagePrice, // Package price for webhook
-      lesson_count: metadataLessonCount, // Lesson count for webhook
-      
-      // Additional metadata fields
-      selectedStudentId: metadataSelectedStudentId,
-      actualStudentName: metadataActualStudentName,
-      packageId: metadataPackageId,
-      packageDescription: metadataPackageDescription,
-      packageDuration: metadataPackageDuration,
-      totalLessons: metadataTotalLessons
-    } = session.metadata || {};
-
-    // Determine the primary email for user lookup and invoice
-    const customerEmail = session.customer_details?.email || metadataEmail;
-
-    if (session.mode === 'setup') {
-      console.log('Webhook: Processing setup intent completion.');
-      if (session.setup_intent) {
-        try {
-          const setupIntent = await stripe.setupIntents.retrieve(session.setup_intent);
-          const customerId = setupIntent.customer;
-          const paymentMethodId = setupIntent.payment_method;
-
-          if (customerId && paymentMethodId && customerEmail) {
-            console.log(`Webhook: Storing Stripe customer ID: ${customerId} and Payment Method ID: ${paymentMethodId} for user email: ${customerEmail}`);
-            const client = await pool.connect();
-            try {
-              const updateUserQuery = `
-                UPDATE users 
-                SET stripe_customer_id = $1, stripe_payment_method_id = $2 
-                WHERE email = $3
-                RETURNING id;
-              `;
-              const result = await client.query(updateUserQuery, [customerId, paymentMethodId, customerEmail]);
-              if (result.rowCount > 0) {
-                console.log(`Webhook: Successfully updated user ${customerEmail} (ID: ${result.rows[0].id}) with Stripe info.`);
-                
-                // If this setup was for a recurring program, create the initial booking now.
-                // This assumes the 'program' in metadata correctly identifies a recurring plan.
-                if (program && program.toLowerCase().includes('monthly')) { // Example check
-                    console.log(`Webhook (Setup Mode): Program "${program}" detected as recurring. Creating initial booking.`);
-                    
-                    // Find user ID for linking
-                    let dbUserId = null;
-                    const userResult = await client.query('SELECT id FROM users WHERE email = $1 LIMIT 1', [customerEmail]);
-                    if (userResult.rows.length > 0) {
-                        dbUserId = userResult.rows[0].id;
-                    }
-
-                    // Insert initial booking for the recurring plan
-                    // The lesson_cost for a subscription might be represented by the plan's price,
-                    // or it could be stored as null if managed entirely by Stripe subscriptions.
-                    // For consistency, if an amount was in metadata (even if from a setup price), use it.
-                    const lessonCostForDb = metadataAmount ? parseFloat(metadataAmount) : null;
-
-                    const insertBookingQuery = `
-                        INSERT INTO bookings (student, program, coach, date, time, email, phone, lesson_cost, paid, session_id, student_id, parent_user_id, linked_student_id)
-                        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, TRUE, $9, $10, $11, $12)
-                        RETURNING id;
-                    `;
-                    // Note: For linked_student_id, more sophisticated logic would be needed if studentName could be a child's name.
-                    // Assuming studentName from metadata is the primary user/payer for now.
-                    // For self-booking, metadataActualStudentName is parent's name, metadataSelectedStudentId is parent's users.id
-                    // For child booking, metadataActualStudentName is child's name, metadataSelectedStudentId is child's students.id
-
-                    let studentNameToStore = metadataActualStudentName || studentName || customerEmail;
-                    let parentUserIdToStore = null;
-                    let linkedStudentIdToStore = null;
-
-                    if (dbUserId) { // Parent is found in users table
-                        parentUserIdToStore = dbUserId;
-                        if (metadataSelectedStudentId && metadataSelectedStudentId !== dbUserId.toString()) {
-                            // If selectedStudentId is present and different from parent's ID, it's a child's students.id
-                            linkedStudentIdToStore = parseInt(metadataSelectedStudentId, 10);
-                            // studentNameToStore is already metadataActualStudentName (child's name)
-                        } else {
-                            // Booking for parent themselves, or selectedStudentId was parent's id
-                            // studentNameToStore is already metadataActualStudentName (parent's name)
-                        }
-                    }
-
-
-                    const bookingInsertResult = await client.query(insertBookingQuery, [
-                        studentNameToStore,           // student
-                        program,                      // program
-                        coach || null,                // coach
-                        lessonDate || new Date().toISOString().split('T')[0], // date (fallback to today)
-                        lessonTime || 'N/A',          // time
-                        customerEmail,                // email
-                        metadataPhone || null,        // phone
-                        lessonCostForDb,              // lesson_cost
-                        session.id,                   // session_id (Stripe session ID)
-                        parentUserIdToStore,          // student_id (legacy parent user ID column)
-                        parentUserIdToStore,          // parent_user_id
-                        linkedStudentIdToStore        // linked_student_id
-                    ]);
-                    console.log(`Webhook (Setup Mode): Created initial booking ID ${bookingInsertResult.rows[0].id} for recurring program "${program}". Student: ${studentNameToStore}, Parent User ID: ${parentUserIdToStore}, Linked Student ID: ${linkedStudentIdToStore}`);
-                    
-                    // Create package record for setup mode as well
-                    
-                              // Check for required metadata before creating package
-          if (!studentNameToStore || !program || !customerEmail) {
-            console.warn('[Webhook Debug] Skipping package creation: missing metadata', {
-              studentNameToStore, program, customerEmail, sessionId: session.id
-            });
-          } else if (!metadataPackageName && !metadataPackageDescription) {
-            console.warn('[Webhook Debug] Skipping package creation: missing package name/description', {
-              metadataPackageName, metadataPackageDescription, sessionId: session.id
-            });
-          } else if (!metadataLessonCount && !metadataTotalLessons) {
-            console.warn('[Webhook Debug] Skipping package creation: missing lesson count', {
-              metadataLessonCount, metadataTotalLessons, sessionId: session.id
-            });
-          } else {
-                      // Check if package already exists for this session (using stripe_payment_id for idempotency)
-                      const existingPackageResult = await client.query(
-                        'SELECT id FROM packages WHERE stripe_payment_id = $1',
-                        [session.id]
-                      );
-                      
-                      if (existingPackageResult.rows.length === 0) {
-                        try {
-                          // Determine total lessons from metadata or fallback
-                          let totalLessons = 1;
-                          if (metadataLessonCount && !isNaN(Number(metadataLessonCount))) {
-                            totalLessons = Number(metadataLessonCount);
-                          } else if (metadataTotalLessons && !isNaN(Number(metadataTotalLessons))) {
-                            totalLessons = Number(metadataTotalLessons);
-                          } else if (typeof metadataPackageDuration === 'string' && !isNaN(Number(metadataPackageDuration))) {
-                            totalLessons = Number(metadataPackageDuration);
-                          } else if (session.metadata?.totalLessons && !isNaN(Number(session.metadata.totalLessons))) {
-                            totalLessons = Number(session.metadata.totalLessons);
-                          }
-                          
-                          // Set classes_remaining equal to total_lessons at creation
-                          let classesRemaining = totalLessons;
-                          
-                          // Set package_ending_date to 1 month from now
-                          let packageEndingDate = null;
-                          try {
-                            const now = new Date();
-                            now.setMonth(now.getMonth() + 1);
-                            packageEndingDate = now.toISOString().slice(0, 10);
-                          } catch (e) {
-                            packageEndingDate = null;
-                          }
-                          
-                          // Insert the package with all required fields
-                          const packageInsertQuery = `
-                            INSERT INTO packages (
-                              user_id, full_name, program, package, email, phone, date_of_purchase, total_lessons, classes_remaining, package_ending_date, stripe_payment_id, student_id
-                            ) VALUES ($1, $2, $3, $4, $5, $6, CURRENT_DATE, $7, $8, $9, $10, $11)
-                            RETURNING id;
-                          `;
-                          const packageValues = [
-                            parentUserIdToStore, // user_id (parent's user ID)
-                            studentNameToStore, // full_name
-                            program,            // program
-                            metadataPackageName || metadataPackageDescription || program, // package name/description
-                            customerEmail,      // email
-                            metadataPhone || null, // phone
-                            totalLessons,       // total_lessons
-                            classesRemaining,   // classes_remaining
-                            packageEndingDate,  // package_ending_date
-                            session.id,         // stripe_payment_id (Stripe session ID)
-                            linkedStudentIdToStore // student_id (null for parent/self, or the student's ID)
-                          ];
-                          const newPackageResult = await client.query(packageInsertQuery, packageValues);
-                          console.log(`✅ Webhook (Setup Mode): Successfully created new package ID ${newPackageResult.rows[0].id} for user ${customerEmail}, student: ${studentNameToStore}, user_id: ${parentUserIdToStore}, program: ${program}`);
-                        } catch (packageError) {
-                          console.error('❌ Webhook (Setup Mode): Error creating package record:', packageError);
-                          // Don't throw here - we want to continue with the rest of the webhook processing
-                        }
-                      } else {
-                        console.log(`ℹ️ Webhook (Setup Mode): Package already exists for session ${session.id}. Skipping duplicate insert.`);
-                      }
-                    }
-                    
-                    // Send invoice email for this initial "setup" that might also be the first payment
-                    if (customerEmail) {
-                         await sendInvoiceEmail(customerEmail, session); // session here is the setup session
-                    }
-                }
-
-              } else {
-                console.warn(`Webhook: No user found with email ${customerEmail} to update Stripe info.`);
-              }
-            } catch (dbError) {
-              console.error('Webhook: Database error during setup intent processing:', dbError);
-            } finally {
-              client.release();
-            }
-          } else {
-            console.warn('Webhook: Missing customerId, paymentMethodId, or customerEmail in setup intent session.');
-          }
-        } catch (stripeError) {
-          console.error('Webhook: Error retrieving SetupIntent from Stripe:', stripeError);
-        }
-      } else {
-        console.warn('Webhook: checkout.session.completed in setup mode but no setup_intent ID found.');
-      }
-    } else if (session.mode === 'payment' || session.mode === 'subscription') {
-      console.log(`Webhook: Processing ${session.mode} completion.`);
-      const client = await pool.connect();
-      try {
-        await client.query('BEGIN');
-
-        // Check if a booking for this session.id already exists
-        const existingBookingResult = await client.query('SELECT id, paid FROM bookings WHERE session_id = $1 LIMIT 1', [session.id]);
-
-        let bookingId;
-        let isNewBooking = false;
-
-        if (existingBookingResult.rows.length > 0) {
-          // Booking exists, update it
-          bookingId = existingBookingResult.rows[0].id;
-          console.log(`Webhook: Found existing booking ID ${bookingId} for session ${session.id}. Updating paid status.`);
-          if (!existingBookingResult.rows[0].paid) {
-            await client.query('UPDATE bookings SET paid = TRUE WHERE id = $1', [bookingId]);
-          }
-        } else {
-          // Booking does not exist, create it
-          isNewBooking = true;
-          console.log(`Webhook: No existing booking found for session ${session.id}. Creating new booking.`);
-          if (!studentName || !program || !lessonDate || !lessonTime || !customerEmail) {
-            console.error('Webhook: Missing critical metadata for creating new booking:', session.metadata);
-            // Decide if to throw error or log and skip. For now, log and skip.
-            await client.query('ROLLBACK');
-            res.status(400).send('Webhook error: Missing metadata for new booking.');
-            return;
-          }
-
-          let dbUserId = null; // This will be the parent's users.id
-          let studentNameToStore = metadataActualStudentName || studentName || customerEmail; // Default to actual name, fallback
-          let parentUserIdToStore = null;
-          let linkedStudentIdToStore = null;
-
-          // Try to find user (parent) by email to link the booking
-          const userResult = await client.query('SELECT id FROM users WHERE email = $1 LIMIT 1', [customerEmail]);
-          if (userResult.rows.length > 0) {
-            dbUserId = userResult.rows[0].id;
-            parentUserIdToStore = dbUserId;
-            console.log(`Webhook: Found parent user ID ${dbUserId} for email ${customerEmail}.`);
-
-            if (metadataSelectedStudentId && metadataSelectedStudentId !== dbUserId.toString()) {
-              // A specific student was selected, and it's not the parent booking for themselves
-              const parsedStudentId = parseInt(metadataSelectedStudentId, 10);
-              if (!isNaN(parsedStudentId)) {
-                linkedStudentIdToStore = parsedStudentId;
-                // studentNameToStore is already metadataActualStudentName (child's name)
-                 console.log(`Webhook: Booking for linked student. Student Name: ${studentNameToStore}, Linked Student ID: ${linkedStudentIdToStore}, Parent User ID: ${parentUserIdToStore}`);
-              } else {
-                console.warn(`Webhook: metadataSelectedStudentId '${metadataSelectedStudentId}' is not a valid integer. Proceeding as if booking for parent or manually entered name.`);
-                 // studentNameToStore remains as metadataActualStudentName or fallback
-              }
-            } else {
-              // Booking for parent themselves, or selectedStudentId was parent's id, or not provided/invalid
-              // studentNameToStore is already metadataActualStudentName (parent's name) or fallback
-              console.log(`Webhook: Booking for parent or manually entered name. Student Name: ${studentNameToStore}, Parent User ID: ${parentUserIdToStore}`);
-            }
-          } else {
-            console.log(`Webhook: No user found for email ${customerEmail}. Booking will not be linked to a parent_user_id initially. Student Name: ${studentNameToStore}`);
-            // studentNameToStore is metadataActualStudentName or fallback
-          }
-          
-          // Determine lesson_cost from Stripe session (amount_total) or fallback to metadata if necessary
-          const lessonCostForDb = session.amount_total ? (session.amount_total / 100.0) : (metadataAmount ? parseFloat(metadataAmount) : null);
-
-          const insertQuery = `
-            INSERT INTO bookings (student, program, coach, date, time, email, phone, lesson_cost, paid, session_id, student_id, parent_user_id, linked_student_id)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, TRUE, $9, $10, $11, $12)
-            RETURNING id;
-          `;
-          const insertValues = [
-            studentNameToStore,
-            program,
-            coach || null,
-            lessonDate,
-            lessonTime,
-            customerEmail,
-            metadataPhone || null,
-            lessonCostForDb,
-            session.id, // Stripe session ID
-            parentUserIdToStore, // student_id (legacy parent user id column)
-            parentUserIdToStore, // parent_user_id (newly emphasized parent user id column)
-            linkedStudentIdToStore // linked_student_id (actual student's ID from students table)
-          ];
-          const newBookingResult = await client.query(insertQuery, insertValues);
-          bookingId = newBookingResult.rows[0].id;
-          console.log(`Webhook: Created new booking ID ${bookingId} for session ${session.id}. Student: ${studentNameToStore}, ParentUID: ${parentUserIdToStore}, LinkedStudentUID: ${linkedStudentIdToStore}`);
-
-          // After creating the booking, also create a package record for the parent portal
-          // Only do this if a package for this session does not already exist (idempotency)
-          
-          // Check for required metadata before creating package
-          if (!studentNameToStore || !program || !customerEmail) {
-            console.warn('[Webhook Debug] Skipping package creation: missing metadata', {
-              studentNameToStore, program, customerEmail, sessionId: session.id
-            });
-          } else if (!metadataPackageName && !metadataPackageDescription) {
-            console.warn('[Webhook Debug] Skipping package creation: missing package name/description', {
-              metadataPackageName, metadataPackageDescription, sessionId: session.id
-            });
-          } else if (!metadataLessonCount && !metadataTotalLessons) {
-            console.warn('[Webhook Debug] Skipping package creation: missing lesson count', {
-              metadataLessonCount, metadataTotalLessons, sessionId: session.id
-            });
-          } else {
-            // Check if package already exists for this session (using stripe_payment_id for idempotency)
-            const existingPackageResult = await client.query(
-              'SELECT id FROM packages WHERE stripe_payment_id = $1',
-              [session.id]
-            );
-            
-            if (existingPackageResult.rows.length === 0) {
-              try {
-                // Determine total lessons from metadata or fallback
-                let totalLessons = 1;
-                if (metadataLessonCount && !isNaN(Number(metadataLessonCount))) {
-                  totalLessons = Number(metadataLessonCount);
-                } else if (metadataTotalLessons && !isNaN(Number(metadataTotalLessons))) {
-                  totalLessons = Number(metadataTotalLessons);
-                } else if (typeof metadataPackageDuration === 'string' && !isNaN(Number(metadataPackageDuration))) {
-                  totalLessons = Number(metadataPackageDuration);
-                } else if (session.metadata?.totalLessons && !isNaN(Number(session.metadata.totalLessons))) {
-                  totalLessons = Number(session.metadata.totalLessons);
-                }
-                
-                // Set classes_remaining equal to total_lessons at creation
-                let classesRemaining = totalLessons;
-                
-                // Set package_ending_date to 1 month from now
-                let packageEndingDate = null;
-                try {
-                  const now = new Date();
-                  now.setMonth(now.getMonth() + 1);
-                  packageEndingDate = now.toISOString().slice(0, 10);
-                } catch (e) {
-                  packageEndingDate = null;
-                }
-                
-                // Insert the package with all required fields
-                const packageInsertQuery = `
-                  INSERT INTO packages (
-                    user_id, full_name, program, package, email, phone, date_of_purchase, total_lessons, classes_remaining, package_ending_date, stripe_payment_id, student_id
-                  ) VALUES ($1, $2, $3, $4, $5, $6, CURRENT_DATE, $7, $8, $9, $10, $11)
-                  RETURNING id;
-                `;
-                const packageValues = [
-                  parentUserIdToStore, // user_id (parent's user ID)
-                  studentNameToStore, // full_name
-                  program,            // program
-                  metadataPackageName || metadataPackageDescription || program, // package name/description
-                  customerEmail,      // email
-                  metadataPhone || null, // phone
-                  totalLessons,       // total_lessons
-                  classesRemaining,   // classes_remaining
-                  packageEndingDate,  // package_ending_date
-                  session.id,         // stripe_payment_id (Stripe session ID)
-                  linkedStudentIdToStore // student_id (null for parent/self, or the student's ID)
-                ];
-                const newPackageResult = await client.query(packageInsertQuery, packageValues);
-                console.log(`✅ Webhook: Successfully created new package ID ${newPackageResult.rows[0].id} for user ${customerEmail}, student: ${studentNameToStore}, user_id: ${parentUserIdToStore}, program: ${program}`);
-              } catch (packageError) {
-                console.error('❌ Webhook: Error creating package record:', packageError);
-                // Don't throw here - we want to continue with the rest of the webhook processing
-              }
-            } else {
-              console.log(`ℹ️ Webhook: Package already exists for session ${session.id}. Skipping duplicate insert.`);
-            }
-          }
-      }
-
-        // Save Stripe customer and payment method details if available (especially for new customers or new payment methods)
-        if (session.customer && session.payment_intent) { // payment_intent is for 'payment' mode
-            const paymentIntent = await stripe.paymentIntents.retrieve(session.payment_intent);
-            if (paymentIntent.customer && paymentIntent.payment_method && customerEmail) {
-                 const updateUserStripeInfoQuery = `
-                    UPDATE users SET stripe_customer_id = $1, stripe_payment_method_id = $2 
-                    WHERE email = $3 AND (stripe_customer_id IS NULL OR stripe_payment_method_id IS NULL)
-                    RETURNING id;`;
-                // Only update if not already set, or always update if that's preferred.
-                await client.query(updateUserStripeInfoQuery, [paymentIntent.customer, paymentIntent.payment_method, customerEmail]);
-                console.log(`Webhook: Attempted to save/update Stripe info for ${customerEmail} from payment intent.`);
-            }
-        } else if (session.customer && session.subscription) { // subscription is for 'subscription' mode
-            // For subscriptions, the payment method is often linked to the subscription or customer.
-            // Retrieve subscription to get default_payment_method
-            const subscription = await stripe.subscriptions.retrieve(session.subscription);
-            if (subscription.customer && subscription.default_payment_method && customerEmail) {
-                const updateUserStripeInfoQuery = `
-                    UPDATE users SET stripe_customer_id = $1, stripe_payment_method_id = $2 
-                    WHERE email = $3 AND (stripe_customer_id IS NULL OR stripe_payment_method_id IS NULL)
-                    RETURNING id;`;
-                await client.query(updateUserStripeInfoQuery, [subscription.customer, subscription.default_payment_method, customerEmail]);
-                console.log(`Webhook: Attempted to save/update Stripe info for ${customerEmail} from subscription.`);
-            }
-        }
-
-
-        await client.query('COMMIT');
-        
-        // Send invoice email
-        if (customerEmail) {
-          await sendInvoiceEmail(customerEmail, session);
-        } else {
-          console.warn(`Webhook: Cannot send invoice for session ${session.id}, customer email not found.`);
-        }
-
-      } catch (dbError) {
-        if (client) await client.query('ROLLBACK');
-        console.error('Webhook: Database error during payment/subscription completion processing:', dbError);
-        res.status(500).send('Webhook DB error');
-        return; // Important to return after sending response
-      } finally {
-        if (client) client.release();
-      }
-    } else {
-      console.log(`Webhook: Received checkout.session.completed for unhandled mode: ${session.mode}`);
-    }
-  } else {
-    console.log(`Webhook: Received unhandled event type ${event.type}`);
+    return res.status(400).json({ 
+      error: 'Webhook signature verification failed',
+      message: err.message 
+    });
   }
-  res.sendStatus(200);
+
+  // Handle the event
+  try {
+    switch (event.type) {
+      case 'checkout.session.completed':
+        await handleCheckoutSessionCompleted(event.data.object);
+        break;
+      case 'payment_intent.succeeded':
+        console.log('💰 Payment succeeded:', event.data.object.id);
+        break;
+      case 'payment_intent.payment_failed':
+        console.log('❌ Payment failed:', event.data.object.id);
+        break;
+      default:
+        console.log(`ℹ️ Unhandled event type: ${event.type}`);
+    }
+
+    res.json({ received: true });
+  } catch (err) {
+    console.error('❌ Error processing webhook:', {
+      eventType: event.type,
+      error: err.message,
+      stack: err.stack
+    });
+    res.status(500).json({ 
+      error: 'Webhook processing failed',
+      message: err.message 
+    });
+  }
 });
 
 // ---- Test endpoint to manually create package from existing session ----
