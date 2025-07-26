@@ -1358,7 +1358,23 @@
         const session_id = urlParams.get('session_id');
         // We can use the session_id to get more details about the purchase if needed
         // For now, just show a generic message.
-        alert("Payment successful! Please select the days you are planning to come to the camp.");
+        showPaymentSuccessModal();
+      }
+    }
+
+    // Function to show payment success modal
+    function showPaymentSuccessModal() {
+      const modal = document.getElementById('paymentSuccessModal');
+      if (modal) {
+        modal.classList.remove('hidden');
+      }
+    }
+
+    // Function to hide payment success modal
+    function hidePaymentSuccessModal() {
+      const modal = document.getElementById('paymentSuccessModal');
+      if (modal) {
+        modal.classList.add('hidden');
       }
     }
 
@@ -1475,22 +1491,44 @@
       }
     }
 
-    // Add event listeners to close the modal
+    // Add event listeners to close the modals
     document.addEventListener('DOMContentLoaded', () => {
+      // Day Selection Modal
       const closeModalButton = document.getElementById('closeModal');
-      const modalOverlay = document.getElementById('daySelectionModal');
+      const daySelectionModalOverlay = document.getElementById('daySelectionModal');
 
       if (closeModalButton) {
         closeModalButton.addEventListener('click', hideDaySelectionModal);
       }
 
-      if (modalOverlay) {
-        modalOverlay.addEventListener('click', (event) => {
-          if (event.target === modalOverlay) {
+      if (daySelectionModalOverlay) {
+        daySelectionModalOverlay.addEventListener('click', (event) => {
+          if (event.target === daySelectionModalOverlay) {
             hideDaySelectionModal();
           }
         });
       }
+
+      // Payment Success Modal
+      const paymentSuccessModalOverlay = document.getElementById('paymentSuccessModal');
+      
+      if (paymentSuccessModalOverlay) {
+        paymentSuccessModalOverlay.addEventListener('click', (event) => {
+          if (event.target === paymentSuccessModalOverlay) {
+            hidePaymentSuccessModal();
+          }
+        });
+      }
+
+      // Close payment success modal with Escape key
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+          const paymentSuccessModal = document.getElementById('paymentSuccessModal');
+          if (paymentSuccessModal && !paymentSuccessModal.classList.contains('hidden')) {
+            hidePaymentSuccessModal();
+          }
+        }
+      });
     });
 
     function triggerPulsateOnce() {
@@ -1524,6 +1562,30 @@
         <div class="items-center px-4 py-3">
           <button id="closeModal" class="px-4 py-2 bg-gray-500 text-white text-base font-medium rounded-md w-full shadow-sm hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-300">
             Close
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payment Success Modal -->
+  <div id="paymentSuccessModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden z-50">
+    <div class="relative top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 p-8 border-4 border-blue-500 w-96 shadow-2xl rounded-lg bg-white">
+      <div class="text-center">
+        <div class="mb-4">
+          <svg class="mx-auto h-16 w-16 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+        </div>
+        <h3 class="text-2xl font-bold text-gray-900 mb-4">Payment Successful!</h3>
+        <div class="mb-6">
+          <p class="text-lg text-gray-700 leading-relaxed">
+            Please select the days you are planning to come to the camp.
+          </p>
+        </div>
+        <div class="flex justify-center">
+          <button onclick="hidePaymentSuccessModal()" class="px-6 py-3 bg-blue-600 text-white text-lg font-semibold rounded-lg shadow-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 transition-colors duration-200">
+            Got it!
           </button>
         </div>
       </div>
