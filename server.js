@@ -2391,12 +2391,20 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
                     
                     // Create package record for setup mode as well
                     
-                    // Check for required metadata before creating package
-                    if (!studentNameToStore || !program || !customerEmail) {
-                      console.warn('[Webhook Debug] Skipping package creation: missing metadata', {
-                        studentNameToStore, program, customerEmail, sessionId: session.id
-                      });
-                    } else {
+                              // Check for required metadata before creating package
+          if (!studentNameToStore || !program || !customerEmail) {
+            console.warn('[Webhook Debug] Skipping package creation: missing metadata', {
+              studentNameToStore, program, customerEmail, sessionId: session.id
+            });
+          } else if (!metadataPackageName && !metadataPackageDescription) {
+            console.warn('[Webhook Debug] Skipping package creation: missing package name/description', {
+              metadataPackageName, metadataPackageDescription, sessionId: session.id
+            });
+          } else if (!metadataLessonCount && !metadataTotalLessons) {
+            console.warn('[Webhook Debug] Skipping package creation: missing lesson count', {
+              metadataLessonCount, metadataTotalLessons, sessionId: session.id
+            });
+          } else {
                       // Check if package already exists for this session (using stripe_payment_id for idempotency)
                       const existingPackageResult = await client.query(
                         'SELECT id FROM packages WHERE stripe_payment_id = $1',
@@ -2582,6 +2590,14 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
             console.warn('[Webhook Debug] Skipping package creation: missing metadata', {
               studentNameToStore, program, customerEmail, sessionId: session.id
             });
+          } else if (!metadataPackageName && !metadataPackageDescription) {
+            console.warn('[Webhook Debug] Skipping package creation: missing package name/description', {
+              metadataPackageName, metadataPackageDescription, sessionId: session.id
+            });
+          } else if (!metadataLessonCount && !metadataTotalLessons) {
+            console.warn('[Webhook Debug] Skipping package creation: missing lesson count', {
+              metadataLessonCount, metadataTotalLessons, sessionId: session.id
+            });
           } else {
             // Check if package already exists for this session (using stripe_payment_id for idempotency)
             const existingPackageResult = await client.query(
@@ -2699,6 +2715,162 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
     console.log(`Webhook: Received unhandled event type ${event.type}`);
   }
   res.sendStatus(200);
+});
+
+// ---- Test endpoint to manually create package from existing session ----
+app.post('/api/test-create-package', async (req, res) => {
+  const { sessionId } = req.body;
+  
+  if (!sessionId) {
+    return res.status(400).json({ error: 'Session ID is required' });
+  }
+
+  try {
+    // Retrieve the session from Stripe
+    const session = await stripe.checkout.sessions.retrieve(sessionId);
+    
+    if (!session) {
+      return res.status(404).json({ error: 'Session not found' });
+    }
+
+    console.log('Testing package creation for session:', sessionId);
+    console.log('Session metadata:', session.metadata);
+
+    // Simulate webhook processing
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      // Extract metadata (same as webhook)
+      const {
+        studentName,
+        program,
+        coach,
+        date: lessonDate,
+        time: lessonTime,
+        email: metadataEmail,
+        phone: metadataPhone,
+        amount: metadataAmount,
+        student: metadataStudentId,
+        package_name: metadataPackageName,
+        package_price: metadataPackagePrice,
+        lesson_count: metadataLessonCount,
+        selectedStudentId: metadataSelectedStudentId,
+        actualStudentName: metadataActualStudentName,
+        packageId: metadataPackageId,
+        packageDescription: metadataPackageDescription,
+        packageDuration: metadataPackageDuration,
+        totalLessons: metadataTotalLessons
+      } = session.metadata || {};
+
+      const customerEmail = session.customer_details?.email || metadataEmail;
+      
+      // Check if package already exists
+      const existingPackageResult = await client.query(
+        'SELECT id FROM packages WHERE stripe_payment_id = $1',
+        [session.id]
+      );
+      
+      if (existingPackageResult.rows.length > 0) {
+        await client.query('ROLLBACK');
+        return res.json({ 
+          success: false, 
+          message: 'Package already exists for this session',
+          packageId: existingPackageResult.rows[0].id
+        });
+      }
+
+      // Determine values for package creation
+      let studentNameToStore = metadataActualStudentName || studentName || customerEmail;
+      let parentUserIdToStore = null;
+      let linkedStudentIdToStore = null;
+
+      // Try to find user by email
+      const userResult = await client.query('SELECT id FROM users WHERE email = $1 LIMIT 1', [customerEmail]);
+      if (userResult.rows.length > 0) {
+        parentUserIdToStore = userResult.rows[0].id;
+        
+        if (metadataSelectedStudentId && metadataSelectedStudentId !== parentUserIdToStore.toString()) {
+          const parsedStudentId = parseInt(metadataSelectedStudentId, 10);
+          if (!isNaN(parsedStudentId)) {
+            linkedStudentIdToStore = parsedStudentId;
+          }
+        }
+      }
+
+      // Determine total lessons
+      let totalLessons = 1;
+      if (metadataLessonCount && !isNaN(Number(metadataLessonCount))) {
+        totalLessons = Number(metadataLessonCount);
+      } else if (metadataTotalLessons && !isNaN(Number(metadataTotalLessons))) {
+        totalLessons = Number(metadataTotalLessons);
+      } else if (typeof metadataPackageDuration === 'string' && !isNaN(Number(metadataPackageDuration))) {
+        totalLessons = Number(metadataPackageDuration);
+      }
+
+      // Set package ending date
+      let packageEndingDate = null;
+      try {
+        const now = new Date();
+        now.setMonth(now.getMonth() + 1);
+        packageEndingDate = now.toISOString().slice(0, 10);
+      } catch (e) {
+        packageEndingDate = null;
+      }
+
+      // Create package
+      const packageInsertQuery = `
+        INSERT INTO packages (
+          user_id, full_name, program, package, email, phone, date_of_purchase, total_lessons, classes_remaining, package_ending_date, stripe_payment_id, student_id
+        ) VALUES ($1, $2, $3, $4, $5, $6, CURRENT_DATE, $7, $8, $9, $10, $11)
+        RETURNING id;
+      `;
+      
+      const packageValues = [
+        parentUserIdToStore,
+        studentNameToStore,
+        program,
+        metadataPackageName || metadataPackageDescription || program,
+        customerEmail,
+        metadataPhone || null,
+        totalLessons,
+        totalLessons, // classes_remaining starts equal to total_lessons
+        packageEndingDate,
+        session.id,
+        linkedStudentIdToStore
+      ];
+
+      const newPackageResult = await client.query(packageInsertQuery, packageValues);
+      
+      await client.query('COMMIT');
+      
+      res.json({
+        success: true,
+        message: 'Package created successfully',
+        packageId: newPackageResult.rows[0].id,
+        metadata: session.metadata,
+        processedData: {
+          studentNameToStore,
+          program,
+          customerEmail,
+          totalLessons,
+          parentUserIdToStore,
+          linkedStudentIdToStore
+        }
+      });
+
+    } catch (dbError) {
+      await client.query('ROLLBACK');
+      console.error('Database error during test package creation:', dbError);
+      res.status(500).json({ error: 'Database error', details: dbError.message });
+    } finally {
+      client.release();
+    }
+
+  } catch (stripeError) {
+    console.error('Stripe error during test package creation:', stripeError);
+    res.status(500).json({ error: 'Stripe error', details: stripeError.message });
+  }
 });
 
 // ---- Standalone Package Creation Function ----
@@ -4865,7 +5037,20 @@ app.post('/api/test-metadata', (req, res) => {
 
 // ---- New Route for Stripe Setup Intent Checkout Session ----
 app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
-  const { studentName, program, email, phone, promoCode } = req.body;
+  const { 
+    studentName, 
+    program, 
+    email, 
+    phone, 
+    promoCode,
+    selectedStudentId,
+    actualStudentName,
+    packageId,
+    packagePrice,
+    packageDescription,
+    packageDuration,
+    totalLessons
+  } = req.body;
 
   if (!email) {
     return res.status(400).json({ error: 'Email is required.' });
@@ -4873,6 +5058,34 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
   if (!program) {
     return res.status(400).json({ error: 'Program selection is required.' });
   }
+
+  // Calculate or determine package details for metadata (same logic as create-checkout-session)
+  let packageName = packageDescription || program;
+  let packagePriceValue = packagePrice || '0';
+  let lessonCount = totalLessons || packageDuration || '1';
+  let studentId = selectedStudentId || null;
+  
+  // Validate and sanitize metadata values
+  if (typeof packagePriceValue === 'string') {
+    packagePriceValue = packagePriceValue.toString();
+  }
+  if (typeof lessonCount === 'string') {
+    lessonCount = lessonCount.toString();
+  }
+  if (studentId && typeof studentId !== 'string') {
+    studentId = studentId.toString();
+  }
+
+  // Log metadata for debugging
+  console.log('[create-setup-intent-checkout-session] Metadata preparation:', {
+    studentName,
+    program,
+    studentId,
+    packageName,
+    packagePriceValue,
+    lessonCount,
+    email
+  });
 
   if (!stripe) {
     console.error('/api/create-setup-intent-checkout-session: Stripe is not initialized.');
@@ -4900,11 +5113,28 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
     }
 
     const metadata = {
+      // Core booking information
       studentName,
       program,
       email,
       phone,
-      billing: isWeeklyPlan ? 'weekly' : 'monthly', // Set billing metadata
+      billing: isWeeklyPlan ? 'weekly' : 'monthly',
+      
+      // Package information (required for webhook)
+      student: studentId, // Student ID for webhook
+      package_name: packageName, // Package name for webhook
+      package_price: packagePriceValue, // Package price for webhook
+      lesson_count: lessonCount, // Lesson count for webhook
+      
+      // Additional metadata for enhanced functionality
+      selectedStudentId: studentId,
+      actualStudentName: actualStudentName || studentName,
+      packageId: packageId || '',
+      packagePrice: packagePriceValue,
+      packageDescription: packageDescription || '',
+      packageDuration: packageDuration || '',
+      totalLessons: lessonCount,
+      promoCodeAttempted: promoCode || "None"
     };
 
     const sessionCreateParams = {

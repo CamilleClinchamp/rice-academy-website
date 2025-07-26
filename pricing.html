@@ -669,12 +669,30 @@
                 const studentNameForStripePayload = currentUser.firstName || "Valued Customer";
                 const emailForStripePayload = currentUser.email;
                 const phoneForStripePayload = currentUser.phone || "";
+                // Find the plan to get the price
+                let planPrice = "0";
+                for (const category in plans) {
+                  const foundPlan = plans[category].find(plan => plan.title === programTitle);
+                  if (foundPlan) {
+                    planPrice = foundPlan.price.replace('$', ''); // Remove $ symbol
+                    break;
+                  }
+                }
+
                 const stripePayload = {
                   studentName: studentNameForStripePayload,
                   email: emailForStripePayload,
                   phone: phoneForStripePayload,
                   program: programTitle, // Use the original programTitle for Stripe's product lookup
-                  totalLessons: totalLessons // Add totalLessons for webhook
+                  totalLessons: totalLessons, // Add totalLessons for webhook
+                  // Add required metadata fields for webhook
+                  packageName: packageName,
+                  packageDescription: packageName, // Use packageName as description
+                  packagePrice: planPrice, // Add package price
+                  packageDuration: totalLessons.toString(), // Use totalLessons as duration
+                  // For pricing page, we don't have student ID, so set to null
+                  selectedStudentId: null,
+                  actualStudentName: studentNameForStripePayload
                 };
                 if (couponCode) {
                   stripePayload.promoCode = couponCode;
