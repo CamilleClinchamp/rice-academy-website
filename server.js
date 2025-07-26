@@ -1012,6 +1012,65 @@ function mapPriceIdToProgram(priceId) {
   return null;
 }
 
+// Helper function to calculate total lessons based on program name
+function calculateTotalLessonsFromProgram(programName) {
+  if (!programName || typeof programName !== 'string') {
+    console.log(`📊 [Lesson Calculation] Invalid program name: "${programName}", defaulting to 1 lesson`);
+    return 1; // Default fallback
+  }
+  
+  const program = programName.toLowerCase();
+  let totalLessons = 1; // Default fallback
+  
+  // High Performance programs
+  if (program.includes('high performance')) {
+    if (program.includes('5 classes') || program.includes('5/wk') || program.includes('5 per week')) {
+      totalLessons = 5; // 5 classes per week
+    } else if (program.includes('4 classes') || program.includes('4/wk') || program.includes('4 per week')) {
+      totalLessons = 4; // 4 classes per week
+    } else if (program.includes('2 classes') || program.includes('2/wk') || program.includes('2 per week')) {
+      totalLessons = 2; // 2 classes per week
+    } else if (program.includes('day pass')) {
+      totalLessons = 1; // Single day pass
+    }
+  }
+  // Kids Camp programs
+  else if (program.includes('kids camp')) {
+    if (program.includes('weekly') || program.includes('3/wk') || program.includes('3 per week')) {
+      totalLessons = 3; // 3 classes per week
+    } else if (program.includes('day pass')) {
+      totalLessons = 1; // Single day pass
+    }
+  }
+  // Adult Clinic programs
+  else if (program.includes('adult clinic') || program.includes('adult')) {
+    if (program.includes('1/wk') || program.includes('1 per week')) {
+      totalLessons = 1; // 1 class per week
+    } else if (program.includes('day pass')) {
+      totalLessons = 1; // Single day pass
+    }
+  }
+  // Private lessons
+  else if (program.includes('private') || program.includes('private lesson')) {
+    totalLessons = 1; // Single private lesson
+  }
+  // Summer Camp
+  else if (program.includes('summer camp')) {
+    if (program.includes('day pass')) {
+      totalLessons = 1; // Single day pass
+    } else {
+      totalLessons = 1; // Default to 1 for summer camp
+    }
+  }
+  // 3 classes/week (generic pattern)
+  else if (program.includes('3 classes') || program.includes('3/wk') || program.includes('3 per week')) {
+    totalLessons = 3; // 3 classes per week
+  }
+  
+  console.log(`📊 [Lesson Calculation] Program: "${programName}" → ${totalLessons} lessons`);
+  return totalLessons;
+}
+
 let stripe;
 const stripeEnv = process.env.STRIPE_ENV;
 let secretKey;
@@ -2823,15 +2882,8 @@ app.post('/api/test-create-package', async (req, res) => {
         }
       }
 
-      // Determine total lessons
-      let totalLessons = 1;
-      if (metadataLessonCount && !isNaN(Number(metadataLessonCount))) {
-        totalLessons = Number(metadataLessonCount);
-      } else if (metadataTotalLessons && !isNaN(Number(metadataTotalLessons))) {
-        totalLessons = Number(metadataTotalLessons);
-      } else if (typeof metadataPackageDuration === 'string' && !isNaN(Number(metadataPackageDuration))) {
-        totalLessons = Number(metadataPackageDuration);
-      }
+      // Determine total lessons based on program name
+      let totalLessons = calculateTotalLessonsFromProgram(program);
 
       // Set package ending date
       let packageEndingDate = null;
@@ -3010,14 +3062,7 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
     }
 
     // Determine total lessons from metadata or fallback
-    let totalLessons = 1;
-    if (metadataTotalLessons && !isNaN(Number(metadataTotalLessons))) {
-      totalLessons = Number(metadataTotalLessons);
-    } else if (typeof metadataPackageDuration === 'string' && !isNaN(Number(metadataPackageDuration))) {
-      totalLessons = Number(metadataPackageDuration);
-    } else if (session.metadata?.totalLessons && !isNaN(Number(session.metadata.totalLessons))) {
-      totalLessons = Number(session.metadata.totalLessons);
-    }
+    let totalLessons = calculateTotalLessonsFromProgram(finalProgram);
 
     // Set classes_remaining equal to total_lessons at creation
     let classesRemaining = totalLessons;
