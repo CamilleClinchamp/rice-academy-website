@@ -577,7 +577,7 @@ async function handleCheckoutSessionCompleted(session) {
     // Start a database transaction
     await client.query('BEGIN');
 
-    // Extract metadata with proper fallbacks
+    // Extract metadata with proper fallbacks and validation
     const {
       studentName,
       program,
@@ -596,6 +596,7 @@ async function handleCheckoutSessionCompleted(session) {
       totalLessons: metadataTotalLessons
     } = session.metadata || {};
 
+    // Determine customer email with fallback logic
     const customerEmail = session.customer_details?.email || metadataEmail;
     
     if (!customerEmail) {
@@ -611,10 +612,12 @@ async function handleCheckoutSessionCompleted(session) {
       studentId: metadataStudentId,
       packageName: metadataPackageName,
       packagePrice: metadataPackagePrice,
-      lessonCount: metadataLessonCount
+      lessonCount: metadataLessonCount,
+      selectedStudentId: metadataSelectedStudentId,
+      actualStudentName: metadataActualStudentName
     });
 
-    // Check if this session has already been processed
+    // Check if this session has already been processed (idempotency)
     const existingPayment = await client.query(
       'SELECT id FROM payments WHERE stripe_session_id = $1',
       [session.id]
@@ -646,7 +649,7 @@ async function handleCheckoutSessionCompleted(session) {
       console.log(`👤 Created new user ID: ${userId}`);
     }
 
-    // Insert payment record
+    // Insert payment record with proper error handling
     const paymentResult = await client.query(
       `INSERT INTO payments (
         user_id, 
@@ -709,6 +712,127 @@ async function handleCheckoutSessionCompleted(session) {
     client.release();
   }
 }
+
+// Stripe Webhook Handler - MUST be defined BEFORE express.json() middleware
+// This route handles raw body data for signature verification
+app.post('/api/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
+  console.log('🔔 Webhook received:', {
+    method: req.method,
+    url: req.url,
+    headers: {
+      'stripe-signature': req.headers['stripe-signature'] ? 'present' : 'missing',
+      'content-type': req.headers['content-type'],
+      'user-agent': req.headers['user-agent']
+    },
+    bodyLength: req.body ? req.body.length : 0
+  });
+
+  // Check if webhook secret is configured
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!webhookSecret) {
+    console.error('❌ STRIPE_WEBHOOK_SECRET is not configured');
+    return res.status(500).json({ 
+      error: 'Webhook secret not configured',
+      message: 'STRIPE_WEBHOOK_SECRET environment variable is missing' 
+    });
+  }
+
+  let event;
+  
+  try {
+    // Verify webhook signature using the raw body
+    event = stripe.webhooks.constructEvent(
+      req.body,
+      req.headers['stripe-signature'],
+      webhookSecret
+    );
+    console.log('✅ Webhook signature verified successfully');
+    console.log('📋 Event type:', event.type);
+  } catch (err) {
+    console.error('❌ Webhook signature verification failed:', {
+      error: err.message,
+      type: err.type,
+      code: err.code
+    });
+    // Always return 200 for webhook signature failures to prevent retries
+    return res.status(200).json({ 
+      error: 'Webhook signature verification failed',
+      message: err.message 
+    });
+  }
+
+  // Handle the event
+  try {
+    switch (event.type) {
+      case 'checkout.session.completed':
+        console.log('🎯 Processing checkout.session.completed event');
+        console.log('📋 Event data object:', {
+          id: event.data.object.id,
+          mode: event.data.object.mode,
+          customer_email: event.data.object.customer_details?.email,
+          amount_total: event.data.object.amount_total,
+          currency: event.data.object.currency,
+          metadata_keys: event.data.object.metadata ? Object.keys(event.data.object.metadata) : []
+        });
+        
+        // Process the checkout session completion
+        await handleCheckoutSessionCompleted(event.data.object);
+        break;
+        
+      case 'payment_intent.succeeded':
+        console.log('💰 Payment succeeded:', event.data.object.id);
+        // Handle successful payment intents if needed
+        break;
+        
+      case 'payment_intent.payment_failed':
+        console.log('❌ Payment failed:', event.data.object.id);
+        // Handle failed payment intents if needed
+        break;
+        
+      case 'invoice.payment_succeeded':
+        console.log('📄 Invoice payment succeeded:', event.data.object.id);
+        // Handle successful invoice payments for subscriptions
+        break;
+        
+      case 'invoice.payment_failed':
+        console.log('📄 Invoice payment failed:', event.data.object.id);
+        // Handle failed invoice payments for subscriptions
+        break;
+        
+      case 'customer.subscription.created':
+        console.log('📅 Subscription created:', event.data.object.id);
+        // Handle new subscription creation
+        break;
+        
+      case 'customer.subscription.updated':
+        console.log('📅 Subscription updated:', event.data.object.id);
+        // Handle subscription updates
+        break;
+        
+      case 'customer.subscription.deleted':
+        console.log('📅 Subscription deleted:', event.data.object.id);
+        // Handle subscription cancellations
+        break;
+        
+      default:
+        console.log(`ℹ️ Unhandled event type: ${event.type}`);
+    }
+
+    // Always return 200 OK for webhooks to prevent retries
+    res.status(200).json({ received: true });
+  } catch (err) {
+    console.error('❌ Error processing webhook:', {
+      eventType: event.type,
+      error: err.message,
+      stack: err.stack
+    });
+    // Always return 200 OK even for processing errors to prevent retries
+    res.status(200).json({ 
+      error: 'Webhook processing failed',
+      message: err.message 
+    });
+  }
+});
 
 // Core Global Middleware
 app.use(express.json());
@@ -835,115 +959,6 @@ if (secretKey) {
     }
   };
 }
-
-// Stripe Webhook Handler - MUST be defined BEFORE static file serving
-// This route handles raw body data for signature verification
-app.post('/api/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
-  console.log('🔔 Webhook received:', {
-    method: req.method,
-    url: req.url,
-    headers: {
-      'stripe-signature': req.headers['stripe-signature'] ? 'present' : 'missing',
-      'content-type': req.headers['content-type'],
-      'user-agent': req.headers['user-agent']
-    },
-    bodyLength: req.body ? req.body.length : 0
-  });
-
-  // Check if webhook secret is configured
-  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
-  if (!webhookSecret) {
-    console.error('❌ STRIPE_WEBHOOK_SECRET is not configured');
-    return res.status(500).json({ 
-      error: 'Webhook secret not configured',
-      message: 'STRIPE_WEBHOOK_SECRET environment variable is missing' 
-    });
-  }
-
-  let event;
-  
-  try {
-    // Verify webhook signature
-    event = stripe.webhooks.constructEvent(
-      req.body,
-      req.headers['stripe-signature'],
-      webhookSecret
-    );
-    console.log('✅ Webhook signature verified successfully');
-  } catch (err) {
-    console.error('❌ Webhook signature verification failed:', {
-      error: err.message,
-      type: err.type,
-      code: err.code
-    });
-    // Always return 200 for webhook signature failures to prevent retries
-    return res.status(200).json({ 
-      error: 'Webhook signature verification failed',
-      message: err.message 
-    });
-  }
-
-  // Handle the event
-  try {
-    switch (event.type) {
-      case 'checkout.session.completed':
-        console.log('🎯 Processing checkout.session.completed event');
-        console.log('📋 Event data object:', {
-          id: event.data.object.id,
-          mode: event.data.object.mode,
-          customer_email: event.data.object.customer_details?.email,
-          amount_total: event.data.object.amount_total,
-          metadata_keys: event.data.object.metadata ? Object.keys(event.data.object.metadata) : []
-        });
-        await handleCheckoutSessionCompleted(event.data.object);
-        break;
-      case 'payment_intent.succeeded':
-        console.log('💰 Payment succeeded:', event.data.object.id);
-        // You might want to handle this event as well
-        break;
-      case 'payment_intent.payment_failed':
-        console.log('❌ Payment failed:', event.data.object.id);
-        // You might want to handle failed payments
-        break;
-      case 'invoice.payment_succeeded':
-        console.log('📄 Invoice payment succeeded:', event.data.object.id);
-        // Handle successful invoice payments for subscriptions
-        break;
-      case 'invoice.payment_failed':
-        console.log('📄 Invoice payment failed:', event.data.object.id);
-        // Handle failed invoice payments for subscriptions
-        break;
-      case 'customer.subscription.created':
-        console.log('📅 Subscription created:', event.data.object.id);
-        // Handle new subscription creation
-        break;
-      case 'customer.subscription.updated':
-        console.log('📅 Subscription updated:', event.data.object.id);
-        // Handle subscription updates
-        break;
-      case 'customer.subscription.deleted':
-        console.log('📅 Subscription deleted:', event.data.object.id);
-        // Handle subscription cancellations
-        break;
-      default:
-        console.log(`ℹ️ Unhandled event type: ${event.type}`);
-    }
-
-    // Always return 200 OK for webhooks
-    res.status(200).json({ received: true });
-  } catch (err) {
-    console.error('❌ Error processing webhook:', {
-      eventType: event.type,
-      error: err.message,
-      stack: err.stack
-    });
-    // Always return 200 OK even for processing errors to prevent retries
-    res.status(200).json({ 
-      error: 'Webhook processing failed',
-      message: err.message 
-    });
-  }
-});
 
 // server.js, after `stripe = StripeNode(secretKey);`
 app.get('/config', (req, res) => {
