@@ -2265,6 +2265,17 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
   if (event.type === 'checkout.session.completed') {
     const session = event.data.object; // Renamed to 'session' for clarity
     console.log(`Webhook: checkout.session.completed for session ID: ${session.id}, mode: ${session.mode}, metadata: ${JSON.stringify(session.metadata)}`);
+    
+    // Log specific webhook metadata fields for debugging
+    console.log('[Webhook Debug] Key metadata fields:', {
+      student: session.metadata?.student,
+      package_name: session.metadata?.package_name,
+      package_price: session.metadata?.package_price,
+      lesson_count: session.metadata?.lesson_count,
+      studentName: session.metadata?.studentName,
+      program: session.metadata?.program,
+      email: session.metadata?.email
+    });
 
     // Destructure metadata safely
     const {
@@ -2276,11 +2287,17 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
       email: metadataEmail, // Email from metadata
       phone: metadataPhone,
       amount: metadataAmount, // Amount from metadata (as string)
-      // New metadata fields
+      
+      // Webhook-specific metadata fields (new format)
+      student: metadataStudentId, // Student ID for webhook
+      package_name: metadataPackageName, // Package name for webhook
+      package_price: metadataPackagePrice, // Package price for webhook
+      lesson_count: metadataLessonCount, // Lesson count for webhook
+      
+      // Additional metadata fields
       selectedStudentId: metadataSelectedStudentId,
       actualStudentName: metadataActualStudentName,
       packageId: metadataPackageId,
-      packagePrice: metadataPackagePrice,
       packageDescription: metadataPackageDescription,
       packageDuration: metadataPackageDuration,
       totalLessons: metadataTotalLessons
@@ -2390,7 +2407,9 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
                         try {
                           // Determine total lessons from metadata or fallback
                           let totalLessons = 1;
-                          if (metadataTotalLessons && !isNaN(Number(metadataTotalLessons))) {
+                          if (metadataLessonCount && !isNaN(Number(metadataLessonCount))) {
+                            totalLessons = Number(metadataLessonCount);
+                          } else if (metadataTotalLessons && !isNaN(Number(metadataTotalLessons))) {
                             totalLessons = Number(metadataTotalLessons);
                           } else if (typeof metadataPackageDuration === 'string' && !isNaN(Number(metadataPackageDuration))) {
                             totalLessons = Number(metadataPackageDuration);
@@ -2422,7 +2441,7 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
                             parentUserIdToStore, // user_id (parent's user ID)
                             studentNameToStore, // full_name
                             program,            // program
-                            metadataPackageDescription || program, // package name/description
+                            metadataPackageName || metadataPackageDescription || program, // package name/description
                             customerEmail,      // email
                             metadataPhone || null, // phone
                             totalLessons,       // total_lessons
@@ -2574,7 +2593,9 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
               try {
                 // Determine total lessons from metadata or fallback
                 let totalLessons = 1;
-                if (metadataTotalLessons && !isNaN(Number(metadataTotalLessons))) {
+                if (metadataLessonCount && !isNaN(Number(metadataLessonCount))) {
+                  totalLessons = Number(metadataLessonCount);
+                } else if (metadataTotalLessons && !isNaN(Number(metadataTotalLessons))) {
                   totalLessons = Number(metadataTotalLessons);
                 } else if (typeof metadataPackageDuration === 'string' && !isNaN(Number(metadataPackageDuration))) {
                   totalLessons = Number(metadataPackageDuration);
@@ -2606,7 +2627,7 @@ app.post('/webhook', express.raw({ type: 'application/json' }), async (req, res)
                   parentUserIdToStore, // user_id (parent's user ID)
                   studentNameToStore, // full_name
                   program,            // program
-                  metadataPackageDescription || program, // package name/description
+                  metadataPackageName || metadataPackageDescription || program, // package name/description
                   customerEmail,      // email
                   metadataPhone || null, // phone
                   totalLessons,       // total_lessons
@@ -4547,7 +4568,18 @@ const PROMO_CODE_PRICES = {
 };
 
 app.post('/api/create-checkout-session', async (req, res) => {
-  const { studentName, promoCode, packageId, packagePrice, packageDescription, packageDuration } = req.body;
+  const { 
+    studentName, 
+    promoCode, 
+    packageId, 
+    packagePrice, 
+    packageDescription, 
+    packageDuration,
+    selectedStudentId,
+    actualStudentName,
+    totalLessons
+  } = req.body;
+  
   // Email and phone will be prioritized from request body, then session
   let { email, phone, program } = req.body;
 
@@ -4575,6 +4607,36 @@ app.post('/api/create-checkout-session', async (req, res) => {
     // Phone is optional for this route based on original logic, but email is critical.
     return res.status(400).json({ error: `Missing required fields: ${missingFields.join(', ')}.` });
   }
+
+  // Calculate or determine package details for metadata
+  let packageName = packageDescription || program;
+  let packagePriceValue = packagePrice || originalAmountFromRequest || '0';
+  let lessonCount = totalLessons || packageDuration || '1';
+  
+  // Determine student ID for metadata
+  let studentId = selectedStudentId || null;
+  
+  // Validate and sanitize metadata values
+  if (typeof packagePriceValue === 'string') {
+    packagePriceValue = packagePriceValue.toString();
+  }
+  if (typeof lessonCount === 'string') {
+    lessonCount = lessonCount.toString();
+  }
+  if (studentId && typeof studentId !== 'string') {
+    studentId = studentId.toString();
+  }
+
+  // Log metadata for debugging
+  console.log('[create-checkout-session] Metadata preparation:', {
+    studentName,
+    program,
+    studentId,
+    packageName,
+    packagePriceValue,
+    lessonCount,
+    email
+  });
 
   const priceId = PRICE_IDS[program];
 
@@ -4632,40 +4694,62 @@ app.post('/api/create-checkout-session', async (req, res) => {
       success_url: `${req.protocol}://${req.get('host')}/parent_portal.html?payment_success=true&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${req.protocol}://${req.get('host')}/cancel.html`,
       metadata: {
-        // Pass all relevant fields from req.body (which is the payload from booking.html)
+        // Core booking information
         studentName: req.body.studentName,
         program: req.body.program,
-        coach: req.body.coach,
-        date: req.body.date,
-        time: req.body.time,
-        email: req.body.email, // Ensure email is in metadata
+        coach: req.body.coach || '',
+        date: req.body.date || '',
+        time: req.body.time || '',
+        email: req.body.email,
         phone: req.body.phone || '',
-        amount: req.body.amount, // This is the total amount string from booking.html
-        // originalRequestAmount: originalAmountFromRequest !== undefined ? originalAmountFromRequest.toString() : "N/A", // This can be simplified if 'amount' is reliable
-        promoCodeAttempted: req.body.promoCode || "None",
-        packageId: req.body.packageId || '',
-        packagePrice: req.body.packagePrice || '',
-        packageDescription: req.body.packageDescription || '',
-        packageDuration: req.body.packageDuration || ''
+        amount: req.body.amount || '0',
+        
+        // Package information (required for webhook)
+        student: studentId, // Student ID for webhook
+        package_name: packageName, // Package name for webhook
+        package_price: packagePriceValue, // Package price for webhook
+        lesson_count: lessonCount, // Lesson count for webhook
+        
+        // Additional metadata for enhanced functionality
+        selectedStudentId: studentId,
+        actualStudentName: actualStudentName || studentName,
+        packageId: packageId || '',
+        packagePrice: packagePriceValue,
+        packageDescription: packageDescription || '',
+        packageDuration: packageDuration || '',
+        totalLessons: lessonCount,
+        promoCodeAttempted: promoCode || "None"
       },
       allow_promotion_codes: true, 
     };
 
     // --- Ensure metadata is also set on payment_intent_data ---
     const paymentIntentMetadata = {
+      // Core booking information
       studentName: req.body.studentName,
       program: req.body.program,
-      coach: req.body.coach,
-      date: req.body.date,
-      time: req.body.time,
-      email: req.body.email, // Ensure email is in metadata
+      coach: req.body.coach || '',
+      date: req.body.date || '',
+      time: req.body.time || '',
+      email: req.body.email,
       phone: req.body.phone || '',
-      amount: req.body.amount, // This is the total amount string from booking.html
-      promoCodeAttempted: req.body.promoCode || "None",
-      packageId: req.body.packageId || '',
-      packagePrice: req.body.packagePrice || '',
-      packageDescription: req.body.packageDescription || '',
-      packageDuration: req.body.packageDuration || ''
+      amount: req.body.amount || '0',
+      
+      // Package information (required for webhook)
+      student: studentId,
+      package_name: packageName,
+      package_price: packagePriceValue,
+      lesson_count: lessonCount,
+      
+      // Additional metadata for enhanced functionality
+      selectedStudentId: studentId,
+      actualStudentName: actualStudentName || studentName,
+      packageId: packageId || '',
+      packagePrice: packagePriceValue,
+      packageDescription: packageDescription || '',
+      packageDuration: packageDuration || '',
+      totalLessons: lessonCount,
+      promoCodeAttempted: promoCode || "None"
     };
 
     if (isRecurring) {
@@ -4706,6 +4790,77 @@ app.post('/api/create-checkout-session', async (req, res) => {
     }
     res.status(500).json({ error: userMessage, details: error.message });
   }
+});
+
+// ---- Test endpoint for metadata validation ----
+app.post('/api/test-metadata', (req, res) => {
+  const { 
+    studentName, 
+    program, 
+    selectedStudentId, 
+    actualStudentName, 
+    packageId, 
+    packagePrice, 
+    packageDescription, 
+    packageDuration, 
+    totalLessons 
+  } = req.body;
+
+  // Simulate the metadata preparation logic
+  let packageName = packageDescription || program;
+  let packagePriceValue = packagePrice || '0';
+  let lessonCount = totalLessons || packageDuration || '1';
+  let studentId = selectedStudentId || null;
+
+  // Validate and sanitize metadata values
+  if (typeof packagePriceValue === 'string') {
+    packagePriceValue = packagePriceValue.toString();
+  }
+  if (typeof lessonCount === 'string') {
+    lessonCount = lessonCount.toString();
+  }
+  if (studentId && typeof studentId !== 'string') {
+    studentId = studentId.toString();
+  }
+
+  const metadata = {
+    // Core booking information
+    studentName: studentName,
+    program: program,
+    email: req.body.email,
+    phone: req.body.phone || '',
+    amount: req.body.amount || '0',
+    
+    // Package information (required for webhook)
+    student: studentId,
+    package_name: packageName,
+    package_price: packagePriceValue,
+    lesson_count: lessonCount,
+    
+    // Additional metadata for enhanced functionality
+    selectedStudentId: studentId,
+    actualStudentName: actualStudentName || studentName,
+    packageId: packageId || '',
+    packagePrice: packagePriceValue,
+    packageDescription: packageDescription || '',
+    packageDuration: packageDuration || '',
+    totalLessons: lessonCount
+  };
+
+  res.json({
+    success: true,
+    originalData: req.body,
+    processedMetadata: metadata,
+    validation: {
+      hasStudent: !!metadata.student,
+      hasPackageName: !!metadata.package_name,
+      hasPackagePrice: !!metadata.package_price,
+      hasLessonCount: !!metadata.lesson_count,
+      hasStudentName: !!metadata.studentName,
+      hasProgram: !!metadata.program,
+      hasEmail: !!metadata.email
+    }
+  });
 });
 
 // ---- New Route for Stripe Setup Intent Checkout Session ----

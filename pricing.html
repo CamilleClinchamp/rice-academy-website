@@ -673,7 +673,8 @@
                   studentName: studentNameForStripePayload,
                   email: emailForStripePayload,
                   phone: phoneForStripePayload,
-                  program: programTitle // Use the original programTitle for Stripe's product lookup
+                  program: programTitle, // Use the original programTitle for Stripe's product lookup
+                  totalLessons: totalLessons // Add totalLessons for webhook
                 };
                 if (couponCode) {
                   stripePayload.promoCode = couponCode;

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Metadata Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, select { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .result { margin-top: 20px; padding: 15px; border: 1px solid #ddd; border-radius: 4px; background: #f9f9f9; }
+        .success { border-color: #28a745; background: #d4edda; }
+        .error { border-color: #dc3545; background: #f8d7da; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Metadata Test</h1>
+        <p>This page tests the metadata processing for Stripe checkout sessions.</p>
+        
+        <form id="metadataForm">
+            <div class="form-group">
+                <label for="studentName">Student Name:</label>
+                <input type="text" id="studentName" name="studentName" value="Test Student" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="program">Program:</label>
+                <select id="program" name="program" required>
+                    <option value="High Performance - 4 Classes / Week">High Performance - 4 Classes / Week</option>
+                    <option value="High Performance - 2 Classes / Week">High Performance - 2 Classes / Week</option>
+                    <option value="Kids Camp - Weekly (3/wk)">Kids Camp - Weekly (3/wk)</option>
+                    <option value="Private Lesson">Private Lesson</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="email">Email:</label>
+                <input type="email" id="email" name="email" value="test@example.com" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="phone">Phone:</label>
+                <input type="tel" id="phone" name="phone" value="1234567890">
+            </div>
+            
+            <div class="form-group">
+                <label for="selectedStudentId">Selected Student ID:</label>
+                <input type="text" id="selectedStudentId" name="selectedStudentId" value="123">
+            </div>
+            
+            <div class="form-group">
+                <label for="actualStudentName">Actual Student Name:</label>
+                <input type="text" id="actualStudentName" name="actualStudentName" value="Actual Student Name">
+            </div>
+            
+            <div class="form-group">
+                <label for="packageId">Package ID:</label>
+                <input type="text" id="packageId" name="packageId" value="test-package">
+            </div>
+            
+            <div class="form-group">
+                <label for="packagePrice">Package Price:</label>
+                <input type="text" id="packagePrice" name="packagePrice" value="100">
+            </div>
+            
+            <div class="form-group">
+                <label for="packageDescription">Package Description:</label>
+                <input type="text" id="packageDescription" name="packageDescription" value="Test Package Description">
+            </div>
+            
+            <div class="form-group">
+                <label for="packageDuration">Package Duration:</label>
+                <input type="text" id="packageDuration" name="packageDuration" value="4">
+            </div>
+            
+            <div class="form-group">
+                <label for="totalLessons">Total Lessons:</label>
+                <input type="number" id="totalLessons" name="totalLessons" value="16">
+            </div>
+            
+            <div class="form-group">
+                <label for="amount">Amount:</label>
+                <input type="text" id="amount" name="amount" value="100.00">
+            </div>
+            
+            <button type="submit">Test Metadata Processing</button>
+        </form>
+        
+        <div id="result" class="result" style="display: none;"></div>
+    </div>
+
+    <script>
+        document.getElementById('metadataForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData.entries());
+            
+            try {
+                const response = await fetch('/api/test-metadata', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                const resultDiv = document.getElementById('result');
+                
+                if (result.success) {
+                    resultDiv.className = 'result success';
+                    resultDiv.innerHTML = `
+                        <h3>✅ Metadata Processing Successful</h3>
+                        <h4>Validation Results:</h4>
+                        <ul>
+                            <li>Has Student ID: ${result.validation.hasStudent ? '✅' : '❌'}</li>
+                            <li>Has Package Name: ${result.validation.hasPackageName ? '✅' : '❌'}</li>
+                            <li>Has Package Price: ${result.validation.hasPackagePrice ? '✅' : '❌'}</li>
+                            <li>Has Lesson Count: ${result.validation.hasLessonCount ? '✅' : '❌'}</li>
+                            <li>Has Student Name: ${result.validation.hasStudentName ? '✅' : '❌'}</li>
+                            <li>Has Program: ${result.validation.hasProgram ? '✅' : '❌'}</li>
+                            <li>Has Email: ${result.validation.hasEmail ? '✅' : '❌'}</li>
+                        </ul>
+                        <h4>Processed Metadata:</h4>
+                        <pre>${JSON.stringify(result.processedMetadata, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.innerHTML = `<h3>❌ Error</h3><pre>${JSON.stringify(result, null, 2)}</pre>`;
+                }
+                
+                resultDiv.style.display = 'block';
+            } catch (error) {
+                const resultDiv = document.getElementById('result');
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = `<h3>❌ Network Error</h3><p>${error.message}</p>`;
+                resultDiv.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html> 
