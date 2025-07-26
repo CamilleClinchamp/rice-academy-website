@@ -1,79 +1,108 @@
-const express = require('express');
-const Stripe = require('stripe');
+const axios = require('axios');
 
-// Test script to verify webhook endpoint
-async function testWebhook() {
-  const stripe = Stripe(process.env.STRIPE_TEST_SECRET_KEY);
-  
+// Configuration
+const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
+const TEST_SESSION_ID = process.env.TEST_SESSION_ID;
+
+async function testWebhookHealth() {
+  console.log('🔍 Testing webhook health...');
   try {
-    // Create a test checkout session
-    const session = await stripe.checkout.sessions.create({
-      payment_method_types: ['card'],
-      line_items: [
-        {
-          price_data: {
-            currency: 'usd',
-            product_data: {
-              name: 'Test Product',
-            },
-            unit_amount: 2000, // $20.00
-          },
-          quantity: 1,
-        },
-      ],
-      mode: 'payment',
-      success_url: 'https://example.com/success',
-      cancel_url: 'https://example.com/cancel',
-      metadata: {
-        studentName: 'Test Student',
-        program: 'Test Program',
-        email: 'test@example.com'
-      }
-    });
-
-    console.log('✅ Test checkout session created:', session.id);
-    console.log('📋 Session details:', {
-      id: session.id,
-      mode: session.mode,
-      amount_total: session.amount_total,
-      metadata: session.metadata
-    });
-
-    // Simulate webhook event
-    const event = {
-      id: 'evt_test_webhook',
-      type: 'checkout.session.completed',
-      data: {
-        object: session
-      }
-    };
-
-    console.log('\n🔔 Simulating webhook event...');
-    console.log('Event type:', event.type);
-    console.log('Session ID:', event.data.object.id);
-
-    // You can now test this in Stripe Dashboard by:
-    // 1. Going to Webhooks in your Stripe Dashboard
-    // 2. Clicking "Send test webhook"
-    // 3. Selecting "checkout.session.completed"
-    // 4. Using the session ID above: 'cs_test_...'
-    
-    console.log('\n📝 To test in Stripe Dashboard:');
-    console.log('1. Go to Webhooks in your Stripe Dashboard');
-    console.log('2. Click "Send test webhook"');
-    console.log('3. Select "checkout.session.completed"');
-    console.log(`4. Use session ID: ${session.id}`);
-    console.log('5. Your webhook URL should be: https://your-domain.com/api/webhook');
-
+    const response = await axios.get(`${BASE_URL}/api/webhook/health`);
+    console.log('✅ Webhook health check:', response.data);
+    return response.data;
   } catch (error) {
-    console.error('❌ Error creating test session:', error.message);
+    console.error('❌ Webhook health check failed:', error.response?.data || error.message);
+    return null;
   }
 }
 
-// Run the test if this file is executed directly
-if (require.main === module) {
-  require('dotenv').config();
-  testWebhook();
+async function validateSession(sessionId) {
+  console.log(`🔍 Validating session: ${sessionId}`);
+  try {
+    const response = await axios.post(`${BASE_URL}/api/webhook/validate`, {
+      sessionId: sessionId
+    });
+    console.log('✅ Session validation:', response.data);
+    return response.data;
+  } catch (error) {
+    console.error('❌ Session validation failed:', error.response?.data || error.message);
+    return null;
+  }
 }
 
-module.exports = { testWebhook }; 
+async function testPackageCreation(sessionId) {
+  console.log(`🔍 Testing package creation for session: ${sessionId}`);
+  try {
+    const response = await axios.post(`${BASE_URL}/api/test-create-package`, {
+      sessionId: sessionId
+    });
+    console.log('✅ Package creation test:', response.data);
+    return response.data;
+  } catch (error) {
+    console.error('❌ Package creation test failed:', error.response?.data || error.message);
+    return null;
+  }
+}
+
+async function checkExistingPackages() {
+  console.log('🔍 Checking existing packages...');
+  try {
+    const response = await axios.get(`${BASE_URL}/api/packages`);
+    console.log(`✅ Found ${response.data.length} existing packages`);
+    return response.data;
+  } catch (error) {
+    console.error('❌ Failed to fetch packages:', error.response?.data || error.message);
+    return null;
+  }
+}
+
+async function runTests() {
+  console.log('🚀 Starting webhook tests...\n');
+
+  // Test 1: Health check
+  const health = await testWebhookHealth();
+  if (!health) {
+    console.log('❌ Health check failed. Stopping tests.');
+    return;
+  }
+
+  // Test 2: Check existing packages
+  await checkExistingPackages();
+
+  // Test 3: Validate session if provided
+  if (TEST_SESSION_ID) {
+    const validation = await validateSession(TEST_SESSION_ID);
+    if (validation) {
+      console.log('\n📊 Validation Summary:');
+      console.log(`- Session ID: ${validation.sessionId}`);
+      console.log(`- Status: ${validation.status}`);
+      console.log(`- Customer Email: ${validation.customerEmail}`);
+      console.log(`- Required Fields Present: ${validation.allRequiredPresent}`);
+      console.log(`- Missing Fields:`, Object.entries(validation.requiredFields)
+        .filter(([key, present]) => !present)
+        .map(([key]) => key)
+      );
+    }
+
+    // Test 4: Test package creation
+    await testPackageCreation(TEST_SESSION_ID);
+  } else {
+    console.log('\n⚠️ No TEST_SESSION_ID provided. Skipping session-specific tests.');
+    console.log('To test with a session, set the TEST_SESSION_ID environment variable.');
+  }
+
+  console.log('\n✅ Tests completed!');
+}
+
+// Run tests if this file is executed directly
+if (require.main === module) {
+  runTests().catch(console.error);
+}
+
+module.exports = {
+  testWebhookHealth,
+  validateSession,
+  testPackageCreation,
+  checkExistingPackages,
+  runTests
+}; 

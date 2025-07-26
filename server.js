@@ -574,7 +574,10 @@ async function handleCheckoutSessionCompleted(session) {
   const client = await pool.connect();
   
   try {
-    // Extract metadata
+    // Start a database transaction
+    await client.query('BEGIN');
+
+    // Extract metadata with proper fallbacks
     const {
       studentName,
       program,
@@ -596,7 +599,7 @@ async function handleCheckoutSessionCompleted(session) {
     const customerEmail = session.customer_details?.email || metadataEmail;
     
     if (!customerEmail) {
-      throw new Error('No customer email found in session');
+      throw new Error('No customer email found in session or metadata');
     }
 
     console.log('📊 Extracted metadata:', {
@@ -610,6 +613,18 @@ async function handleCheckoutSessionCompleted(session) {
       packagePrice: metadataPackagePrice,
       lessonCount: metadataLessonCount
     });
+
+    // Check if this session has already been processed
+    const existingPayment = await client.query(
+      'SELECT id FROM payments WHERE stripe_session_id = $1',
+      [session.id]
+    );
+
+    if (existingPayment.rows.length > 0) {
+      console.log(`⚠️ Session ${session.id} has already been processed. Skipping.`);
+      await client.query('ROLLBACK');
+      return;
+    }
 
     // Find or create user
     let userId = null;
@@ -653,44 +668,19 @@ async function handleCheckoutSessionCompleted(session) {
 
     console.log(`💳 Payment record created with ID: ${paymentResult.rows[0].id}`);
 
-    // Create package if metadata is available
-    if (metadataPackageName && metadataLessonCount) {
-      const packageResult = await client.query(
-        `INSERT INTO packages (
-          full_name,
-          program,
-          package,
-          email,
-          phone,
-          date_of_purchase,
-          package_ends,
-          package_ending_date,
-          total_lessons,
-          classes_remaining,
-          user_id,
-          student_id,
-          stripe_payment_id
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
-        [
-          studentName || metadataActualStudentName || 'Unknown',
-          program || 'Unknown Program',
-          metadataPackageName,
-          customerEmail,
-          metadataPhone || null,
-          new Date(),
-          new Date(Date.now() + (parseInt(metadataPackageDuration) || 30) * 24 * 60 * 60 * 1000),
-          new Date(Date.now() + (parseInt(metadataPackageDuration) || 30) * 24 * 60 * 60 * 1000),
-          parseInt(metadataLessonCount) || parseInt(metadataTotalLessons) || 1,
-          parseInt(metadataLessonCount) || parseInt(metadataTotalLessons) || 1,
-          userId,
-          metadataStudentId || metadataSelectedStudentId || null,
-          session.id
-        ]
-      );
-
-      console.log(`📦 Package created with ID: ${packageResult.rows[0].id}`);
+    // Create package using the dedicated function for consistency
+    if (program) {
+      const packageResult = await createPackageFromStripeSession(session, client);
+      
+      if (packageResult.success) {
+        console.log(`📦 Package created with ID: ${packageResult.packageId}`);
+      } else {
+        console.warn(`⚠️ Package creation failed: ${packageResult.error}`);
+        // Don't fail the entire transaction if package creation fails
+        // The payment was still successful
+      }
     } else {
-      console.log('⚠️ Skipping package creation - missing required metadata');
+      console.log('⚠️ Skipping package creation - missing program in metadata');
     }
 
     // Update user with Stripe customer info if available
@@ -702,9 +692,13 @@ async function handleCheckoutSessionCompleted(session) {
       console.log(`🔗 Updated user ${userId} with Stripe customer ID: ${session.customer}`);
     }
 
+    // Commit the transaction
+    await client.query('COMMIT');
     console.log(`✅ Successfully processed checkout session: ${session.id}`);
 
   } catch (error) {
+    // Rollback the transaction on error
+    await client.query('ROLLBACK');
     console.error('❌ Error in handleCheckoutSessionCompleted:', {
       sessionId: session.id,
       error: error.message,
@@ -815,11 +809,29 @@ if (secretKey) {
   stripe = {
     checkout: {
       sessions: {
-        create: async () => ({ id: 'cs_test_mock', url: 'https://mockurl.stripe.com/session' })
+        create: async () => ({ id: 'cs_test_mock', url: 'https://mockurl.stripe.com/session' }),
+        retrieve: async () => ({ id: 'cs_test_mock', customer_email: 'test@example.com', metadata: {} })
       }
     },
     webhooks: {
-      constructEvent: () => ({ type: 'checkout.session.completed', data: { object: { id: 'cs_test_mock', customer_email: 'test@example.com', metadata: {} } } })
+      constructEvent: (body, signature, secret) => {
+        if (!secret) {
+          throw new Error('No webhook secret provided');
+        }
+        return { 
+          type: 'checkout.session.completed', 
+          data: { 
+            object: { 
+              id: 'cs_test_mock', 
+              customer_email: 'test@example.com', 
+              metadata: {},
+              customer_details: { email: 'test@example.com' },
+              amount_total: 1000,
+              currency: 'usd'
+            } 
+          } 
+        };
+      }
     }
   };
 }
@@ -838,6 +850,16 @@ app.post('/api/webhook', express.raw({ type: 'application/json' }), async (req, 
     bodyLength: req.body ? req.body.length : 0
   });
 
+  // Check if webhook secret is configured
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!webhookSecret) {
+    console.error('❌ STRIPE_WEBHOOK_SECRET is not configured');
+    return res.status(500).json({ 
+      error: 'Webhook secret not configured',
+      message: 'STRIPE_WEBHOOK_SECRET environment variable is missing' 
+    });
+  }
+
   let event;
   
   try {
@@ -845,7 +867,7 @@ app.post('/api/webhook', express.raw({ type: 'application/json' }), async (req, 
     event = stripe.webhooks.constructEvent(
       req.body,
       req.headers['stripe-signature'],
-      process.env.STRIPE_WEBHOOK_SECRET
+      webhookSecret
     );
     console.log('✅ Webhook signature verified successfully');
   } catch (err) {
@@ -866,13 +888,42 @@ app.post('/api/webhook', express.raw({ type: 'application/json' }), async (req, 
     switch (event.type) {
       case 'checkout.session.completed':
         console.log('🎯 Processing checkout.session.completed event');
+        console.log('📋 Event data object:', {
+          id: event.data.object.id,
+          mode: event.data.object.mode,
+          customer_email: event.data.object.customer_details?.email,
+          amount_total: event.data.object.amount_total,
+          metadata_keys: event.data.object.metadata ? Object.keys(event.data.object.metadata) : []
+        });
         await handleCheckoutSessionCompleted(event.data.object);
         break;
       case 'payment_intent.succeeded':
         console.log('💰 Payment succeeded:', event.data.object.id);
+        // You might want to handle this event as well
         break;
       case 'payment_intent.payment_failed':
         console.log('❌ Payment failed:', event.data.object.id);
+        // You might want to handle failed payments
+        break;
+      case 'invoice.payment_succeeded':
+        console.log('📄 Invoice payment succeeded:', event.data.object.id);
+        // Handle successful invoice payments for subscriptions
+        break;
+      case 'invoice.payment_failed':
+        console.log('📄 Invoice payment failed:', event.data.object.id);
+        // Handle failed invoice payments for subscriptions
+        break;
+      case 'customer.subscription.created':
+        console.log('📅 Subscription created:', event.data.object.id);
+        // Handle new subscription creation
+        break;
+      case 'customer.subscription.updated':
+        console.log('📅 Subscription updated:', event.data.object.id);
+        // Handle subscription updates
+        break;
+      case 'customer.subscription.deleted':
+        console.log('📅 Subscription deleted:', event.data.object.id);
+        // Handle subscription cancellations
         break;
       default:
         console.log(`ℹ️ Unhandled event type: ${event.type}`);
@@ -902,6 +953,64 @@ app.get('/config', (req, res) => {
     return res.status(500).json({ error: 'Publishable key not configured.' });
   }
   res.json({ publishableKey });
+});
+
+// Webhook health check endpoint
+app.get('/api/webhook/health', (req, res) => {
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  const stripeEnv = process.env.STRIPE_ENV;
+  const secretKey = stripeEnv === 'test' ? process.env.STRIPE_TEST_SECRET_KEY : process.env.STRIPE_SECRET_KEY;
+  
+  res.json({
+    status: 'ok',
+    webhook_secret_configured: !!webhookSecret,
+    stripe_environment: stripeEnv || 'live',
+    stripe_secret_configured: !!secretKey,
+    stripe_initialized: !!stripe,
+    timestamp: new Date().toISOString()
+  });
+});
+
+// Webhook validation endpoint for testing
+app.post('/api/webhook/validate', async (req, res) => {
+  try {
+    const { sessionId } = req.body;
+    
+    if (!sessionId) {
+      return res.status(400).json({ error: 'Session ID is required' });
+    }
+
+    // Retrieve the session from Stripe
+    const session = await stripe.checkout.sessions.retrieve(sessionId);
+    
+    if (!session) {
+      return res.status(404).json({ error: 'Session not found' });
+    }
+
+    // Extract and validate metadata
+    const metadata = session.metadata || {};
+    const customerEmail = session.customer_details?.email || metadata.email;
+    
+    const validation = {
+      sessionId: session.id,
+      status: session.status,
+      customerEmail,
+      metadata: metadata,
+      requiredFields: {
+        email: !!customerEmail,
+        program: !!metadata.program,
+        studentName: !!metadata.studentName,
+        package_name: !!metadata.package_name,
+        lesson_count: !!metadata.lesson_count
+      },
+      allRequiredPresent: !!(customerEmail && metadata.program && metadata.studentName)
+    };
+
+    res.json(validation);
+  } catch (error) {
+    console.error('Webhook validation error:', error);
+    res.status(500).json({ error: error.message });
+  }
 });
 
 // Nodemailer Transporter
@@ -2638,7 +2747,7 @@ app.post('/api/test-create-package', async (req, res) => {
 // ---- Standalone Package Creation Function ----
 async function createPackageFromStripeSession(session, client) {
   try {
-    // Extract metadata from Stripe session
+    // Extract metadata from Stripe session with proper validation
     const {
       studentName,
       program,
@@ -2648,10 +2757,13 @@ async function createPackageFromStripeSession(session, client) {
       email: metadataEmail,
       phone: metadataPhone,
       amount: metadataAmount,
+      student: metadataStudentId,
+      package_name: metadataPackageName,
+      package_price: metadataPackagePrice,
+      lesson_count: metadataLessonCount,
       selectedStudentId: metadataSelectedStudentId,
       actualStudentName: metadataActualStudentName,
       packageId: metadataPackageId,
-      packagePrice: metadataPackagePrice,
       packageDescription: metadataPackageDescription,
       packageDuration: metadataPackageDuration,
       totalLessons: metadataTotalLessons
@@ -2661,11 +2773,23 @@ async function createPackageFromStripeSession(session, client) {
     const customerEmail = session.customer_details?.email || metadataEmail;
 
     // Validate required metadata
-    if (!customerEmail || !program) {
-      console.error('❌ Package creation failed: Missing required metadata', {
-        customerEmail, program, sessionId: session.id
+    if (!customerEmail) {
+      console.error('❌ Package creation failed: Missing customer email', {
+        sessionId: session.id,
+        customerEmail,
+        metadataEmail,
+        customerDetails: session.customer_details
       });
-      return { success: false, error: 'Missing required metadata: email and program' };
+      return { success: false, error: 'Missing required metadata: customer email' };
+    }
+
+    if (!program) {
+      console.error('❌ Package creation failed: Missing program', {
+        sessionId: session.id,
+        program,
+        metadata: session.metadata
+      });
+      return { success: false, error: 'Missing required metadata: program' };
     }
 
     // Check if package already exists for this session (idempotency)
@@ -2677,6 +2801,16 @@ async function createPackageFromStripeSession(session, client) {
     if (existingPackageResult.rows.length > 0) {
       console.log(`ℹ️ Package already exists for session ${session.id}. Skipping duplicate insert.`);
       return { success: true, message: 'Package already exists', packageId: existingPackageResult.rows[0].id };
+    }
+
+    // Additional validation: ensure we have at least a program name
+    if (!program || program.trim() === '') {
+      console.error('❌ Package creation failed: Invalid program name', {
+        sessionId: session.id,
+        program,
+        metadata: session.metadata
+      });
+      return { success: false, error: 'Invalid program name in metadata' };
     }
 
     // Find user (parent) by email
@@ -2719,7 +2853,7 @@ async function createPackageFromStripeSession(session, client) {
       packageEndingDate = null;
     }
 
-    // Insert the package
+    // Insert the package with proper null handling
     const packageInsertQuery = `
       INSERT INTO packages (
         user_id, full_name, program, package, email, phone, date_of_purchase, total_lessons, classes_remaining, package_ending_date, stripe_payment_id, student_id
@@ -2729,9 +2863,9 @@ async function createPackageFromStripeSession(session, client) {
     
     const packageValues = [
       parentUserId, // user_id (parent's user ID)
-      studentNameToStore, // full_name
-      program, // program
-      metadataPackageDescription || program, // package name/description
+      studentNameToStore || 'Unknown Student', // full_name (fallback)
+      program.trim(), // program (trimmed)
+      metadataPackageDescription || metadataPackageName || program, // package name/description
       customerEmail, // email
       metadataPhone || null, // phone
       totalLessons, // total_lessons
@@ -5297,7 +5431,7 @@ app.post('/api/update-payment-status', async (req, res) => {
     if (!req.session.coachId || !req.session.coachName) {
         return res.status(403).json({ message: 'Forbidden: Admin or Coach access required.' });
     }
-    // If it is a coach, let's augment req.session.user for consistent checks later if needed,
+    // If it is a coach, let's augment req.session.user for consistent checks later,
     // or simply rely on this check. For this route, this check is sufficient.
     // console.log('Access granted to coach:', req.session.coachName);
   }
