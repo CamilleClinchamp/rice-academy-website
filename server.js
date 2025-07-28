@@ -3360,10 +3360,13 @@ app.post('/api/login', async (req, res) => {
       email: rows[0].email,
       username: rows[0].username,
       isAdmin,
-      firstName: rows[0].first_name
+      firstName: rows[0].first_name,
+      lastName: rows[0].last_name
     };
     res.status(200).json({ 
       firstName: rows[0].first_name,
+      lastName: rows[0].last_name,
+      email: rows[0].email,
       isAdmin,
       isCoach: false 
     });
@@ -3422,12 +3425,12 @@ app.get('/api/check-session', (req, res) => {
       loggedIn: true,
       isCoach: false, // Assuming general users are not coaches by default in this context
       isAdmin: user.isAdmin || false,
+      id: user.id,
       firstName: user.firstName,
+      lastName: user.lastName,
       // Add other user details from the session as needed
       email: user.email, // Added email
       phone: user.phone, // Added phone, ensure 'phone' is stored in session.user upon login
-      // Example: lastName: user.lastName, // if available and needed
-      // Example: userId: user.id // if available and needed
     });
   } else if (req.session.coachId) { // Check for coach session specifically
     // For coaches, you might return a different set of details or structure
