@@ -4384,7 +4384,7 @@ app.post('/api/chat/conversations', async (req, res) => {
     // Add members
     console.log(`🔍 [CHAT DEBUG] Adding ${memberIds.length} members to conversation`);
     const memberValues = memberIds.map((userId, index) => 
-      `($${index + 2}, $1)`
+      `($1, $${index + 2})`
     ).join(', ');
     
     const memberQuery = `
