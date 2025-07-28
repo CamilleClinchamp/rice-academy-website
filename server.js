@@ -4675,10 +4675,6 @@ app.get('/api/chat/unread-count/:userId', async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
-});
-
 // ---- New API Endpoint for Updating a Group of Lessons ----
 app.put('/api/admin/lessons/group/update', async (req, res) => {
   if (!req.session?.user?.isAdmin) {
