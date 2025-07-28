@@ -305,6 +305,323 @@ ensureBookingsStudentIdSchema().catch(err => {
   // process.exit(1); // Optionally exit if schema setup is critical
 });
 
+// ===== CHAT API ENDPOINTS =====
+
+// Get all conversations for a user
+app.get('/api/chat/conversations/:userId', async (req, res) => {
+  const { userId } = req.params;
+  
+  try {
+    const client = await pool.connect();
+    
+    const query = `
+      SELECT 
+        c.id,
+        c.is_group,
+        c.name,
+        c.created_at,
+        COUNT(DISTINCT m.id) as message_count,
+        MAX(m.created_at) as last_message_time,
+        (
+          SELECT content 
+          FROM messages 
+          WHERE conversation_id = c.id 
+          ORDER BY created_at DESC 
+          LIMIT 1
+        ) as last_message_content,
+        (
+          SELECT COUNT(*) 
+          FROM messages m2 
+          WHERE m2.conversation_id = c.id 
+          AND m2.created_at > COALESCE(
+            (SELECT MAX(read_at) FROM message_read_receipts mr 
+             WHERE mr.message_id = m2.id AND mr.user_id = $1), 
+            '1970-01-01'
+          )
+        ) as unread_count
+      FROM conversations c
+      INNER JOIN conversation_members cm ON c.id = cm.conversation_id
+      LEFT JOIN messages m ON c.id = m.conversation_id
+      WHERE cm.user_id = $1
+      GROUP BY c.id, c.is_group, c.name, c.created_at
+      ORDER BY last_message_time DESC NULLS LAST
+    `;
+    
+    const { rows } = await client.query(query, [userId]);
+    client.release();
+    
+    res.json(rows);
+  } catch (err) {
+    console.error('Error fetching conversations:', err);
+    res.status(500).json({ error: 'Failed to fetch conversations' });
+  }
+});
+
+// Get messages for a conversation
+app.get('/api/chat/conversations/:conversationId/messages', async (req, res) => {
+  const { conversationId } = req.params;
+  const { userId } = req.query; // To mark messages as read
+  
+  try {
+    const client = await pool.connect();
+    
+    // Get messages
+    const messagesQuery = `
+      SELECT 
+        m.id,
+        m.content,
+        m.created_at,
+        m.sender_id,
+        u.first_name,
+        u.last_name,
+        u.username,
+        CASE WHEN m.sender_id = $1 THEN true ELSE false END as is_own
+      FROM messages m
+      LEFT JOIN users u ON m.sender_id = u.id
+      WHERE m.conversation_id = $2
+      ORDER BY m.created_at ASC
+    `;
+    
+    const { rows: messages } = await client.query(messagesQuery, [userId, conversationId]);
+    
+    // Mark messages as read for this user
+    if (userId) {
+      const markReadQuery = `
+        INSERT INTO message_read_receipts (message_id, user_id, read_at)
+        SELECT m.id, $1, NOW()
+        FROM messages m
+        WHERE m.conversation_id = $2
+        AND m.sender_id != $1
+        AND NOT EXISTS (
+          SELECT 1 FROM message_read_receipts mr 
+          WHERE mr.message_id = m.id AND mr.user_id = $1
+        )
+        ON CONFLICT (message_id, user_id) DO NOTHING
+      `;
+      await client.query(markReadQuery, [userId, conversationId]);
+    }
+    
+    client.release();
+    res.json(messages);
+  } catch (err) {
+    console.error('Error fetching messages:', err);
+    res.status(500).json({ error: 'Failed to fetch messages' });
+  }
+});
+
+// Send a message
+app.post('/api/chat/conversations/:conversationId/messages', async (req, res) => {
+  const { conversationId } = req.params;
+  const { senderId, content } = req.body;
+  
+  if (!content || !senderId) {
+    return res.status(400).json({ error: 'Content and senderId are required' });
+  }
+  
+  try {
+    const client = await pool.connect();
+    
+    // Verify user is a member of this conversation
+    const memberCheck = await client.query(
+      'SELECT 1 FROM conversation_members WHERE conversation_id = $1 AND user_id = $2',
+      [conversationId, senderId]
+    );
+    
+    if (memberCheck.rows.length === 0) {
+      client.release();
+      return res.status(403).json({ error: 'User is not a member of this conversation' });
+    }
+    
+    // Insert message
+    const insertQuery = `
+      INSERT INTO messages (conversation_id, sender_id, content)
+      VALUES ($1, $2, $3)
+      RETURNING id, created_at
+    `;
+    
+    const { rows } = await client.query(insertQuery, [conversationId, senderId, content]);
+    
+    // Get the full message with sender info
+    const messageQuery = `
+      SELECT 
+        m.id,
+        m.content,
+        m.created_at,
+        m.sender_id,
+        u.first_name,
+        u.last_name,
+        u.username,
+        true as is_own
+      FROM messages m
+      LEFT JOIN users u ON m.sender_id = u.id
+      WHERE m.id = $1
+    `;
+    
+    const { rows: messageData } = await client.query(messageQuery, [rows[0].id]);
+    
+    client.release();
+    res.json(messageData[0]);
+  } catch (err) {
+    console.error('Error sending message:', err);
+    res.status(500).json({ error: 'Failed to send message' });
+  }
+});
+
+// Create a new conversation
+app.post('/api/chat/conversations', async (req, res) => {
+  const { isGroup, name, memberIds } = req.body;
+  
+  if (!memberIds || memberIds.length === 0) {
+    return res.status(400).json({ error: 'At least one member is required' });
+  }
+  
+  try {
+    const client = await pool.connect();
+    
+    // Start transaction
+    await client.query('BEGIN');
+    
+    // Create conversation
+    const conversationQuery = `
+      INSERT INTO conversations (is_group, name)
+      VALUES ($1, $2)
+      RETURNING id
+    `;
+    
+    const { rows: conversationRows } = await client.query(conversationQuery, [isGroup, name]);
+    const conversationId = conversationRows[0].id;
+    
+    // Add members
+    const memberValues = memberIds.map((userId, index) => 
+      `($${index + 2}, $1)`
+    ).join(', ');
+    
+    const memberQuery = `
+      INSERT INTO conversation_members (conversation_id, user_id)
+      VALUES ${memberValues}
+    `;
+    
+    await client.query(memberQuery, [conversationId, ...memberIds]);
+    
+    await client.query('COMMIT');
+    client.release();
+    
+    res.json({ 
+      id: conversationId, 
+      is_group: isGroup, 
+      name: name,
+      member_count: memberIds.length 
+    });
+  } catch (err) {
+    console.error('Error creating conversation:', err);
+    res.status(500).json({ error: 'Failed to create conversation' });
+  }
+});
+
+// Get conversation members
+app.get('/api/chat/conversations/:conversationId/members', async (req, res) => {
+  const { conversationId } = req.params;
+  
+  try {
+    const client = await pool.connect();
+    
+    const query = `
+      SELECT 
+        u.id,
+        u.first_name,
+        u.last_name,
+        u.username,
+        cm.joined_at,
+        'Member' as role -- You can extend this with a roles table later
+      FROM conversation_members cm
+      INNER JOIN users u ON cm.user_id = u.id
+      WHERE cm.conversation_id = $1
+      ORDER BY cm.joined_at ASC
+    `;
+    
+    const { rows } = await client.query(query, [conversationId]);
+    client.release();
+    
+    res.json(rows);
+  } catch (err) {
+    console.error('Error fetching conversation members:', err);
+    res.status(500).json({ error: 'Failed to fetch members' });
+  }
+});
+
+// Add member to conversation
+app.post('/api/chat/conversations/:conversationId/members', async (req, res) => {
+  const { conversationId } = req.params;
+  const { userId } = req.body;
+  
+  try {
+    const client = await pool.connect();
+    
+    // Check if user is already a member
+    const existingMember = await client.query(
+      'SELECT 1 FROM conversation_members WHERE conversation_id = $1 AND user_id = $2',
+      [conversationId, userId]
+    );
+    
+    if (existingMember.rows.length > 0) {
+      client.release();
+      return res.status(400).json({ error: 'User is already a member of this conversation' });
+    }
+    
+    // Add member
+    await client.query(
+      'INSERT INTO conversation_members (conversation_id, user_id) VALUES ($1, $2)',
+      [conversationId, userId]
+    );
+    
+    client.release();
+    res.json({ success: true, message: 'Member added successfully' });
+  } catch (err) {
+    console.error('Error adding member:', err);
+    res.status(500).json({ error: 'Failed to add member' });
+  }
+});
+
+// Get unread message count for a user
+app.get('/api/chat/unread-count/:userId', async (req, res) => {
+  const { userId } = req.params;
+  
+  try {
+    const client = await pool.connect();
+    
+    const query = `
+      SELECT 
+        c.id as conversation_id,
+        c.name as conversation_name,
+        COUNT(*) as unread_count
+      FROM messages m
+      INNER JOIN conversations c ON m.conversation_id = c.id
+      INNER JOIN conversation_members cm ON c.id = cm.conversation_id
+      WHERE cm.user_id = $1
+        AND m.sender_id != $1
+        AND NOT EXISTS (
+          SELECT 1 FROM message_read_receipts mr 
+          WHERE mr.message_id = m.id AND mr.user_id = $1
+        )
+      GROUP BY c.id, c.name
+      HAVING COUNT(*) > 0
+    `;
+    
+    const { rows } = await client.query(query, [userId]);
+    client.release();
+    
+    const totalUnread = rows.reduce((sum, row) => sum + parseInt(row.unread_count), 0);
+    
+    res.json({
+      total_unread: totalUnread,
+      conversations: rows
+    });
+  } catch (err) {
+    console.error('Error fetching unread count:', err);
+    res.status(500).json({ error: 'Failed to fetch unread count' });
+  }
+});
+
 // START: ensureBookingsLinkedStudentParentIdSchema function
 async function ensureBookingsLinkedStudentParentIdSchema() {
   let client;
@@ -4041,321 +4358,325 @@ app.get('/api/parent/upcoming-lessons', async (req, res) => {
   }
 });
 
-// ---- Admin Lesson Management Routes ----
-app.post('/api/admin/lessons', async (req, res) => {
-  // Allow if user is admin OR a coach is logged in
-  if (!(req.session?.user?.isAdmin || req.session.coachId)) {
-    return res.status(403).json({ message: 'Forbidden: Admin or Coach access required.' });
-  }
+// ===== CHAT API ENDPOINTS =====
+
+// Get all conversations for a user
+app.get('/api/chat/conversations/:userId', async (req, res) => {
+  const { userId } = req.params;
   
-  let { program, coachName, coachName2, coachName3, date, time, students, referral_source, lesson_cost } = req.body;
-
-  console.log('ADMIN LESSON ADD (MULTI-STUDENT): Raw req.body:', req.body);
-
-  if (!program || !date || !time) { // Primary coach validation will happen per student type / program type
-    return res.status(400).json({ message: 'Program, date, and time are required.' });
-  }
-
-  if (!students || !Array.isArray(students) || students.length === 0) {
-    return res.status(400).json({ message: 'Students array is required and cannot be empty.' });
-  }
-
-  // Normalize program names
-  if (program === "Tennis Private") program = "Private Lesson";
-
-  if ((program === "Private Lesson") && students.length > 1) {
-    return res.status(400).json({ message: 'Private lessons can only have one student.' });
-  }
-
-  const isCampLikeProgram = [
-      "Summer Camp / Group Lessons", // This specific string might need review if it's still in use or if new specific camp names cover it
-      "High Performance Training", 
-      "Adult Clinics",
-      "Summer Camp - Day Pass",
-      "Summer Camp - Week Pass",
-      "Kids Camp - Day Pass",
-      "Kids Camp - Week Pass"
-  ].includes(program);
-  
-  const referralSourceForDb = (referral_source && referral_source.trim() !== '') ? referral_source.trim() : null;
-  
-  // Global lesson_cost from req.body is no longer the primary source for student bookings.
-  // It can be removed or kept as a fallback if no per-student cost is provided,
-  // but the new frontend sends per-student cost.
-  // For clarity, we will prioritize studentObj.lesson_cost.
-  // let costForDb = null; // This was the global lesson_cost
-  // if (lesson_cost !== undefined && lesson_cost !== null && String(lesson_cost).trim() !== '') { 
-  //     const parsedCost = parseFloat(lesson_cost);
-  //     if (!isNaN(parsedCost)) { 
-  //         costForDb = parsedCost;
-  //     }
-  // }
-
-  let lessonsAddedCount = 0;
-  const client = await pool.connect();
-
   try {
-    await client.query('BEGIN');
-
-    for (const studentObj of students) {
-      const student_name_from_obj = studentObj.name;
-      const received_student_id_from_obj = studentObj.id;
-
-      if (!student_name_from_obj || student_name_from_obj.trim() === '') {
-        console.warn('Skipping student entry with no name:', studentObj);
-        continue; 
-      }
-      
-      const studentNameFromObj = studentObj.name; // Renamed to avoid conflict if any outer scope var existed
-      const received_student_id = studentObj.student_id; // This is students.id
-      const received_user_id = studentObj.user_id;     // This is users.id (parent)
-
-      if (!studentNameFromObj || studentNameFromObj.trim() === '') {
-        console.warn('Skipping student entry with no name:', studentObj);
-        continue; 
-      }
-      
-      let studentNameForDb = studentNameFromObj.trim();
-      let linkedStudentIdForDb = null; // Will hold students.id if a student is selected
-      let parentUserIdForDb = null;    // Will hold users.id (parent's ID)
-
-      if (received_student_id) { // A student was selected
-        const studentCheck = await client.query('SELECT id, user_id FROM students WHERE id = $1', [parseInt(received_student_id, 10)]);
-        if (studentCheck.rows.length > 0) {
-          linkedStudentIdForDb = studentCheck.rows[0].id;
-          parentUserIdForDb = studentCheck.rows[0].user_id; // Parent associated with this student
-        } else {
-          console.warn(`Warning: Student ID ${received_student_id} provided for '${studentNameForDb}' not found. Booking will proceed without linking.`);
-        }
-      } else if (received_user_id) { // A parent was selected
-        const parentCheck = await client.query('SELECT id FROM users WHERE id = $1', [parseInt(received_user_id, 10)]);
-        if (parentCheck.rows.length > 0) {
-          parentUserIdForDb = parentCheck.rows[0].id;
-          // linkedStudentIdForDb remains null as a parent was selected directly
-        } else {
-           console.warn(`Warning: User ID ${received_user_id} provided for '${studentNameForDb}' not found. Booking will proceed without linking.`);
-        }
-      }
-      // If neither student_id nor user_id is provided, both linkedStudentIdForDb and parentUserIdForDb will remain null.
-
-      if (isCampLikeProgram) {
-        const primaryCoach = coachName && coachName.trim() !== '' ? coachName.trim() : null;
-        const secondaryCoach = coachName2 && coachName2.trim() !== '' ? coachName2.trim() : null;
-        const tertiaryCoach = coachName3 && coachName3.trim() !== '' ? coachName3.trim() : null;
-
-        if (!primaryCoach) {
-          // Throwing an error here will propagate to the main catch block
-          // which handles rollback and client release.
-          // This assumes that camp-like programs require at least a primary coach.
-          // If not, this check should be removed and primaryCoach can be null in the DB.
-          throw new Error(`Primary coach (Coach #1) is required for camp-like program '${program}' for student ${studentValueForDb}.`);
-        }
-
-        const insertQuery = `
-          INSERT INTO bookings (email, program, coach, coach2, coach3, date, time, student, student_id, paid, session_id, referral_source, lesson_cost, linked_student_id, parent_user_id)
-          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
-        `;
-        const values = [
-          '', // email
-          program,
-          primaryCoach,
-          secondaryCoach,
-          tertiaryCoach,
-          date,
-          time,
-          studentNameForDb,      // Corrected variable name
-          parentUserIdForDb,    // This is users.id (parent), goes into bookings.student_id (legacy) AND bookings.parent_user_id (new)
-          false, // paid
-          null,  // session_id
-          referralSourceForDb,
-          studentObj.lesson_cost !== undefined ? parseFloat(studentObj.lesson_cost) : null,
-          linkedStudentIdForDb, // This is students.id
-          parentUserIdForDb     // This is users.id (parent)
-        ];
-        await client.query(insertQuery, values);
-        lessonsAddedCount++;
-      } else { // Not isCampLikeProgram (e.g., Private Lesson)
-        if (!coachName || coachName.trim() === '') {
-           await client.query('ROLLBACK');
-           // client.release(); // Removed: Covered by finally block
-           return res.status(400).json({ message: `Primary coach name (coachName) is required for program type '${program}' for student ${studentNameForDb}.` }); // Corrected variable
-        }
-        const insertQuery = `
-          INSERT INTO bookings (email, program, coach, coach2, coach3, date, time, student, student_id, paid, session_id, referral_source, lesson_cost, linked_student_id, parent_user_id)
-          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
-        `;
-        const values = [
-          '', 
-          program,
-          coachName.trim(), 
-          (coachName2 && coachName2.trim() !== '' ? coachName2.trim() : null), 
-          (coachName3 && coachName3.trim() !== '' ? coachName3.trim() : null), 
-          date,
-          time,
-          studentNameForDb,      // Corrected variable name
-          parentUserIdForDb,    // This is parent's users.id, goes into bookings.student_id (legacy) AND bookings.parent_user_id (new)
-          false, 
-          null,  
-          referralSourceForDb,
-          studentObj.lesson_cost !== undefined ? parseFloat(studentObj.lesson_cost) : null, 
-          linkedStudentIdForDb, // This is child's students.id
-          parentUserIdForDb     // This is parent's users.id
-        ];
-        await client.query(insertQuery, values);
-        lessonsAddedCount++;
-      }
-    } // End of for (const studentObj of students)
-
-    await client.query('COMMIT');
-    res.status(200).json({ message: `${lessonsAddedCount} lesson booking(s) added successfully.` });
+    const client = await pool.connect();
+    
+    const query = `
+      SELECT 
+        c.id,
+        c.is_group,
+        c.name,
+        c.created_at,
+        COUNT(DISTINCT m.id) as message_count,
+        MAX(m.created_at) as last_message_time,
+        (
+          SELECT content 
+          FROM messages 
+          WHERE conversation_id = c.id 
+          ORDER BY created_at DESC 
+          LIMIT 1
+        ) as last_message_content,
+        (
+          SELECT COUNT(*) 
+          FROM messages m2 
+          WHERE m2.conversation_id = c.id 
+          AND m2.created_at > COALESCE(
+            (SELECT MAX(read_at) FROM message_read_receipts mr 
+             WHERE mr.message_id = m2.id AND mr.user_id = $1), 
+            '1970-01-01'
+          )
+        ) as unread_count
+      FROM conversations c
+      INNER JOIN conversation_members cm ON c.id = cm.conversation_id
+      LEFT JOIN messages m ON c.id = m.conversation_id
+      WHERE cm.user_id = $1
+      GROUP BY c.id, c.is_group, c.name, c.created_at
+      ORDER BY last_message_time DESC NULLS LAST
+    `;
+    
+    const { rows } = await client.query(query, [userId]);
+    client.release();
+    
+    res.json(rows);
   } catch (err) {
-    // Ensure rollback is attempted only if not already done
-    // This simple check might not be robust for all scenarios (e.g. error before BEGIN)
-    // A more robust way is to check client.activeTransaction, but that's not standard.
-    // For now, assume if an error occurs within the try block after BEGIN, rollback is needed.
-    if (client) { // Check if client is defined
-        try {
-            await client.query('ROLLBACK');
-        } catch (rollbackError) {
-            console.error('Error during ROLLBACK:', rollbackError);
-        }
-    }
-    console.error('Error adding admin lesson with multiple students:', err);
-    // Send error specific message if available, otherwise generic
-    // Check if err.message is already a JSON string (less common for typical errors)
-    let errorMessage = 'Error adding lesson(s). Transaction rolled back.';
-    if (err.message) {
-        errorMessage = err.message;
-    }
-    res.status(500).json({ message: errorMessage });
-  } finally {
-    if (client) { // Ensure client is released
-        client.release();
-    }
+    console.error('Error fetching conversations:', err);
+    res.status(500).json({ error: 'Failed to fetch conversations' });
   }
 });
 
-app.get('/api/admin/lessons', async (req, res) => {
-  if (!req.session?.user?.isAdmin) {
-    return res.status(403).json({ message: 'Forbidden' });
-  }
+// Get messages for a conversation
+app.get('/api/chat/conversations/:conversationId/messages', async (req, res) => {
+  const { conversationId } = req.params;
+  const { userId } = req.query; // To mark messages as read
+  
   try {
-    // Ensure referral_source is included in the SELECT query if it's not already
-    const { rows } = await pool.query(`
-      SELECT id, program, coach, coach2, coach3, date, time, student, paid, email, phone, lesson_cost, total_lessons, used_lessons, referral_source, linked_student_id, parent_user_id
-      FROM bookings
-      ORDER BY date DESC, time DESC
-    `);
-
-    const adjustedLessons = [];
-    rows.forEach(lesson => {
-      // Use lesson_cost for amount, default to 0 if null/undefined
-      const amount = typeof lesson.lesson_cost === 'number' ? lesson.lesson_cost : 0;
-
-      const allCoachNames = new Set();
-      const processCoachField = (fieldValue) => {
-        if (fieldValue && typeof fieldValue === 'string') {
-          fieldValue.split(',').forEach(name => {
-            const trimmedName = name.trim();
-            if (trimmedName) {
-              allCoachNames.add(trimmedName);
-            }
-          });
-        }
-      };
-
-      processCoachField(lesson.coach);
-      processCoachField(lesson.coach2);
-      processCoachField(lesson.coach3);
-      
-      const coaches = Array.from(allCoachNames);
-
-      if (coaches.length > 0 && amount > 0) {
-        const sharedPayout = (0.9 * amount) / coaches.length;
-        coaches.forEach(coachName => {
-          adjustedLessons.push({
-            ...lesson, // Spread existing lesson properties
-            coach: coachName, // Assign the individual coach for this record
-            payout: sharedPayout, // Assign the calculated shared payout
-            // Add other relevant fields if needed, or ensure they are covered by ...lesson
-          });
-        });
-      } else if (coaches.length > 0 && amount === 0) {
-        // If there are coaches but amount is 0, create entries with 0 payout
-        coaches.forEach(coachName => {
-          adjustedLessons.push({
-            ...lesson,
-            coach: coachName,
-            payout: 0,
-          });
-        });
-      } else {
-        // No coaches, or amount is zero (and no coaches)
-        // Push the lesson as is, without payout, or with payout 0 if structure requires it
-        // If the frontend expects a 'payout' field, add it as 0.
-        adjustedLessons.push({
-          ...lesson,
-          payout: 0, // Or handle as per frontend expectation for lessons with no coach/payout
-        });
-        if (amount > 0) {
-            console.warn(`Lesson ID ${lesson.id || 'N/A'} has amount ${amount} but no valid coaches. Original coach fields: coach='${lesson.coach}', coach2='${lesson.coach2}', coach3='${lesson.coach3}'.`);
-        }
-      }
-    });
-
-    res.json({ data: adjustedLessons }); // Send the processed list, wrapped in a 'data' object
+    const client = await pool.connect();
+    
+    // Get messages
+    const messagesQuery = `
+      SELECT 
+        m.id,
+        m.content,
+        m.created_at,
+        m.sender_id,
+        u.first_name,
+        u.last_name,
+        u.username,
+        CASE WHEN m.sender_id = $1 THEN true ELSE false END as is_own
+      FROM messages m
+      LEFT JOIN users u ON m.sender_id = u.id
+      WHERE m.conversation_id = $2
+      ORDER BY m.created_at ASC
+    `;
+    
+    const { rows: messages } = await client.query(messagesQuery, [userId, conversationId]);
+    
+    // Mark messages as read for this user
+    if (userId) {
+      const markReadQuery = `
+        INSERT INTO message_read_receipts (message_id, user_id, read_at)
+        SELECT m.id, $1, NOW()
+        FROM messages m
+        WHERE m.conversation_id = $2
+        AND m.sender_id != $1
+        AND NOT EXISTS (
+          SELECT 1 FROM message_read_receipts mr 
+          WHERE mr.message_id = m.id AND mr.user_id = $1
+        )
+        ON CONFLICT (message_id, user_id) DO NOTHING
+      `;
+      await client.query(markReadQuery, [userId, conversationId]);
+    }
+    
+    client.release();
+    res.json(messages);
   } catch (err) {
-    console.error('Error fetching or processing lessons for admin:', err);
-    res.status(500).json({ message: 'Error fetching lessons' });
+    console.error('Error fetching messages:', err);
+    res.status(500).json({ error: 'Failed to fetch messages' });
   }
 });
 
-app.delete('/api/admin/lessons/:id', async (req, res) => {
-  if (!req.session?.user?.isAdmin) {
-    return res.status(403).json({ message: 'Forbidden' });
+// Send a message
+app.post('/api/chat/conversations/:conversationId/messages', async (req, res) => {
+  const { conversationId } = req.params;
+  const { senderId, content } = req.body;
+  
+  if (!content || !senderId) {
+    return res.status(400).json({ error: 'Content and senderId are required' });
   }
+  
   try {
-    await pool.query('DELETE FROM bookings WHERE id = $1', [req.params.id]);
-    res.sendStatus(200); // This is fine, no content on successful delete
-  } catch (err) {
-    console.error('Error deleting booking by admin:', err);
-    res.status(500).json({ message: 'Error deleting booking' });
-  }
-});
-
-// ---- Admin Mark Attendance Route ----
-app.post('/api/admin/attendance/:bookingId', async (req, res) => {
-  if (!req.session?.user?.isAdmin) {
-    return res.status(403).json({ message: 'Forbidden: User is not an administrator.' });
-  }
-  const { bookingId } = req.params;
-  let lessons_to_add = req.body.lessons_to_add === undefined ? 1 : parseInt(req.body.lessons_to_add);
-  if (isNaN(lessons_to_add) || lessons_to_add <= 0) {
-    return res.status(400).json({ message: 'Invalid value for lessons_to_add. Must be a positive integer.' });
-  }
-  try {
-    const bookingResult = await pool.query('SELECT * FROM bookings WHERE id = $1', [bookingId]);
-    if (bookingResult.rows.length === 0) {
-      return res.status(404).json({ message: 'Booking not found.' });
-    }
-    const booking = bookingResult.rows[0];
-    if (booking.total_lessons === null || booking.total_lessons === undefined) {
-      return res.status(400).json({ message: 'This booking is not a lesson package.' });
-    }
-    const current_used_lessons = booking.used_lessons || 0; 
-    const new_used_lessons = current_used_lessons + lessons_to_add;
-    if (new_used_lessons > booking.total_lessons) {
-      return res.status(400).json({ message: 'Cannot mark attendance; exceeds total lessons in the package.' });
-    }
-    const updateResult = await pool.query(
-      'UPDATE bookings SET used_lessons = $1 WHERE id = $2 RETURNING *',
-      [new_used_lessons, bookingId]
+    const client = await pool.connect();
+    
+    // Verify user is a member of this conversation
+    const memberCheck = await client.query(
+      'SELECT 1 FROM conversation_members WHERE conversation_id = $1 AND user_id = $2',
+      [conversationId, senderId]
     );
-    res.status(200).json({ message: 'Attendance marked successfully.', booking: updateResult.rows[0] });
+    
+    if (memberCheck.rows.length === 0) {
+      client.release();
+      return res.status(403).json({ error: 'User is not a member of this conversation' });
+    }
+    
+    // Insert message
+    const insertQuery = `
+      INSERT INTO messages (conversation_id, sender_id, content)
+      VALUES ($1, $2, $3)
+      RETURNING id, created_at
+    `;
+    
+    const { rows } = await client.query(insertQuery, [conversationId, senderId, content]);
+    
+    // Get the full message with sender info
+    const messageQuery = `
+      SELECT 
+        m.id,
+        m.content,
+        m.created_at,
+        m.sender_id,
+        u.first_name,
+        u.last_name,
+        u.username,
+        true as is_own
+      FROM messages m
+      LEFT JOIN users u ON m.sender_id = u.id
+      WHERE m.id = $1
+    `;
+    
+    const { rows: messageData } = await client.query(messageQuery, [rows[0].id]);
+    
+    client.release();
+    res.json(messageData[0]);
   } catch (err) {
-    console.error('Error marking attendance:', err);
-    res.status(500).json({ message: 'Failed to mark attendance due to a server error.' });
+    console.error('Error sending message:', err);
+    res.status(500).json({ error: 'Failed to send message' });
   }
+});
+
+// Create a new conversation
+app.post('/api/chat/conversations', async (req, res) => {
+  const { isGroup, name, memberIds } = req.body;
+  
+  if (!memberIds || memberIds.length === 0) {
+    return res.status(400).json({ error: 'At least one member is required' });
+  }
+  
+  try {
+    const client = await pool.connect();
+    
+    // Start transaction
+    await client.query('BEGIN');
+    
+    // Create conversation
+    const conversationQuery = `
+      INSERT INTO conversations (is_group, name)
+      VALUES ($1, $2)
+      RETURNING id
+    `;
+    
+    const { rows: conversationRows } = await client.query(conversationQuery, [isGroup, name]);
+    const conversationId = conversationRows[0].id;
+    
+    // Add members
+    const memberValues = memberIds.map((userId, index) => 
+      `($${index + 2}, $1)`
+    ).join(', ');
+    
+    const memberQuery = `
+      INSERT INTO conversation_members (conversation_id, user_id)
+      VALUES ${memberValues}
+    `;
+    
+    await client.query(memberQuery, [conversationId, ...memberIds]);
+    
+    await client.query('COMMIT');
+    client.release();
+    
+    res.json({ 
+      id: conversationId, 
+      is_group: isGroup, 
+      name: name,
+      member_count: memberIds.length 
+    });
+  } catch (err) {
+    console.error('Error creating conversation:', err);
+    res.status(500).json({ error: 'Failed to create conversation' });
+  }
+});
+
+// Get conversation members
+app.get('/api/chat/conversations/:conversationId/members', async (req, res) => {
+  const { conversationId } = req.params;
+  
+  try {
+    const client = await pool.connect();
+    
+    const query = `
+      SELECT 
+        u.id,
+        u.first_name,
+        u.last_name,
+        u.username,
+        cm.joined_at,
+        'Member' as role -- You can extend this with a roles table later
+      FROM conversation_members cm
+      INNER JOIN users u ON cm.user_id = u.id
+      WHERE cm.conversation_id = $1
+      ORDER BY cm.joined_at ASC
+    `;
+    
+    const { rows } = await client.query(query, [conversationId]);
+    client.release();
+    
+    res.json(rows);
+  } catch (err) {
+    console.error('Error fetching conversation members:', err);
+    res.status(500).json({ error: 'Failed to fetch members' });
+  }
+});
+
+// Add member to conversation
+app.post('/api/chat/conversations/:conversationId/members', async (req, res) => {
+  const { conversationId } = req.params;
+  const { userId } = req.body;
+  
+  try {
+    const client = await pool.connect();
+    
+    // Check if user is already a member
+    const existingMember = await client.query(
+      'SELECT 1 FROM conversation_members WHERE conversation_id = $1 AND user_id = $2',
+      [conversationId, userId]
+    );
+    
+    if (existingMember.rows.length > 0) {
+      client.release();
+      return res.status(400).json({ error: 'User is already a member of this conversation' });
+    }
+    
+    // Add member
+    await client.query(
+      'INSERT INTO conversation_members (conversation_id, user_id) VALUES ($1, $2)',
+      [conversationId, userId]
+    );
+    
+    client.release();
+    res.json({ success: true, message: 'Member added successfully' });
+  } catch (err) {
+    console.error('Error adding member:', err);
+    res.status(500).json({ error: 'Failed to add member' });
+  }
+});
+
+// Get unread message count for a user
+app.get('/api/chat/unread-count/:userId', async (req, res) => {
+  const { userId } = req.params;
+  
+  try {
+    const client = await pool.connect();
+    
+    const query = `
+      SELECT 
+        c.id as conversation_id,
+        c.name as conversation_name,
+        COUNT(*) as unread_count
+      FROM messages m
+      INNER JOIN conversations c ON m.conversation_id = c.id
+      INNER JOIN conversation_members cm ON c.id = cm.conversation_id
+      WHERE cm.user_id = $1
+        AND m.sender_id != $1
+        AND NOT EXISTS (
+          SELECT 1 FROM message_read_receipts mr 
+          WHERE mr.message_id = m.id AND mr.user_id = $1
+        )
+      GROUP BY c.id, c.name
+      HAVING COUNT(*) > 0
+    `;
+    
+    const { rows } = await client.query(query, [userId]);
+    client.release();
+    
+    const totalUnread = rows.reduce((sum, row) => sum + parseInt(row.unread_count), 0);
+    
+    res.json({
+      total_unread: totalUnread,
+      conversations: rows
+    });
+  } catch (err) {
+    console.error('Error fetching unread count:', err);
+    res.status(500).json({ error: 'Failed to fetch unread count' });
+  }
+});
+
+app.listen(PORT, () => {
+  console.log(`Server is running on port ${PORT}`);
 });
 
 // ---- New API Endpoint for Updating a Group of Lessons ----
@@ -7170,7 +7491,7 @@ app.post('/api/student-schedule', async (req, res) => {
         const dayOfWeek = date.getDay();
         
         const week_start = startOfISOWeek(date);
-        const assignment_date = format(date, 'yyyy-MM-dd');
+        const assignment_date = format(date, 'yyyy-mm-dd');
 const coachAssignmentResult = await client.query(
   'SELECT coach_name FROM daily_coach_assignments WHERE program = $1 AND assignment_date = $2',
   [activePackageResult.rows[0].program, assignment_date]
@@ -7568,6 +7889,323 @@ app.post('/api/save-selected-dates', async (req, res) => {
     res.status(500).json({ message: 'Failed to save selected dates due to a server error.' });
   } finally {
     client.release();
+  }
+});
+
+// ===== CHAT API ENDPOINTS =====
+
+// Get all conversations for a user
+app.get('/api/chat/conversations/:userId', async (req, res) => {
+  const { userId } = req.params;
+  
+  try {
+    const client = await pool.connect();
+    
+    const query = `
+      SELECT 
+        c.id,
+        c.is_group,
+        c.name,
+        c.created_at,
+        COUNT(DISTINCT m.id) as message_count,
+        MAX(m.created_at) as last_message_time,
+        (
+          SELECT content 
+          FROM messages 
+          WHERE conversation_id = c.id 
+          ORDER BY created_at DESC 
+          LIMIT 1
+        ) as last_message_content,
+        (
+          SELECT COUNT(*) 
+          FROM messages m2 
+          WHERE m2.conversation_id = c.id 
+          AND m2.created_at > COALESCE(
+            (SELECT MAX(read_at) FROM message_read_receipts mr 
+             WHERE mr.message_id = m2.id AND mr.user_id = $1), 
+            '1970-01-01'
+          )
+        ) as unread_count
+      FROM conversations c
+      INNER JOIN conversation_members cm ON c.id = cm.conversation_id
+      LEFT JOIN messages m ON c.id = m.conversation_id
+      WHERE cm.user_id = $1
+      GROUP BY c.id, c.is_group, c.name, c.created_at
+      ORDER BY last_message_time DESC NULLS LAST
+    `;
+    
+    const { rows } = await client.query(query, [userId]);
+    client.release();
+    
+    res.json(rows);
+  } catch (err) {
+    console.error('Error fetching conversations:', err);
+    res.status(500).json({ error: 'Failed to fetch conversations' });
+  }
+});
+
+// Get messages for a conversation
+app.get('/api/chat/conversations/:conversationId/messages', async (req, res) => {
+  const { conversationId } = req.params;
+  const { userId } = req.query; // To mark messages as read
+  
+  try {
+    const client = await pool.connect();
+    
+    // Get messages
+    const messagesQuery = `
+      SELECT 
+        m.id,
+        m.content,
+        m.created_at,
+        m.sender_id,
+        u.first_name,
+        u.last_name,
+        u.username,
+        CASE WHEN m.sender_id = $1 THEN true ELSE false END as is_own
+      FROM messages m
+      LEFT JOIN users u ON m.sender_id = u.id
+      WHERE m.conversation_id = $2
+      ORDER BY m.created_at ASC
+    `;
+    
+    const { rows: messages } = await client.query(messagesQuery, [userId, conversationId]);
+    
+    // Mark messages as read for this user
+    if (userId) {
+      const markReadQuery = `
+        INSERT INTO message_read_receipts (message_id, user_id, read_at)
+        SELECT m.id, $1, NOW()
+        FROM messages m
+        WHERE m.conversation_id = $2
+        AND m.sender_id != $1
+        AND NOT EXISTS (
+          SELECT 1 FROM message_read_receipts mr 
+          WHERE mr.message_id = m.id AND mr.user_id = $1
+        )
+        ON CONFLICT (message_id, user_id) DO NOTHING
+      `;
+      await client.query(markReadQuery, [userId, conversationId]);
+    }
+    
+    client.release();
+    res.json(messages);
+  } catch (err) {
+    console.error('Error fetching messages:', err);
+    res.status(500).json({ error: 'Failed to fetch messages' });
+  }
+});
+
+// Send a message
+app.post('/api/chat/conversations/:conversationId/messages', async (req, res) => {
+  const { conversationId } = req.params;
+  const { senderId, content } = req.body;
+  
+  if (!content || !senderId) {
+    return res.status(400).json({ error: 'Content and senderId are required' });
+  }
+  
+  try {
+    const client = await pool.connect();
+    
+    // Verify user is a member of this conversation
+    const memberCheck = await client.query(
+      'SELECT 1 FROM conversation_members WHERE conversation_id = $1 AND user_id = $2',
+      [conversationId, senderId]
+    );
+    
+    if (memberCheck.rows.length === 0) {
+      client.release();
+      return res.status(403).json({ error: 'User is not a member of this conversation' });
+    }
+    
+    // Insert message
+    const insertQuery = `
+      INSERT INTO messages (conversation_id, sender_id, content)
+      VALUES ($1, $2, $3)
+      RETURNING id, created_at
+    `;
+    
+    const { rows } = await client.query(insertQuery, [conversationId, senderId, content]);
+    
+    // Get the full message with sender info
+    const messageQuery = `
+      SELECT 
+        m.id,
+        m.content,
+        m.created_at,
+        m.sender_id,
+        u.first_name,
+        u.last_name,
+        u.username,
+        true as is_own
+      FROM messages m
+      LEFT JOIN users u ON m.sender_id = u.id
+      WHERE m.id = $1
+    `;
+    
+    const { rows: messageData } = await client.query(messageQuery, [rows[0].id]);
+    
+    client.release();
+    res.json(messageData[0]);
+  } catch (err) {
+    console.error('Error sending message:', err);
+    res.status(500).json({ error: 'Failed to send message' });
+  }
+});
+
+// Create a new conversation
+app.post('/api/chat/conversations', async (req, res) => {
+  const { isGroup, name, memberIds } = req.body;
+  
+  if (!memberIds || memberIds.length === 0) {
+    return res.status(400).json({ error: 'At least one member is required' });
+  }
+  
+  try {
+    const client = await pool.connect();
+    
+    // Start transaction
+    await client.query('BEGIN');
+    
+    // Create conversation
+    const conversationQuery = `
+      INSERT INTO conversations (is_group, name)
+      VALUES ($1, $2)
+      RETURNING id
+    `;
+    
+    const { rows: conversationRows } = await client.query(conversationQuery, [isGroup, name]);
+    const conversationId = conversationRows[0].id;
+    
+    // Add members
+    const memberValues = memberIds.map((userId, index) => 
+      `($${index + 2}, $1)`
+    ).join(', ');
+    
+    const memberQuery = `
+      INSERT INTO conversation_members (conversation_id, user_id)
+      VALUES ${memberValues}
+    `;
+    
+    await client.query(memberQuery, [conversationId, ...memberIds]);
+    
+    await client.query('COMMIT');
+    client.release();
+    
+    res.json({ 
+      id: conversationId, 
+      is_group: isGroup, 
+      name: name,
+      member_count: memberIds.length 
+    });
+  } catch (err) {
+    console.error('Error creating conversation:', err);
+    res.status(500).json({ error: 'Failed to create conversation' });
+  }
+});
+
+// Get conversation members
+app.get('/api/chat/conversations/:conversationId/members', async (req, res) => {
+  const { conversationId } = req.params;
+  
+  try {
+    const client = await pool.connect();
+    
+    const query = `
+      SELECT 
+        u.id,
+        u.first_name,
+        u.last_name,
+        u.username,
+        cm.joined_at,
+        'Member' as role -- You can extend this with a roles table later
+      FROM conversation_members cm
+      INNER JOIN users u ON cm.user_id = u.id
+      WHERE cm.conversation_id = $1
+      ORDER BY cm.joined_at ASC
+    `;
+    
+    const { rows } = await client.query(query, [conversationId]);
+    client.release();
+    
+    res.json(rows);
+  } catch (err) {
+    console.error('Error fetching conversation members:', err);
+    res.status(500).json({ error: 'Failed to fetch members' });
+  }
+});
+
+// Add member to conversation
+app.post('/api/chat/conversations/:conversationId/members', async (req, res) => {
+  const { conversationId } = req.params;
+  const { userId } = req.body;
+  
+  try {
+    const client = await pool.connect();
+    
+    // Check if user is already a member
+    const existingMember = await client.query(
+      'SELECT 1 FROM conversation_members WHERE conversation_id = $1 AND user_id = $2',
+      [conversationId, userId]
+    );
+    
+    if (existingMember.rows.length > 0) {
+      client.release();
+      return res.status(400).json({ error: 'User is already a member of this conversation' });
+    }
+    
+    // Add member
+    await client.query(
+      'INSERT INTO conversation_members (conversation_id, user_id) VALUES ($1, $2)',
+      [conversationId, userId]
+    );
+    
+    client.release();
+    res.json({ success: true, message: 'Member added successfully' });
+  } catch (err) {
+    console.error('Error adding member:', err);
+    res.status(500).json({ error: 'Failed to add member' });
+  }
+});
+
+// Get unread message count for a user
+app.get('/api/chat/unread-count/:userId', async (req, res) => {
+  const { userId } = req.params;
+  
+  try {
+    const client = await pool.connect();
+    
+    const query = `
+      SELECT 
+        c.id as conversation_id,
+        c.name as conversation_name,
+        COUNT(*) as unread_count
+      FROM messages m
+      INNER JOIN conversations c ON m.conversation_id = c.id
+      INNER JOIN conversation_members cm ON c.id = cm.conversation_id
+      WHERE cm.user_id = $1
+        AND m.sender_id != $1
+        AND NOT EXISTS (
+          SELECT 1 FROM message_read_receipts mr 
+          WHERE mr.message_id = m.id AND mr.user_id = $1
+        )
+      GROUP BY c.id, c.name
+      HAVING COUNT(*) > 0
+    `;
+    
+    const { rows } = await client.query(query, [userId]);
+    client.release();
+    
+    const totalUnread = rows.reduce((sum, row) => sum + parseInt(row.unread_count), 0);
+    
+    res.json({
+      total_unread: totalUnread,
+      conversations: rows
+    });
+  } catch (err) {
+    console.error('Error fetching unread count:', err);
+    res.status(500).json({ error: 'Failed to fetch unread count' });
   }
 });
 
