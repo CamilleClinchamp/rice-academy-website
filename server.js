@@ -925,8 +925,8 @@ app.use(cors({
     // React Native development
     'http://localhost:19006',                   // Expo development
     'exp://localhost:19000',                    // Expo Go
-    'http://192.168.1.100:19006',              // Local network (update IP)
-    'http://192.168.1.100:3000',               // Local backend (update IP)
+    'http://192.168.1.108:19006',              // Local network (your actual IP)
+    'http://192.168.1.108:3000',               // Local backend (your actual IP)
   ],
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
