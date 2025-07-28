@@ -3361,12 +3361,14 @@ app.post('/api/login', async (req, res) => {
       username: rows[0].username,
       isAdmin,
       firstName: rows[0].first_name,
-      lastName: rows[0].last_name
+      lastName: rows[0].last_name,
+      phone: rows[0].phone
     };
     res.status(200).json({ 
       firstName: rows[0].first_name,
       lastName: rows[0].last_name,
       email: rows[0].email,
+      phone: rows[0].phone,
       isAdmin,
       isCoach: false 
     });
