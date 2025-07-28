@@ -1250,6 +1250,7 @@
     }
     
     function showSuggestions(inputElement) {
+      console.log('showSuggestions called with:', inputElement.value);
       const inputValue = inputElement.value.toLowerCase();
       const studentRowDiv = inputElement.closest('.student-row-container');
       if (!studentRowDiv) {
@@ -1259,6 +1260,7 @@
       const container = studentRowDiv.querySelector('.suggestions-container');
 
       if (!container) {
+        console.error("Could not find suggestions container");
         if(container) container.classList.add("hidden");
         return;
       }
@@ -1444,9 +1446,14 @@
     }
 
     function updateStudent(index, field, value, element) {
-      if (!students[index]) return;
+      console.log('updateStudent called:', { index, field, value });
+      if (!students[index]) {
+        console.error('Student at index', index, 'does not exist');
+        return;
+      }
 
       students[index][field] = value;
+      console.log('Updated student:', students[index]);
 
       if (field === 'name') {
         const currentUserId = element ? parseInt(element.dataset.userId) : null;
@@ -1536,11 +1543,13 @@
         nameInput.setAttribute('autocomplete', 'off'); 
         
         nameInput.oninput = (event) => {
+          console.log('Input event triggered:', event.target.value);
           showSuggestions(event.target); 
           updateStudent(idx, 'name', event.target.value, event.target); 
         };
         
         nameInput.onfocus = (event) => {
+          console.log('Focus event triggered');
           if(event.target.value) {
               showSuggestions(event.target);
           }
@@ -1608,7 +1617,10 @@
         amountInput.placeholder = "Amount ($)";
         amountInput.value = student.amount;
         amountInput.className = "student-amount-input w-full sm:w-40 p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500";
-        amountInput.oninput = (event) => updateStudent(idx, 'amount', event.target.value, event.target);
+        amountInput.oninput = (event) => {
+          console.log('Amount input changed:', event.target.value);
+          updateStudent(idx, 'amount', event.target.value, event.target);
+        };
         
         const removeButton = document.createElement('button');
         removeButton.type = 'button';
@@ -1672,6 +1684,10 @@
     // It needs to be attached to the new form in instructor_portal.html
     async function handleLessonFormSubmit(e) {
       e.preventDefault();
+      console.log('Form submission started');
+      console.log('Current students array:', students);
+      console.log('Lesson type:', lessonType);
+      console.log('Selected coaches:', selectedCoaches);
 
       if (!lessonType) {
         alert("Please select a lesson type.");
@@ -1694,7 +1710,9 @@
         return;
       }
       const validStudents = students.filter(s => s.name.trim() && s.amount.trim());
+      console.log('Valid students found:', validStudents);
       if (validStudents.length === 0) {
+        console.error('No valid students found. All students:', students);
         alert("Please add at least one student with a name and amount.");
         return;
       }
