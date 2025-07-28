@@ -4691,6 +4691,67 @@ app.get('/api/chat/users/search', async (req, res) => {
   }
 });
 
+// Get all users for adding to conversations
+app.get('/api/chat/users', async (req, res) => {
+  console.log(`🔍 [CHAT DEBUG] GET /api/chat/users - Request received`);
+  
+  try {
+    const client = await pool.connect();
+    console.log(`✅ [CHAT DEBUG] Database connection successful for getting all users`);
+    
+    const query = `
+      SELECT 
+        id,
+        first_name,
+        last_name,
+        username,
+        email
+      FROM users 
+      WHERE id != $1  -- Exclude the current user
+      ORDER BY first_name, last_name
+    `;
+    
+    // Get current user ID from session or request
+    const currentUserId = req.session?.user?.id || 1; // Default to 1 if no session
+    
+    console.log(`🔍 [CHAT DEBUG] Executing get all users with currentUserId: ${currentUserId}`);
+    const { rows } = await client.query(query, [currentUserId]);
+    console.log(`✅ [CHAT DEBUG] Get all users successful, found ${rows.length} users`);
+    
+    client.release();
+    console.log(`✅ [CHAT DEBUG] Database connection released`);
+    
+    res.json(rows);
+    console.log(`✅ [CHAT DEBUG] Get all users response sent successfully`);
+  } catch (err) {
+    console.error(`❌ [CHAT DEBUG] Error getting all users:`, {
+      message: err.message,
+      code: err.code,
+      detail: err.detail,
+      hint: err.hint,
+      where: err.where,
+      schema: err.schema,
+      table: err.table,
+      column: err.column,
+      dataType: err.dataType,
+      constraint: err.constraint,
+      file: err.file,
+      line: err.line,
+      routine: err.routine,
+      stack: err.stack
+    });
+    
+    res.status(500).json({ 
+      error: 'Failed to get all users',
+      debug: {
+        errorCode: err.code,
+        errorMessage: err.message,
+        timestamp: new Date().toISOString()
+      }
+    });
+  }
+});
+
 // Get unread message count for a user
 app.get('/api/chat/unread-count/:userId', async (req, res) => {
   const { userId } = req.params;
