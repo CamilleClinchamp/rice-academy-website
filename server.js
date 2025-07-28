@@ -305,322 +305,104 @@ ensureBookingsStudentIdSchema().catch(err => {
   // process.exit(1); // Optionally exit if schema setup is critical
 });
 
-// ===== CHAT API ENDPOINTS =====
-
-// Get all conversations for a user
-app.get('/api/chat/conversations/:userId', async (req, res) => {
-  const { userId } = req.params;
-  
+// Function to ensure chat tables exist
+async function ensureChatTables() {
+  console.log(`🔍 [CHAT DEBUG] ensureChatTables() function called`);
+  let client;
   try {
-    const client = await pool.connect();
+    console.log(`🔍 [CHAT DEBUG] Attempting to connect to database...`);
+    client = await pool.connect();
+    console.log(`✅ [CHAT DEBUG] Database connection successful for table creation`);
     
-    const query = `
-      SELECT 
-        c.id,
-        c.is_group,
-        c.name,
-        c.created_at,
-        COUNT(DISTINCT m.id) as message_count,
-        MAX(m.created_at) as last_message_time,
-        (
-          SELECT content 
-          FROM messages 
-          WHERE conversation_id = c.id 
-          ORDER BY created_at DESC 
-          LIMIT 1
-        ) as last_message_content,
-        (
-          SELECT COUNT(*) 
-          FROM messages m2 
-          WHERE m2.conversation_id = c.id 
-          AND m2.created_at > COALESCE(
-            (SELECT MAX(read_at) FROM message_read_receipts mr 
-             WHERE mr.message_id = m2.id AND mr.user_id = $1), 
-            '1970-01-01'
-          )
-        ) as unread_count
-      FROM conversations c
-      INNER JOIN conversation_members cm ON c.id = cm.conversation_id
-      LEFT JOIN messages m ON c.id = m.conversation_id
-      WHERE cm.user_id = $1
-      GROUP BY c.id, c.is_group, c.name, c.created_at
-      ORDER BY last_message_time DESC NULLS LAST
+    // Create conversations table
+    console.log(`🔍 [CHAT DEBUG] Creating conversations table...`);
+    const createConversationsTableQuery = `
+      CREATE TABLE IF NOT EXISTS conversations (
+          id SERIAL PRIMARY KEY,
+          is_group BOOLEAN NOT NULL DEFAULT false,
+          name TEXT,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
     `;
-    
-    const { rows } = await client.query(query, [userId]);
-    client.release();
-    
-    res.json(rows);
+    await client.query(createConversationsTableQuery);
+    console.log(`✅ [CHAT DEBUG] Table "conversations" is ready (created if it did not exist).`);
+
+    // Create conversation_members table
+    console.log(`🔍 [CHAT DEBUG] Creating conversation_members table...`);
+    const createConversationMembersTableQuery = `
+      CREATE TABLE IF NOT EXISTS conversation_members (
+          id SERIAL PRIMARY KEY,
+          conversation_id INTEGER NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+          user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          joined_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+          UNIQUE(conversation_id, user_id)
+      );
+    `;
+    await client.query(createConversationMembersTableQuery);
+    console.log(`✅ [CHAT DEBUG] Table "conversation_members" is ready (created if it did not exist).`);
+
+    // Create messages table
+    console.log(`🔍 [CHAT DEBUG] Creating messages table...`);
+    const createMessagesTableQuery = `
+      CREATE TABLE IF NOT EXISTS messages (
+          id SERIAL PRIMARY KEY,
+          conversation_id INTEGER NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+          sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          content TEXT NOT NULL,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+    `;
+    await client.query(createMessagesTableQuery);
+    console.log(`✅ [CHAT DEBUG] Table "messages" is ready (created if it did not exist).`);
+
+    // Create message_read_receipts table
+    console.log(`🔍 [CHAT DEBUG] Creating message_read_receipts table...`);
+    const createMessageReadReceiptsTableQuery = `
+      CREATE TABLE IF NOT EXISTS message_read_receipts (
+          id SERIAL PRIMARY KEY,
+          message_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+          user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          read_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+          UNIQUE(message_id, user_id)
+      );
+    `;
+    await client.query(createMessageReadReceiptsTableQuery);
+    console.log(`✅ [CHAT DEBUG] Table "message_read_receipts" is ready (created if it did not exist).`);
+
+    console.log(`✅ [CHAT DEBUG] All chat tables created/verified successfully`);
+
   } catch (err) {
-    console.error('Error fetching conversations:', err);
-    res.status(500).json({ error: 'Failed to fetch conversations' });
-  }
-});
-
-// Get messages for a conversation
-app.get('/api/chat/conversations/:conversationId/messages', async (req, res) => {
-  const { conversationId } = req.params;
-  const { userId } = req.query; // To mark messages as read
-  
-  try {
-    const client = await pool.connect();
-    
-    // Get messages
-    const messagesQuery = `
-      SELECT 
-        m.id,
-        m.content,
-        m.created_at,
-        m.sender_id,
-        u.first_name,
-        u.last_name,
-        u.username,
-        CASE WHEN m.sender_id = $1 THEN true ELSE false END as is_own
-      FROM messages m
-      LEFT JOIN users u ON m.sender_id = u.id
-      WHERE m.conversation_id = $2
-      ORDER BY m.created_at ASC
-    `;
-    
-    const { rows: messages } = await client.query(messagesQuery, [userId, conversationId]);
-    
-    // Mark messages as read for this user
-    if (userId) {
-      const markReadQuery = `
-        INSERT INTO message_read_receipts (message_id, user_id, read_at)
-        SELECT m.id, $1, NOW()
-        FROM messages m
-        WHERE m.conversation_id = $2
-        AND m.sender_id != $1
-        AND NOT EXISTS (
-          SELECT 1 FROM message_read_receipts mr 
-          WHERE mr.message_id = m.id AND mr.user_id = $1
-        )
-        ON CONFLICT (message_id, user_id) DO NOTHING
-      `;
-      await client.query(markReadQuery, [userId, conversationId]);
-    }
-    
-    client.release();
-    res.json(messages);
-  } catch (err) {
-    console.error('Error fetching messages:', err);
-    res.status(500).json({ error: 'Failed to fetch messages' });
-  }
-});
-
-// Send a message
-app.post('/api/chat/conversations/:conversationId/messages', async (req, res) => {
-  const { conversationId } = req.params;
-  const { senderId, content } = req.body;
-  
-  if (!content || !senderId) {
-    return res.status(400).json({ error: 'Content and senderId are required' });
-  }
-  
-  try {
-    const client = await pool.connect();
-    
-    // Verify user is a member of this conversation
-    const memberCheck = await client.query(
-      'SELECT 1 FROM conversation_members WHERE conversation_id = $1 AND user_id = $2',
-      [conversationId, senderId]
-    );
-    
-    if (memberCheck.rows.length === 0) {
-      client.release();
-      return res.status(403).json({ error: 'User is not a member of this conversation' });
-    }
-    
-    // Insert message
-    const insertQuery = `
-      INSERT INTO messages (conversation_id, sender_id, content)
-      VALUES ($1, $2, $3)
-      RETURNING id, created_at
-    `;
-    
-    const { rows } = await client.query(insertQuery, [conversationId, senderId, content]);
-    
-    // Get the full message with sender info
-    const messageQuery = `
-      SELECT 
-        m.id,
-        m.content,
-        m.created_at,
-        m.sender_id,
-        u.first_name,
-        u.last_name,
-        u.username,
-        true as is_own
-      FROM messages m
-      LEFT JOIN users u ON m.sender_id = u.id
-      WHERE m.id = $1
-    `;
-    
-    const { rows: messageData } = await client.query(messageQuery, [rows[0].id]);
-    
-    client.release();
-    res.json(messageData[0]);
-  } catch (err) {
-    console.error('Error sending message:', err);
-    res.status(500).json({ error: 'Failed to send message' });
-  }
-});
-
-// Create a new conversation
-app.post('/api/chat/conversations', async (req, res) => {
-  const { isGroup, name, memberIds } = req.body;
-  
-  if (!memberIds || memberIds.length === 0) {
-    return res.status(400).json({ error: 'At least one member is required' });
-  }
-  
-  try {
-    const client = await pool.connect();
-    
-    // Start transaction
-    await client.query('BEGIN');
-    
-    // Create conversation
-    const conversationQuery = `
-      INSERT INTO conversations (is_group, name)
-      VALUES ($1, $2)
-      RETURNING id
-    `;
-    
-    const { rows: conversationRows } = await client.query(conversationQuery, [isGroup, name]);
-    const conversationId = conversationRows[0].id;
-    
-    // Add members
-    const memberValues = memberIds.map((userId, index) => 
-      `($${index + 2}, $1)`
-    ).join(', ');
-    
-    const memberQuery = `
-      INSERT INTO conversation_members (conversation_id, user_id)
-      VALUES ${memberValues}
-    `;
-    
-    await client.query(memberQuery, [conversationId, ...memberIds]);
-    
-    await client.query('COMMIT');
-    client.release();
-    
-    res.json({ 
-      id: conversationId, 
-      is_group: isGroup, 
-      name: name,
-      member_count: memberIds.length 
+    console.error(`❌ [CHAT DEBUG] Error creating chat tables:`, {
+      message: err.message,
+      code: err.code,
+      detail: err.detail,
+      hint: err.hint,
+      where: err.where,
+      schema: err.schema,
+      table: err.table,
+      column: err.column,
+      dataType: err.dataType,
+      constraint: err.constraint,
+      file: err.file,
+      line: err.line,
+      routine: err.routine,
+      stack: err.stack
     });
-  } catch (err) {
-    console.error('Error creating conversation:', err);
-    res.status(500).json({ error: 'Failed to create conversation' });
-  }
-});
-
-// Get conversation members
-app.get('/api/chat/conversations/:conversationId/members', async (req, res) => {
-  const { conversationId } = req.params;
-  
-  try {
-    const client = await pool.connect();
-    
-    const query = `
-      SELECT 
-        u.id,
-        u.first_name,
-        u.last_name,
-        u.username,
-        cm.joined_at,
-        'Member' as role -- You can extend this with a roles table later
-      FROM conversation_members cm
-      INNER JOIN users u ON cm.user_id = u.id
-      WHERE cm.conversation_id = $1
-      ORDER BY cm.joined_at ASC
-    `;
-    
-    const { rows } = await client.query(query, [conversationId]);
-    client.release();
-    
-    res.json(rows);
-  } catch (err) {
-    console.error('Error fetching conversation members:', err);
-    res.status(500).json({ error: 'Failed to fetch members' });
-  }
-});
-
-// Add member to conversation
-app.post('/api/chat/conversations/:conversationId/members', async (req, res) => {
-  const { conversationId } = req.params;
-  const { userId } = req.body;
-  
-  try {
-    const client = await pool.connect();
-    
-    // Check if user is already a member
-    const existingMember = await client.query(
-      'SELECT 1 FROM conversation_members WHERE conversation_id = $1 AND user_id = $2',
-      [conversationId, userId]
-    );
-    
-    if (existingMember.rows.length > 0) {
+  } finally {
+    if (client) {
       client.release();
-      return res.status(400).json({ error: 'User is already a member of this conversation' });
+      console.log(`✅ [CHAT DEBUG] Database connection released after table creation`);
     }
-    
-    // Add member
-    await client.query(
-      'INSERT INTO conversation_members (conversation_id, user_id) VALUES ($1, $2)',
-      [conversationId, userId]
-    );
-    
-    client.release();
-    res.json({ success: true, message: 'Member added successfully' });
-  } catch (err) {
-    console.error('Error adding member:', err);
-    res.status(500).json({ error: 'Failed to add member' });
   }
+}
+
+// Call this function at startup
+ensureChatTables().catch(err => {
+  console.error('Failed to ensure chat tables schema:', err.stack);
+  // process.exit(1); // Optionally exit if schema setup is critical
 });
 
-// Get unread message count for a user
-app.get('/api/chat/unread-count/:userId', async (req, res) => {
-  const { userId } = req.params;
-  
-  try {
-    const client = await pool.connect();
-    
-    const query = `
-      SELECT 
-        c.id as conversation_id,
-        c.name as conversation_name,
-        COUNT(*) as unread_count
-      FROM messages m
-      INNER JOIN conversations c ON m.conversation_id = c.id
-      INNER JOIN conversation_members cm ON c.id = cm.conversation_id
-      WHERE cm.user_id = $1
-        AND m.sender_id != $1
-        AND NOT EXISTS (
-          SELECT 1 FROM message_read_receipts mr 
-          WHERE mr.message_id = m.id AND mr.user_id = $1
-        )
-      GROUP BY c.id, c.name
-      HAVING COUNT(*) > 0
-    `;
-    
-    const { rows } = await client.query(query, [userId]);
-    client.release();
-    
-    const totalUnread = rows.reduce((sum, row) => sum + parseInt(row.unread_count), 0);
-    
-    res.json({
-      total_unread: totalUnread,
-      conversations: rows
-    });
-  } catch (err) {
-    console.error('Error fetching unread count:', err);
-    res.status(500).json({ error: 'Failed to fetch unread count' });
-  }
-});
+
 
 // START: ensureBookingsLinkedStudentParentIdSchema function
 async function ensureBookingsLinkedStudentParentIdSchema() {
@@ -3681,14 +3463,17 @@ app.post('/api/login', async (req, res) => {
       lastName: rows[0].last_name,
       phone: rows[0].phone
     };
-    res.status(200).json({ 
+    const responseData = { 
+      id: rows[0].id,
       firstName: rows[0].first_name,
       lastName: rows[0].last_name,
       email: rows[0].email,
       phone: rows[0].phone,
       isAdmin,
       isCoach: false 
-    });
+    };
+    console.log('🔍 Login response data:', responseData);
+    res.status(200).json(responseData);
   } catch (err) {
     console.error(err);
     res.status(500).send('Login error.');
@@ -4364,8 +4149,13 @@ app.get('/api/parent/upcoming-lessons', async (req, res) => {
 app.get('/api/chat/conversations/:userId', async (req, res) => {
   const { userId } = req.params;
   
+  console.log(`🔍 [CHAT DEBUG] GET /api/chat/conversations/${userId} - Request received`);
+  console.log(`🔍 [CHAT DEBUG] User ID: ${userId}, Type: ${typeof userId}`);
+  
   try {
+    console.log(`🔍 [CHAT DEBUG] Attempting to connect to database...`);
     const client = await pool.connect();
+    console.log(`✅ [CHAT DEBUG] Database connection successful`);
     
     const query = `
       SELECT 
@@ -4400,13 +4190,47 @@ app.get('/api/chat/conversations/:userId', async (req, res) => {
       ORDER BY last_message_time DESC NULLS LAST
     `;
     
+    console.log(`🔍 [CHAT DEBUG] Executing query with userId: ${userId}`);
     const { rows } = await client.query(query, [userId]);
+    console.log(`✅ [CHAT DEBUG] Query successful, found ${rows.length} conversations`);
+    
     client.release();
+    console.log(`✅ [CHAT DEBUG] Database connection released`);
     
     res.json(rows);
+    console.log(`✅ [CHAT DEBUG] Response sent successfully`);
   } catch (err) {
-    console.error('Error fetching conversations:', err);
-    res.status(500).json({ error: 'Failed to fetch conversations' });
+    console.error(`❌ [CHAT DEBUG] Error fetching conversations for user ${userId}:`, {
+      message: err.message,
+      code: err.code,
+      detail: err.detail,
+      hint: err.hint,
+      where: err.where,
+      schema: err.schema,
+      table: err.table,
+      column: err.column,
+      dataType: err.dataType,
+      constraint: err.constraint,
+      file: err.file,
+      line: err.line,
+      routine: err.routine,
+      stack: err.stack
+    });
+    
+    // Check if it's a table doesn't exist error
+    if (err.code === '42P01') {
+      console.error(`❌ [CHAT DEBUG] Table doesn't exist error detected. This suggests the ensureChatTables() function didn't run properly.`);
+    }
+    
+    res.status(500).json({ 
+      error: 'Failed to fetch conversations',
+      debug: {
+        userId: userId,
+        errorCode: err.code,
+        errorMessage: err.message,
+        timestamp: new Date().toISOString()
+      }
+    });
   }
 });
 
@@ -4416,8 +4240,8 @@ app.get('/api/chat/conversations/:conversationId/messages', async (req, res) => 
   const { userId } = req.query; // To mark messages as read
   
   try {
-    const client = await pool.connect();
-    
+  const client = await pool.connect();
+
     // Get messages
     const messagesQuery = `
       SELECT 
@@ -4459,7 +4283,7 @@ app.get('/api/chat/conversations/:conversationId/messages', async (req, res) => 
   } catch (err) {
     console.error('Error fetching messages:', err);
     res.status(500).json({ error: 'Failed to fetch messages' });
-  }
+        }
 });
 
 // Send a message
@@ -4479,14 +4303,14 @@ app.post('/api/chat/conversations/:conversationId/messages', async (req, res) =>
       'SELECT 1 FROM conversation_members WHERE conversation_id = $1 AND user_id = $2',
       [conversationId, senderId]
     );
-    
+
     if (memberCheck.rows.length === 0) {
       client.release();
       return res.status(403).json({ error: 'User is not a member of this conversation' });
     }
     
     // Insert message
-    const insertQuery = `
+        const insertQuery = `
       INSERT INTO messages (conversation_id, sender_id, content)
       VALUES ($1, $2, $3)
       RETURNING id, created_at
@@ -4524,15 +4348,26 @@ app.post('/api/chat/conversations/:conversationId/messages', async (req, res) =>
 app.post('/api/chat/conversations', async (req, res) => {
   const { isGroup, name, memberIds } = req.body;
   
+  console.log(`🔍 [CHAT DEBUG] POST /api/chat/conversations - Request received`);
+  console.log(`🔍 [CHAT DEBUG] Request body:`, { isGroup, name, memberIds });
+  
   if (!memberIds || memberIds.length === 0) {
+    console.log(`❌ [CHAT DEBUG] Validation failed: No member IDs provided`);
     return res.status(400).json({ error: 'At least one member is required' });
   }
   
+  console.log(`🔍 [CHAT DEBUG] Validation passed, attempting database operations...`);
+  
+  let client;
   try {
-    const client = await pool.connect();
+    console.log(`🔍 [CHAT DEBUG] Attempting to connect to database...`);
+    client = await pool.connect();
+    console.log(`✅ [CHAT DEBUG] Database connection successful`);
     
     // Start transaction
+    console.log(`🔍 [CHAT DEBUG] Starting database transaction...`);
     await client.query('BEGIN');
+    console.log(`✅ [CHAT DEBUG] Transaction started`);
     
     // Create conversation
     const conversationQuery = `
@@ -4540,11 +4375,14 @@ app.post('/api/chat/conversations', async (req, res) => {
       VALUES ($1, $2)
       RETURNING id
     `;
-    
+
+    console.log(`🔍 [CHAT DEBUG] Creating conversation with isGroup: ${isGroup}, name: ${name}`);
     const { rows: conversationRows } = await client.query(conversationQuery, [isGroup, name]);
     const conversationId = conversationRows[0].id;
+    console.log(`✅ [CHAT DEBUG] Conversation created with ID: ${conversationId}`);
     
     // Add members
+    console.log(`🔍 [CHAT DEBUG] Adding ${memberIds.length} members to conversation`);
     const memberValues = memberIds.map((userId, index) => 
       `($${index + 2}, $1)`
     ).join(', ');
@@ -4554,20 +4392,79 @@ app.post('/api/chat/conversations', async (req, res) => {
       VALUES ${memberValues}
     `;
     
+    console.log(`🔍 [CHAT DEBUG] Member query: ${memberQuery}`);
+    console.log(`🔍 [CHAT DEBUG] Member parameters: [${conversationId}, ${memberIds.join(', ')}]`);
     await client.query(memberQuery, [conversationId, ...memberIds]);
+    console.log(`✅ [CHAT DEBUG] Members added successfully`);
     
+    console.log(`🔍 [CHAT DEBUG] Committing transaction...`);
     await client.query('COMMIT');
-    client.release();
+    console.log(`✅ [CHAT DEBUG] Transaction committed successfully`);
     
-    res.json({ 
+    client.release();
+    console.log(`✅ [CHAT DEBUG] Database connection released`);
+    
+    const response = { 
       id: conversationId, 
       is_group: isGroup, 
       name: name,
       member_count: memberIds.length 
-    });
+    };
+    console.log(`✅ [CHAT DEBUG] Sending response:`, response);
+    res.json(response);
+    console.log(`✅ [CHAT DEBUG] Response sent successfully`);
   } catch (err) {
-    console.error('Error creating conversation:', err);
-    res.status(500).json({ error: 'Failed to create conversation' });
+    console.error(`❌ [CHAT DEBUG] Error creating conversation:`, {
+      message: err.message,
+      code: err.code,
+      detail: err.detail,
+      hint: err.hint,
+      where: err.where,
+      schema: err.schema,
+      table: err.table,
+      column: err.column,
+      dataType: err.dataType,
+      constraint: err.constraint,
+      file: err.file,
+      line: err.line,
+      routine: err.routine,
+      stack: err.stack
+    });
+    
+    // Check for specific error types
+    if (err.code === '42P01') {
+      console.error(`❌ [CHAT DEBUG] Table doesn't exist error. The ensureChatTables() function may not have run properly.`);
+    } else if (err.code === '23503') {
+      console.error(`❌ [CHAT DEBUG] Foreign key constraint violation. Check if user IDs exist in the users table.`);
+    } else if (err.code === '23505') {
+      console.error(`❌ [CHAT DEBUG] Unique constraint violation. User may already be a member of this conversation.`);
+    }
+    
+    // Rollback transaction if it was started
+    if (client) {
+      try {
+        console.log(`🔍 [CHAT DEBUG] Attempting to rollback transaction...`);
+        await client.query('ROLLBACK');
+        console.log(`✅ [CHAT DEBUG] Transaction rolled back successfully`);
+      } catch (rollbackErr) {
+        console.error(`❌ [CHAT DEBUG] Error rolling back transaction:`, rollbackErr);
+      } finally {
+        client.release();
+        console.log(`✅ [CHAT DEBUG] Database connection released after error`);
+      }
+    }
+    
+    res.status(500).json({ 
+      error: 'Failed to create conversation',
+      debug: {
+        isGroup: isGroup,
+        name: name,
+        memberIds: memberIds,
+        errorCode: err.code,
+        errorMessage: err.message,
+        timestamp: new Date().toISOString()
+      }
+    });
   }
 });
 
@@ -4594,7 +4491,7 @@ app.get('/api/chat/conversations/:conversationId/members', async (req, res) => {
     
     const { rows } = await client.query(query, [conversationId]);
     client.release();
-    
+
     res.json(rows);
   } catch (err) {
     console.error('Error fetching conversation members:', err);
@@ -4635,12 +4532,82 @@ app.post('/api/chat/conversations/:conversationId/members', async (req, res) => 
   }
 });
 
+// Chat health check endpoint
+app.get('/api/chat/health', async (req, res) => {
+  console.log(`🔍 [CHAT DEBUG] GET /api/chat/health - Health check requested`);
+  
+  try {
+    const client = await pool.connect();
+    console.log(`✅ [CHAT DEBUG] Database connection successful for health check`);
+    
+    // Check if all required tables exist
+    const tablesToCheck = ['conversations', 'conversation_members', 'messages', 'message_read_receipts'];
+    const tableStatus = {};
+    
+    for (const tableName of tablesToCheck) {
+      try {
+        const result = await client.query(`
+          SELECT EXISTS (
+            SELECT FROM information_schema.tables 
+            WHERE table_schema = 'public' 
+            AND table_name = $1
+          );
+        `, [tableName]);
+        
+        tableStatus[tableName] = result.rows[0].exists;
+        console.log(`🔍 [CHAT DEBUG] Table ${tableName}: ${result.rows[0].exists ? 'EXISTS' : 'MISSING'}`);
+      } catch (err) {
+        console.error(`❌ [CHAT DEBUG] Error checking table ${tableName}:`, err);
+        tableStatus[tableName] = false;
+      }
+    }
+    
+    client.release();
+    console.log(`✅ [CHAT DEBUG] Database connection released after health check`);
+    
+    const allTablesExist = Object.values(tableStatus).every(exists => exists);
+    
+    const healthStatus = {
+      status: allTablesExist ? 'healthy' : 'unhealthy',
+      timestamp: new Date().toISOString(),
+      tables: tableStatus,
+      allTablesExist: allTablesExist
+    };
+    
+    console.log(`✅ [CHAT DEBUG] Health check result:`, healthStatus);
+    
+    if (allTablesExist) {
+      res.status(200).json(healthStatus);
+    } else {
+      res.status(500).json(healthStatus);
+    }
+  } catch (err) {
+    console.error(`❌ [CHAT DEBUG] Error during health check:`, {
+      message: err.message,
+      code: err.code,
+      stack: err.stack
+    });
+    
+    res.status(500).json({
+      status: 'error',
+      timestamp: new Date().toISOString(),
+      error: {
+        message: err.message,
+        code: err.code
+      }
+    });
+  }
+});
+
 // Get unread message count for a user
 app.get('/api/chat/unread-count/:userId', async (req, res) => {
   const { userId } = req.params;
   
+  console.log(`🔍 [CHAT DEBUG] GET /api/chat/unread-count/${userId} - Request received`);
+  
   try {
     const client = await pool.connect();
+    console.log(`✅ [CHAT DEBUG] Database connection successful for unread count`);
     
     const query = `
       SELECT 
@@ -4660,18 +4627,50 @@ app.get('/api/chat/unread-count/:userId', async (req, res) => {
       HAVING COUNT(*) > 0
     `;
     
+    console.log(`🔍 [CHAT DEBUG] Executing unread count query for userId: ${userId}`);
     const { rows } = await client.query(query, [userId]);
+    console.log(`✅ [CHAT DEBUG] Unread count query successful, found ${rows.length} conversations with unread messages`);
+    
     client.release();
+    console.log(`✅ [CHAT DEBUG] Database connection released`);
     
     const totalUnread = rows.reduce((sum, row) => sum + parseInt(row.unread_count), 0);
+    console.log(`✅ [CHAT DEBUG] Total unread count: ${totalUnread}`);
     
-    res.json({
+    const response = {
       total_unread: totalUnread,
       conversations: rows
-    });
+    };
+    
+    res.json(response);
+    console.log(`✅ [CHAT DEBUG] Unread count response sent successfully`);
   } catch (err) {
-    console.error('Error fetching unread count:', err);
-    res.status(500).json({ error: 'Failed to fetch unread count' });
+    console.error(`❌ [CHAT DEBUG] Error fetching unread count for user ${userId}:`, {
+      message: err.message,
+      code: err.code,
+      detail: err.detail,
+      hint: err.hint,
+      where: err.where,
+      schema: err.schema,
+      table: err.table,
+      column: err.column,
+      dataType: err.dataType,
+      constraint: err.constraint,
+      file: err.file,
+      line: err.line,
+      routine: err.routine,
+      stack: err.stack
+    });
+    
+    res.status(500).json({ 
+      error: 'Failed to fetch unread count',
+      debug: {
+        userId: userId,
+        errorCode: err.code,
+        errorMessage: err.message,
+        timestamp: new Date().toISOString()
+      }
+    });
   }
 });
 
@@ -7888,322 +7887,7 @@ app.post('/api/save-selected-dates', async (req, res) => {
   }
 });
 
-// ===== CHAT API ENDPOINTS =====
 
-// Get all conversations for a user
-app.get('/api/chat/conversations/:userId', async (req, res) => {
-  const { userId } = req.params;
-  
-  try {
-    const client = await pool.connect();
-    
-    const query = `
-      SELECT 
-        c.id,
-        c.is_group,
-        c.name,
-        c.created_at,
-        COUNT(DISTINCT m.id) as message_count,
-        MAX(m.created_at) as last_message_time,
-        (
-          SELECT content 
-          FROM messages 
-          WHERE conversation_id = c.id 
-          ORDER BY created_at DESC 
-          LIMIT 1
-        ) as last_message_content,
-        (
-          SELECT COUNT(*) 
-          FROM messages m2 
-          WHERE m2.conversation_id = c.id 
-          AND m2.created_at > COALESCE(
-            (SELECT MAX(read_at) FROM message_read_receipts mr 
-             WHERE mr.message_id = m2.id AND mr.user_id = $1), 
-            '1970-01-01'
-          )
-        ) as unread_count
-      FROM conversations c
-      INNER JOIN conversation_members cm ON c.id = cm.conversation_id
-      LEFT JOIN messages m ON c.id = m.conversation_id
-      WHERE cm.user_id = $1
-      GROUP BY c.id, c.is_group, c.name, c.created_at
-      ORDER BY last_message_time DESC NULLS LAST
-    `;
-    
-    const { rows } = await client.query(query, [userId]);
-    client.release();
-    
-    res.json(rows);
-  } catch (err) {
-    console.error('Error fetching conversations:', err);
-    res.status(500).json({ error: 'Failed to fetch conversations' });
-  }
-});
-
-// Get messages for a conversation
-app.get('/api/chat/conversations/:conversationId/messages', async (req, res) => {
-  const { conversationId } = req.params;
-  const { userId } = req.query; // To mark messages as read
-  
-  try {
-    const client = await pool.connect();
-    
-    // Get messages
-    const messagesQuery = `
-      SELECT 
-        m.id,
-        m.content,
-        m.created_at,
-        m.sender_id,
-        u.first_name,
-        u.last_name,
-        u.username,
-        CASE WHEN m.sender_id = $1 THEN true ELSE false END as is_own
-      FROM messages m
-      LEFT JOIN users u ON m.sender_id = u.id
-      WHERE m.conversation_id = $2
-      ORDER BY m.created_at ASC
-    `;
-    
-    const { rows: messages } = await client.query(messagesQuery, [userId, conversationId]);
-    
-    // Mark messages as read for this user
-    if (userId) {
-      const markReadQuery = `
-        INSERT INTO message_read_receipts (message_id, user_id, read_at)
-        SELECT m.id, $1, NOW()
-        FROM messages m
-        WHERE m.conversation_id = $2
-        AND m.sender_id != $1
-        AND NOT EXISTS (
-          SELECT 1 FROM message_read_receipts mr 
-          WHERE mr.message_id = m.id AND mr.user_id = $1
-        )
-        ON CONFLICT (message_id, user_id) DO NOTHING
-      `;
-      await client.query(markReadQuery, [userId, conversationId]);
-    }
-    
-    client.release();
-    res.json(messages);
-  } catch (err) {
-    console.error('Error fetching messages:', err);
-    res.status(500).json({ error: 'Failed to fetch messages' });
-  }
-});
-
-// Send a message
-app.post('/api/chat/conversations/:conversationId/messages', async (req, res) => {
-  const { conversationId } = req.params;
-  const { senderId, content } = req.body;
-  
-  if (!content || !senderId) {
-    return res.status(400).json({ error: 'Content and senderId are required' });
-  }
-  
-  try {
-    const client = await pool.connect();
-    
-    // Verify user is a member of this conversation
-    const memberCheck = await client.query(
-      'SELECT 1 FROM conversation_members WHERE conversation_id = $1 AND user_id = $2',
-      [conversationId, senderId]
-    );
-    
-    if (memberCheck.rows.length === 0) {
-      client.release();
-      return res.status(403).json({ error: 'User is not a member of this conversation' });
-    }
-    
-    // Insert message
-    const insertQuery = `
-      INSERT INTO messages (conversation_id, sender_id, content)
-      VALUES ($1, $2, $3)
-      RETURNING id, created_at
-    `;
-    
-    const { rows } = await client.query(insertQuery, [conversationId, senderId, content]);
-    
-    // Get the full message with sender info
-    const messageQuery = `
-      SELECT 
-        m.id,
-        m.content,
-        m.created_at,
-        m.sender_id,
-        u.first_name,
-        u.last_name,
-        u.username,
-        true as is_own
-      FROM messages m
-      LEFT JOIN users u ON m.sender_id = u.id
-      WHERE m.id = $1
-    `;
-    
-    const { rows: messageData } = await client.query(messageQuery, [rows[0].id]);
-    
-    client.release();
-    res.json(messageData[0]);
-  } catch (err) {
-    console.error('Error sending message:', err);
-    res.status(500).json({ error: 'Failed to send message' });
-  }
-});
-
-// Create a new conversation
-app.post('/api/chat/conversations', async (req, res) => {
-  const { isGroup, name, memberIds } = req.body;
-  
-  if (!memberIds || memberIds.length === 0) {
-    return res.status(400).json({ error: 'At least one member is required' });
-  }
-  
-  try {
-    const client = await pool.connect();
-    
-    // Start transaction
-    await client.query('BEGIN');
-    
-    // Create conversation
-    const conversationQuery = `
-      INSERT INTO conversations (is_group, name)
-      VALUES ($1, $2)
-      RETURNING id
-    `;
-    
-    const { rows: conversationRows } = await client.query(conversationQuery, [isGroup, name]);
-    const conversationId = conversationRows[0].id;
-    
-    // Add members
-    const memberValues = memberIds.map((userId, index) => 
-      `($${index + 2}, $1)`
-    ).join(', ');
-    
-    const memberQuery = `
-      INSERT INTO conversation_members (conversation_id, user_id)
-      VALUES ${memberValues}
-    `;
-    
-    await client.query(memberQuery, [conversationId, ...memberIds]);
-    
-    await client.query('COMMIT');
-    client.release();
-    
-    res.json({ 
-      id: conversationId, 
-      is_group: isGroup, 
-      name: name,
-      member_count: memberIds.length 
-    });
-  } catch (err) {
-    console.error('Error creating conversation:', err);
-    res.status(500).json({ error: 'Failed to create conversation' });
-  }
-});
-
-// Get conversation members
-app.get('/api/chat/conversations/:conversationId/members', async (req, res) => {
-  const { conversationId } = req.params;
-  
-  try {
-    const client = await pool.connect();
-    
-    const query = `
-      SELECT 
-        u.id,
-        u.first_name,
-        u.last_name,
-        u.username,
-        cm.joined_at,
-        'Member' as role -- You can extend this with a roles table later
-      FROM conversation_members cm
-      INNER JOIN users u ON cm.user_id = u.id
-      WHERE cm.conversation_id = $1
-      ORDER BY cm.joined_at ASC
-    `;
-    
-    const { rows } = await client.query(query, [conversationId]);
-    client.release();
-    
-    res.json(rows);
-  } catch (err) {
-    console.error('Error fetching conversation members:', err);
-    res.status(500).json({ error: 'Failed to fetch members' });
-  }
-});
-
-// Add member to conversation
-app.post('/api/chat/conversations/:conversationId/members', async (req, res) => {
-  const { conversationId } = req.params;
-  const { userId } = req.body;
-  
-  try {
-    const client = await pool.connect();
-    
-    // Check if user is already a member
-    const existingMember = await client.query(
-      'SELECT 1 FROM conversation_members WHERE conversation_id = $1 AND user_id = $2',
-      [conversationId, userId]
-    );
-    
-    if (existingMember.rows.length > 0) {
-      client.release();
-      return res.status(400).json({ error: 'User is already a member of this conversation' });
-    }
-    
-    // Add member
-    await client.query(
-      'INSERT INTO conversation_members (conversation_id, user_id) VALUES ($1, $2)',
-      [conversationId, userId]
-    );
-    
-    client.release();
-    res.json({ success: true, message: 'Member added successfully' });
-  } catch (err) {
-    console.error('Error adding member:', err);
-    res.status(500).json({ error: 'Failed to add member' });
-  }
-});
-
-// Get unread message count for a user
-app.get('/api/chat/unread-count/:userId', async (req, res) => {
-  const { userId } = req.params;
-  
-  try {
-    const client = await pool.connect();
-    
-    const query = `
-      SELECT 
-        c.id as conversation_id,
-        c.name as conversation_name,
-        COUNT(*) as unread_count
-      FROM messages m
-      INNER JOIN conversations c ON m.conversation_id = c.id
-      INNER JOIN conversation_members cm ON c.id = cm.conversation_id
-      WHERE cm.user_id = $1
-        AND m.sender_id != $1
-        AND NOT EXISTS (
-          SELECT 1 FROM message_read_receipts mr 
-          WHERE mr.message_id = m.id AND mr.user_id = $1
-        )
-      GROUP BY c.id, c.name
-      HAVING COUNT(*) > 0
-    `;
-    
-    const { rows } = await client.query(query, [userId]);
-    client.release();
-    
-    const totalUnread = rows.reduce((sum, row) => sum + parseInt(row.unread_count), 0);
-    
-    res.json({
-      total_unread: totalUnread,
-      conversations: rows
-    });
-  } catch (err) {
-    console.error('Error fetching unread count:', err);
-    res.status(500).json({ error: 'Failed to fetch unread count' });
-  }
-});
 
 // Financials API endpoint
 app.get('/api/financials', async (req, res) => {
