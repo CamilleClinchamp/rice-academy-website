@@ -921,11 +921,17 @@ app.use(cors({
     'http://localhost:3000',                    // React front-end (dev)
     'http://localhost:8080',                    // Admin portal (dev)
     'https://rice-academy-website-1.onrender.com', // Deployed site
-    'https://www.c2tennisacademy.com'           // Added current site origin
+    'https://www.c2tennisacademy.com',          // Added current site origin
+    // React Native development
+    'http://localhost:19006',                   // Expo development
+    'exp://localhost:19000',                    // Expo Go
+    'http://192.168.1.100:19006',              // Local network (update IP)
+    'http://192.168.1.100:3000',               // Local backend (update IP)
   ],
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'], // Explicitly added OPTIONS
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept'] // Added common headers
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept'],
+  exposedHeaders: ['Set-Cookie'], // Important for session cookies
 }));
 app.options('*', cors()); // Handle pre-flight requests for all routes
 
