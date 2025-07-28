@@ -4599,6 +4599,98 @@ app.get('/api/chat/health', async (req, res) => {
   }
 });
 
+// Search users for adding to conversations
+app.get('/api/chat/users/search', async (req, res) => {
+  const { query } = req.query;
+  
+  console.log(`🔍 [CHAT DEBUG] GET /api/chat/users/search - Request received`);
+  console.log(`🔍 [CHAT DEBUG] Search query: ${query}`);
+  
+  if (!query || typeof query !== 'string' || query.trim().length < 2) {
+    console.log(`❌ [CHAT DEBUG] Invalid search query: ${query}`);
+    return res.status(400).json({ 
+      error: 'Search query must be at least 2 characters long',
+      debug: {
+        query: query,
+        queryType: typeof query,
+        queryLength: query ? query.length : 0
+      }
+    });
+  }
+  
+  try {
+    const client = await pool.connect();
+    console.log(`✅ [CHAT DEBUG] Database connection successful for user search`);
+    
+    const searchQuery = `
+      SELECT 
+        id,
+        first_name,
+        last_name,
+        username,
+        email
+      FROM users 
+      WHERE (
+        LOWER(first_name) LIKE LOWER($1) OR 
+        LOWER(last_name) LIKE LOWER($1) OR 
+        LOWER(username) LIKE LOWER($1) OR 
+        LOWER(email) LIKE LOWER($1)
+      )
+      AND id != $2  -- Exclude the current user
+      ORDER BY 
+        CASE 
+          WHEN LOWER(first_name) LIKE LOWER($1) THEN 1
+          WHEN LOWER(last_name) LIKE LOWER($1) THEN 2
+          WHEN LOWER(username) LIKE LOWER($1) THEN 3
+          WHEN LOWER(email) LIKE LOWER($1) THEN 4
+          ELSE 5
+        END,
+        first_name, last_name
+      LIMIT 20
+    `;
+    
+    // Get current user ID from session or request
+    const currentUserId = req.session?.user?.id || 1; // Default to 1 if no session
+    
+    console.log(`🔍 [CHAT DEBUG] Executing user search with query: ${query} and currentUserId: ${currentUserId}`);
+    const { rows } = await client.query(searchQuery, [`%${query.trim()}%`, currentUserId]);
+    console.log(`✅ [CHAT DEBUG] User search successful, found ${rows.length} users`);
+    
+    client.release();
+    console.log(`✅ [CHAT DEBUG] Database connection released`);
+    
+    res.json(rows);
+    console.log(`✅ [CHAT DEBUG] User search response sent successfully`);
+  } catch (err) {
+    console.error(`❌ [CHAT DEBUG] Error searching users:`, {
+      message: err.message,
+      code: err.code,
+      detail: err.detail,
+      hint: err.hint,
+      where: err.where,
+      schema: err.schema,
+      table: err.table,
+      column: err.column,
+      dataType: err.dataType,
+      constraint: err.constraint,
+      file: err.file,
+      line: err.line,
+      routine: err.routine,
+      stack: err.stack
+    });
+    
+    res.status(500).json({ 
+      error: 'Failed to search users',
+      debug: {
+        query: query,
+        errorCode: err.code,
+        errorMessage: err.message,
+        timestamp: new Date().toISOString()
+      }
+    });
+  }
+});
+
 // Get unread message count for a user
 app.get('/api/chat/unread-count/:userId', async (req, res) => {
   const { userId } = req.params;
