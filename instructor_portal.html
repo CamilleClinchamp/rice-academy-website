@@ -1953,7 +1953,7 @@
       const timelineRef = useRef(null);
       const durations = [30, 60, 90, 120, 150];
       const [dragging, setDragging] = useState(null);
-      const categories = ['Kid Camp', 'High Level', 'Adult Clinic', 'Private'];
+      const categories = ['Red Ball', 'High Performance', 'Adult Clinic', 'Private'];
 
       const removeItemFromTimeline = (itemId) => {
         setDroppedItems(prevItems => prevItems.filter(item => item.id !== itemId));
@@ -2169,11 +2169,11 @@
         // Map frontend categories to backend skill_level values
         let skillLevel;
         switch (lessonCategory) {
-          case 'Kid Camp':
-            skillLevel = 'Kids Camp';
+          case 'Red Ball':
+            skillLevel = 'Red Ball';
             break;
-          case 'High Level':
-            skillLevel = 'Advanced';
+          case 'High Performance':
+            skillLevel = 'High Performance';
             break;
           case 'Adult Clinic':
             skillLevel = 'Adult Clinic';
