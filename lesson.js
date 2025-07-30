@@ -4,10 +4,10 @@ const { pool } = require('./server'); // Use the pool exported from server.js
 
 // POST /api/lessons - Create a new lesson with activities
 router.post('/', async (req, res) => {
-  const { coach_id, title, duration, skill_level, lesson_day, activities } = req.body;
+  const { coach_id, title, duration, skill_level, lesson_date, activities, is_recurring, recurrence_pattern, end_date } = req.body;
 
   // Basic validation
-  if (!coach_id || !title || !duration || !skill_level || !lesson_day || !activities || !Array.isArray(activities)) {
+  if (!coach_id || !title || !duration || !skill_level || !lesson_date || !activities || !Array.isArray(activities)) {
     return res.status(400).json({ error: 'Missing required lesson data or activities must be an array.' });
   }
 
@@ -22,11 +22,11 @@ router.post('/', async (req, res) => {
 
     // Insert into lessons table
     const lessonQuery = `
-      INSERT INTO lessons (coach_id, title, duration, skill_level, lesson_day)
-      VALUES ($1, $2, $3, $4, $5)
+      INSERT INTO lessons (coach_id, title, duration, skill_level, lesson_date, is_recurring, recurrence_pattern, end_date)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
       RETURNING id, created_at;
     `;
-    const lessonValues = [coach_id, title, duration, skill_level, lesson_day];
+    const lessonValues = [coach_id, title, duration, skill_level, lesson_date, is_recurring || false, recurrence_pattern || null, end_date || null];
     const lessonResult = await client.query(lessonQuery, lessonValues);
     const lessonId = lessonResult.rows[0].id;
     const lessonCreatedAt = lessonResult.rows[0].created_at;
@@ -62,7 +62,10 @@ router.post('/', async (req, res) => {
         title,
         duration,
         skill_level,
-        lesson_day,
+        lesson_date,
+        is_recurring,
+        recurrence_pattern,
+        end_date,
         created_at: lessonCreatedAt,
         activities: savedActivities
       }

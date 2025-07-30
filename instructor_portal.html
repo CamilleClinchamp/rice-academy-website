@@ -94,6 +94,15 @@
             <path d="M12 4V2M12 22v-2M4 12H2M22 12h-2M12 4a8 8 0 100 16 8 8 0 000-16z"/></svg>
           <span class="ml-3">Saved Drills</span></button></li>
 
+        <li><button onclick="setActivePage('calendar', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <span class="ml-3">Calendar</span></button></li>
+
         <li><a href="coach_finances.html" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
@@ -290,6 +299,20 @@
         <!-- Container for drill cards, similar to Lesson_display.html -->
         <div id="instructor-drill-container" class="container mx-auto py-2">
           <!-- Drill cards will be dynamically inserted here -->
+        </div>
+      </div>
+
+      <div id="calendar" class="hidden space-y-6">
+        <h2 class="text-2xl font-bold mb-4">Lesson Calendar</h2>
+        <div class="bg-white p-6 rounded-lg shadow-md">
+          <div class="mb-4 flex justify-between items-center">
+            <button id="prevMonth" class="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300">Previous</button>
+            <h3 id="currentMonth" class="text-lg font-semibold">March 2024</h3>
+            <button id="nextMonth" class="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300">Next</button>
+          </div>
+          <div id="calendarGrid" class="grid grid-cols-7 gap-1">
+            <!-- Calendar will be dynamically generated here -->
+          </div>
         </div>
       </div>
 
@@ -603,7 +626,7 @@
 
   <!-- Script -->
   <script>
-    const pages = ['dashboard', 'lessons', 'create', 'create-drill', 'drills', 'payments', 'students', 'attendance'];
+    const pages = ['dashboard', 'lessons', 'create', 'create-drill', 'drills', 'calendar', 'payments', 'students', 'attendance'];
     let activePage = 'dashboard'; // Keep track of the content div
     let currentActiveButton = null; // Keep track of the active button
     let isReactAppInitialized = false; // Flag for lesson planner app
@@ -620,6 +643,12 @@
       if (document.getElementById(page)) {
         document.getElementById(page).classList.remove('hidden');
       }
+      
+      // Initialize calendar if switching to calendar page
+      if (page === 'calendar') {
+        initializeCalendar();
+      }
+      
       activePage = page;
 
       // Update active state for navigation buttons
@@ -690,6 +719,170 @@
       // For now, we can keep it to avoid breaking the old form if it were somehow still accessible,
       // or remove it if we are certain the new form's JS will take over.
       // alert("Old lesson creation handler!"); 
+    }
+
+    // Calendar functionality
+    let currentCalendarDate = new Date();
+    let calendarLessons = [];
+
+    function initializeCalendar() {
+      const currentMonthEl = document.getElementById('currentMonth');
+      const calendarGridEl = document.getElementById('calendarGrid');
+      const prevMonthBtn = document.getElementById('prevMonth');
+      const nextMonthBtn = document.getElementById('nextMonth');
+
+      if (!currentMonthEl || !calendarGridEl || !prevMonthBtn || !nextMonthBtn) {
+        console.error('Calendar elements not found');
+        return;
+      }
+
+      // Set up event listeners
+      prevMonthBtn.addEventListener('click', () => {
+        currentCalendarDate.setMonth(currentCalendarDate.getMonth() - 1);
+        renderCalendar();
+      });
+
+      nextMonthBtn.addEventListener('click', () => {
+        currentCalendarDate.setMonth(currentCalendarDate.getMonth() + 1);
+        renderCalendar();
+      });
+
+      // Load lessons for the current month
+      loadCalendarLessons();
+      renderCalendar();
+    }
+
+    function loadCalendarLessons() {
+      const startDate = new Date(currentCalendarDate.getFullYear(), currentCalendarDate.getMonth(), 1);
+      const endDate = new Date(currentCalendarDate.getFullYear(), currentCalendarDate.getMonth() + 1, 0);
+      
+      const startDateStr = startDate.toISOString().split('T')[0];
+      const endDateStr = endDate.toISOString().split('T')[0];
+
+      fetch(`/api/lesson-plans/date-range?start_date=${startDateStr}&end_date=${endDateStr}`)
+        .then(response => response.json())
+        .then(lessons => {
+          calendarLessons = lessons;
+          renderCalendar();
+        })
+        .catch(error => {
+          console.error('Error loading calendar lessons:', error);
+          calendarLessons = [];
+        });
+    }
+
+    function renderCalendar() {
+      const currentMonthEl = document.getElementById('currentMonth');
+      const calendarGridEl = document.getElementById('calendarGrid');
+
+      if (!currentMonthEl || !calendarGridEl) return;
+
+      // Update month/year display
+      const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
+                         'July', 'August', 'September', 'October', 'November', 'December'];
+      currentMonthEl.textContent = `${monthNames[currentCalendarDate.getMonth()]} ${currentCalendarDate.getFullYear()}`;
+
+      // Clear calendar grid
+      calendarGridEl.innerHTML = '';
+
+      // Add day headers
+      const dayHeaders = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      dayHeaders.forEach(day => {
+        const dayHeader = document.createElement('div');
+        dayHeader.className = 'text-center font-semibold text-gray-600 py-2';
+        dayHeader.textContent = day;
+        calendarGridEl.appendChild(dayHeader);
+      });
+
+      // Get first day of month and number of days
+      const firstDay = new Date(currentCalendarDate.getFullYear(), currentCalendarDate.getMonth(), 1);
+      const lastDay = new Date(currentCalendarDate.getFullYear(), currentCalendarDate.getMonth() + 1, 0);
+      const startDate = new Date(firstDay);
+      startDate.setDate(startDate.getDate() - firstDay.getDay());
+
+      // Create calendar days
+      for (let i = 0; i < 42; i++) {
+        const date = new Date(startDate);
+        date.setDate(startDate.getDate() + i);
+
+        const dayCell = document.createElement('div');
+        dayCell.className = 'border border-gray-200 p-2 min-h-[80px] relative';
+
+        // Check if this date has lessons
+        const dateStr = date.toISOString().split('T')[0];
+        const dayLessons = calendarLessons.filter(lesson => 
+          lesson.lesson_date === dateStr
+        );
+
+        // Add date number
+        const dateNumber = document.createElement('div');
+        dateNumber.className = 'text-sm font-medium';
+        dateNumber.textContent = date.getDate();
+
+        // Style current month vs other months
+        if (date.getMonth() === currentCalendarDate.getMonth()) {
+          dateNumber.className += ' text-gray-900';
+        } else {
+          dateNumber.className += ' text-gray-400';
+        }
+
+        dayCell.appendChild(dateNumber);
+
+        // Add lesson indicators
+        if (dayLessons.length > 0) {
+          const lessonIndicator = document.createElement('div');
+          lessonIndicator.className = 'mt-1';
+          
+          dayLessons.forEach((lesson, index) => {
+            const lessonDot = document.createElement('div');
+            lessonDot.className = 'w-2 h-2 bg-blue-500 rounded-full mb-1';
+            lessonDot.title = lesson.title;
+            lessonIndicator.appendChild(lessonDot);
+          });
+
+          dayCell.appendChild(lessonIndicator);
+        }
+
+        // Add click handler to view lessons
+        dayCell.addEventListener('click', () => {
+          if (dayLessons.length > 0) {
+            showDayLessons(date, dayLessons);
+          }
+        });
+
+        calendarGridEl.appendChild(dayCell);
+      }
+    }
+
+    function showDayLessons(date, lessons) {
+      const modal = document.getElementById('modal');
+      const modalTitle = document.getElementById('modal-title');
+      const modalContent = document.getElementById('modal-content');
+
+      if (!modal || !modalTitle || !modalContent) return;
+
+      modalTitle.textContent = `Lessons for ${date.toLocaleDateString()}`;
+      modalContent.innerHTML = '';
+
+      lessons.forEach(lesson => {
+        const lessonItem = document.createElement('li');
+        lessonItem.className = 'border-l-4 border-blue-500 pl-4 py-2';
+        
+        const lessonTitle = document.createElement('p');
+        lessonTitle.className = 'font-medium';
+        lessonTitle.textContent = lesson.title;
+        
+        const lessonDetails = document.createElement('p');
+        lessonDetails.className = 'text-sm text-gray-600';
+        lessonDetails.textContent = `${lesson.category} • ${lesson.duration} minutes • ${lesson.activities.length} activities`;
+        
+        lessonItem.appendChild(lessonTitle);
+        lessonItem.appendChild(lessonDetails);
+        modalContent.appendChild(lessonItem);
+      });
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
     }
 
     // --- Start of JS from admin.html for lesson form ---
@@ -1754,6 +1947,9 @@
       // const [showDayOfWeekButtons, setShowDayOfWeekButtons] = useState(false); // No longer needed
       const [selectedDay, setSelectedDay] = useState(''); 
       const [modalView, setModalView] = useState('category'); // 'category' or 'day'
+      const [isRecurring, setIsRecurring] = useState(false);
+      const [recurrencePattern, setRecurrencePattern] = useState('weekly');
+      const [endDate, setEndDate] = useState('');
       const timelineRef = useRef(null);
       const durations = [30, 60, 90, 120, 150];
       const [dragging, setDragging] = useState(null);
@@ -2005,7 +2201,10 @@
           coachId: 1, // Placeholder: This needs to be dynamically set, e.g., from session
           title: lessonTitle || 'Untitled Lesson',
           skill_level: skillLevel,
-          lesson_day: selectedDay,
+          lesson_date: selectedDay, // Now using selectedDay as the date
+          is_recurring: isRecurring,
+          recurrence_pattern: isRecurring ? recurrencePattern : null,
+          end_date: isRecurring && endDate ? endDate : null,
           drills: preparedDrills,
           // total_duration will be calculated on the backend from drills
         };
@@ -2042,6 +2241,9 @@
             setLessonTitle(''); 
             setLessonCategory('');
             setSelectedDay('');
+            setIsRecurring(false);
+            setRecurrencePattern('weekly');
+            setEndDate('');
             setDroppedItems([]); // Clear the timeline
             setLessonDuration(0); // Reset lesson duration selector
             setModalView('category'); // Reset modal view for next time
@@ -2386,23 +2588,57 @@
 
                     {modalView === 'day' && (
                       <>
-                        <h3 className="text-lg font-semibold mb-4">Select Day for Lesson</h3>
+                        <h3 className="text-lg font-semibold mb-4">Select Date for Lesson</h3>
                         <p className="text-sm text-gray-600 mb-1">Category: {lessonCategory}</p>
                         <p className="text-sm text-gray-600 mb-3">Title: {lessonTitle || "Untitled Lesson"}</p>
-                        <div className="space-y-2">
-                          {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((day) => (
-                            <button
-                              key={day}
-                              onClick={() => handleDayOfWeekSelect(day)}
-                              className={`w-full py-2 rounded-lg border ${
-                                selectedDay === day
-                                  ? 'bg-indigo-600 text-white'
-                                  : 'bg-white hover:bg-gray-100'
-                              }`}
-                            >
-                              {day}
-                            </button>
-                          ))}
+                        <div className="space-y-4">
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">Lesson Date</label>
+                            <input
+                              type="date"
+                              value={selectedDay}
+                              onChange={(e) => setSelectedDay(e.target.value)}
+                              min={new Date().toISOString().split('T')[0]}
+                              className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                            />
+                          </div>
+                          <div className="flex space-x-2">
+                            <label className="flex items-center">
+                              <input
+                                type="checkbox"
+                                checked={isRecurring}
+                                onChange={(e) => setIsRecurring(e.target.checked)}
+                                className="mr-2"
+                              />
+                              <span className="text-sm">Make this a recurring lesson</span>
+                            </label>
+                          </div>
+                          {isRecurring && (
+                            <div className="space-y-2">
+                              <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Repeat Every</label>
+                                <select
+                                  value={recurrencePattern}
+                                  onChange={(e) => setRecurrencePattern(e.target.value)}
+                                  className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                >
+                                  <option value="weekly">Week</option>
+                                  <option value="biweekly">2 Weeks</option>
+                                  <option value="monthly">Month</option>
+                                </select>
+                              </div>
+                              <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">End Date (Optional)</label>
+                                <input
+                                  type="date"
+                                  value={endDate}
+                                  onChange={(e) => setEndDate(e.target.value)}
+                                  min={selectedDay}
+                                  className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                                />
+                              </div>
+                            </div>
+                          )}
                         </div>
                       </>
                     )}
@@ -2417,6 +2653,9 @@
                           setModalView('category');
                           setLessonCategory('');
                           setSelectedDay('');
+                          setIsRecurring(false);
+                          setRecurrencePattern('weekly');
+                          setEndDate('');
                         }}
                         className="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
                       >
@@ -2648,7 +2887,7 @@
                     <div key={lesson.id} className="bg-white p-4 rounded shadow border border-gray-200">
                       <h3 className="text-lg font-semibold mb-2">{lesson.title}</h3>
                       <p className="text-sm text-gray-600 mb-2">Category: {lesson.category}</p>
-                       {lesson.day && <p className="text-sm text-gray-600 mb-2">Day: {lesson.day}</p>}
+                      {lesson.date && <p className="text-sm text-gray-600 mb-2">Date: {lesson.date}</p>}
                       <p className="text-sm text-gray-600 mb-2">Duration: {lesson.duration} minutes</p>
                       <ul className="list-disc list-inside text-sm">
                         {lesson.activities.map((act, idx) => (

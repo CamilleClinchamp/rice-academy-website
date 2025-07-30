@@ -6916,10 +6916,10 @@ app.post('/api/save-lesson-plan', async (req, res) => {
   console.log('[Backend Logging] /api/save-lesson-plan HIT');
   console.log('[Backend Logging] Received req.body:', JSON.stringify(req.body, null, 2));
   // TODO: Add authentication to ensure the user is a coach and get coachId from session
-  const { coachId, title, skill_level, lesson_day, drills } = req.body;
+  const { coachId, title, skill_level, lesson_date, drills, is_recurring, recurrence_pattern, end_date } = req.body;
 
   // Basic Validation
-  if (!coachId || !title || !skill_level || !lesson_day || !drills || !Array.isArray(drills)) {
+  if (!coachId || !title || !skill_level || !lesson_date || !drills || !Array.isArray(drills)) {
     return res.status(400).json({ success: false, message: 'Missing required fields or invalid data format.' });
   }
   if (drills.some(drill => !drill.name || drill.duration === undefined || drill.position === undefined)) {
@@ -6933,13 +6933,13 @@ app.post('/api/save-lesson-plan', async (req, res) => {
     // Calculate total duration from drills
     const totalDuration = drills.reduce((sum, drill) => sum + (drill.duration || 0), 0);
 
-    // Insert into lessons table
+    // Insert into lessons table with new date-based fields
     const lessonInsertQuery = `
-      INSERT INTO lessons (coach_id, title, duration, skill_level, lesson_day)
-      VALUES ($1, $2, $3, $4, $5)
+      INSERT INTO lessons (coach_id, title, duration, skill_level, lesson_date, is_recurring, recurrence_pattern, end_date)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
       RETURNING id;
     `;
-    const lessonInsertValues = [coachId, title, totalDuration, skill_level, lesson_day];
+    const lessonInsertValues = [coachId, title, totalDuration, skill_level, lesson_date, is_recurring || false, recurrence_pattern || null, end_date || null];
     const lessonResult = await client.query(lessonInsertQuery, lessonInsertValues);
     const newLessonId = lessonResult.rows[0].id;
     console.log('[Backend Logging] New Lesson ID:', newLessonId);
@@ -6985,12 +6985,12 @@ app.get('/api/lesson-plans', async (req, res) => {
   console.log('[Backend Logging] /api/lesson-plans HIT');
   const client = await pool.connect();
   try {
-    // Fetch all lessons
+    // Fetch all lessons with new date-based fields
     const lessonsQuery = `
-      SELECT id, coach_id, title, duration, skill_level, lesson_day 
+      SELECT id, coach_id, title, duration, skill_level, lesson_date, is_recurring, recurrence_pattern, end_date 
       FROM lessons 
-      ORDER BY id DESC;
-    `; // Fetches newest first
+      ORDER BY lesson_date DESC, id DESC;
+    `; // Fetches by date first, then by ID
     const lessonsResult = await client.query(lessonsQuery);
     const lessons = lessonsResult.rows;
 
@@ -7009,21 +7009,23 @@ app.get('/api/lesson-plans', async (req, res) => {
       `;
       const activitiesResult = await client.query(activitiesQuery, [lesson.id]);
       
-      // Frontend expects 'category' for filtering and 'day' for display in the saved card
-      // The 'lessons' table stores 'skill_level' and 'lesson_day'
+      // Frontend expects 'category' for filtering and 'date' for display in the saved card
+      // The 'lessons' table stores 'skill_level' and 'lesson_date'
       // We need to map these back or ensure the frontend uses the correct field names
-      // For now, let's add the `lesson_day` as `day` and use `skill_level` to derive `category` for UI consistency
-      // This mapping might need refinement based on how `categories` array on frontend is used for filtering
+      // For now, let's add the `lesson_date` as `date` and use `skill_level` to derive `category` for UI consistency
       let uiCategory = lesson.skill_level; // Default
       if (lesson.skill_level === 'Kids Camp') uiCategory = 'Kid Camp';
       else if (lesson.skill_level === 'Advanced') uiCategory = 'High Level';
       else if (lesson.skill_level === 'Adult Clinic') uiCategory = 'Adult Clinic';
       else if (lesson.skill_level === 'Private') uiCategory = 'Private';
 
+      // Format the date for display
+      const formattedDate = lesson.lesson_date ? new Date(lesson.lesson_date).toLocaleDateString() : 'No date set';
 
       lessonPlansWithActivities.push({
         ...lesson,
-        day: lesson.lesson_day, // Map lesson_day to day
+        date: formattedDate, // Map lesson_date to date for UI
+        lesson_date: lesson.lesson_date, // Keep original date for backend use
         category: uiCategory, // Map skill_level to category for UI
         activities: activitiesResult.rows,
       });
@@ -7040,6 +7042,69 @@ app.get('/api/lesson-plans', async (req, res) => {
   }
 });
 
+
+// ---- API Endpoint for Getting Lessons by Date Range ----
+app.get('/api/lesson-plans/date-range', async (req, res) => {
+  const { start_date, end_date } = req.query;
+  console.log('[Backend Logging] /api/lesson-plans/date-range HIT', { start_date, end_date });
+  
+  if (!start_date || !end_date) {
+    return res.status(400).json({ success: false, message: 'Start date and end date are required.' });
+  }
+
+  const client = await pool.connect();
+  try {
+    const lessonsQuery = `
+      SELECT id, coach_id, title, duration, skill_level, lesson_date, is_recurring, recurrence_pattern, end_date 
+      FROM lessons 
+      WHERE lesson_date >= $1 AND lesson_date <= $2
+      ORDER BY lesson_date ASC, id DESC;
+    `;
+    const lessonsResult = await client.query(lessonsQuery, [start_date, end_date]);
+    const lessons = lessonsResult.rows;
+
+    if (lessons.length === 0) {
+      return res.status(200).json([]);
+    }
+
+    // For each lesson, fetch its activities
+    const lessonPlansWithActivities = [];
+    for (const lesson of lessons) {
+      const activitiesQuery = `
+        SELECT id, name, description, category, color, position, duration 
+        FROM lesson_activities 
+        WHERE lesson_id = $1 
+        ORDER BY position ASC;
+      `;
+      const activitiesResult = await client.query(activitiesQuery, [lesson.id]);
+      
+      let uiCategory = lesson.skill_level;
+      if (lesson.skill_level === 'Kids Camp') uiCategory = 'Kid Camp';
+      else if (lesson.skill_level === 'Advanced') uiCategory = 'High Level';
+      else if (lesson.skill_level === 'Adult Clinic') uiCategory = 'Adult Clinic';
+      else if (lesson.skill_level === 'Private') uiCategory = 'Private';
+
+      const formattedDate = lesson.lesson_date ? new Date(lesson.lesson_date).toLocaleDateString() : 'No date set';
+
+      lessonPlansWithActivities.push({
+        ...lesson,
+        date: formattedDate,
+        lesson_date: lesson.lesson_date,
+        category: uiCategory,
+        activities: activitiesResult.rows,
+      });
+    }
+
+    console.log('[Backend Logging] Sending ${lessonPlansWithActivities.length} lesson plans for date range.');
+    res.status(200).json(lessonPlansWithActivities);
+
+  } catch (err) {
+    console.error('[Backend Logging] Error retrieving lesson plans by date range:', err);
+    res.status(500).json({ success: false, message: 'Failed to retrieve lesson plans.', error: err.message });
+  } finally {
+    client.release();
+  }
+});
 
 // ---- Lesson Plan Routes (New) ----
 const lessonRoutes = require('./lesson.js'); // Assuming lesson.js is in the same directory as server.js at runtime
