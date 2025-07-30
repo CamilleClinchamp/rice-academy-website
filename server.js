@@ -1882,7 +1882,7 @@ app.get('/api/coach/lesson-plans', ensureCoach, async (req, res) => {
     // Get coach name from session (same as other coach endpoints)
     const coachName = req.session.coachName;
     
-    // Query lessons with their activities
+    // Query lessons with their activities - show all lessons for all coaches
     const query = `
       SELECT 
         l.id,
@@ -1905,11 +1905,21 @@ app.get('/api/coach/lesson-plans', ensureCoach, async (req, res) => {
         la.duration as activity_duration
       FROM lessons l
       LEFT JOIN lesson_activities la ON l.id = la.lesson_id
-      WHERE l.title ILIKE $1 OR l.coach_id = (SELECT id FROM users WHERE full_name = $1 LIMIT 1)
       ORDER BY l.created_at DESC, la.position ASC
     `;
     
-    const result = await client.query(query, [`%${coachName}%`]);
+    const result = await client.query(query);
+    
+    console.log(`🔍 Query debug: Showing all lessons for all coaches`);
+    console.log(`🔍 Found ${result.rows.length} rows from database`);
+    
+    // Debug: Check what lessons exist in the database
+    const debugQuery = 'SELECT id, title, coach_id FROM lessons ORDER BY created_at DESC LIMIT 10';
+    const debugResult = await client.query(debugQuery);
+    console.log(`🔍 Debug: Found ${debugResult.rows.length} total lessons in database:`);
+    debugResult.rows.forEach(row => {
+      console.log(`   - ID: ${row.id}, Title: ${row.title}, Coach ID: ${row.coach_id}`);
+    });
     
     // Group activities by lesson
     const lessonPlans = {};
