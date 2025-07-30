@@ -1797,20 +1797,81 @@ app.delete('/api/admin/lessons/bulk', async (req, res) => {
   }
 });
 
-// ---- Coach Lesson Plans API Endpoint ----
-app.get('/api/coach/lesson-plans', async (req, res) => {
-  // Check if coach is logged in
-  if (!req.session?.user?.isCoach && !req.session?.coachName) {
-    return res.status(401).json({ message: 'Unauthorized: Coach access required.' });
+// ---- Coach Login API Endpoint ----
+app.post('/api/coach/login', async (req, res) => {
+  const { username, password } = req.body;
+
+  if (!username || !password) {
+    return res.status(400).json({ message: 'Username and password are required' });
   }
 
   let client;
   try {
     client = await pool.connect();
     
-    // Get coach ID from session
-    const coachId = req.session.user?.id || null;
-    const coachName = req.session.coachName || req.session.user?.full_name || null;
+    // Query the coaches table for the provided username
+    const query = 'SELECT * FROM coaches WHERE username = $1';
+    const result = await client.query(query, [username]);
+
+    if (result.rows.length === 0) {
+      return res.status(401).json({ message: 'Invalid coach credentials' });
+    }
+
+    const coach = result.rows[0];
+    
+    // Verify password using bcrypt
+    const isValidPassword = await bcrypt.compare(password, coach.password_hash);
+    
+    if (!isValidPassword) {
+      return res.status(401).json({ message: 'Invalid coach credentials' });
+    }
+
+    // Set session data for authenticated coach
+    req.session.coachId = coach.id.toString();
+    req.session.coachName = coach.full_name;
+    req.session.user = {
+      id: coach.id,
+      full_name: coach.full_name,
+      username: coach.username,
+      phone: coach.phone,
+      isCoach: true,
+      isAdmin: false
+    };
+    
+    console.log(`✅ Coach login successful: ${coach.full_name} (ID: ${coach.id})`);
+    
+    res.status(200).json({
+      success: true,
+      message: 'Coach login successful',
+      coach: {
+        id: coach.id,
+        firstName: coach.full_name.split(' ')[0] || coach.full_name,
+        lastName: coach.full_name.split(' ').slice(1).join(' ') || '',
+        fullName: coach.full_name,
+        username: coach.username,
+        phone: coach.phone,
+        isCoach: true
+      }
+    });
+    
+  } catch (err) {
+    console.error('Error during coach login:', err);
+    res.status(500).json({ message: 'Server error during login' });
+  } finally {
+    if (client) {
+      client.release();
+    }
+  }
+});
+
+// ---- Coach Lesson Plans API Endpoint ----
+app.get('/api/coach/lesson-plans', ensureCoach, async (req, res) => {
+  let client;
+  try {
+    client = await pool.connect();
+    
+    // Get coach name from session (same as other coach endpoints)
+    const coachName = req.session.coachName;
     
     // Query lessons with their activities
     const query = `
@@ -1835,11 +1896,11 @@ app.get('/api/coach/lesson-plans', async (req, res) => {
         la.duration as activity_duration
       FROM lessons l
       LEFT JOIN lesson_activities la ON l.id = la.lesson_id
-      WHERE l.coach_id = $1 OR ($1 IS NULL AND l.title ILIKE $2)
+      WHERE l.title ILIKE $1 OR l.coach_id = (SELECT id FROM users WHERE full_name = $1 LIMIT 1)
       ORDER BY l.created_at DESC, la.position ASC
     `;
     
-    const result = await client.query(query, [coachId, coachName ? `%${coachName}%` : null]);
+    const result = await client.query(query, [`%${coachName}%`]);
     
     // Group activities by lesson
     const lessonPlans = {};
