@@ -982,9 +982,14 @@
     };
 
     const handleEditLesson = (lesson) => {
+      console.log('handleEditLesson called with lesson:', lesson);
+      console.log('Lesson properties:', Object.keys(lesson));
+      console.log('Lesson date property:', lesson.lesson_date);
       setEditingLesson(lesson);
+      // Use the lesson_date property directly since the server provides it
       setEditLessonDate(lesson.lesson_date || '');
       setIsEditModalOpen(true);
+      console.log('Modal state set to open');
     };
 
     const handleSaveEdit = async () => {
