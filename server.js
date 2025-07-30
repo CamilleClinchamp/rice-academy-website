@@ -7043,6 +7043,47 @@ app.get('/api/lesson-plans', async (req, res) => {
 });
 
 
+// ---- API Endpoint for Updating Lesson Plan Date ----
+app.put('/api/lesson-plans/:id', async (req, res) => {
+  const { id } = req.params;
+  const { lesson_date } = req.body;
+  
+  console.log(`[Backend Logging] PUT /api/lesson-plans/${id} HIT`);
+  console.log(`[Backend Logging] Updating lesson ${id} with new date: ${lesson_date}`);
+  
+  if (!lesson_date) {
+    return res.status(400).json({ success: false, message: 'Lesson date is required.' });
+  }
+
+  const client = await pool.connect();
+  try {
+    const updateQuery = `
+      UPDATE lessons 
+      SET lesson_date = $1 
+      WHERE id = $2
+      RETURNING id, title, lesson_date;
+    `;
+    const result = await client.query(updateQuery, [lesson_date, id]);
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Lesson not found.' });
+    }
+    
+    console.log(`[Backend Logging] Lesson ${id} updated successfully with new date: ${lesson_date}`);
+    res.status(200).json({ 
+      success: true, 
+      message: 'Lesson date updated successfully.',
+      lesson: result.rows[0]
+    });
+
+  } catch (err) {
+    console.error('[Backend Logging] Error updating lesson date:', err);
+    res.status(500).json({ success: false, message: 'Failed to update lesson date.', error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
 // ---- API Endpoint for Getting Lessons by Date Range ----
 app.get('/api/lesson-plans/date-range', async (req, res) => {
   const { start_date, end_date } = req.query;
