@@ -1060,6 +1060,15 @@ app.use((req, res, next) => {
 // Static file serving (typically after other middleware, before specific routes)
 app.use(express.static(__dirname, { extensions: ['html'] }));
 
+// Middleware to ensure the user is a logged-in coach
+const ensureCoach = (req, res, next) => {
+    if (req.session && req.session.coachId && req.session.coachName) {
+        next();
+    } else {
+        res.status(401).json({ message: 'Unauthorized: Coach access required. Please log in.' });
+    }
+};
+
 app.get('/instructor_portal', (req, res) => { res.sendFile(path.join(__dirname, 'instructor_portal.html')); });
 
 app.get('/favicon.ico', (req, res) => {
@@ -3991,15 +4000,6 @@ app.get('/api/coach/financials', async (req, res) => {
     res.status(500).json({ message: "Error calculating coach financials." });
   }
 });
-
-// Middleware to ensure the user is a logged-in coach
-const ensureCoach = (req, res, next) => {
-    if (req.session && req.session.coachId && req.session.coachName) {
-        next();
-    } else {
-        res.status(401).json({ message: 'Unauthorized: Coach access required. Please log in.' });
-    }
-};
 
 // ---- Coach Dashboard Financials Route ----
 app.get('/api/coach/dashboard/financials', ensureCoach, async (req, res) => {
