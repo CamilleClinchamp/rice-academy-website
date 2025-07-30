@@ -882,7 +882,7 @@
         coachId: 1, // Placeholder: This needs to be dynamically set, e.g., from session
         title: lessonTitle || 'Untitled Lesson',
         skill_level: skillLevel,
-        lesson_day: selectedDay,
+        lesson_date: selectedDay, // Now using selectedDay as the date
         drills: preparedDrills,
         // total_duration will be calculated on the backend from drills
       };
@@ -907,7 +907,7 @@
             id: result.lessonId, // Use the ID from the backend
             title: lessonData.title,
             category: lessonCategory, // Keep original category for UI filtering if it differs from skill_level
-            day: lessonData.lesson_day,
+            date: lessonData.lesson_date,
             duration: totalCalculatedDuration, // Use calculated duration
             activities: [...droppedItems], // Keep original droppedItems for UI structure
           };
@@ -1265,23 +1265,20 @@
 
                   {modalView === 'day' && (
                     <>
-                      <h3 className="text-lg font-semibold mb-4">Select Day for Lesson</h3>
+                      <h3 className="text-lg font-semibold mb-4">Select Date for Lesson</h3>
                       <p className="text-sm text-gray-600 mb-1">Category: {lessonCategory}</p>
                       <p className="text-sm text-gray-600 mb-3">Title: {lessonTitle || "Untitled Lesson"}</p>
-                      <div className="space-y-2">
-                        {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((day) => (
-                          <button
-                            key={day}
-                            onClick={() => handleDayOfWeekSelect(day)}
-                            className={`w-full py-2 rounded-lg border ${
-                              selectedDay === day
-                                ? 'bg-indigo-600 text-white'
-                                : 'bg-white hover:bg-gray-100'
-                            }`}
-                          >
-                            {day}
-                          </button>
-                        ))}
+                      <div className="space-y-4">
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">Lesson Date</label>
+                          <input
+                            type="date"
+                            value={selectedDay}
+                            onChange={(e) => setSelectedDay(e.target.value)}
+                            min={new Date().toISOString().split('T')[0]}
+                            className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                          />
+                        </div>
                       </div>
                     </>
                   )}
@@ -1544,7 +1541,7 @@
                   <div key={lesson.id} className="bg-white p-4 rounded shadow border border-gray-200">
                     <h3 className="text-lg font-semibold mb-2">{lesson.title}</h3>
                     <p className="text-sm text-gray-600 mb-2">Category: {lesson.category}</p>
-                     {lesson.day && <p className="text-sm text-gray-600 mb-2">Day: {lesson.day}</p>}
+                                             {lesson.date && <p className="text-sm text-gray-600 mb-2">Date: {lesson.date}</p>}
                     <p className="text-sm text-gray-600 mb-2">Duration: {lesson.duration} minutes</p>
                     <ul className="list-disc list-inside text-sm">
                       {lesson.activities.map((act, idx) => (

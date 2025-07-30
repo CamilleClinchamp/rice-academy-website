@@ -2435,7 +2435,7 @@
             name: lesson.title || "Untitled Lesson Plan",
             duration: totalDuration,
             level: mapSkillLevelToDisplay(lesson.skill_level), // Use mapping
-            day: lesson.lesson_day || "Unspecified Day", // Keep day if relevant
+                          date: lesson.lesson_date ? new Date(lesson.lesson_date).toLocaleDateString() : "No date set",
             children: drillsArray.map((drill, index) => ({
               id: `${lesson.id}-${index}`, 
               name: drill.name || "Unnamed Drill",
@@ -5122,7 +5122,7 @@ function renderExpensesList(expenses) {
           coachId: 1, // Placeholder: This needs to be dynamically set, e.g., from session
           title: lessonTitle || 'Untitled Lesson',
           skill_level: skillLevel,
-          lesson_day: selectedDay,
+          lesson_date: selectedDay,
           drills: preparedDrills,
           // total_duration will be calculated on the backend from drills
         };
@@ -5147,7 +5147,7 @@ function renderExpensesList(expenses) {
               id: result.lessonId, // Use the ID from the backend
               title: lessonData.title,
               category: lessonCategory, // Keep original category for UI filtering if it differs from skill_level
-              day: lessonData.lesson_day,
+              date: lessonData.lesson_date,
               duration: totalCalculatedDuration, // Use calculated duration
               activities: [...droppedItems], // Keep original droppedItems for UI structure
             };

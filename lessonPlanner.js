@@ -52,7 +52,7 @@ const LessonPlanner = () => {
       title,
       duration: totalCalculatedDuration, // Use calculated duration
       skill_level: skillLevel,
-      lesson_day: lessonDay,
+      lesson_date: lessonDay,
       activities: activities.map(activity => ({
         ...activity,
         duration: parseInt(activity.duration, 10) || 0, // Ensure duration is int
