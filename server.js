@@ -1797,6 +1797,105 @@ app.delete('/api/admin/lessons/bulk', async (req, res) => {
   }
 });
 
+// ---- Coach Lesson Plans API Endpoint ----
+app.get('/api/coach/lesson-plans', async (req, res) => {
+  // Check if coach is logged in
+  if (!req.session?.user?.isCoach && !req.session?.coachName) {
+    return res.status(401).json({ message: 'Unauthorized: Coach access required.' });
+  }
+
+  let client;
+  try {
+    client = await pool.connect();
+    
+    // Get coach ID from session
+    const coachId = req.session.user?.id || null;
+    const coachName = req.session.coachName || req.session.user?.full_name || null;
+    
+    // Query lessons with their activities
+    const query = `
+      SELECT 
+        l.id,
+        l.coach_id,
+        l.title,
+        l.duration,
+        l.created_at,
+        l.skill_level,
+        l.lesson_day,
+        l.lesson_date,
+        l.is_recurring,
+        l.recurrence_pattern,
+        l.end_date,
+        la.id as activity_id,
+        la.name as activity_name,
+        la.description as activity_description,
+        la.category as activity_category,
+        la.color as activity_color,
+        la.position as activity_position,
+        la.duration as activity_duration
+      FROM lessons l
+      LEFT JOIN lesson_activities la ON l.id = la.lesson_id
+      WHERE l.coach_id = $1 OR ($1 IS NULL AND l.title ILIKE $2)
+      ORDER BY l.created_at DESC, la.position ASC
+    `;
+    
+    const result = await client.query(query, [coachId, coachName ? `%${coachName}%` : null]);
+    
+    // Group activities by lesson
+    const lessonPlans = {};
+    
+    result.rows.forEach(row => {
+      const lessonId = row.id;
+      
+      if (!lessonPlans[lessonId]) {
+        lessonPlans[lessonId] = {
+          id: row.id,
+          coach_id: row.coach_id,
+          title: row.title,
+          duration: row.duration,
+          created_at: row.created_at,
+          skill_level: row.skill_level,
+          lesson_day: row.lesson_day,
+          lesson_date: row.lesson_date,
+          is_recurring: row.is_recurring,
+          recurrence_pattern: row.recurrence_pattern,
+          end_date: row.end_date,
+          activities: []
+        };
+      }
+      
+      // Add activity if it exists
+      if (row.activity_id) {
+        lessonPlans[lessonId].activities.push({
+          id: row.activity_id,
+          lesson_id: row.id,
+          name: row.activity_name,
+          description: row.activity_description,
+          category: row.activity_category,
+          color: row.activity_color,
+          position: row.activity_position,
+          duration: row.activity_duration
+        });
+      }
+    });
+    
+    // Convert to array and sort by creation date
+    const lessonPlansArray = Object.values(lessonPlans).sort((a, b) => 
+      new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    );
+    
+    res.status(200).json(lessonPlansArray);
+    
+  } catch (err) {
+    console.error('Error fetching coach lesson plans:', err);
+    res.status(500).json({ message: 'Failed to fetch lesson plans due to a server error.' });
+  } finally {
+    if (client) {
+      client.release();
+    }
+  }
+});
+
 function normalizeProgramType(program) {
   if (!program || typeof program !== 'string') {
     return "Other";
