@@ -621,7 +621,7 @@ async function ensureProfileImagesTable() {
       CREATE TABLE IF NOT EXISTS profile_images (
           id SERIAL PRIMARY KEY,
           user_id INTEGER REFERENCES users(id) UNIQUE,
-          image_data TEXT NOT NULL,
+          image_data BYTEA NOT NULL,
           image_url TEXT,
           created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
           updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
@@ -3761,6 +3761,11 @@ app.post('/api/logout', (req, res) => {
   });
 });
 
+// Health check endpoint
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', message: 'Server is running' });
+});
+
 // Profile Image Endpoints
 app.post('/api/profile-image/upload', async (req, res) => {
   console.log('Profile image upload request received');
@@ -3775,6 +3780,7 @@ app.post('/api/profile-image/upload', async (req, res) => {
   
   console.log('Upload request for user:', userId);
   console.log('Image data provided:', !!imageData);
+  console.log('Image data length:', imageData ? imageData.length : 0);
 
   if (!imageData) {
     console.log('Missing image data');
@@ -3784,6 +3790,7 @@ app.post('/api/profile-image/upload', async (req, res) => {
   try {
     // Convert base64 string to buffer for BYTEA storage
     const imageBuffer = Buffer.from(imageData, 'base64');
+    console.log('Image buffer created, size:', imageBuffer.length);
     
     // Check if user already has a profile image
     const existingImage = await pool.query(
@@ -3814,7 +3821,8 @@ app.post('/api/profile-image/upload', async (req, res) => {
     console.error('Error details:', {
       message: error.message,
       code: error.code,
-      detail: error.detail
+      detail: error.detail,
+      stack: error.stack
     });
     res.status(500).json({ 
       message: 'Failed to upload profile image',
@@ -3910,16 +3918,22 @@ app.get('/api/family-members', async (req, res) => {
       let studentName = student.name;
       let studentRelationship = student.relationship;
       
-      // Check if name is a JSON string and extract the actual name
+      // Check if name is a JSON string and extract the actual name and relationship
       try {
         if (studentName && studentName.startsWith('{')) {
           const nameData = JSON.parse(studentName);
           studentName = nameData.name || studentName;
+          // Use the relationship from the JSON if available, otherwise use the database field
           studentRelationship = nameData.relationship || studentRelationship;
         }
       } catch (error) {
         console.log('Error parsing student name JSON:', error);
         // Keep original values if parsing fails
+      }
+      
+      // Clean up the name - remove any quotes if they exist
+      if (studentName && typeof studentName === 'string') {
+        studentName = studentName.replace(/^["']|["']$/g, '');
       }
       
       familyMembers.push({
