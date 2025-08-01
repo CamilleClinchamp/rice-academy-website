@@ -612,9 +612,52 @@ async function ensureBlogsTableExists() {
   }
 }
 
-// Call this function at startup
+// Function to ensure 'profile_images' table exists
+async function ensureProfileImagesTable() {
+  let client;
+  try {
+    client = await pool.connect();
+    const createProfileImagesTableQuery = `
+      CREATE TABLE IF NOT EXISTS profile_images (
+          id SERIAL PRIMARY KEY,
+          user_id INTEGER REFERENCES users(id) UNIQUE,
+          image_data TEXT NOT NULL,
+          image_url TEXT,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+    `;
+    await client.query(createProfileImagesTableQuery);
+    console.log('Table "profile_images" is ready (created if it did not exist).');
+
+    // Optional: Add a trigger to automatically update updated_at timestamp
+    const triggerQuery = `
+      DROP TRIGGER IF EXISTS update_profile_images_updated_at ON profile_images;
+      CREATE TRIGGER update_profile_images_updated_at
+      BEFORE UPDATE ON profile_images
+      FOR EACH ROW
+      EXECUTE FUNCTION update_updated_at_column();
+    `;
+    await client.query(triggerQuery);
+    console.log('Trigger "update_profile_images_updated_at" for "profile_images" table is ready.');
+
+  } catch (err) {
+    console.error('Error creating "profile_images" table or trigger:', err.stack);
+  } finally {
+    if (client) {
+      client.release();
+    }
+  }
+}
+
+// Call these functions at startup
 ensureBlogsTableExists().catch(err => {
   console.error('Failed to ensure blogs schema:', err.stack);
+  // process.exit(1); // Optionally exit if schema setup is critical
+});
+
+ensureProfileImagesTable().catch(err => {
+  console.error('Failed to ensure profile_images schema:', err.stack);
   // process.exit(1); // Optionally exit if schema setup is critical
 });
 
@@ -3739,6 +3782,9 @@ app.post('/api/profile-image/upload', async (req, res) => {
   }
 
   try {
+    // Convert base64 string to buffer for BYTEA storage
+    const imageBuffer = Buffer.from(imageData, 'base64');
+    
     // Check if user already has a profile image
     const existingImage = await pool.query(
       'SELECT id FROM profile_images WHERE user_id = $1',
@@ -3750,14 +3796,14 @@ app.post('/api/profile-image/upload', async (req, res) => {
       // Update existing image
       await pool.query(
         'UPDATE profile_images SET image_data = $1, updated_at = CURRENT_TIMESTAMP WHERE user_id = $2',
-        [imageData, userId]
+        [imageBuffer, userId]
       );
     } else {
       console.log('Creating new profile image');
       // Insert new image
       await pool.query(
         'INSERT INTO profile_images (user_id, image_data) VALUES ($1, $2)',
-        [userId, imageData]
+        [userId, imageBuffer]
       );
     }
 
@@ -3788,10 +3834,12 @@ app.get('/api/profile-image/:userId', async (req, res) => {
 
     if (result.rows.length > 0) {
       const imageData = result.rows[0].image_data;
-      const dataUrl = `data:image/jpeg;base64,${imageData}`;
+      // Convert BYTEA to base64 string
+      const base64Data = imageData.toString('base64');
+      const dataUrl = `data:image/jpeg;base64,${base64Data}`;
       res.json({
         imageUrl: dataUrl,
-        imageData: imageData
+        imageData: base64Data
       });
     } else {
       res.json({ imageUrl: null, imageData: null });
