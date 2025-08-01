@@ -6142,9 +6142,7 @@ app.post('/api/create-payment-intent', async (req, res) => {
       amount: priceDetails.unit_amount, // Use the amount from the Stripe price
       currency: priceDetails.currency,
       customer: customer.id,
-      automatic_payment_methods: {
-        enabled: true,
-      },
+      payment_method_types: ['card', 'apple_pay'],
       metadata: {
         studentName: studentName,
         program: program,
