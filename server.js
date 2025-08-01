@@ -6092,6 +6092,10 @@ app.post('/api/create-payment-intent', async (req, res) => {
   // Use stripePriceId from request if provided, otherwise fall back to PRICE_IDS lookup
   let priceId = stripePriceId;
   
+  console.log('🔍 [Server] stripePriceId from request:', stripePriceId);
+  console.log('🔍 [Server] program from request:', program);
+  console.log('🔍 [Server] Request body keys:', Object.keys(req.body));
+  
   if (!priceId) {
     console.log('🔍 [Server] No stripePriceId provided, looking up in PRICE_IDS for program:', program);
     console.log('🔍 [Server] Available PRICE_IDS keys:', Object.keys(PRICE_IDS));
@@ -6105,6 +6109,7 @@ app.post('/api/create-payment-intent', async (req, res) => {
   }
   
   console.log('✅ [Server] Using price ID:', priceId, 'for program:', program);
+  console.log('🔍 [Server] Price ID format check:', priceId.startsWith('price_'));
 
   // Ensure stripe is initialized
   if (!stripe) {
@@ -6134,10 +6139,23 @@ app.post('/api/create-payment-intent', async (req, res) => {
     }
 
     // Get the price details from Stripe to get the correct amount
+    console.log('🔍 [Server] Retrieving price details for priceId:', priceId);
     const priceDetails = await stripe.prices.retrieve(priceId);
-    console.log('✅ [Server] Retrieved price details:', priceDetails);
+    console.log('✅ [Server] Retrieved price details:', {
+      id: priceDetails.id,
+      unit_amount: priceDetails.unit_amount,
+      currency: priceDetails.currency,
+      active: priceDetails.active,
+      type: priceDetails.type
+    });
+
+    if (!priceDetails.unit_amount) {
+      console.error('❌ [Server] Price has no unit_amount:', priceDetails);
+      return res.status(400).json({ error: 'Invalid price configuration. Please contact support.' });
+    }
 
     // Create payment intent using the price amount
+    console.log('🔍 [Server] Creating payment intent with amount:', priceDetails.unit_amount, 'currency:', priceDetails.currency);
     const paymentIntent = await stripe.paymentIntents.create({
       amount: priceDetails.unit_amount, // Use the amount from the Stripe price
       currency: priceDetails.currency,
@@ -6164,7 +6182,61 @@ app.post('/api/create-payment-intent', async (req, res) => {
 
   } catch (error) {
     console.error('❌ [Server] Payment intent creation failed:', error);
-    res.status(500).json({ error: 'Failed to create payment intent.', details: error.message });
+    console.error('❌ [Server] Error details:', {
+      message: error.message,
+      type: error.type,
+      code: error.code,
+      param: error.param
+    });
+    
+    // Return more specific error messages
+    if (error.type === 'StripeInvalidRequestError') {
+      res.status(400).json({ 
+        error: 'Invalid payment request. Please check your payment details.',
+        details: error.message 
+      });
+    } else if (error.type === 'StripeAuthenticationError') {
+      res.status(401).json({ 
+        error: 'Payment service authentication failed.',
+        details: error.message 
+      });
+    } else {
+      res.status(500).json({ 
+        error: 'Failed to create payment intent. Please try again.',
+        details: error.message 
+      });
+    }
+  }
+});
+
+// ---- Test endpoint for Stripe price validation ----
+app.post('/api/test-stripe-price', async (req, res) => {
+  const { priceId } = req.body;
+  
+  if (!priceId) {
+    return res.status(400).json({ error: 'No price ID provided' });
+  }
+  
+  try {
+    console.log('🔍 [Server] Testing price ID:', priceId);
+    const priceDetails = await stripe.prices.retrieve(priceId);
+    console.log('✅ [Server] Price details:', priceDetails);
+    
+    res.json({
+      success: true,
+      priceId: priceDetails.id,
+      unit_amount: priceDetails.unit_amount,
+      currency: priceDetails.currency,
+      active: priceDetails.active,
+      type: priceDetails.type
+    });
+  } catch (error) {
+    console.error('❌ [Server] Price test failed:', error);
+    res.status(400).json({
+      success: false,
+      error: error.message,
+      type: error.type
+    });
   }
 });
 
