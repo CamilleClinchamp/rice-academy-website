@@ -5793,6 +5793,10 @@ const PROMO_CODE_PRICES = {
 };
 
 app.post('/api/create-checkout-session', async (req, res) => {
+  console.log('🔍 [Server] /api/create-checkout-session called');
+  console.log('🔍 [Server] Request body:', JSON.stringify(req.body, null, 2));
+  console.log('🔍 [Server] Session user:', req.session?.user);
+  
   const { 
     studentName, 
     promoCode, 
@@ -5824,11 +5828,17 @@ app.post('/api/create-checkout-session', async (req, res) => {
   }
 
   // Validate required fields after attempting to populate from session
+  console.log('🔍 [Server] Validating required fields:');
+  console.log('🔍 [Server] - studentName:', !!studentName, studentName);
+  console.log('🔍 [Server] - email:', !!email, email);
+  console.log('🔍 [Server] - program:', !!program, program);
+  
   if (!studentName || !email || !program) {
     let missingFields = [];
     if (!studentName) missingFields.push("studentName");
     if (!email) missingFields.push("email");
     if (!program) missingFields.push("program");
+    console.error('❌ [Server] Missing required fields:', missingFields);
     // Phone is optional for this route based on original logic, but email is critical.
     return res.status(400).json({ error: `Missing required fields: ${missingFields.join(', ')}.` });
   }
@@ -5863,16 +5873,23 @@ app.post('/api/create-checkout-session', async (req, res) => {
     email
   });
 
+  console.log('🔍 [Server] Looking up price ID for program:', program);
+  console.log('🔍 [Server] Available PRICE_IDS keys:', Object.keys(PRICE_IDS));
+  
   const priceId = PRICE_IDS[program];
 
   if (!priceId) {
-    console.error(`API Error in /api/create-checkout-session: Program "${program}" not found in PRICE_IDS.`);
+    console.error(`❌ [Server] API Error in /api/create-checkout-session: Program "${program}" not found in PRICE_IDS.`);
+    console.error(`❌ [Server] Available programs:`, Object.keys(PRICE_IDS));
     return res.status(400).json({ error: `Invalid program selected or configuration error for program: ${program}.` });
   }
+  
+  console.log('✅ [Server] Found price ID:', priceId, 'for program:', program);
 
   // Ensure stripe is initialized
+  console.log('🔍 [Server] Checking if Stripe is initialized:', !!stripe);
   if (!stripe) {
-    console.error('/api/create-checkout-session: Stripe is not initialized.');
+    console.error('❌ [Server] /api/create-checkout-session: Stripe is not initialized.');
     return res.status(500).json({ error: 'Payment processing is not available.' });
   }
 
@@ -5938,12 +5955,18 @@ app.post('/api/create-checkout-session', async (req, res) => {
         // Additional metadata for enhanced functionality
         selectedStudentId: studentId,
         actualStudentName: actualStudentName || studentName,
-        packageId: packageId || '',
+        packageId: packageId || req.body.packageId || '',
         packagePrice: packagePriceValue,
-        packageDescription: packageDescription || '',
-        packageDuration: packageDuration || '',
+        packageDescription: packageDescription || req.body.packageDescription || '',
+        packageDuration: packageDuration || req.body.packageDuration || '',
         totalLessons: lessonCount,
-        promoCodeAttempted: promoCode || "None"
+        promoCodeAttempted: promoCode || "None",
+        // Additional client-provided metadata
+        packageName: req.body.packageName || '',
+        programName: req.body.programName || '',
+        attendeeName: req.body.attendeeName || '',
+        lessonCount: req.body.lessonCount || lessonCount,
+        pricePerDay: req.body.pricePerDay || ''
       },
       allow_promotion_codes: true, 
     };
@@ -6014,6 +6037,105 @@ app.post('/api/create-checkout-session', async (req, res) => {
         userMessage = 'Failed to create or find customer record for checkout.';
     }
     res.status(500).json({ error: userMessage, details: error.message });
+  }
+});
+
+// ---- API Endpoint for Native Payment Intent ----
+app.post('/api/create-payment-intent', async (req, res) => {
+  console.log('🔍 [Server] /api/create-payment-intent called');
+  console.log('🔍 [Server] Request body:', JSON.stringify(req.body, null, 2));
+  
+  const { 
+    studentName, 
+    program,
+    packagePrice,
+    packageDescription,
+    packageDuration,
+    totalLessons
+  } = req.body;
+  
+  // Email and phone will be prioritized from request body, then session
+  let { email, phone } = req.body;
+
+  // Fallback to session for email and phone if not provided in body
+  if (req.session && req.session.user) {
+    if (!email && req.session.user.email) {
+      email = req.session.user.email;
+      console.log(`🔍 [Server] Using email from session: ${email}`);
+    }
+    if (!phone && req.session.user.phone) {
+      phone = req.session.user.phone;
+      console.log(`🔍 [Server] Using phone from session: ${phone}`);
+    }
+  }
+
+  // Validate required fields
+  if (!studentName || !email || !program || !packagePrice) {
+    let missingFields = [];
+    if (!studentName) missingFields.push("studentName");
+    if (!email) missingFields.push("email");
+    if (!program) missingFields.push("program");
+    if (!packagePrice) missingFields.push("packagePrice");
+    console.error('❌ [Server] Missing required fields:', missingFields);
+    return res.status(400).json({ error: `Missing required fields: ${missingFields.join(', ')}.` });
+  }
+
+  // Ensure stripe is initialized
+  if (!stripe) {
+    console.error('❌ [Server] Stripe is not initialized.');
+    return res.status(500).json({ error: 'Payment processing is not available.' });
+  }
+
+  try {
+    // Create or retrieve a Stripe Customer
+    let customer;
+    if (req.session?.user?.stripe_customer_id) {
+      customer = { id: req.session.user.stripe_customer_id };
+      console.log(`🔍 [Server] Using existing Stripe customer ID: ${customer.id}`);
+    } else {
+      const existingCustomers = await stripe.customers.list({ email: email, limit: 1 });
+      if (existingCustomers.data.length > 0) {
+        customer = existingCustomers.data[0];
+        console.log(`🔍 [Server] Found existing Stripe customer: ${customer.id}`);
+      } else {
+        customer = await stripe.customers.create({
+          email: email,
+          name: studentName,
+          phone: phone,
+        });
+        console.log(`🔍 [Server] Created new Stripe customer: ${customer.id}`);
+      }
+    }
+
+    // Create payment intent
+    const paymentIntent = await stripe.paymentIntents.create({
+      amount: Math.round(parseFloat(packagePrice) * 100), // Convert to cents
+      currency: 'usd',
+      customer: customer.id,
+      automatic_payment_methods: {
+        enabled: true,
+      },
+      metadata: {
+        studentName: studentName,
+        program: program,
+        packageDescription: packageDescription || '',
+        packagePrice: packagePrice,
+        packageDuration: packageDuration || '',
+        totalLessons: totalLessons || '',
+        email: email,
+        phone: phone || '',
+      },
+    });
+
+    console.log('✅ [Server] Payment intent created:', paymentIntent.id);
+    res.json({ 
+      paymentIntentId: paymentIntent.id,
+      clientSecret: paymentIntent.client_secret 
+    });
+
+  } catch (error) {
+    console.error('❌ [Server] Payment intent creation failed:', error);
+    res.status(500).json({ error: 'Failed to create payment intent.', details: error.message });
   }
 });
 
