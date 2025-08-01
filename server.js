@@ -6051,7 +6051,10 @@ app.post('/api/create-checkout-session', async (req, res) => {
 // ---- API Endpoint for Native Payment Intent ----
 app.post('/api/create-payment-intent', async (req, res) => {
   console.log('🔍 [Server] /api/create-payment-intent called');
+  console.log('🔍 [Server] Request headers:', JSON.stringify(req.headers, null, 2));
   console.log('🔍 [Server] Request body:', JSON.stringify(req.body, null, 2));
+  console.log('🔍 [Server] Request method:', req.method);
+  console.log('🔍 [Server] Request URL:', req.url);
   
   const { 
     studentName, 
@@ -6079,6 +6082,13 @@ app.post('/api/create-payment-intent', async (req, res) => {
   }
 
   // Validate required fields
+  console.log('🔍 [Server] Validating required fields...');
+  console.log('🔍 [Server] studentName:', studentName);
+  console.log('🔍 [Server] email:', email);
+  console.log('🔍 [Server] program:', program);
+  console.log('🔍 [Server] packagePrice:', packagePrice);
+  console.log('🔍 [Server] stripePriceId:', stripePriceId);
+  
   if (!studentName || !email || !program || !packagePrice) {
     let missingFields = [];
     if (!studentName) missingFields.push("studentName");
@@ -6086,6 +6096,7 @@ app.post('/api/create-payment-intent', async (req, res) => {
     if (!program) missingFields.push("program");
     if (!packagePrice) missingFields.push("packagePrice");
     console.error('❌ [Server] Missing required fields:', missingFields);
+    console.error('❌ [Server] All received fields:', { studentName, email, program, packagePrice, stripePriceId });
     return res.status(400).json({ error: `Missing required fields: ${missingFields.join(', ')}.` });
   }
 
@@ -6112,23 +6123,35 @@ app.post('/api/create-payment-intent', async (req, res) => {
   console.log('🔍 [Server] Price ID format check:', priceId.startsWith('price_'));
 
   // Ensure stripe is initialized
+  console.log('🔍 [Server] Checking Stripe initialization...');
+  console.log('🔍 [Server] Stripe object exists:', !!stripe);
+  console.log('🔍 [Server] Stripe type:', typeof stripe);
+  
   if (!stripe) {
     console.error('❌ [Server] Stripe is not initialized.');
     return res.status(500).json({ error: 'Payment processing is not available.' });
   }
 
   try {
+    console.log('🔍 [Server] Starting payment intent creation...');
+    console.log('🔍 [Server] Session user:', req.session?.user);
+    console.log('🔍 [Server] Session stripe_customer_id:', req.session?.user?.stripe_customer_id);
+    
     // Create or retrieve a Stripe Customer
     let customer;
     if (req.session?.user?.stripe_customer_id) {
       customer = { id: req.session.user.stripe_customer_id };
       console.log(`🔍 [Server] Using existing Stripe customer ID: ${customer.id}`);
     } else {
+      console.log('🔍 [Server] No session customer ID, looking up by email:', email);
       const existingCustomers = await stripe.customers.list({ email: email, limit: 1 });
+      console.log('🔍 [Server] Existing customers found:', existingCustomers.data.length);
+      
       if (existingCustomers.data.length > 0) {
         customer = existingCustomers.data[0];
         console.log(`🔍 [Server] Found existing Stripe customer: ${customer.id}`);
       } else {
+        console.log('🔍 [Server] Creating new customer with email:', email);
         customer = await stripe.customers.create({
           email: email,
           name: studentName,
@@ -6140,27 +6163,46 @@ app.post('/api/create-payment-intent', async (req, res) => {
 
     // Get the price details from Stripe to get the correct amount
     console.log('🔍 [Server] Retrieving price details for priceId:', priceId);
-    const priceDetails = await stripe.prices.retrieve(priceId);
-    console.log('✅ [Server] Retrieved price details:', {
-      id: priceDetails.id,
-      unit_amount: priceDetails.unit_amount,
-      currency: priceDetails.currency,
-      active: priceDetails.active,
-      type: priceDetails.type
-    });
+    console.log('🔍 [Server] Price ID format check:', priceId.startsWith('price_'));
+    
+    try {
+      const priceDetails = await stripe.prices.retrieve(priceId);
+      console.log('✅ [Server] Retrieved price details:', {
+        id: priceDetails.id,
+        unit_amount: priceDetails.unit_amount,
+        currency: priceDetails.currency,
+        active: priceDetails.active,
+        type: priceDetails.type,
+        recurring: priceDetails.recurring
+      });
 
-    if (!priceDetails.unit_amount) {
-      console.error('❌ [Server] Price has no unit_amount:', priceDetails);
-      return res.status(400).json({ error: 'Invalid price configuration. Please contact support.' });
+      if (!priceDetails.unit_amount) {
+        console.error('❌ [Server] Price has no unit_amount:', priceDetails);
+        return res.status(400).json({ error: 'Invalid price configuration. Please contact support.' });
+      }
+    } catch (priceError) {
+      console.error('❌ [Server] Failed to retrieve price details:', priceError);
+      console.error('❌ [Server] Price error details:', {
+        message: priceError.message,
+        type: priceError.type,
+        code: priceError.code
+      });
+      return res.status(400).json({ 
+        error: 'Invalid price ID. Please contact support.',
+        details: priceError.message 
+      });
     }
 
     // Create payment intent using the price amount
     console.log('🔍 [Server] Creating payment intent with amount:', priceDetails.unit_amount, 'currency:', priceDetails.currency);
-    const paymentIntent = await stripe.paymentIntents.create({
+    console.log('🔍 [Server] Customer ID:', customer.id);
+    console.log('🔍 [Server] Payment method types:', ['card', 'apple_pay']);
+    
+    const paymentIntentParams = {
       amount: priceDetails.unit_amount, // Use the amount from the Stripe price
       currency: priceDetails.currency,
       customer: customer.id,
-      payment_method_types: ['card', 'apple_pay'],
+      payment_method_types: ['card'], // Use 'card' for Apple Pay - it will automatically detect Apple Pay
       metadata: {
         studentName: studentName,
         program: program,
@@ -6172,7 +6214,11 @@ app.post('/api/create-payment-intent', async (req, res) => {
         phone: phone || '',
         stripePriceId: priceId,
       },
-    });
+    };
+    
+    console.log('🔍 [Server] Payment intent parameters:', JSON.stringify(paymentIntentParams, null, 2));
+    
+    const paymentIntent = await stripe.paymentIntents.create(paymentIntentParams);
 
     console.log('✅ [Server] Payment intent created:', paymentIntent.id);
     res.json({ 
@@ -6211,16 +6257,31 @@ app.post('/api/create-payment-intent', async (req, res) => {
 
 // ---- Test endpoint for Stripe price validation ----
 app.post('/api/test-stripe-price', async (req, res) => {
+  console.log('🔍 [Server] /api/test-stripe-price called');
+  console.log('🔍 [Server] Request body:', JSON.stringify(req.body, null, 2));
+  
   const { priceId } = req.body;
   
   if (!priceId) {
+    console.error('❌ [Server] No price ID provided');
     return res.status(400).json({ error: 'No price ID provided' });
   }
   
+  console.log('🔍 [Server] Testing price ID:', priceId);
+  console.log('🔍 [Server] Price ID format check:', priceId.startsWith('price_'));
+  console.log('🔍 [Server] Stripe object exists:', !!stripe);
+  
   try {
-    console.log('🔍 [Server] Testing price ID:', priceId);
     const priceDetails = await stripe.prices.retrieve(priceId);
-    console.log('✅ [Server] Price details:', priceDetails);
+    console.log('✅ [Server] Price details retrieved successfully');
+    console.log('✅ [Server] Price details:', {
+      id: priceDetails.id,
+      unit_amount: priceDetails.unit_amount,
+      currency: priceDetails.currency,
+      active: priceDetails.active,
+      type: priceDetails.type,
+      recurring: priceDetails.recurring
+    });
     
     res.json({
       success: true,
@@ -6228,14 +6289,22 @@ app.post('/api/test-stripe-price', async (req, res) => {
       unit_amount: priceDetails.unit_amount,
       currency: priceDetails.currency,
       active: priceDetails.active,
-      type: priceDetails.type
+      type: priceDetails.type,
+      recurring: priceDetails.recurring
     });
   } catch (error) {
     console.error('❌ [Server] Price test failed:', error);
+    console.error('❌ [Server] Error details:', {
+      message: error.message,
+      type: error.type,
+      code: error.code,
+      param: error.param
+    });
     res.status(400).json({
       success: false,
       error: error.message,
-      type: error.type
+      type: error.type,
+      code: error.code
     });
   }
 });
