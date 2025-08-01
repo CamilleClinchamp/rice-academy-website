@@ -2531,10 +2531,10 @@ WHERE date >= $1 AND date <= $2
       const privateLessonPackageCount = parseInt(row.private_lesson_count || 0);
       
       // Correct fees per package
-      const ADULT_CLINIC_FEE = 25;    // $25 per Adult Clinic session
+      const ADULT_CLINIC_FEE = 45;    // $45 per Adult Clinic session
       const SUMMER_CAMP_FEE = 30;     // $30 per Summer Camp day pass
       const KIDS_CAMP_FEE = 35;       // $35 per Kids Camp day pass
-      const PRIVATE_LESSON_FEE = 80;  // $80 per Private Lesson (estimated)
+      const PRIVATE_LESSON_FEE = 80;  // $80 per Private Lesson
       
       console.log(`🔍 [DEBUG] Fallback Packages Query Results:`);
       console.log(`   - Date Range: ${sqlStartDate} to ${sqlEndDate}`);
@@ -2730,7 +2730,7 @@ WHERE date >= $1 AND date <= $2
         const kidsCampPackageCount = parseInt(row.kids_camp_count || 0);
         const privateLessonPackageCount = parseInt(row.private_lesson_count || 0);
         
-        const ADULT_CLINIC_FEE = 25;
+        const ADULT_CLINIC_FEE = 45;
         const SUMMER_CAMP_FEE = 30;
         const KIDS_CAMP_FEE = 35;
         const PRIVATE_LESSON_FEE = 80;
@@ -5806,7 +5806,8 @@ app.post('/api/create-checkout-session', async (req, res) => {
     packageDuration,
     selectedStudentId,
     actualStudentName,
-    totalLessons
+    totalLessons,
+    stripePriceId
   } = req.body;
   
   // Email and phone will be prioritized from request body, then session
@@ -5873,18 +5874,25 @@ app.post('/api/create-checkout-session', async (req, res) => {
     email
   });
 
-  console.log('🔍 [Server] Looking up price ID for program:', program);
-  console.log('🔍 [Server] Available PRICE_IDS keys:', Object.keys(PRICE_IDS));
+  console.log('🔍 [Server] Using stripePriceId from request:', stripePriceId);
+  console.log('🔍 [Server] Program from request:', program);
   
-  const priceId = PRICE_IDS[program];
+  // Use stripePriceId from request if provided, otherwise fall back to PRICE_IDS lookup
+  let priceId = stripePriceId;
+  
+  if (!priceId) {
+    console.log('🔍 [Server] No stripePriceId provided, looking up in PRICE_IDS for program:', program);
+    console.log('🔍 [Server] Available PRICE_IDS keys:', Object.keys(PRICE_IDS));
+    priceId = PRICE_IDS[program];
+  }
 
   if (!priceId) {
-    console.error(`❌ [Server] API Error in /api/create-checkout-session: Program "${program}" not found in PRICE_IDS.`);
+    console.error(`❌ [Server] API Error in /api/create-checkout-session: No valid price ID found for program "${program}".`);
     console.error(`❌ [Server] Available programs:`, Object.keys(PRICE_IDS));
     return res.status(400).json({ error: `Invalid program selected or configuration error for program: ${program}.` });
   }
   
-  console.log('✅ [Server] Found price ID:', priceId, 'for program:', program);
+  console.log('✅ [Server] Using price ID:', priceId, 'for program:', program);
 
   // Ensure stripe is initialized
   console.log('🔍 [Server] Checking if Stripe is initialized:', !!stripe);
@@ -6051,7 +6059,8 @@ app.post('/api/create-payment-intent', async (req, res) => {
     packagePrice,
     packageDescription,
     packageDuration,
-    totalLessons
+    totalLessons,
+    stripePriceId
   } = req.body;
   
   // Email and phone will be prioritized from request body, then session
@@ -6080,6 +6089,23 @@ app.post('/api/create-payment-intent', async (req, res) => {
     return res.status(400).json({ error: `Missing required fields: ${missingFields.join(', ')}.` });
   }
 
+  // Use stripePriceId from request if provided, otherwise fall back to PRICE_IDS lookup
+  let priceId = stripePriceId;
+  
+  if (!priceId) {
+    console.log('🔍 [Server] No stripePriceId provided, looking up in PRICE_IDS for program:', program);
+    console.log('🔍 [Server] Available PRICE_IDS keys:', Object.keys(PRICE_IDS));
+    priceId = PRICE_IDS[program];
+  }
+
+  if (!priceId) {
+    console.error(`❌ [Server] API Error in /api/create-payment-intent: No valid price ID found for program "${program}".`);
+    console.error(`❌ [Server] Available programs:`, Object.keys(PRICE_IDS));
+    return res.status(400).json({ error: `Invalid program selected or configuration error for program: ${program}.` });
+  }
+  
+  console.log('✅ [Server] Using price ID:', priceId, 'for program:', program);
+
   // Ensure stripe is initialized
   if (!stripe) {
     console.error('❌ [Server] Stripe is not initialized.');
@@ -6107,7 +6133,7 @@ app.post('/api/create-payment-intent', async (req, res) => {
       }
     }
 
-    // Create payment intent
+    // Create payment intent using the price ID
     const paymentIntent = await stripe.paymentIntents.create({
       amount: Math.round(parseFloat(packagePrice) * 100), // Convert to cents
       currency: 'usd',
@@ -6124,6 +6150,7 @@ app.post('/api/create-payment-intent', async (req, res) => {
         totalLessons: totalLessons || '',
         email: email,
         phone: phone || '',
+        stripePriceId: priceId,
       },
     });
 
@@ -6343,7 +6370,7 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
 
 
 app.post('/api/create-payment', async (req, res) => {
-  const { student, program, coach: singleCoachInput, coach1, coach2, coach3, date, time, promoCode } = req.body; // Added promoCode
+  const { student, program, coach: singleCoachInput, coach1, coach2, coach3, date, time, promoCode, stripePriceId } = req.body; // Added promoCode and stripePriceId
   let email = req.body.email || (req.session.user && req.session.user.email);
   if (!email) {
     return res.status(400).send('Missing email address.');
@@ -6367,7 +6394,7 @@ app.post('/api/create-payment', async (req, res) => {
   // If PRICE_IDS[program] exists, that will be used. This logic might be redundant
   // or act as a fallback if a program isn't in PRICE_IDS but is in PRODUCTS.
   let finalAmountForStripe; // This will be in cents if used directly, but we use priceId
-  const priceId = PRICE_IDS[program];
+  const priceId = stripePriceId || PRICE_IDS[program];
 
   if (!priceId) {
       console.error(`Stripe Payment Error in /api/create-payment: Program "${program}" not found in PRICE_IDS. Cannot create Stripe session.`);
