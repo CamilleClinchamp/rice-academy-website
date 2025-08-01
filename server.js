@@ -3907,10 +3907,25 @@ app.get('/api/family-members', async (req, res) => {
 
     // Add students
     studentsResult.rows.forEach(student => {
+      let studentName = student.name;
+      let studentRelationship = student.relationship;
+      
+      // Check if name is a JSON string and extract the actual name
+      try {
+        if (studentName && studentName.startsWith('{')) {
+          const nameData = JSON.parse(studentName);
+          studentName = nameData.name || studentName;
+          studentRelationship = nameData.relationship || studentRelationship;
+        }
+      } catch (error) {
+        console.log('Error parsing student name JSON:', error);
+        // Keep original values if parsing fails
+      }
+      
       familyMembers.push({
         id: `student_${student.id}`,
-        name: student.name,
-        relationship: student.relationship,
+        name: studentName,
+        relationship: studentRelationship,
         type: 'student',
         studentId: student.id,
         userId: student.user_id
