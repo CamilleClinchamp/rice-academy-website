@@ -6165,8 +6165,9 @@ app.post('/api/create-payment-intent', async (req, res) => {
     console.log('🔍 [Server] Retrieving price details for priceId:', priceId);
     console.log('🔍 [Server] Price ID format check:', priceId.startsWith('price_'));
     
+    let priceDetails;
     try {
-      const priceDetails = await stripe.prices.retrieve(priceId);
+      priceDetails = await stripe.prices.retrieve(priceId);
       console.log('✅ [Server] Retrieved price details:', {
         id: priceDetails.id,
         unit_amount: priceDetails.unit_amount,
@@ -6196,7 +6197,7 @@ app.post('/api/create-payment-intent', async (req, res) => {
     // Create payment intent using the price amount
     console.log('🔍 [Server] Creating payment intent with amount:', priceDetails.unit_amount, 'currency:', priceDetails.currency);
     console.log('🔍 [Server] Customer ID:', customer.id);
-    console.log('🔍 [Server] Payment method types:', ['card', 'apple_pay']);
+    console.log('🔍 [Server] Payment method types:', ['card']);
     
     const paymentIntentParams = {
       amount: priceDetails.unit_amount, // Use the amount from the Stripe price
