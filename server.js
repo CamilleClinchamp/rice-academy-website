@@ -3720,12 +3720,23 @@ app.post('/api/logout', (req, res) => {
 
 // Profile Image Endpoints
 app.post('/api/profile-image/upload', async (req, res) => {
+  console.log('Profile image upload request received');
+  
   if (!req.session.user) {
+    console.log('User not authenticated');
     return res.status(401).json({ message: 'Not authenticated' });
   }
 
-  const { imageData, imageUrl } = req.body;
+  const { imageData } = req.body;
   const userId = req.session.user.id;
+  
+  console.log('Upload request for user:', userId);
+  console.log('Image data provided:', !!imageData);
+
+  if (!imageData) {
+    console.log('Missing image data');
+    return res.status(400).json({ message: 'Missing image data' });
+  }
 
   try {
     // Check if user already has a profile image
@@ -3735,23 +3746,34 @@ app.post('/api/profile-image/upload', async (req, res) => {
     );
 
     if (existingImage.rows.length > 0) {
+      console.log('Updating existing profile image');
       // Update existing image
       await pool.query(
-        'UPDATE profile_images SET image_url = $1, image_data = $2, updated_at = CURRENT_TIMESTAMP WHERE user_id = $3',
-        [imageUrl, imageData, userId]
+        'UPDATE profile_images SET image_data = $1, updated_at = CURRENT_TIMESTAMP WHERE user_id = $2',
+        [imageData, userId]
       );
     } else {
+      console.log('Creating new profile image');
       // Insert new image
       await pool.query(
-        'INSERT INTO profile_images (user_id, image_url, image_data) VALUES ($1, $2, $3)',
-        [userId, imageUrl, imageData]
+        'INSERT INTO profile_images (user_id, image_data) VALUES ($1, $2)',
+        [userId, imageData]
       );
     }
 
+    console.log('Profile image uploaded successfully');
     res.json({ message: 'Profile image uploaded successfully' });
   } catch (error) {
     console.error('Error uploading profile image:', error);
-    res.status(500).json({ message: 'Failed to upload profile image' });
+    console.error('Error details:', {
+      message: error.message,
+      code: error.code,
+      detail: error.detail
+    });
+    res.status(500).json({ 
+      message: 'Failed to upload profile image',
+      error: error.message 
+    });
   }
 });
 
@@ -3765,9 +3787,11 @@ app.get('/api/profile-image/:userId', async (req, res) => {
     );
 
     if (result.rows.length > 0) {
+      const imageData = result.rows[0].image_data;
+      const dataUrl = `data:image/jpeg;base64,${imageData}`;
       res.json({
-        imageUrl: result.rows[0].image_url,
-        imageData: result.rows[0].image_data
+        imageUrl: dataUrl,
+        imageData: imageData
       });
     } else {
       res.json({ imageUrl: null, imageData: null });
