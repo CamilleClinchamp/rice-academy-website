@@ -5866,7 +5866,7 @@ app.post('/api/create-checkout-session', async (req, res) => {
   const priceId = PRICE_IDS[program];
 
   if (!priceId) {
-    console.error(`API Error in /api/create-checkout-session: Program "${program}" (sanitized to "${sanitizedProgram}") not found in PRICE_IDS.`);
+    console.error(`API Error in /api/create-checkout-session: Program "${program}" not found in PRICE_IDS.`);
     return res.status(400).json({ error: `Invalid program selected or configuration error for program: ${program}.` });
   }
 
