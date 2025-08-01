@@ -6133,10 +6133,14 @@ app.post('/api/create-payment-intent', async (req, res) => {
       }
     }
 
-    // Create payment intent using the price ID
+    // Get the price details from Stripe to get the correct amount
+    const priceDetails = await stripe.prices.retrieve(priceId);
+    console.log('✅ [Server] Retrieved price details:', priceDetails);
+
+    // Create payment intent using the price amount
     const paymentIntent = await stripe.paymentIntents.create({
-      amount: Math.round(parseFloat(packagePrice) * 100), // Convert to cents
-      currency: 'usd',
+      amount: priceDetails.unit_amount, // Use the amount from the Stripe price
+      currency: priceDetails.currency,
       customer: customer.id,
       automatic_payment_methods: {
         enabled: true,
