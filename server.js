@@ -3718,6 +3718,86 @@ app.post('/api/logout', (req, res) => {
   });
 });
 
+// Profile Image Endpoints
+app.post('/api/profile-image/upload', async (req, res) => {
+  if (!req.session.user) {
+    return res.status(401).json({ message: 'Not authenticated' });
+  }
+
+  const { imageData, imageUrl } = req.body;
+  const userId = req.session.user.id;
+
+  try {
+    // Check if user already has a profile image
+    const existingImage = await pool.query(
+      'SELECT id FROM profile_images WHERE user_id = $1',
+      [userId]
+    );
+
+    if (existingImage.rows.length > 0) {
+      // Update existing image
+      await pool.query(
+        'UPDATE profile_images SET image_url = $1, image_data = $2, updated_at = CURRENT_TIMESTAMP WHERE user_id = $3',
+        [imageUrl, imageData, userId]
+      );
+    } else {
+      // Insert new image
+      await pool.query(
+        'INSERT INTO profile_images (user_id, image_url, image_data) VALUES ($1, $2, $3)',
+        [userId, imageUrl, imageData]
+      );
+    }
+
+    res.json({ message: 'Profile image uploaded successfully' });
+  } catch (error) {
+    console.error('Error uploading profile image:', error);
+    res.status(500).json({ message: 'Failed to upload profile image' });
+  }
+});
+
+app.get('/api/profile-image/:userId', async (req, res) => {
+  const { userId } = req.params;
+
+  try {
+    const result = await pool.query(
+      'SELECT image_url, image_data FROM profile_images WHERE user_id = $1',
+      [userId]
+    );
+
+    if (result.rows.length > 0) {
+      res.json({
+        imageUrl: result.rows[0].image_url,
+        imageData: result.rows[0].image_data
+      });
+    } else {
+      res.json({ imageUrl: null, imageData: null });
+    }
+  } catch (error) {
+    console.error('Error fetching profile image:', error);
+    res.status(500).json({ message: 'Failed to fetch profile image' });
+  }
+});
+
+app.delete('/api/profile-image', async (req, res) => {
+  if (!req.session.user) {
+    return res.status(401).json({ message: 'Not authenticated' });
+  }
+
+  const userId = req.session.user.id;
+
+  try {
+    await pool.query(
+      'DELETE FROM profile_images WHERE user_id = $1',
+      [userId]
+    );
+
+    res.json({ message: 'Profile image deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting profile image:', error);
+    res.status(500).json({ message: 'Failed to delete profile image' });
+  }
+});
+
 // New GET /logout route
 app.get('/logout', (req, res) => {
   req.session.destroy((err) => {
