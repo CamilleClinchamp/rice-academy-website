@@ -3766,8 +3766,24 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'Server is running' });
 });
 
+// Configure multer for file uploads
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5MB limit
+  },
+  fileFilter: (req, file, cb) => {
+    // Check file type
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed'));
+    }
+  }
+});
+
 // Profile Image Endpoints
-app.post('/api/profile-image/upload', async (req, res) => {
+app.post('/api/profile-image/upload', upload.single('profileImage'), async (req, res) => {
   console.log('Profile image upload request received');
   
   if (!req.session.user) {
@@ -3775,23 +3791,22 @@ app.post('/api/profile-image/upload', async (req, res) => {
     return res.status(401).json({ message: 'Not authenticated' });
   }
 
-  const { imageData } = req.body;
-  const userId = req.session.user.id;
-  
-  console.log('Upload request for user:', userId);
-  console.log('Image data provided:', !!imageData);
-  console.log('Image data length:', imageData ? imageData.length : 0);
-
-  if (!imageData) {
-    console.log('Missing image data');
-    return res.status(400).json({ message: 'Missing image data' });
+  if (!req.file) {
+    console.log('No file uploaded');
+    return res.status(400).json({ message: 'No image file provided' });
   }
 
+  const userId = req.session.user.id;
+  const imageBuffer = req.file.buffer;
+  
+  console.log('Upload request for user:', userId);
+  console.log('File info:', {
+    originalName: req.file.originalname,
+    mimetype: req.file.mimetype,
+    size: imageBuffer.length
+  });
+
   try {
-    // Convert base64 string to buffer for BYTEA storage
-    const imageBuffer = Buffer.from(imageData, 'base64');
-    console.log('Image buffer created, size:', imageBuffer.length);
-    
     // Check if user already has a profile image
     const existingImage = await pool.query(
       'SELECT id FROM profile_images WHERE user_id = $1',
