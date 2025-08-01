@@ -4024,6 +4024,7 @@ app.get('/api/user-info', async (req, res) => {
 
       const userInfo = result.rows[0];
       res.status(200).json({
+        id: userId,
         fullName: `${userInfo.first_name || ''} ${userInfo.last_name || ''}`.trim(),
         email: userInfo.email,
         phone: userInfo.phone
