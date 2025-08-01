@@ -3870,6 +3870,60 @@ app.delete('/api/profile-image', async (req, res) => {
   }
 });
 
+// Get user's family members (students and user info)
+app.get('/api/family-members', async (req, res) => {
+  if (!req.session.user) {
+    return res.status(401).json({ message: 'Not authenticated' });
+  }
+
+  const userId = req.session.user.id;
+
+  try {
+    // Get the user's own information
+    const userResult = await pool.query(
+      'SELECT id, first_name, last_name, email FROM users WHERE id = $1',
+      [userId]
+    );
+
+    // Get all students associated with this user
+    const studentsResult = await pool.query(
+      'SELECT id, name, relationship, user_id FROM students WHERE user_id = $1',
+      [userId]
+    );
+
+    const familyMembers = [];
+
+    // Add the user themselves
+    if (userResult.rows.length > 0) {
+      const user = userResult.rows[0];
+      familyMembers.push({
+        id: `user_${user.id}`,
+        name: `${user.first_name} ${user.last_name}`,
+        relationship: 'Self',
+        type: 'user',
+        userId: user.id
+      });
+    }
+
+    // Add students
+    studentsResult.rows.forEach(student => {
+      familyMembers.push({
+        id: `student_${student.id}`,
+        name: student.name,
+        relationship: student.relationship,
+        type: 'student',
+        studentId: student.id,
+        userId: student.user_id
+      });
+    });
+
+    res.json({ familyMembers });
+  } catch (error) {
+    console.error('Error fetching family members:', error);
+    res.status(500).json({ message: 'Failed to fetch family members' });
+  }
+});
+
 // New GET /logout route
 app.get('/logout', (req, res) => {
   req.session.destroy((err) => {
