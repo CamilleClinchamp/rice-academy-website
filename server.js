@@ -3608,17 +3608,25 @@ app.post('/api/register', async (req, res) => {
     );
     const userId = userInsert.rows[0].id;
     if (students && students.length) {
-      const studentInsertPromises = students.map(name =>
-        client.query(`INSERT INTO students (user_id, name) VALUES ($1, $2)`, [userId, name])
+      const studentInsertPromises = students.map(student =>
+        client.query(
+          `INSERT INTO students (user_id, name, relationship) VALUES ($1, $2, $3)`, 
+          [userId, student.name, student.relationship]
+        )
       );
       await Promise.all(studentInsertPromises);
     }
     await client.query('COMMIT');
-    res.send('Registration successful');
+    res.json({ 
+      message: 'Registration successful',
+      firstName: first_name,
+      isAdmin: false,
+      isCoach: false
+    });
   } catch (err) {
     await client.query('ROLLBACK');
-    console.error(err);
-    res.status(500).send('Registration failed');
+    console.error('Registration error:', err);
+    res.status(500).json({ message: 'Registration failed' });
   } finally {
     client.release();
   }
