@@ -3599,6 +3599,20 @@ app.post('/api/register', async (req, res) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    
+    // Check if username already exists
+    const existingUser = await client.query(
+      'SELECT id FROM users WHERE username = $1',
+      [username]
+    );
+    
+    if (existingUser.rows.length > 0) {
+      return res.status(400).json({ 
+        message: 'Username already exists',
+        error: 'Username is already taken'
+      });
+    }
+    
     const hash = await bcrypt.hash(password, 12);
     const userInsert = await client.query(
       `INSERT INTO users (first_name, last_name, email, phone, username, password_hash)
@@ -3626,7 +3640,17 @@ app.post('/api/register', async (req, res) => {
   } catch (err) {
     await client.query('ROLLBACK');
     console.error('Registration error:', err);
-    res.status(500).json({ message: 'Registration failed' });
+    console.error('Error details:', {
+      message: err.message,
+      code: err.code,
+      detail: err.detail,
+      constraint: err.constraint
+    });
+    res.status(500).json({ 
+      message: 'Registration failed',
+      error: err.message,
+      code: err.code
+    });
   } finally {
     client.release();
   }
