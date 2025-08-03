@@ -6107,6 +6107,110 @@ app.post('/api/create-checkout-session', async (req, res) => {
   }
 });
 
+// ---- Cart Purchase Handler ----
+async function handleCartPurchase(req, res, cartItems) {
+  console.log('🚨 [Server] handleCartPurchase called with', cartItems.length, 'items');
+  
+  try {
+    // Get the first item for customer details
+    const firstItem = cartItems[0];
+    const { studentName, email, phone } = req.body;
+    
+    console.log('🚨 [Server] DEBUG: Processing cart purchase for student:', studentName);
+    console.log('🚨 [Server] DEBUG: Total items to process:', cartItems.length);
+    console.log('🚨 [Server] DEBUG: Individual cart items:', cartItems.map(item => ({
+      program: item.program,
+      pass: item.pass,
+      attendee: item.attendee,
+      price: item.price,
+      totalPrice: item.totalPrice,
+      stripePriceId: item.stripePriceId
+    })));
+    
+    // Calculate total amount
+    const totalAmount = cartItems.reduce((sum, item) => sum + item.totalPrice, 0);
+    console.log('🚨 [Server] DEBUG: Total cart amount:', totalAmount);
+    
+    // Create or retrieve customer
+    let customer;
+    if (req.session?.user?.stripe_customer_id) {
+      customer = { id: req.session.user.stripe_customer_id };
+      console.log(`🚨 [Server] Using existing Stripe customer ID: ${customer.id}`);
+    } else {
+      console.log('🚨 [Server] No session customer ID, looking up by email:', email);
+      const existingCustomers = await stripe.customers.list({ email: email, limit: 1 });
+      console.log('🚨 [Server] Existing customers found:', existingCustomers.data.length);
+      
+      if (existingCustomers.data.length > 0) {
+        customer = existingCustomers.data[0];
+        console.log(`🚨 [Server] Found existing Stripe customer: ${customer.id}`);
+      } else {
+        console.log('🚨 [Server] Creating new customer with email:', email);
+        customer = await stripe.customers.create({
+          email: email,
+          name: studentName,
+          phone: phone,
+        });
+        console.log(`🚨 [Server] Created new Stripe customer: ${customer.id}`);
+      }
+    }
+    
+    // Create payment intent for the total amount
+    // We'll use the first item's price ID as a fallback, but the amount will be the total
+    const priceId = firstItem.stripePriceId;
+    console.log('🚨 [Server] DEBUG: Using price ID from first item:', priceId);
+    
+    // Get price details to ensure it's valid
+    const priceDetails = await stripe.prices.retrieve(priceId);
+    console.log('🚨 [Server] DEBUG: Retrieved price details for validation');
+    
+    // Create payment intent with total amount
+    const paymentIntentParams = {
+      amount: totalAmount * 100, // Convert to cents
+      currency: 'usd',
+      customer: customer.id,
+      payment_method_types: ['card'],
+      metadata: {
+        studentName: studentName,
+        program: 'Cart Purchase',
+        packageDescription: `Cart Purchase with ${cartItems.length} items`,
+        packagePrice: totalAmount.toString(),
+        packageDuration: cartItems.reduce((sum, item) => sum + (item.days || 1), 0).toString(),
+        totalLessons: cartItems.reduce((sum, item) => sum + (item.days || 1), 0).toString(),
+        email: email,
+        phone: phone || '',
+        stripePriceId: priceId,
+        isCartPurchase: 'true',
+        cartItemsCount: cartItems.length.toString(),
+        cartItems: JSON.stringify(cartItems)
+      },
+    };
+    
+    console.log('🚨 [Server] DEBUG: Creating payment intent for cart total:', totalAmount);
+    console.log('🚨 [Server] DEBUG: Payment intent params:', JSON.stringify(paymentIntentParams, null, 2));
+    
+    const paymentIntent = await stripe.paymentIntents.create(paymentIntentParams);
+    
+    console.log('✅ [Server] Cart payment intent created:', paymentIntent.id);
+    console.log('✅ [Server] Cart payment amount:', totalAmount);
+    console.log('✅ [Server] Cart items processed:', cartItems.length);
+    
+    res.json({ 
+      paymentIntentId: paymentIntent.id,
+      clientSecret: paymentIntent.client_secret 
+    });
+    
+  } catch (error) {
+    console.error('❌ [Server] Cart purchase failed:', error);
+    console.error('❌ [Server] Error details:', {
+      message: error.message,
+      type: error.type,
+      code: error.code
+    });
+    res.status(500).json({ error: 'Cart purchase failed. Please try again.' });
+  }
+}
+
 // ---- API Endpoint for Native Payment Intent ----
 app.post('/api/create-payment-intent', async (req, res) => {
   console.log('🔍 [Server] /api/create-payment-intent called');
@@ -6114,6 +6218,28 @@ app.post('/api/create-payment-intent', async (req, res) => {
   console.log('🔍 [Server] Request body:', JSON.stringify(req.body, null, 2));
   console.log('🔍 [Server] Request method:', req.method);
   console.log('🔍 [Server] Request URL:', req.url);
+  
+  // Add comprehensive debugging for cart purchases
+  console.log('🚨 [Server] DEBUG: Checking if this is a cart purchase...');
+  console.log('🚨 [Server] DEBUG: isCartPurchase flag:', req.body.isCartPurchase);
+  console.log('🚨 [Server] DEBUG: cartItemsArray exists:', !!req.body.cartItemsArray);
+  console.log('🚨 [Server] DEBUG: cartItemsArray length:', req.body.cartItemsArray?.length);
+  console.log('🚨 [Server] DEBUG: metadata exists:', !!req.body.metadata);
+  console.log('🚨 [Server] DEBUG: metadata cartItemsCount:', req.body.metadata?.cartItemsCount);
+  
+  // Check if this is a cart purchase
+  const isCartPurchase = req.body.isCartPurchase === true;
+  const cartItems = req.body.cartItemsArray || [];
+  
+  if (isCartPurchase && cartItems.length > 0) {
+    console.log('🚨 [Server] DEBUG: This is a CART PURCHASE with', cartItems.length, 'items');
+    console.log('🚨 [Server] DEBUG: Cart items:', JSON.stringify(cartItems, null, 2));
+    
+    // Process cart purchase
+    return await handleCartPurchase(req, res, cartItems);
+  }
+  
+  console.log('🚨 [Server] DEBUG: This is a SINGLE ITEM purchase');
   
   const { 
     studentName, 
@@ -6147,6 +6273,7 @@ app.post('/api/create-payment-intent', async (req, res) => {
   console.log('🔍 [Server] program:', program);
   console.log('🔍 [Server] packagePrice:', packagePrice);
   console.log('🔍 [Server] stripePriceId:', stripePriceId);
+  console.log('🚨 [Server] DEBUG: Single item purchase - program:', program, 'price:', packagePrice);
   
   if (!studentName || !email || !program || !packagePrice) {
     let missingFields = [];
@@ -6257,6 +6384,7 @@ app.post('/api/create-payment-intent', async (req, res) => {
     console.log('🔍 [Server] Creating payment intent with amount:', priceDetails.unit_amount, 'currency:', priceDetails.currency);
     console.log('🔍 [Server] Customer ID:', customer.id);
     console.log('🔍 [Server] Payment method types:', ['card']);
+    console.log('🚨 [Server] DEBUG: Single item payment - using price amount:', priceDetails.unit_amount, 'for program:', program);
     
     const paymentIntentParams = {
       amount: priceDetails.unit_amount, // Use the amount from the Stripe price
