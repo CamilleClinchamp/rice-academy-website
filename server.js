@@ -6127,9 +6127,14 @@ async function handleCartPurchase(req, res, cartItems) {
       stripePriceId: item.stripePriceId
     })));
     
-    // Calculate total amount
-    const totalAmount = cartItems.reduce((sum, item) => sum + item.totalPrice, 0);
-    console.log('🚨 [Server] DEBUG: Total cart amount:', totalAmount);
+    // Calculate total amount with processing fee
+    const subtotal = cartItems.reduce((sum, item) => sum + item.totalPrice, 0);
+    const processingFee = (subtotal * 0.029) + 0.30;
+    const totalAmount = subtotal + processingFee;
+    
+    console.log('🚨 [Server] DEBUG: Cart subtotal:', subtotal);
+    console.log('🚨 [Server] DEBUG: Processing fee (2.9% + $0.30):', processingFee.toFixed(2));
+    console.log('🚨 [Server] DEBUG: Total cart amount with fees:', totalAmount.toFixed(2));
     
     // Create or retrieve customer
     let customer;
@@ -6164,9 +6169,9 @@ async function handleCartPurchase(req, res, cartItems) {
     const priceDetails = await stripe.prices.retrieve(priceId);
     console.log('🚨 [Server] DEBUG: Retrieved price details for validation');
     
-    // Create payment intent with total amount
+    // Create payment intent with total amount including processing fees
     const paymentIntentParams = {
-      amount: totalAmount * 100, // Convert to cents
+      amount: Math.round(totalAmount * 100), // Convert to cents and round
       currency: 'usd',
       customer: customer.id,
       payment_method_types: ['card'],
@@ -6174,7 +6179,9 @@ async function handleCartPurchase(req, res, cartItems) {
         studentName: studentName,
         program: 'Cart Purchase',
         packageDescription: `Cart Purchase with ${cartItems.length} items`,
-        packagePrice: totalAmount.toString(),
+        packagePrice: totalAmount.toFixed(2),
+        subtotal: subtotal.toFixed(2),
+        processingFee: processingFee.toFixed(2),
         packageDuration: cartItems.reduce((sum, item) => sum + (item.days || 1), 0).toString(),
         totalLessons: cartItems.reduce((sum, item) => sum + (item.days || 1), 0).toString(),
         email: email,
@@ -6380,14 +6387,18 @@ app.post('/api/create-payment-intent', async (req, res) => {
       });
     }
 
-    // Create payment intent using the price amount
+    // Calculate processing fee for single item
+    const itemPrice = priceDetails.unit_amount / 100; // Convert from cents to dollars
+    const processingFee = (itemPrice * 0.029) + 0.30;
+    const totalAmount = itemPrice + processingFee;
+    
     console.log('🔍 [Server] Creating payment intent with amount:', priceDetails.unit_amount, 'currency:', priceDetails.currency);
     console.log('🔍 [Server] Customer ID:', customer.id);
     console.log('🔍 [Server] Payment method types:', ['card']);
-    console.log('🚨 [Server] DEBUG: Single item payment - using price amount:', priceDetails.unit_amount, 'for program:', program);
+    console.log('🚨 [Server] DEBUG: Single item payment - item price:', itemPrice, 'processing fee:', processingFee.toFixed(2), 'total:', totalAmount.toFixed(2), 'for program:', program);
     
     const paymentIntentParams = {
-      amount: priceDetails.unit_amount, // Use the amount from the Stripe price
+      amount: Math.round(totalAmount * 100), // Convert to cents and round
       currency: priceDetails.currency,
       customer: customer.id,
       payment_method_types: ['card'], // Use 'card' for Apple Pay - it will automatically detect Apple Pay
@@ -6395,7 +6406,9 @@ app.post('/api/create-payment-intent', async (req, res) => {
         studentName: studentName,
         program: program,
         packageDescription: packageDescription || '',
-        packagePrice: packagePrice,
+        packagePrice: totalAmount.toFixed(2),
+        subtotal: itemPrice.toFixed(2),
+        processingFee: processingFee.toFixed(2),
         packageDuration: packageDuration || '',
         totalLessons: totalLessons || '',
         email: email,
