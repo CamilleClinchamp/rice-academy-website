@@ -889,20 +889,79 @@ async function handleCheckoutSessionCompleted(session) {
       console.log('⚠️ Continuing with metadata-based program detection...');
     }
 
-    // Create package using the dedicated function for consistency
-    // Now we have both metadata and line item information
-    if (program || productInfo) {
-      const packageResult = await createPackageFromStripeSession(session, client, productInfo);
+    // Check if this is a bulk purchase
+    const isBulkPurchase = session.metadata?.bulkPurchase === 'true';
+    
+    if (isBulkPurchase) {
+      console.log('🛒 Processing bulk purchase...');
       
-      if (packageResult.success) {
-        console.log(`📦 Package created with ID: ${packageResult.packageId}`);
-      } else {
-        console.warn(`⚠️ Package creation failed: ${packageResult.error}`);
-        // Don't fail the entire transaction if package creation fails
-        // The payment was still successful
+      // Parse items from metadata
+      let items = [];
+      try {
+        if (session.metadata?.items) {
+          items = JSON.parse(session.metadata.items);
+          console.log(`📦 Processing ${items.length} items from bulk purchase`);
+        }
+      } catch (parseError) {
+        console.error('❌ Error parsing bulk purchase items:', parseError);
+        items = [];
+      }
+      
+      // Process each item in the bulk purchase
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        console.log(`📦 Processing item ${i + 1}/${items.length}:`, item);
+        
+        // Create package for each item
+        const packageResult = await createPackageFromStripeSession(session, client, {
+          ...productInfo,
+          // Override with item-specific data
+          description: item.packageDescription,
+          amountTotal: item.totalPrice * 100, // Convert to cents
+          quantity: item.quantity,
+          // Add item-specific metadata
+          itemMetadata: {
+            ...session.metadata,
+            studentName: item.studentName,
+            program: item.program,
+            packageDescription: item.packageDescription,
+            packagePrice: item.packagePrice,
+            packageDuration: item.packageDuration,
+            totalLessons: item.totalLessons,
+            packageId: item.packageId,
+            packageName: item.packageName,
+            programName: item.programName,
+            attendeeName: item.attendeeName,
+            lessonCount: item.lessonCount,
+            pricePerDay: item.pricePerDay,
+            stripePriceId: item.stripePriceId,
+            quantity: item.quantity,
+            totalPrice: item.totalPrice,
+          }
+        });
+        
+        if (packageResult.success) {
+          console.log(`📦 Package ${i + 1} created with ID: ${packageResult.packageId}`);
+        } else {
+          console.warn(`⚠️ Package ${i + 1} creation failed: ${packageResult.error}`);
+        }
       }
     } else {
-      console.log('⚠️ Skipping package creation - missing program in metadata and no product info from line items');
+      // Create package using the dedicated function for consistency
+      // Now we have both metadata and line item information
+      if (program || productInfo) {
+        const packageResult = await createPackageFromStripeSession(session, client, productInfo);
+        
+        if (packageResult.success) {
+          console.log(`📦 Package created with ID: ${packageResult.packageId}`);
+        } else {
+          console.warn(`⚠️ Package creation failed: ${packageResult.error}`);
+          // Don't fail the entire transaction if package creation fails
+          // The payment was still successful
+        }
+      } else {
+        console.log('⚠️ Skipping package creation - missing program in metadata and no product info from line items');
+      }
     }
 
     // Update user with Stripe customer info if available
@@ -2531,7 +2590,7 @@ WHERE date >= $1 AND date <= $2
       const privateLessonPackageCount = parseInt(row.private_lesson_count || 0);
       
       // Correct fees per package
-      const ADULT_CLINIC_FEE = 45;    // $45 per Adult Clinic session
+      const ADULT_CLINIC_FEE = 25;    // $25 per Adult Clinic session
       const SUMMER_CAMP_FEE = 30;     // $30 per Summer Camp day pass
       const KIDS_CAMP_FEE = 35;       // $35 per Kids Camp day pass
       const PRIVATE_LESSON_FEE = 80;  // $80 per Private Lesson
@@ -2730,7 +2789,7 @@ WHERE date >= $1 AND date <= $2
         const kidsCampPackageCount = parseInt(row.kids_camp_count || 0);
         const privateLessonPackageCount = parseInt(row.private_lesson_count || 0);
         
-        const ADULT_CLINIC_FEE = 45;
+        const ADULT_CLINIC_FEE = 25;
         const SUMMER_CAMP_FEE = 30;
         const KIDS_CAMP_FEE = 35;
         const PRIVATE_LESSON_FEE = 80;
@@ -6229,6 +6288,139 @@ app.post('/api/create-payment-intent', async (req, res) => {
 
   } catch (error) {
     console.error('❌ [Server] Payment intent creation failed:', error);
+    console.error('❌ [Server] Error details:', {
+      message: error.message,
+      type: error.type,
+      code: error.code,
+      param: error.param
+    });
+    
+    // Return more specific error messages
+    if (error.type === 'StripeInvalidRequestError') {
+      res.status(400).json({ 
+        error: 'Invalid payment request. Please check your payment details.',
+        details: error.message 
+      });
+    } else if (error.type === 'StripeAuthenticationError') {
+      res.status(401).json({ 
+        error: 'Payment service authentication failed.',
+        details: error.message 
+      });
+    } else {
+      res.status(500).json({ 
+        error: 'Failed to create payment intent. Please try again.',
+        details: error.message 
+      });
+    }
+  }
+});
+
+// ---- API Endpoint for Bulk Payment Intent ----
+app.post('/api/create-bulk-payment-intent', async (req, res) => {
+  console.log('🔍 [Server] /api/create-bulk-payment-intent called');
+  console.log('🔍 [Server] Request body:', JSON.stringify(req.body, null, 2));
+  
+  const { items, totalAmount, email } = req.body;
+  
+  // Email and phone will be prioritized from request body, then session
+  let { phone } = req.body;
+
+  // Fallback to session for email and phone if not provided in body
+  if (req.session && req.session.user) {
+    if (!email && req.session.user.email) {
+      email = req.session.user.email;
+      console.log(`🔍 [Server] Using email from session: ${email}`);
+    }
+    if (!phone && req.session.user.phone) {
+      phone = req.session.user.phone;
+      console.log(`🔍 [Server] Using phone from session: ${phone}`);
+    }
+  }
+
+  // Validate required fields
+  console.log('🔍 [Server] Validating required fields...');
+  console.log('🔍 [Server] items:', items);
+  console.log('🔍 [Server] totalAmount:', totalAmount);
+  console.log('🔍 [Server] email:', email);
+  
+  if (!items || !Array.isArray(items) || items.length === 0 || !totalAmount || !email) {
+    let missingFields = [];
+    if (!items || !Array.isArray(items) || items.length === 0) missingFields.push("items");
+    if (!totalAmount) missingFields.push("totalAmount");
+    if (!email) missingFields.push("email");
+    console.error('❌ [Server] Missing required fields:', missingFields);
+    return res.status(400).json({ error: `Missing required fields: ${missingFields.join(', ')}.` });
+  }
+
+  // Ensure stripe is initialized
+  console.log('🔍 [Server] Checking Stripe initialization...');
+  if (!stripe) {
+    console.error('❌ [Server] Stripe is not initialized.');
+    return res.status(500).json({ error: 'Payment processing is not available.' });
+  }
+
+  try {
+    console.log('🔍 [Server] Starting bulk payment intent creation...');
+    console.log('🔍 [Server] Session user:', req.session?.user);
+    console.log('🔍 [Server] Session stripe_customer_id:', req.session?.user?.stripe_customer_id);
+    
+    // Create or retrieve a Stripe Customer
+    let customer;
+    if (req.session?.user?.stripe_customer_id) {
+      customer = { id: req.session.user.stripe_customer_id };
+      console.log(`🔍 [Server] Using existing Stripe customer ID: ${customer.id}`);
+    } else {
+      console.log('🔍 [Server] No session customer ID, looking up by email:', email);
+      const existingCustomers = await stripe.customers.list({ email: email, limit: 1 });
+      console.log('🔍 [Server] Existing customers found:', existingCustomers.data.length);
+      
+      if (existingCustomers.data.length > 0) {
+        customer = existingCustomers.data[0];
+        console.log(`🔍 [Server] Found existing Stripe customer: ${customer.id}`);
+      } else {
+        console.log('🔍 [Server] Creating new customer with email:', email);
+        customer = await stripe.customers.create({
+          email: email,
+          name: items[0]?.studentName || 'Customer',
+          phone: phone,
+        });
+        console.log(`🔍 [Server] Created new Stripe customer: ${customer.id}`);
+      }
+    }
+
+    // Calculate total amount in cents
+    const totalAmountCents = Math.round(parseFloat(totalAmount) * 100);
+    console.log('🔍 [Server] Total amount in cents:', totalAmountCents);
+
+    // Create payment intent for the total amount
+    const paymentIntentParams = {
+      amount: totalAmountCents,
+      currency: 'usd',
+      customer: customer.id,
+      payment_method_types: ['card'],
+      metadata: {
+        bulkPurchase: 'true',
+        itemCount: items.length.toString(),
+        totalAmount: totalAmount.toString(),
+        email: email,
+        phone: phone || '',
+        // Store items as JSON string in metadata
+        items: JSON.stringify(items),
+      },
+    };
+    
+    console.log('🔍 [Server] Bulk payment intent parameters:', JSON.stringify(paymentIntentParams, null, 2));
+    
+    const paymentIntent = await stripe.paymentIntents.create(paymentIntentParams);
+
+    console.log('✅ [Server] Bulk payment intent created:', paymentIntent.id);
+    res.json({ 
+      paymentIntentId: paymentIntent.id,
+      clientSecret: paymentIntent.client_secret 
+    });
+
+  } catch (error) {
+    console.error('❌ [Server] Bulk payment intent creation failed:', error);
     console.error('❌ [Server] Error details:', {
       message: error.message,
       type: error.type,
