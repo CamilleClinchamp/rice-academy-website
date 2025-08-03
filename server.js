@@ -4077,9 +4077,15 @@ app.get('/api/check-session', (req, res) => {
 
 // ---- API Endpoint for Logged-in User Info ----
 app.get('/api/user-info', async (req, res) => {
-  // Check for coach session first
-  if (req.session.coachId) {
-    console.log('🔍 User info: Coach session found - ID:', req.session.coachId);
+  console.log('🔍 ===== USER INFO ENDPOINT =====');
+  console.log('🔍 req.session.coachId:', req.session.coachId);
+  console.log('🔍 req.session.user:', req.session.user);
+  console.log('🔍 Full session:', req.session);
+  
+  // Check for coach session first - either by coachId or by user.isCoach
+  if (req.session.coachId || (req.session.user && req.session.user.isCoach)) {
+    const coachId = req.session.coachId || req.session.user.id;
+    console.log('🔍 User info: Coach session found - ID:', coachId);
     try {
       const client = await pool.connect();
       try {
@@ -4088,40 +4094,48 @@ app.get('/api/user-info', async (req, res) => {
           FROM coaches 
           WHERE id = $1;
         `;
-        const result = await client.query(query, [req.session.coachId]);
+        const result = await client.query(query, [coachId]);
 
         if (result.rows.length === 0) {
-          console.error(`/api/user-info: No coach found for ID ${req.session.coachId}, but session exists.`);
+          console.error(`/api/user-info: No coach found for ID ${coachId}, but session exists.`);
           return res.status(404).json({ message: 'Coach not found.' });
         }
 
         const coachInfo = result.rows[0];
+        console.log('🔍 Coach info from database:', coachInfo);
+        console.log('🔍 Coach username from database:', coachInfo.username);
+        
         const nameParts = coachInfo.full_name.split(' ');
         const firstName = nameParts[0] || '';
         const lastName = nameParts.slice(1).join(' ') || '';
         
-        res.status(200).json({
-          id: req.session.coachId,
+        const responseData = {
+          id: coachId,
           fullName: coachInfo.full_name,
           firstName: firstName,
           lastName: lastName,
+          username: coachInfo.username,
           email: '', // Coaches don't have email in the current schema
           phone: coachInfo.phone,
           isCoach: true
-        });
+        };
+        
+        console.log('🔍 Sending response data:', responseData);
+        res.status(200).json(responseData);
 
       } catch (dbError) {
-        console.error(`Database error in /api/user-info for coach ID ${req.session.coachId}:`, dbError);
+        console.error(`Database error in /api/user-info for coach ID ${coachId}:`, dbError);
         res.status(500).json({ message: 'Failed to fetch coach information due to a server error.' });
       } finally {
         client.release();
       }
     } catch (err) {
-      console.error(`Error in /api/user-info endpoint for coach ID ${req.session.coachId}:`, err);
+      console.error(`Error in /api/user-info endpoint for coach ID ${coachId}:`, err);
       res.status(500).json({ message: 'Failed to fetch coach information due to a server error.' });
     }
   } else if (req.session.user && req.session.user.id) {
     console.log('🔍 User info: User session found - ID:', req.session.user.id);
+    console.log('🔍 Taking user path instead of coach path');
     const userId = req.session.user.id;
 
     try {
