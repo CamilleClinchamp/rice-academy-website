@@ -4042,77 +4042,124 @@ app.get('/logout', (req, res) => {
 });
 
 app.get('/api/check-session', (req, res) => {
-  if (req.session.user) { // Check for general user session
-    const user = req.session.user;
-    // Return more user details for general users
-    return res.json({
-      loggedIn: true,
-      isCoach: false, // Assuming general users are not coaches by default in this context
-      isAdmin: user.isAdmin || false,
-      id: user.id,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      // Add other user details from the session as needed
-      email: user.email, // Added email
-      phone: user.phone, // Added phone, ensure 'phone' is stored in session.user upon login
-    });
-  } else if (req.session.coachId) { // Check for coach session specifically
-    // For coaches, you might return a different set of details or structure
+  // Check for coach session first (prioritize coaches)
+  if (req.session.coachId) {
+    console.log('🔍 Check session: Coach session found - ID:', req.session.coachId, 'Name:', req.session.coachName);
     return res.json({
       loggedIn: true,
       isCoach: true,
-      isAdmin: false, // Coaches are typically not admins unless explicitly set
-      firstName: req.session.coachName, // Coach's name from coach session
-      // Coaches might not have email/phone directly in req.session.coachId structure
-      // If needed, fetch from DB or adjust coach login to store more details.
-      // For this task, primary focus is on general user session.
+      isAdmin: false,
+      id: req.session.coachId,
+      firstName: req.session.coachName ? req.session.coachName.split(' ')[0] : '',
+      lastName: req.session.coachName ? req.session.coachName.split(' ').slice(1).join(' ') : '',
+      email: req.session.user?.email || '',
+      phone: req.session.user?.phone || '',
+    });
+  } else if (req.session.user) { // Check for general user session
+    const user = req.session.user;
+    console.log('🔍 Check session: User session found - ID:', user.id, 'Name:', user.full_name);
+    // Return more user details for general users
+    return res.json({
+      loggedIn: true,
+      isCoach: false,
+      isAdmin: user.isAdmin || false,
+      id: user.id,
+      firstName: user.firstName || '',
+      lastName: user.lastName || '',
+      email: user.email || '',
+      phone: user.phone || '',
     });
   }
   // If neither user nor coach session exists
+  console.log('🔍 Check session: No session found');
   res.status(401).json({ loggedIn: false });
 });
 
 // ---- API Endpoint for Logged-in User Info ----
 app.get('/api/user-info', async (req, res) => {
-  if (!req.session.user || !req.session.user.id) {
-    return res.status(401).json({ message: 'Unauthorized: User not logged in.' });
-  }
-
-  const userId = req.session.user.id;
-
-  try {
-    const client = await pool.connect();
+  // Check for coach session first
+  if (req.session.coachId) {
+    console.log('🔍 User info: Coach session found - ID:', req.session.coachId);
     try {
-      const query = `
-        SELECT first_name, last_name, email, phone 
-        FROM users 
-        WHERE id = $1;
-      `;
-      const result = await client.query(query, [userId]);
+      const client = await pool.connect();
+      try {
+        const query = `
+          SELECT full_name, username, phone 
+          FROM coaches 
+          WHERE id = $1;
+        `;
+        const result = await client.query(query, [req.session.coachId]);
 
-      if (result.rows.length === 0) {
-        // This case should ideally not happen if session user.id is valid
-        console.error(`/api/user-info: No user found for ID ${userId}, but session exists.`);
-        return res.status(404).json({ message: 'User not found.' });
+        if (result.rows.length === 0) {
+          console.error(`/api/user-info: No coach found for ID ${req.session.coachId}, but session exists.`);
+          return res.status(404).json({ message: 'Coach not found.' });
+        }
+
+        const coachInfo = result.rows[0];
+        const nameParts = coachInfo.full_name.split(' ');
+        const firstName = nameParts[0] || '';
+        const lastName = nameParts.slice(1).join(' ') || '';
+        
+        res.status(200).json({
+          id: req.session.coachId,
+          fullName: coachInfo.full_name,
+          firstName: firstName,
+          lastName: lastName,
+          email: '', // Coaches don't have email in the current schema
+          phone: coachInfo.phone,
+          isCoach: true
+        });
+
+      } catch (dbError) {
+        console.error(`Database error in /api/user-info for coach ID ${req.session.coachId}:`, dbError);
+        res.status(500).json({ message: 'Failed to fetch coach information due to a server error.' });
+      } finally {
+        client.release();
       }
-
-      const userInfo = result.rows[0];
-      res.status(200).json({
-        id: userId,
-        fullName: `${userInfo.first_name || ''} ${userInfo.last_name || ''}`.trim(),
-        email: userInfo.email,
-        phone: userInfo.phone
-      });
-
-    } catch (dbError) {
-      console.error(`Database error in /api/user-info for user ID ${userId}:`, dbError);
-      res.status(500).json({ message: 'Failed to fetch user information due to a server error.' });
-    } finally {
-      client.release();
+    } catch (err) {
+      console.error(`Error in /api/user-info endpoint for coach ID ${req.session.coachId}:`, err);
+      res.status(500).json({ message: 'Failed to fetch coach information due to a server error.' });
     }
-  } catch (err) {
-    console.error(`Error in /api/user-info endpoint for user ID ${userId}:`, err);
-    res.status(500).json({ message: 'Failed to fetch user information due to a server error.' });
+  } else if (req.session.user && req.session.user.id) {
+    console.log('🔍 User info: User session found - ID:', req.session.user.id);
+    const userId = req.session.user.id;
+
+    try {
+      const client = await pool.connect();
+      try {
+        const query = `
+          SELECT first_name, last_name, email, phone 
+          FROM users 
+          WHERE id = $1;
+        `;
+        const result = await client.query(query, [userId]);
+
+        if (result.rows.length === 0) {
+          console.error(`/api/user-info: No user found for ID ${userId}, but session exists.`);
+          return res.status(404).json({ message: 'User not found.' });
+        }
+
+        const userInfo = result.rows[0];
+        res.status(200).json({
+          id: userId,
+          fullName: `${userInfo.first_name || ''} ${userInfo.last_name || ''}`.trim(),
+          email: userInfo.email,
+          phone: userInfo.phone,
+          isCoach: false
+        });
+
+      } catch (dbError) {
+        console.error(`Database error in /api/user-info for user ID ${userId}:`, dbError);
+        res.status(500).json({ message: 'Failed to fetch user information due to a server error.' });
+      } finally {
+        client.release();
+      }
+    } catch (err) {
+      console.error(`Error in /api/user-info endpoint for user ID ${userId}:`, err);
+      res.status(500).json({ message: 'Failed to fetch user information due to a server error.' });
+    }
+  } else {
+    return res.status(401).json({ message: 'Unauthorized: User not logged in.' });
   }
 });
 
