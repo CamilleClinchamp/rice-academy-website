@@ -409,17 +409,32 @@
                     state.selectedStudentSource = 'selection';
                   } else { // A student selected
                     const selectedStudent = state.studentsList.find(s => s.id.toString() === studentIdStr);
+                    console.log("🔍 [STUDENT SELECTION DEBUG] studentIdStr:", studentIdStr);
+                    console.log("🔍 [STUDENT SELECTION DEBUG] state.studentsList:", state.studentsList);
+                    console.log("🔍 [STUDENT SELECTION DEBUG] selectedStudent:", selectedStudent);
                     if (selectedStudent) {
+                      console.log("🔍 [STUDENT SELECTION DEBUG] Setting student name to:", selectedStudent.student_name);
                       state.name = selectedStudent.student_name;
                       state.selectedStudentId = selectedStudent.id; // This should be a positive integer
+                      console.log("🔍 [STUDENT SELECTION DEBUG] State after setting student name:", {
+                        name: state.name,
+                        selectedStudentId: state.selectedStudentId,
+                        selectedStudentSource: state.selectedStudentSource
+                      });
                     } else {
                       // Should not happen if buttons are generated correctly
+                      console.log("🔍 [STUDENT SELECTION DEBUG] No student found for ID:", studentIdStr);
                       state.name = "";
                       state.selectedStudentId = null;
                     }
                     nameInput.value = state.name;
                     nameInput.readOnly = true;
                     state.selectedStudentSource = 'selection';
+                    console.log("🔍 [STUDENT SELECTION DEBUG] Final state after selection:", {
+                      name: state.name,
+                      selectedStudentId: state.selectedStudentId,
+                      selectedStudentSource: state.selectedStudentSource
+                    });
                   }
                 }
                 enableNextButtons();
@@ -781,6 +796,13 @@
       submitButton.disabled = true;
       submitButton.textContent = 'Processing...';
 
+      console.log("🔍 [FORM SUBMISSION DEBUG] Final state before submission:", {
+        name: state.name,
+        selectedStudentId: state.selectedStudentId,
+        selectedStudentSource: state.selectedStudentSource,
+        studentsList: state.studentsList
+      });
+
       // Prepare data for saving package
       const fullName = state.name;
       const email = state.email;
@@ -896,6 +918,13 @@
           submitButton.textContent = 'Proceed to Payment';
           return;
         }
+
+        console.log("🔍 [STRIPE DEBUG] Current state before Stripe preparation:", {
+          name: state.name,
+          selectedStudentId: state.selectedStudentId,
+          selectedStudentSource: state.selectedStudentSource,
+          studentsList: state.studentsList
+        });
 
         const bookingDataForStripe = {
           studentName: state.name,
@@ -1195,16 +1224,12 @@
 
             // Default to booking for self if logged in
             if (!state.selectedStudentId && state.currentUser.fullName) { // Check fullName for parent
-                state.name = state.currentUser.fullName;
+                // Don't set state.name here - let the user make an explicit choice
+                // state.name = state.currentUser.fullName; // REMOVED - this was overriding student selection
                 // Attempt to get parent's user ID. If user-info doesn't provide it directly,
                 // we might need another way or rely on a convention (e.g., email if ID is missing)
                 // For now, assuming /api/user-info might not return a numeric ID directly for 'currentUser.id'
                 // but the session check on backend uses req.session.user.id which should be numeric.
-                // Let's assume for now that if userInfo comes back, it's a valid parent.
-                // The student dropdown logic will use state.currentUser.id (which should be set from session by backend).
-                // We need to make sure state.currentUser.id is correctly populated if it's not in userInfo directly.
-                // For now, if userInfo.id is not present, this might be an issue.
-                // The /api/check-session provides user.id, perhaps user-info should too.
                 // Let's assume for now that if a user is logged in, their ID is available via session.
                 // The critical part is that `state.currentUser.id` for "Myself" option needs to be the parent's actual users.id
                 
@@ -1212,8 +1237,8 @@
                 // The logic for "Myself" option in updateStep will use state.currentUser.id
                 // which should be set from the session.
                 // For now, let's just set the name if no student is selected yet.
-                state.name = state.currentUser.fullName;
-                state.selectedStudentSource = 'selection'; // Default to self-selection
+                // state.name = state.currentUser.fullName; // REMOVED - let user choose explicitly
+                state.selectedStudentSource = 'input'; // Default to input mode, not selection
             }
             await fetchUserStudents(); // Fetch students *after* setting current user
           } else {
@@ -1267,14 +1292,16 @@
              // If user had picked 'manual' then state.selectedStudentSource would be 'input'.
              // If user had picked a student or 'myself', state.selectedStudentSource would be 'selection'.
              // This effectively means: if it's the very first load and user is logged in with students.
-            state.name = state.currentUser.fullName;
+            // Don't set state.name here - let user make explicit choice
+            // state.name = state.currentUser.fullName; // REMOVED - this was overriding student selection
             state.selectedStudentId = null; // Default to null for "Myself"
-            state.selectedStudentSource = 'selection';
+            state.selectedStudentSource = 'input'; // Default to input mode, not selection
           } else if (state.selectedStudentSource === 'selection' && !state.selectedStudentId && state.currentUser && state.name !== state.currentUser.fullName) {
             // This handles a case where state might be inconsistent e.g. navigated back after choosing manual then choosing self.
             // Or if default self-selection logic in prefillUserInfo ran, but then students were fetched.
             // Ensure if 'selection' is the source and ID is null, the name is the current user's.
-            state.name = state.currentUser.fullName;
+            // Don't override if user has already made a selection
+            // state.name = state.currentUser.fullName; // REMOVED - this was overriding student selection
           }
         } else if (response.status === 401) {
           console.log("[Booking JS] User not authorized to fetch students (session might have expired).");
