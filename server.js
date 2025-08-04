@@ -1498,6 +1498,190 @@ app.post('/api/fix-package-student', async (req, res) => {
   }
 });
 
+// Endpoint to manually process a Stripe charge and create/update package
+app.post('/api/process-stripe-charge', async (req, res) => {
+  const { chargeId } = req.body;
+  
+  if (!chargeId) {
+    return res.status(400).json({ error: 'Charge ID is required' });
+  }
+
+  try {
+    console.log('🔧 Processing Stripe charge:', chargeId);
+    
+    // Initialize Stripe if available
+    let stripe;
+    if (process.env.STRIPE_SECRET_KEY) {
+      stripe = new StripeNode(process.env.STRIPE_SECRET_KEY);
+    } else {
+      return res.status(500).json({ error: 'Stripe not configured' });
+    }
+
+    // Fetch the charge from Stripe
+    const charge = await stripe.charges.retrieve(chargeId);
+    console.log('📦 Retrieved charge from Stripe:', {
+      id: charge.id,
+      amount: charge.amount,
+      customer_email: charge.billing_details?.email,
+      metadata: charge.metadata
+    });
+
+    const client = await pool.connect();
+    
+    try {
+      await client.query('BEGIN');
+
+      // Extract data from charge
+      const customerEmail = charge.billing_details?.email || charge.metadata?.email;
+      const accountOwnerName = charge.billing_details?.name;
+      const studentName = charge.metadata?.actualStudentName || charge.metadata?.studentName;
+      const program = charge.metadata?.program;
+      const packageDescription = charge.metadata?.packageDescription || charge.metadata?.package_name;
+      const totalLessons = parseInt(charge.metadata?.totalLessons || charge.metadata?.lesson_count || '0', 10);
+      const phone = charge.metadata?.phone;
+
+      if (!customerEmail) {
+        throw new Error('No customer email found in charge');
+      }
+
+      console.log('📊 Extracted charge data:', {
+        customerEmail,
+        accountOwnerName,
+        studentName,
+        program,
+        packageDescription,
+        totalLessons,
+        phone
+      });
+
+      // Find or create user (account owner)
+      let userId = null;
+      const userResult = await client.query(
+        'SELECT id, full_name FROM users WHERE email = $1',
+        [customerEmail]
+      );
+
+      if (userResult.rows.length > 0) {
+        userId = userResult.rows[0].id;
+        console.log(`👤 Found existing user: ID ${userId}, Name: ${userResult.rows[0].full_name}`);
+      } else {
+        // Create new user
+        const newUserResult = await client.query(
+          'INSERT INTO users (email, full_name, phone) VALUES ($1, $2, $3) RETURNING id, full_name',
+          [customerEmail, accountOwnerName || 'Unknown', phone]
+        );
+        userId = newUserResult.rows[0].id;
+        console.log(`👤 Created new user: ID ${userId}, Name: ${newUserResult.rows[0].full_name}`);
+      }
+
+      // Find or create student
+      let studentId = null;
+      if (studentName && studentName !== accountOwnerName) {
+        // Check if student exists
+        const studentResult = await client.query(
+          'SELECT id, name FROM students WHERE name = $1 AND parent_id = $2',
+          [studentName, userId]
+        );
+
+        if (studentResult.rows.length > 0) {
+          studentId = studentResult.rows[0].id;
+          console.log(`👤 Found existing student: ID ${studentId}, Name: ${studentResult.rows[0].name}`);
+        } else {
+          // Create new student
+          const newStudentResult = await client.query(
+            'INSERT INTO students (name, parent_id) VALUES ($1, $2) RETURNING id, name',
+            [studentName, userId]
+          );
+          studentId = newStudentResult.rows[0].id;
+          console.log(`👤 Created new student: ID ${studentId}, Name: ${newStudentResult.rows[0].name}`);
+        }
+      } else if (studentName === accountOwnerName) {
+        // Student is the same as account owner, create student record
+        const newStudentResult = await client.query(
+          'INSERT INTO students (name, parent_id) VALUES ($1, $2) RETURNING id, name',
+          [accountOwnerName, userId]
+        );
+        studentId = newStudentResult.rows[0].id;
+        console.log(`👤 Created student record for account owner: ID ${studentId}, Name: ${newStudentResult.rows[0].name}`);
+      }
+
+      // Check if package already exists for this charge
+      const existingPackage = await client.query(
+        'SELECT id FROM packages WHERE stripe_payment_id = $1',
+        [charge.id]
+      );
+
+      if (existingPackage.rows.length > 0) {
+        console.log(`⚠️ Package already exists for charge ${charge.id}. Updating...`);
+        
+        // Update existing package
+        await client.query(
+          `UPDATE packages 
+           SET full_name = $1, student_id = $2, account_owner_name = $3, program = $4, package = $5, total_lessons = $6
+           WHERE stripe_payment_id = $7`,
+          [studentName || accountOwnerName, studentId, accountOwnerName, program, packageDescription, totalLessons, charge.id]
+        );
+        
+        console.log(`✅ Updated existing package for charge ${charge.id}`);
+      } else {
+        // Create new package
+        const packageEndingDate = new Date();
+        packageEndingDate.setMonth(packageEndingDate.getMonth() + 1);
+
+        const newPackageResult = await client.query(
+          `INSERT INTO packages (
+            user_id, full_name, program, package, email, phone, date_of_purchase, 
+            total_lessons, classes_remaining, package_ending_date, stripe_payment_id, 
+            student_id, account_owner_name
+          ) VALUES ($1, $2, $3, $4, $5, $6, CURRENT_DATE, $7, $8, $9, $10, $11, $12)
+          RETURNING id`,
+          [
+            userId,
+            studentName || accountOwnerName,
+            program,
+            packageDescription,
+            customerEmail,
+            phone,
+            totalLessons,
+            totalLessons, // classes_remaining starts equal to total_lessons
+            packageEndingDate.toISOString().slice(0, 10),
+            charge.id,
+            studentId,
+            accountOwnerName
+          ]
+        );
+
+        console.log(`✅ Created new package ID ${newPackageResult.rows[0].id} for charge ${charge.id}`);
+      }
+
+      await client.query('COMMIT');
+      
+      res.json({
+        success: true,
+        message: 'Charge processed successfully',
+        chargeId,
+        userId,
+        studentId,
+        accountOwnerName,
+        studentName
+      });
+
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+
+  } catch (error) {
+    console.error('❌ Error processing Stripe charge:', error);
+    res.status(500).json({ 
+      error: 'Failed to process charge', 
+      details: error.message 
+    });
+  }
+});
+
 // Test endpoint to manually process a Stripe session
 app.post('/api/test-process-session', async (req, res) => {
   const { sessionId } = req.body;
