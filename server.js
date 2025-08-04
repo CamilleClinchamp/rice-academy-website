@@ -1395,6 +1395,86 @@ app.get('/api/webhook/health', (req, res) => {
   });
 });
 
+// Endpoint to fix existing package student_id
+app.post('/api/fix-package-student', async (req, res) => {
+  const { packageId } = req.body;
+  
+  if (!packageId) {
+    return res.status(400).json({ error: 'Package ID is required' });
+  }
+
+  try {
+    console.log('🔧 Fixing package student_id for package:', packageId);
+    
+    const client = await pool.connect();
+    
+    // Get the package details
+    const packageResult = await client.query(
+      'SELECT id, user_id, full_name, email, account_owner_name FROM packages WHERE id = $1',
+      [packageId]
+    );
+    
+    if (packageResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Package not found' });
+    }
+    
+    const package = packageResult.rows[0];
+    
+    // Get the account owner name
+    const userResult = await client.query(
+      'SELECT full_name FROM users WHERE id = $1',
+      [package.user_id]
+    );
+    
+    if (userResult.rows.length === 0) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+    
+    const accountOwnerName = userResult.rows[0].full_name;
+    
+    // Check if student already exists
+    let studentResult = await client.query(
+      'SELECT id, full_name FROM students WHERE full_name = $1 AND parent_id = $2',
+      [package.full_name, package.user_id]
+    );
+    
+    let studentId = null;
+    
+    if (studentResult.rows.length > 0) {
+      // Student exists, use existing ID
+      studentId = studentResult.rows[0].id;
+      console.log(`👤 Found existing student: ID ${studentId}, Name: ${studentResult.rows[0].full_name}`);
+    } else {
+      // Create new student
+      const newStudentResult = await client.query(
+        'INSERT INTO students (full_name, parent_id) VALUES ($1, $2) RETURNING id, full_name',
+        [package.full_name, package.user_id]
+      );
+      studentId = newStudentResult.rows[0].id;
+      console.log(`👤 Created new student: ID ${studentId}, Name: ${newStudentResult.rows[0].full_name}`);
+    }
+    
+    // Update the package with student_id and account_owner_name
+    await client.query(
+      'UPDATE packages SET student_id = $1, account_owner_name = $2 WHERE id = $3',
+      [studentId, accountOwnerName, packageId]
+    );
+    
+    console.log(`✅ Updated package ${packageId} with student_id: ${studentId}, account_owner_name: ${accountOwnerName}`);
+    
+    res.json({ 
+      success: true, 
+      message: 'Package updated successfully',
+      packageId,
+      studentId,
+      accountOwnerName
+    });
+  } catch (error) {
+    console.error('❌ Error fixing package student:', error);
+    res.status(500).json({ error: 'Failed to fix package', details: error.message });
+  }
+});
+
 // Test endpoint to manually process a Stripe session
 app.post('/api/test-process-session', async (req, res) => {
   const { sessionId } = req.body;
@@ -3570,6 +3650,17 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
         }
       } else {
         console.log(`👤 No specific student identified, using account owner name: ${studentNameToStore}`);
+        // If the student name is the same as the account owner, create a student record for the account owner
+        if (metadataActualStudentName === accountOwnerName || studentNameToStore === accountOwnerName) {
+          console.log(`👤 Creating student record for account owner: ${accountOwnerName}`);
+          const newStudentResult = await client.query(
+            'INSERT INTO students (full_name, parent_id) VALUES ($1, $2) RETURNING id, full_name',
+            [accountOwnerName, parentUserId]
+          );
+          linkedStudentId = newStudentResult.rows[0].id;
+          studentNameToStore = newStudentResult.rows[0].full_name;
+          console.log(`👤 Created student record for account owner: ID ${linkedStudentId}, Name: ${studentNameToStore}`);
+        }
       }
     } else {
       console.warn(`⚠️ No user found with email: ${customerEmail}`);
