@@ -1454,6 +1454,29 @@ app.post('/api/fix-package-student', async (req, res) => {
       console.log(`👤 Created new student: ID ${studentId}, Name: ${newStudentResult.rows[0].name}`);
     }
     
+    // If we still don't have a student ID, try to find by name only (in case parent_id is wrong)
+    if (!studentId) {
+      console.log(`🔍 Trying to find student by name only: ${package.full_name}`);
+      const nameOnlyResult = await client.query(
+        'SELECT id, name, parent_id FROM students WHERE name = $1',
+        [package.full_name]
+      );
+      
+      if (nameOnlyResult.rows.length > 0) {
+        studentId = nameOnlyResult.rows[0].id;
+        console.log(`👤 Found student by name only: ID ${studentId}, Name: ${nameOnlyResult.rows[0].name}, Parent ID: ${nameOnlyResult.rows[0].parent_id}`);
+      } else {
+        // Create student if none exists
+        console.log(`👤 Creating new student: ${package.full_name} for user: ${package.user_id}`);
+        const createStudentResult = await client.query(
+          'INSERT INTO students (name, parent_id) VALUES ($1, $2) RETURNING id, name',
+          [package.full_name, package.user_id]
+        );
+        studentId = createStudentResult.rows[0].id;
+        console.log(`👤 Created new student: ID ${studentId}, Name: ${createStudentResult.rows[0].name}`);
+      }
+    }
+    
     // Update the package with student_id and account_owner_name
     await client.query(
       'UPDATE packages SET student_id = $1, account_owner_name = $2 WHERE id = $3',
