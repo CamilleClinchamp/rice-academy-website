@@ -7646,6 +7646,77 @@ app.get('/api/admin/lessons', async (req, res) => {
   }
 });
 
+// Endpoint for admin to create new lessons
+app.post('/api/admin/lessons', async (req, res) => {
+  // Check if user is admin or coach
+  if (!req.session?.user?.isAdmin && !req.session.coachId) {
+    return res.status(403).json({ message: 'Forbidden: Admin or Coach access required.' });
+  }
+
+  try {
+    const { program, coachName, coachName2, coachName3, date, time, students } = req.body;
+    
+    console.log('Creating lesson with data:', { program, coachName, date, time, students });
+
+    if (!program || !date || !time || !students || !Array.isArray(students) || students.length === 0) {
+      return res.status(400).json({ message: 'Missing required fields: program, date, time, or students' });
+    }
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      // Create a lesson for each student
+      const createdLessons = [];
+      for (const student of students) {
+        if (!student.name || !student.lesson_cost) {
+          console.log('Skipping invalid student:', student);
+          continue;
+        }
+
+        const insertQuery = `
+          INSERT INTO bookings (program, coach, date, time, student, lesson_cost, paid)
+          VALUES ($1, $2, $3, $4, $5, $6, $7)
+          RETURNING id
+        `;
+        
+        const result = await client.query(insertQuery, [
+          program,
+          coachName || null,
+          date,
+          time,
+          student.name,
+          parseFloat(student.lesson_cost) || 0,
+          false // Default to unpaid
+        ]);
+
+        createdLessons.push({
+          id: result.rows[0].id,
+          student: student.name,
+          lesson_cost: student.lesson_cost
+        });
+      }
+
+      await client.query('COMMIT');
+      
+      res.status(201).json({
+        message: `Successfully created ${createdLessons.length} lesson(s)`,
+        lessons: createdLessons
+      });
+
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+
+  } catch (err) {
+    console.error('Error creating lessons:', err);
+    res.status(500).json({ message: 'Failed to create lessons' });
+  }
+});
+
 app.post('/api/coach/lessons', async (req, res) => {
   if (!req.session.coachId || !req.session.coachName) {
     return res.status(401).send('Unauthorized: Coach not logged in.');
