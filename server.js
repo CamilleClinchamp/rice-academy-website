@@ -6041,7 +6041,7 @@ app.get('/api/parent-students', async (req, res) => {
       // Assuming 'students' table has 'id' (student's PK), 'name' (student's name),
       // and 'parent_id' (FK to users.id, representing the parent_user_id)
       const query = `
-        SELECT id, name AS student_name 
+        SELECT id, name AS student_name, parent_id, user_id
         FROM students 
         WHERE parent_id = $1 
         ORDER BY name ASC;

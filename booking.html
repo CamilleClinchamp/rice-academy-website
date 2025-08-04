@@ -425,10 +425,18 @@
                     console.log("🔍 [STUDENT SELECTION DEBUG] state.studentsList:", state.studentsList);
                     console.log("🔍 [STUDENT SELECTION DEBUG] selectedStudent:", selectedStudent);
                     
-                    // Additional check: if the selected student has the same ID as the parent,
-                    // we need to distinguish between them. Let's check if this is actually a student
-                    // by looking at the student name vs parent name
-                    if (selectedStudent && selectedStudent.student_name !== state.currentUser.fullName) {
+                    // Check if this is actually a student (not the parent)
+                    // We'll use the button text to determine if it's a student or "Myself"
+                    const buttonText = text; // This is the button text passed to createStudentButton
+                    const isMyselfButton = buttonText.includes("(Myself)");
+                    
+                    if (isMyselfButton) {
+                      console.log("🔍 [STUDENT SELECTION DEBUG] This is the 'Myself' button");
+                      state.name = state.currentUser.fullName;
+                      state.selectedStudentId = null;
+                      state.selectedStudentSource = 'selection';
+                    } else if (selectedStudent) {
+                      // This is a real student
                       console.log("🔍 [STUDENT SELECTION DEBUG] Setting student name to:", selectedStudent.student_name);
                       state.name = selectedStudent.student_name;
                       state.selectedStudentId = selectedStudent.id; // This should be a positive integer
@@ -437,12 +445,6 @@
                         selectedStudentId: state.selectedStudentId,
                         selectedStudentSource: state.selectedStudentSource
                       });
-                    } else if (selectedStudent && selectedStudent.student_name === state.currentUser.fullName) {
-                      // This is actually "Myself" - the student record is the same as the parent
-                      console.log("🔍 [STUDENT SELECTION DEBUG] Student name matches parent - treating as 'Myself'");
-                      state.name = state.currentUser.fullName;
-                      state.selectedStudentId = null;
-                      state.selectedStudentSource = 'selection';
                     } else {
                       // Should not happen if buttons are generated correctly
                       console.log("🔍 [STUDENT SELECTION DEBUG] No student found for ID:", studentIdStr);
