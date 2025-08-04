@@ -29,7 +29,7 @@ const pool = new Pool({
   database: process.env.DB_NAME,
   user:     process.env.DB_USER,
   password: process.env.DB_PASSWORD,
-  ssl:      { rejectUnauthorized: false },
+  ssl:      process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
   // Prevents client from sitting idle in the pool forever.
   // AWS RDS pgBouncer has a 20 second timeout for idle connections.
   // Set this to something less than that to prevent errors.
