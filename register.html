@@ -208,20 +208,30 @@
 
         <!-- Students Section -->
         <div>
-          <label class="block text-gray-700 font-medium mb-3">Student Name(s)</label>
+          <label class="block text-gray-700 font-medium mb-3">Student Name(s) & Relationship</label>
           <div id="students-container">
-            <div class="mb-3 flex items-center">
+            <div class="mb-3 flex items-center space-x-3">
               <input
                 type="text"
-                name="students[]"
+                name="student-names[]"
                 class="flex-1 px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="Student Full Name"
                 required
               />
+              <select
+                name="student-relationships[]"
+                class="px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                required
+              >
+                <option value="">Select Relationship</option>
+                <option value="child">Child</option>
+                <option value="parent">Parent</option>
+                <option value="spouse">Spouse</option>
+              </select>
               <button
                 type="button"
                 id="add-student"
-                class="ml-3 px-4 py-2 text-sm font-semibold text-blue-600 hover:text-blue-800 transition-colors"
+                class="px-4 py-2 text-sm font-semibold text-blue-600 hover:text-blue-800 transition-colors"
               >
                 + Add Another Student
               </button>
@@ -252,16 +262,35 @@
       if (studentCount >= 5) return;
 
       const wrapper = document.createElement("div");
-      wrapper.className = "mb-3 flex items-center";
+      wrapper.className = "mb-3 flex items-center space-x-3";
 
       const input = document.createElement("input");
       input.type = "text";
-      input.name = "students[]";
+      input.name = "student-names[]";
       input.required = true;
       input.placeholder = "Student Full Name";
       input.className = "flex-1 px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500";
 
+      const select = document.createElement("select");
+      select.name = "student-relationships[]";
+      select.required = true;
+      select.className = "px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white";
+      
+      const defaultOption = document.createElement("option");
+      defaultOption.value = "";
+      defaultOption.textContent = "Select Relationship";
+      select.appendChild(defaultOption);
+      
+      const relationships = ["child", "parent", "spouse"];
+      relationships.forEach(rel => {
+        const option = document.createElement("option");
+        option.value = rel;
+        option.textContent = rel.charAt(0).toUpperCase() + rel.slice(1);
+        select.appendChild(option);
+      });
+
       wrapper.appendChild(input);
+      wrapper.appendChild(select);
       studentsContainer.appendChild(wrapper);
 
       studentCount++;
@@ -270,10 +299,21 @@
     document.getElementById("registration-form").addEventListener("submit", async function(e) {
       e.preventDefault();
       
-      const studentInputs = document.querySelectorAll('#students-container input[name="students[]"]');
-      const studentNames = Array.from(studentInputs)
-        .map(input => input.value.trim())
-        .filter(name => name.length > 0);
+      const studentNameInputs = document.querySelectorAll('#students-container input[name="student-names[]"]');
+      const studentRelationshipInputs = document.querySelectorAll('#students-container select[name="student-relationships[]"]');
+      
+      const students = [];
+      for (let i = 0; i < studentNameInputs.length; i++) {
+        const name = studentNameInputs[i].value.trim();
+        const relationship = studentRelationshipInputs[i].value;
+        
+        if (name.length > 0 && relationship) {
+          students.push({
+            name: name,
+            relationship: relationship
+          });
+        }
+      }
 
       const data = {
         first_name: document.getElementById('first_name').value.trim(),
@@ -282,7 +322,7 @@
         phone: document.getElementById('phone').value.trim(),
         username: document.getElementById('username').value.trim(),
         password: document.getElementById('password').value, // Password should not be trimmed
-        students: studentNames
+        students: students
       };
 
       try {

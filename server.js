@@ -650,6 +650,31 @@ async function ensureProfileImagesTable() {
   }
 }
 
+// Function to ensure 'students' table exists
+async function ensureStudentsTable() {
+  let client;
+  try {
+    client = await pool.connect();
+    const createStudentsTableQuery = `
+      CREATE TABLE IF NOT EXISTS students (
+          id SERIAL PRIMARY KEY,
+          name TEXT NOT NULL,
+          parent_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+          relationship TEXT,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+    `;
+    await client.query(createStudentsTableQuery);
+    console.log('Table "students" is ready (created if it did not exist).');
+  } catch (err) {
+    console.error('Error creating "students" table:', err.stack);
+  } finally {
+    if (client) {
+      client.release();
+    }
+  }
+}
+
 // Call these functions at startup
 ensureBlogsTableExists().catch(err => {
   console.error('Failed to ensure blogs schema:', err.stack);
@@ -658,6 +683,11 @@ ensureBlogsTableExists().catch(err => {
 
 ensureProfileImagesTable().catch(err => {
   console.error('Failed to ensure profile_images schema:', err.stack);
+  // process.exit(1); // Optionally exit if schema setup is critical
+});
+
+ensureStudentsTable().catch(err => {
+  console.error('Failed to ensure students schema:', err.stack);
   // process.exit(1); // Optionally exit if schema setup is critical
 });
 
