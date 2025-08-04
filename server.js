@@ -12128,10 +12128,13 @@ app.get('/api/coach/schedule', ensureCoach, async (req, res) => {
         s.relationship,
         up.id as package_date_id,
         up.student_id,
-        up.package_id
+        up.package_id,
+        u.email as student_email,
+        u.phone as student_phone
       FROM user_package_dates up
       JOIN students s ON up.student_id = s.id
       JOIN packages p ON up.package_id = p.id
+      LEFT JOIN users u ON s.user_id = u.id
       LEFT JOIN daily_coach_assignments dca ON up.selected_date = dca.assignment_date AND (
         up.program = dca.program OR 
         p.program = dca.program OR
@@ -12161,15 +12164,25 @@ app.get('/api/coach/schedule', ensureCoach, async (req, res) => {
         scheduleData[dateString][coachName] = [];
       }
       
+      // Simplify program names
+      let simplifiedProgram = row.program;
+      if (simplifiedProgram && simplifiedProgram.includes('High Performance')) {
+        simplifiedProgram = 'High Performance';
+      } else if (simplifiedProgram && simplifiedProgram.includes('Kids Camp')) {
+        simplifiedProgram = 'Kids Camp';
+      } else if (simplifiedProgram && simplifiedProgram.includes('Adult Clinic')) {
+        simplifiedProgram = 'Adult Clinic';
+      }
+      
       // Create the UserPackageDate object as expected by the frontend
       const userPackageDate = {
         id: row.package_date_id,
         package_id: row.package_id,
         student_id: row.student_id,
         student_name: row.student_name,
-        student_email: '', // Students table doesn't have email
-        student_phone: '', // Students table doesn't have phone
-        program: row.program,
+        student_email: row.student_email || '',
+        student_phone: row.student_phone || '',
+        program: simplifiedProgram,
         package_name: row.package_name,
         relationship: row.relationship
       };
