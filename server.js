@@ -10540,9 +10540,72 @@ async function ensurePackagesAccountOwnerColumn() {
   }
 }
 
-// Call this function at startup
+// Function to ensure 'user_package_dates' table exists
+async function ensureUserPackageDatesTable() {
+  const client = await pool.connect();
+  try {
+    // Check if the table exists
+    const checkTableQuery = "SELECT to_regclass('public.user_package_dates');";
+    const { rows } = await client.query(checkTableQuery);
+    
+    if (!rows[0].to_regclass) {
+      console.log('Table "user_package_dates" does not exist. Creating it...');
+      const createTableQuery = `
+        CREATE TABLE user_package_dates (
+          id SERIAL PRIMARY KEY,
+          student_id INTEGER REFERENCES students(id) ON DELETE CASCADE,
+          package_id INTEGER REFERENCES packages(id) ON DELETE CASCADE,
+          selected_date DATE NOT NULL,
+          coach_name TEXT,
+          program TEXT,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        );
+      `;
+      await client.query(createTableQuery);
+      console.log('Table "user_package_dates" created successfully.');
+    } else {
+      console.log('Table "user_package_dates" already exists.');
+      
+      // Check and add missing columns if they don't exist
+      const columnsToCheck = [
+        { name: 'coach_name', type: 'TEXT' },
+        { name: 'program', type: 'TEXT' },
+        { name: 'student_id', type: 'INTEGER REFERENCES students(id) ON DELETE CASCADE' }
+      ];
+      
+      for (const column of columnsToCheck) {
+        const checkColumnQuery = `
+          SELECT column_name
+          FROM information_schema.columns
+          WHERE table_schema = 'public' AND table_name='user_package_dates' AND column_name='${column.name}';
+        `;
+        const { rows: columnRows } = await client.query(checkColumnQuery);
+        
+        if (columnRows.length === 0) {
+          console.log(`"${column.name}" column not found in "user_package_dates" table. Adding it...`);
+          await client.query(`ALTER TABLE user_package_dates ADD COLUMN ${column.name} ${column.type};`);
+          console.log(`"${column.name}" column added successfully to "user_package_dates" table.`);
+        } else {
+          console.log(`"${column.name}" column already exists in "user_package_dates" table.`);
+        }
+      }
+    }
+  } catch (err) {
+    console.error('Error ensuring user_package_dates table schema:', err.stack);
+  } finally {
+    if (client) {
+      client.release();
+    }
+  }
+}
+
+// Call these functions at startup
 ensurePackagesAccountOwnerColumn().catch(err => {
   console.error('Failed to ensure packages account_owner_name column:', err.stack);
+});
+
+ensureUserPackageDatesTable().catch(err => {
+  console.error('Failed to ensure user_package_dates table:', err.stack);
 });
 
 // API endpoint for fetching package data
@@ -11157,32 +11220,49 @@ app.get('/api/parent-active-students', async (req, res) => {
 
 // ---- API Endpoint to save student-specific schedule ----
 app.post('/api/student-schedule', async (req, res) => {
-  console.log('Full req.body:', req.body);
+  console.log('🔍 [STUDENT SCHEDULE DEBUG] Full req.body:', req.body);
+  console.log('🔍 [STUDENT SCHEDULE DEBUG] Session user:', req.session.user);
+  
   if (!req.session.user || !req.session.user.id) {
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Unauthorized - no user session');
     return res.status(401).json({ message: 'Unauthorized: Please log in.' });
   }
   if (req.session.user.isAdmin || req.session.user.isCoach) {
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Forbidden - user is admin/coach');
     return res.status(403).json({ message: 'Forbidden: This endpoint is for parent users only.' });
   }
 
   const parentUserId = req.session.user.id;
   const { student_id, selected_days } = req.body; // selected_days is an array of 'YYYY-MM-DD'
+  
+  console.log('🔍 [STUDENT SCHEDULE DEBUG] Processing request:', {
+    parentUserId,
+    student_id,
+    selected_days
+  });
 
   if (!student_id || !Number.isInteger(student_id) || student_id <= 0) {
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Invalid student_id:', student_id);
     return res.status(400).json({ message: 'Invalid student_id provided.' });
   }
   if (!Array.isArray(selected_days) || selected_days.some(d => !/^\d{4}-\d{2}-\d{2}$/.test(d))) {
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Invalid selected_days:', selected_days);
     return res.status(400).json({ message: 'Invalid input: selected_days must be an array of YYYY-MM-DD strings.' });
   }
 
   const client = await pool.connect();
   try {
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Starting database transaction');
     await client.query('BEGIN');
 
     // 1. Verify student_id belongs to the logged-in parent
     const studentCheckQuery = 'SELECT id FROM students WHERE id = $1 AND parent_id = $2;';
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Checking student ownership:', { student_id, parentUserId });
     const studentCheckResult = await client.query(studentCheckQuery, [student_id, parentUserId]);
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Student check result:', studentCheckResult.rows);
+    
     if (studentCheckResult.rows.length === 0) {
+      console.log('🔍 [STUDENT SCHEDULE DEBUG] Student not found or doesn\'t belong to parent');
       await client.query('ROLLBACK');
       return res.status(403).json({ message: 'Forbidden: Student does not belong to the logged-in parent.' });
     }
@@ -11191,21 +11271,25 @@ app.post('/api/student-schedule', async (req, res) => {
     //    An active package is one that hasn't ended yet.
     //    If multiple active packages, prefer the one ending latest or purchased latest.
     const activePackageQuery = `
-      SELECT id, total_lessons
+      SELECT id, total_lessons, program
       FROM packages
       WHERE student_id = $1
         AND (package_ending_date >= CURRENT_DATE OR package_ending_date IS NULL)
       ORDER BY package_ending_date DESC NULLS LAST, date_of_purchase DESC, id DESC
       LIMIT 1;
     `;
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Looking for active package for student:', student_id);
     const activePackageResult = await client.query(activePackageQuery, [student_id]);
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Active package result:', activePackageResult.rows);
 
     if (activePackageResult.rows.length === 0) {
+      console.log('🔍 [STUDENT SCHEDULE DEBUG] No active package found for student');
       await client.query('ROLLBACK');
       return res.status(404).json({ message: 'No active package found for this student to save schedule against.' });
     }
     const packageId = activePackageResult.rows[0].id;
     const totalLessonsInPackage = activePackageResult.rows[0].total_lessons || 0;
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Found package:', { packageId, totalLessonsInPackage, program: activePackageResult.rows[0].program });
 
     // 3. Clear existing schedule for this student and package
     //    This simplifies logic: always delete then insert.
@@ -11228,18 +11312,30 @@ app.post('/api/student-schedule', async (req, res) => {
         
         const week_start = startOfISOWeek(date);
         const assignment_date = format(date, 'yyyy-mm-dd');
-const coachAssignmentResult = await client.query(
-  'SELECT coach_name FROM daily_coach_assignments WHERE program = $1 AND assignment_date = $2',
-  [activePackageResult.rows[0].program, assignment_date]
-);
         
+        // Get the program from the active package
+        const packageProgram = activePackageResult.rows[0].program;
+        
+        // Only try to get coach assignment if we have a program
         let coachName = null;
-        if (coachAssignmentResult.rows.length > 0) {
-          coachName = coachAssignmentResult.rows[0].coach_name;
+        if (packageProgram) {
+          try {
+            const coachAssignmentResult = await client.query(
+              'SELECT coach_name FROM daily_coach_assignments WHERE program = $1 AND assignment_date = $2',
+              [packageProgram, assignment_date]
+            );
+            
+            if (coachAssignmentResult.rows.length > 0) {
+              coachName = coachAssignmentResult.rows[0].coach_name;
+            }
+          } catch (coachErr) {
+            console.error('Error getting coach assignment:', coachErr);
+            // Continue without coach assignment
+          }
         }
 
         const insertQuery = 'INSERT INTO user_package_dates (student_id, package_id, selected_date, coach_name, program) VALUES ($1, $2, $3, $4, $5);';
-        await client.query(insertQuery, [student_id, packageId, dateStr, coachName, activePackageResult.rows[0].program]);
+        await client.query(insertQuery, [student_id, packageId, dateStr, coachName, packageProgram]);
         datesSuccessfullySaved++;
         currentBookedCount++;
       }
@@ -11259,9 +11355,14 @@ const coachAssignmentResult = await client.query(
     console.error("Error saving student schedule:", {
         message: err.message,
         detail: err.detail,
-        stack: err.stack
+        stack: err.stack,
+        student_id: student_id,
+        selected_days: selected_days
     });
-    res.status(500).json({ error: 'Failed to save schedule due to a server error.' });
+    res.status(500).json({ 
+      error: 'Failed to save schedule due to a server error.',
+      details: err.message 
+    });
   } finally {
     if (client) {
       client.release();
