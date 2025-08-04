@@ -356,33 +356,77 @@
         const result = await res.json();
         
         if (res.ok && result.success) {
-          // Show success message
-          const successMessage = `
-🎾 Welcome to C2 Tennis Academy!
-
-Your account has been created successfully. You are now logged in and will be redirected to your parent portal where you can:
-• View your student information
-• Book lessons and classes
-• Manage your account
-• Access your schedule
-
-Redirecting you now...
+          // Create a professional success modal
+          const successModal = document.createElement('div');
+          successModal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+          successModal.innerHTML = `
+            <div class="bg-white rounded-lg p-8 max-w-md mx-4 text-center shadow-xl">
+              <div class="text-6xl mb-4">🎾</div>
+              <h2 class="text-2xl font-bold text-gray-800 mb-4">Welcome to C2 Tennis Academy!</h2>
+              <p class="text-gray-600 mb-6">Your account has been created successfully. You are now logged in and will be redirected to your parent portal.</p>
+              <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+                <p class="text-sm text-blue-800 font-medium mb-2">What you can do in your parent portal:</p>
+                <ul class="text-sm text-blue-700 space-y-1">
+                  <li>• View your student information</li>
+                  <li>• Book lessons and classes</li>
+                  <li>• Manage your account</li>
+                  <li>• Access your schedule</li>
+                </ul>
+              </div>
+              <div class="flex items-center justify-center text-blue-600">
+                <svg class="animate-spin h-5 w-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span>Redirecting to parent portal...</span>
+              </div>
+            </div>
           `;
           
-          alert(successMessage);
+          document.body.appendChild(successModal);
           
-          // Redirect to parent portal
+          // Redirect to parent portal after 3 seconds
           setTimeout(() => {
-            window.location.href = result.redirectUrl || '/parent_portal.html';
-          }, 2000);
+            window.location.href = '/parent_portal.html';
+          }, 3000);
         } else {
           // Show error message
           const errorMessage = result.message || 'Registration failed. Please try again.';
-          alert(`Registration Error:\n\n${errorMessage}`);
+          
+          // Create error modal
+          const errorModal = document.createElement('div');
+          errorModal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+          errorModal.innerHTML = `
+            <div class="bg-white rounded-lg p-6 max-w-md mx-4 text-center shadow-xl">
+              <div class="text-4xl mb-4">❌</div>
+              <h2 class="text-xl font-bold text-red-600 mb-4">Registration Error</h2>
+              <p class="text-gray-700 mb-6">${errorMessage}</p>
+              <button onclick="this.parentElement.parentElement.remove()" class="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
+                Close
+              </button>
+            </div>
+          `;
+          
+          document.body.appendChild(errorModal);
         }
       } catch (error) {
         console.error('Registration error:', error);
-        alert('An error occurred during registration. Please try again.');
+        
+        // Create error modal for network/server errors
+        const errorModal = document.createElement('div');
+        errorModal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+        errorModal.innerHTML = `
+          <div class="bg-white rounded-lg p-6 max-w-md mx-4 text-center shadow-xl">
+            <div class="text-4xl mb-4">⚠️</div>
+            <h2 class="text-xl font-bold text-orange-600 mb-4">Connection Error</h2>
+            <p class="text-gray-700 mb-6">An error occurred during registration. Please check your internet connection and try again.</p>
+            <button onclick="this.parentElement.parentElement.remove()" class="px-6 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors">
+              Close
+            </button>
+          </div>
+        `;
+        
+        document.body.appendChild(errorModal);
       } finally {
         // Reset loading state
         submitBtn.disabled = false;
