@@ -924,9 +924,10 @@
 
     async function fetchUsers() {
       try {
-        // Instructors might need a different endpoint or filtered list of users.
-        // Using the admin endpoint for now.
-        const res = await fetch('/api/admin/users'); 
+        // Use the instructor-specific endpoint
+        const res = await fetch('/api/instructor/users', { 
+          credentials: 'include' // Include session cookies
+        }); 
         if (!res.ok) {
           throw new Error(`HTTP error! status: ${res.status}`);
         }
@@ -940,6 +941,8 @@
         }
       } catch (error) {
         console.error('Error fetching users (instructor portal):', error);
+        // Show a more helpful error message
+        console.log('Make sure you are logged in as a coach to access user data');
       }
     }
     
@@ -976,8 +979,10 @@
       }
 
       if (!userList || !userList.length) {
-          container.innerHTML = "<div class='px-3 py-1 text-gray-500'>No users loaded.</div>";
+          container.innerHTML = "<div class='px-3 py-1 text-gray-500'>No users loaded. Please refresh the page or contact support.</div>";
           container.classList.remove("hidden");
+          console.log('User list is empty. Attempting to fetch users...');
+          fetchUsers(); // Try to fetch users again
           return;
       }
       
@@ -1403,11 +1408,17 @@
         alert("Please select a time.");
         return;
       }
-      const validStudents = students.filter(s => s.name.trim() && s.amount.trim());
+      console.log('All students before validation:', students);
+      const validStudents = students.filter(s => {
+        const hasName = s.name && s.name.trim();
+        const hasAmount = s.amount && s.amount.trim();
+        console.log(`Student validation - Name: "${s.name}" (valid: ${hasName}), Amount: "${s.amount}" (valid: ${hasAmount})`);
+        return hasName && hasAmount;
+      });
       console.log('Valid students found:', validStudents);
       if (validStudents.length === 0) {
         console.error('No valid students found. All students:', students);
-        alert("Please add at least one student with a name and amount.");
+        alert("Please add at least one student with a name and amount. Make sure to select a name from the dropdown suggestions.");
         return;
       }
 
@@ -1490,6 +1501,19 @@
         generateTimeOptions();
         renderStudents(); // Render initial empty student row
         // Coach selection is typically rendered after a lesson type is chosen.
+        
+        // Debug: Check if users are loaded
+        console.log('Form elements rendered. User list status:', {
+            userListExists: !!userList,
+            userListLength: userList ? userList.length : 0,
+            userListSample: userList ? userList.slice(0, 3) : null
+        });
+        
+        // If no users loaded, try to fetch them
+        if (!userList || userList.length === 0) {
+            console.log('No users loaded, attempting to fetch...');
+            fetchUsers();
+        }
     }
     
     // Initial setup when the DOM is ready, specifically for the lesson form

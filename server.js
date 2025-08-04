@@ -5519,6 +5519,33 @@ app.get('/api/admin/users', async (req, res) => {
   }
 });
 
+// ---- API Endpoint for Instructor User Search ----
+app.get('/api/instructor/users', async (req, res) => {
+  // Check if user is authenticated as a coach
+  if (!req.session?.coachId || !req.session?.coachName) {
+    return res.status(401).json({ message: 'Unauthorized: Coach access required.' });
+  }
+
+  try {
+    const client = await pool.connect();
+    try {
+      const query = `
+        SELECT id, first_name || ' ' || last_name AS name, 'Parent' AS type FROM users
+        UNION ALL
+        SELECT id, name, 'Student' AS type FROM students
+        ORDER BY name ASC;
+      `;
+      const result = await client.query(query);
+      res.json(result.rows);
+    } finally {
+      client.release();
+    }
+  } catch (err) {
+    console.error('Error fetching users and students for instructor:', err);
+    res.status(500).json({ message: 'Error fetching users and students for instructor' });
+  }
+});
+
 // ---- Test Endpoint for Package Creation ----
 app.post('/api/test/create-package', async (req, res) => {
   try {
@@ -7590,6 +7617,28 @@ app.get('/api/admin/all-lessons', async (req, res) => {
   } catch (err) {
     console.error('Error fetching all lessons for admin:', err);
     res.status(500).json({ message: 'Failed to fetch all lessons.' });
+  }
+});
+
+// Endpoint for admin to fetch all lessons (including past lessons for history)
+app.get('/api/admin/lessons', async (req, res) => {
+  // Check if user is admin or coach
+  if (!req.session?.user?.isAdmin && !req.session.coachId) {
+    return res.status(403).json({ message: 'Forbidden: Admin or Coach access required.' });
+  }
+
+  try {
+    const { rows } = await pool.query(
+      `SELECT id, program, coach, date, time, student, phone, lesson_cost, paid 
+       FROM bookings
+       ORDER BY date DESC, time ASC`
+    );
+    
+    // Return data in the format expected by the frontend
+    res.json({ data: rows });
+  } catch (err) {
+    console.error('Error fetching lessons for admin:', err);
+    res.status(500).json({ message: 'Failed to fetch lessons.' });
   }
 });
 
