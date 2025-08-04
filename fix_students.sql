@@ -30,7 +30,7 @@ SELECT
 FROM students 
 WHERE parent_id IS NOT NULL AND user_id IS NOT NULL;
 
--- Step 4: Show summary by user
+-- Step 4: Show summary by user (fixed to remove is_coach column reference)
 SELECT 
     u.id as user_id,
     u.first_name,
@@ -39,6 +39,24 @@ SELECT
     COUNT(s.id) as student_count
 FROM users u
 LEFT JOIN students s ON (s.parent_id = u.id OR s.user_id = u.id)
-WHERE u.is_admin = false AND u.is_coach = false
+WHERE u.is_admin = false
 GROUP BY u.id, u.first_name, u.last_name, u.email
-ORDER BY u.id; 
+ORDER BY u.id;
+
+-- Step 5: Show detailed student information
+SELECT 
+    s.id as student_id,
+    s.name as student_name,
+    s.parent_id,
+    s.user_id,
+    s.relationship,
+    u1.first_name as parent_first_name,
+    u1.last_name as parent_last_name,
+    u1.email as parent_email,
+    u2.first_name as user_first_name,
+    u2.last_name as user_last_name,
+    u2.email as user_email
+FROM students s
+LEFT JOIN users u1 ON s.parent_id = u1.id
+LEFT JOIN users u2 ON s.user_id = u2.id
+ORDER BY s.id; 

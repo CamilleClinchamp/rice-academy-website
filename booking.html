@@ -377,6 +377,12 @@
                 button.classList.add("border-blue-500", "bg-blue-50", "text-blue-800");
                 button.classList.remove("hover:border-blue-300", "hover:bg-gray-50", "text-gray-700");
 
+                // Clear any error messages
+                const errorMsg = document.getElementById("name-error");
+                if (errorMsg) {
+                  errorMsg.remove();
+                }
+                nameInput.classList.remove("border-red-500");
 
                 if (isManual) {
                   state.name = "";
@@ -461,16 +467,18 @@
                 }
                 nameInput.readOnly = false;
             } else { // Default to "Myself" if logged in, students exist, but nothing specific selected yet
-              const myselfBtnToActivate = studentDropdownArea.querySelector(`button[data-student-id="${state.currentUser.id.toString()}"]`);
-              if (myselfBtnToActivate) {
-                  myselfBtnToActivate.classList.add("border-blue-500", "bg-blue-50", "text-blue-800");
-                  myselfBtnToActivate.classList.remove("hover:border-blue-300", "hover:bg-gray-50", "text-gray-700");
-              }
-              state.name = state.currentUser.fullName; // Default to parent's name
-              nameInput.value = state.name;
-              state.selectedStudentId = null; // Default to null for "Myself"
-              nameInput.readOnly = true;
-              state.selectedStudentSource = 'selection';
+              // Don't auto-select "Myself" - require user to make a choice
+              state.name = ""; // Don't default to parent's name
+              nameInput.value = "";
+              nameInput.readOnly = false; // Allow user to type or select
+              state.selectedStudentId = null;
+              state.selectedStudentSource = 'input';
+              
+              // Show a message to guide the user
+              const guidanceMessage = document.createElement("p");
+              guidanceMessage.className = "text-sm text-gray-600 mt-2";
+              guidanceMessage.textContent = "Please select a student or choose to book for yourself.";
+              studentDropdownArea.appendChild(guidanceMessage);
             }
             // --- End of New Button UI ---
 
@@ -482,16 +490,12 @@
             noStudentsMessageArea.textContent = "No students found. You can book for yourself or enter a name manually.";
             noStudentsMessageArea.classList.remove("hidden");
             
-            // Default to booking for self (parent)
-            state.name = state.currentUser.fullName;
-            nameInput.value = state.name;
-            state.selectedStudentId = null; // Parent booking for self
-            nameInput.readOnly = true;
-            state.selectedStudentSource = 'selection';
-            // No manual input button here, but user can still type in the name field if they wish,
-            // which will trigger the 'input' event listener for the name field.
-            // To make it clearer, we could add a "book for other" option or rely on user typing.
-            // For now, this defaults to self-booking. The input field remains editable if user clears it / types.
+            // Don't default to parent's name - require user input
+            state.name = "";
+            nameInput.value = "";
+            nameInput.readOnly = false; // Allow user to type
+            state.selectedStudentId = null;
+            state.selectedStudentSource = 'input';
           }
         } else { // Not logged in
           studentDropdownArea.classList.add("hidden");
@@ -650,6 +654,13 @@
       state.name = e.target.value;
       state.selectedStudentSource = 'input'; // User is typing, so source is input
       
+      // Clear error styling and message
+      e.target.classList.remove("border-red-500");
+      const errorMsg = document.getElementById("name-error");
+      if (errorMsg) {
+        errorMsg.remove();
+      }
+      
       // Deselect any radio buttons in student-selection-area
       const studentSelectionRadios = document.querySelectorAll('#student-selection-area input[type="radio"]');
       studentSelectionRadios.forEach(radio => radio.checked = false);
@@ -705,9 +716,24 @@
     });
 
     document.getElementById("next-step-1").addEventListener("click", () => {
-      if (state.name) {
+      if (state.name && state.name.trim()) {
         state.step = 2;
         updateStep();
+      } else {
+        // Show error message
+        const nameInput = document.getElementById("name");
+        nameInput.classList.add("border-red-500");
+        nameInput.focus();
+        
+        // Show error message
+        let errorMsg = document.getElementById("name-error");
+        if (!errorMsg) {
+          errorMsg = document.createElement("p");
+          errorMsg.id = "name-error";
+          errorMsg.className = "text-red-500 text-sm mt-1";
+          nameInput.parentNode.appendChild(errorMsg);
+        }
+        errorMsg.textContent = "Please enter a name to continue.";
       }
     });
 
