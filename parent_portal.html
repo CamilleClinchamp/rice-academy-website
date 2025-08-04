@@ -344,17 +344,67 @@
 
 
       if (activePage === 'dashboard') {
+        // DEBUG: Log dashboard data for comparison with packages tab
+        console.log('🔍 [DASHBOARD TAB DEBUG] ==========================================');
+        console.log('🔍 [DASHBOARD TAB DEBUG] Current active student ID:', currentActiveStudentId);
+        console.log('🔍 [DASHBOARD TAB DEBUG] All user packages data:', userPackagesData);
+        console.log('🔍 [DASHBOARD TAB DEBUG] Active parent students:', activeParentStudents);
+        console.log('🔍 [DASHBOARD TAB DEBUG] Student schedules state:', studentSchedulesState);
+        
+        // Filter packages for dashboard (same logic as packages tab)
+        const dashboardFilteredPackages = userPackagesData.filter(pkg => {
+            if (currentActiveStudentId === null) return true;
+            return pkg.student_id === currentActiveStudentId;
+        });
+        
+        console.log('🔍 [DASHBOARD TAB DEBUG] Filtered packages for dashboard:', dashboardFilteredPackages);
+        console.log('🔍 [DASHBOARD TAB DEBUG] ==========================================');
+        
         html = `
           <div class="space-y-6">
             <div class="flex flex-col md:flex-row md:items-center md:justify-between">
               <h2 class="text-2xl font-bold">Welcome back, ${userName}!</h2>
               <a href="booking.html" id="register-package-btn" class="mt-4 md:mt-0 inline-block bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-xl shadow-lg text-base transition-colors duration-150 ease-in-out">Register for a Package</a>
             </div>
+            
+            <!-- DEBUG SECTION -->
+            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+              <h3 class="text-lg font-semibold text-blue-800 mb-2">🔍 Dashboard Debug Information</h3>
+              <div class="text-sm text-blue-700 space-y-1">
+                <p><strong>Current Active Student ID:</strong> ${currentActiveStudentId || 'null'}</p>
+                <p><strong>Total User Packages:</strong> ${userPackagesData.length}</p>
+                <p><strong>Dashboard Filtered Packages:</strong> ${dashboardFilteredPackages.length}</p>
+                <p><strong>Active Parent Students:</strong> ${activeParentStudents.length}</p>
+                <p><strong>Student Schedules State Keys:</strong> ${Object.keys(studentSchedulesState).join(', ') || 'none'}</p>
+              </div>
+              <div class="mt-3">
+                <button onclick="console.log('🔍 [DASHBOARD DEBUG] All user packages:', userPackagesData)" class="px-3 py-1 bg-blue-600 text-white text-xs rounded mr-2">
+                  Log All Packages
+                </button>
+                <button onclick="console.log('🔍 [DASHBOARD DEBUG] Student schedules:', studentSchedulesState)" class="px-3 py-1 bg-blue-600 text-white text-xs rounded mr-2">
+                  Log Schedules
+                </button>
+                <button onclick="console.log('🔍 [DASHBOARD DEBUG] Active students:', activeParentStudents)" class="px-3 py-1 bg-blue-600 text-white text-xs rounded">
+                  Log Students
+                </button>
+              </div>
+            </div>
+            
             <!-- Student Filter Buttons -->
             <div id="studentFilterButtonsContainer" class="mb-4">
               <!-- Buttons will be injected here by renderPage -->
             </div>
             ${userPackagesData && userPackagesData.length > 0 ? `
+            <!-- DEBUG: Calendar display condition -->
+            <div class="bg-green-50 border border-green-200 rounded-lg p-4 mb-4">
+              <h3 class="text-lg font-semibold text-green-800 mb-2">🎾 Calendar Display Debug</h3>
+              <div class="text-sm text-green-700 space-y-1">
+                <p><strong>User Packages Data Length:</strong> ${userPackagesData.length}</p>
+                <p><strong>Condition Result:</strong> ${userPackagesData && userPackagesData.length > 0 ? 'TRUE - Calendar will show' : 'FALSE - Calendar will NOT show'}</p>
+                <p><strong>First Package Data:</strong> ${JSON.stringify(userPackagesData[0] || 'No packages')}</p>
+              </div>
+            </div>
+            
             <!-- NEW Tennis Class Scheduler Start (based on standalone example) -->
             <div class="bg-white p-6 rounded-lg shadow-md mb-6">
                 <!-- Header from standalone (adjusted for context) -->
@@ -581,11 +631,21 @@
         }
 
       } else if (activePage === 'packages') {
+        // DEBUG: Log packages data for comparison with dashboard
+        console.log('🔍 [PACKAGES TAB DEBUG] ==========================================');
+        console.log('🔍 [PACKAGES TAB DEBUG] Current active student ID:', currentActiveStudentId);
+        console.log('🔍 [PACKAGES TAB DEBUG] All user packages data:', userPackagesData);
+        console.log('🔍 [PACKAGES TAB DEBUG] Active parent students:', activeParentStudents);
+        console.log('🔍 [PACKAGES TAB DEBUG] Student schedules state:', studentSchedulesState);
+        
         // Filter packages displayed on "My Packages" page based on currentActiveStudentId
         const studentFilteredPackages = userPackagesData.filter(pkg => {
             if (currentActiveStudentId === null) return true; // Show all if "Parent Overview" or no specific student selected
             return pkg.student_id === currentActiveStudentId; // Assumes userPackagesData contains student_id for each package
         });
+
+        console.log('🔍 [PACKAGES TAB DEBUG] Filtered packages for current student:', studentFilteredPackages);
+        console.log('🔍 [PACKAGES TAB DEBUG] ==========================================');
 
         const currentStudentName = currentActiveStudentId && activeParentStudents.find(s => s.id === currentActiveStudentId)
                                  ? activeParentStudents.find(s => s.id === currentActiveStudentId).name
@@ -594,6 +654,31 @@
         html = `
           <div class="space-y-6">
             <h2 class="text-2xl font-bold">My Packages ${currentStudentName ? `for ${currentStudentName}` : '(All Students)'}</h2>
+            
+            <!-- DEBUG SECTION -->
+            <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
+              <h3 class="text-lg font-semibold text-yellow-800 mb-2">🔍 Debug Information</h3>
+              <div class="text-sm text-yellow-700 space-y-1">
+                <p><strong>Current Active Student ID:</strong> ${currentActiveStudentId || 'null'}</p>
+                <p><strong>Current Student Name:</strong> ${currentStudentName || 'null'}</p>
+                <p><strong>Total User Packages:</strong> ${userPackagesData.length}</p>
+                <p><strong>Filtered Packages:</strong> ${studentFilteredPackages.length}</p>
+                <p><strong>Active Parent Students:</strong> ${activeParentStudents.length}</p>
+                <p><strong>Student Schedules State Keys:</strong> ${Object.keys(studentSchedulesState).join(', ') || 'none'}</p>
+              </div>
+              <div class="mt-3">
+                <button onclick="console.log('🔍 [PACKAGES DEBUG] All user packages:', userPackagesData)" class="px-3 py-1 bg-yellow-600 text-white text-xs rounded mr-2">
+                  Log All Packages
+                </button>
+                <button onclick="console.log('🔍 [PACKAGES DEBUG] Student schedules:', studentSchedulesState)" class="px-3 py-1 bg-yellow-600 text-white text-xs rounded mr-2">
+                  Log Schedules
+                </button>
+                <button onclick="console.log('🔍 [PACKAGES DEBUG] Active students:', activeParentStudents)" class="px-3 py-1 bg-yellow-600 text-white text-xs rounded">
+                  Log Students
+                </button>
+              </div>
+            </div>
+            
             <!-- Student Filter Buttons for Packages Page -->
             <div id="studentFilterButtonsContainerPackagesPage" class="mb-4 flex flex-wrap items-center">
               <!-- Buttons will be injected here -->
@@ -989,29 +1074,48 @@
     }
 
     async function fetchActivePackageIdForStudent(studentId) { // Renamed to be more specific
+      console.log("🔍 [FETCH ACTIVE PACKAGE DEBUG] ==========================================");
+      console.log("🔍 [FETCH ACTIVE PACKAGE DEBUG] Fetching active package for student ID:", studentId);
+      console.log("🔍 [FETCH ACTIVE PACKAGE DEBUG] User packages data:", userPackagesData);
+      
       // If no studentId is provided (e.g. parent overview), this might return null or parent's general package.
       // For now, it requires a studentId to fetch a specific package.
       if (studentId === null) { // If currentActiveStudentId is null (e.g. "All Students" or no selection)
-        console.log("fetchActivePackageIdForStudent: No specific student selected, cannot fetch specific package ID.");
+        console.log("🔍 [FETCH ACTIVE PACKAGE DEBUG] No specific student selected, cannot fetch specific package ID.");
         return null; // Or handle as per requirements for an "all students" view
       }
+      
+      // Debug: Check if we have packages for this student in userPackagesData
+      const studentPackages = userPackagesData.filter(pkg => pkg.student_id === studentId);
+      console.log("🔍 [FETCH ACTIVE PACKAGE DEBUG] Packages for this student in userPackagesData:", studentPackages);
+      
       try {
         const response = await fetch(`/api/get-active-package-id?studentId=${studentId}`);
+        console.log("🔍 [FETCH ACTIVE PACKAGE DEBUG] API response status:", response.status);
+        
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({}));
-          console.warn(`Failed to fetch active package ID for student ${studentId}:`, errorData.message || response.statusText);
+          console.warn(`🔍 [FETCH ACTIVE PACKAGE DEBUG] Failed to fetch active package ID for student ${studentId}:`, errorData.message || response.statusText);
           return null;
         }
         const data = await response.json();
+        console.log("🔍 [FETCH ACTIVE PACKAGE DEBUG] API response data:", data);
+        console.log("🔍 [FETCH ACTIVE PACKAGE DEBUG] ==========================================");
         return data.packageId;
       } catch (error) {
-        console.error(`Error fetching active package ID for student ${studentId}:`, error);
+        console.error(`🔍 [FETCH ACTIVE PACKAGE DEBUG] Error fetching active package ID for student ${studentId}:`, error);
+        console.log("🔍 [FETCH ACTIVE PACKAGE DEBUG] ==========================================");
         return null;
       }
     }
 
     async function initializeCalendarData(forStudentId) { // Accepts studentId, can be null
-      console.log("Initializing calendar data for student ID:", forStudentId);
+      console.log("🔍 [CALENDAR INIT DEBUG] ==========================================");
+      console.log("🔍 [CALENDAR INIT DEBUG] Initializing calendar data for student ID:", forStudentId);
+      console.log("🔍 [CALENDAR INIT DEBUG] Current active student ID:", currentActiveStudentId);
+      console.log("🔍 [CALENDAR INIT DEBUG] User packages data length:", userPackagesData.length);
+      console.log("🔍 [CALENDAR INIT DEBUG] Student schedules state keys:", Object.keys(studentSchedulesState));
+      console.log("🔍 [CALENDAR INIT DEBUG] Active parent students:", activeParentStudents);
 
       let studentState = studentSchedulesState[forStudentId];
       if (forStudentId && !studentState) { // Ensure state object exists for the student
