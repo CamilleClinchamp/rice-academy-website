@@ -1722,6 +1722,93 @@ app.post('/api/test-process-session', async (req, res) => {
   }
 });
 
+// Auto-process missing packages endpoint
+app.post('/api/auto-process-packages', async (req, res) => {
+  const { limit = 10, days = 30 } = req.body;
+  
+  try {
+    console.log('🔄 Auto-processing missing packages...');
+    
+    const client = await pool.connect();
+    try {
+      // Get successful Stripe charges that don't have corresponding packages
+      const missingChargesQuery = `
+        SELECT 
+          p.stripe_session_id as charge_id,
+          p.amount,
+          p.currency,
+          p.metadata,
+          p.created_at
+        FROM payments p
+        LEFT JOIN packages pk ON pk.stripe_payment_id = p.stripe_session_id
+        WHERE p.status = 'completed'
+        AND pk.id IS NULL
+        AND p.created_at > NOW() - INTERVAL '${days} days'
+        ORDER BY p.created_at DESC
+        LIMIT $1
+      `;
+      
+      const missingCharges = await client.query(missingChargesQuery, [limit]);
+      
+      if (missingCharges.rows.length === 0) {
+        return res.json({
+          success: true,
+          message: 'No missing packages found',
+          processed: 0
+        });
+      }
+      
+      console.log(`🔄 Found ${missingCharges.rows.length} missing packages, processing...`);
+      
+      let processedCount = 0;
+      let errors = [];
+      
+      for (const charge of missingCharges.rows) {
+        try {
+          // Create a mock session object from the payment data
+          const mockSession = {
+            id: charge.charge_id,
+            amount_total: charge.amount,
+            currency: charge.currency,
+            customer_details: { email: charge.metadata?.email },
+            metadata: charge.metadata,
+            payment_status: 'paid',
+            status: 'complete'
+          };
+          
+          // Process the missing package
+          await handleCheckoutSessionCompleted(mockSession);
+          processedCount++;
+          console.log(`✅ Auto-processed package for charge: ${charge.charge_id}`);
+        } catch (processError) {
+          console.error(`❌ Failed to auto-process charge ${charge.charge_id}:`, processError);
+          errors.push({
+            charge_id: charge.charge_id,
+            error: processError.message
+          });
+        }
+      }
+      
+      res.json({
+        success: true,
+        message: `Auto-processing completed`,
+        processed: processedCount,
+        total_found: missingCharges.rows.length,
+        errors: errors
+      });
+      
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    console.error('❌ Error in auto-processing:', error);
+    res.status(500).json({ 
+      error: 'Failed to auto-process packages', 
+      details: error.message 
+    });
+  }
+});
+
 // Webhook validation endpoint for testing
 app.post('/api/webhook/validate', async (req, res) => {
   try {
@@ -9162,7 +9249,7 @@ app.get('/api/packages', async (req, res) => {
   }
 
   // Add a debug endpoint to check packages for July 2025
-  const { debug } = req.query;
+  const { debug } = req.body;
   if (debug === 'july2025') {
     try {
       const debugQuery = `
@@ -9186,6 +9273,63 @@ app.get('/api/packages', async (req, res) => {
 
   const client = await pool.connect();
   try {
+    // AUTO-PROCESSING: Check for missing packages from Stripe charges
+    const { autoProcess = 'true' } = req.query;
+    
+    if (autoProcess === 'true') {
+      console.log('🔍 Auto-processing: Checking for missing packages from Stripe charges...');
+      
+      try {
+        // Get recent successful Stripe charges that don't have corresponding packages
+        const missingChargesQuery = `
+          SELECT 
+            p.stripe_session_id as charge_id,
+            p.amount,
+            p.currency,
+            p.metadata
+          FROM payments p
+          LEFT JOIN packages pk ON pk.stripe_payment_id = p.stripe_session_id
+          WHERE p.status = 'completed'
+          AND pk.id IS NULL
+          AND p.created_at > NOW() - INTERVAL '30 days'
+          ORDER BY p.created_at DESC
+          LIMIT 5
+        `;
+        
+        const missingCharges = await client.query(missingChargesQuery);
+        
+        if (missingCharges.rows.length > 0) {
+          console.log(`🔄 Found ${missingCharges.rows.length} missing packages, processing...`);
+          
+          for (const charge of missingCharges.rows) {
+            try {
+              // Create a mock session object from the payment data
+              const mockSession = {
+                id: charge.charge_id,
+                amount_total: charge.amount,
+                currency: charge.currency,
+                customer_details: { email: charge.metadata?.email },
+                metadata: charge.metadata,
+                payment_status: 'paid',
+                status: 'complete'
+              };
+              
+              // Process the missing package
+              await handleCheckoutSessionCompleted(mockSession);
+              console.log(`✅ Auto-processed package for charge: ${charge.charge_id}`);
+            } catch (processError) {
+              console.error(`❌ Failed to auto-process charge ${charge.charge_id}:`, processError);
+            }
+          }
+        } else {
+          console.log('✅ No missing packages found');
+        }
+      } catch (autoProcessError) {
+        console.error('❌ Auto-processing error:', autoProcessError);
+        // Don't fail the request if auto-processing fails
+      }
+    }
+
     const query = `
       SELECT 
         id, 
@@ -9215,6 +9359,63 @@ app.get('/api/packages', async (req, res) => {
 app.post('/api/save-package', async (req, res) => {
   // Renamed student_id from req.body to receivedStudentId to avoid conflict with studentIdInt
   const { fullName, email, phone, program, packageName, totalLessons, studentId: receivedStudentId } = req.body;
+  
+  // AUTO-PROCESSING: Check for missing packages before saving new ones
+  const { autoProcess = 'true' } = req.query;
+  
+  if (autoProcess === 'true') {
+    console.log('🔍 Auto-processing: Checking for missing packages before saving...');
+    
+    const client = await pool.connect();
+    try {
+      // Get recent successful Stripe charges that don't have corresponding packages
+      const missingChargesQuery = `
+        SELECT 
+          p.stripe_session_id as charge_id,
+          p.amount,
+          p.currency,
+          p.metadata
+        FROM payments p
+        LEFT JOIN packages pk ON pk.stripe_payment_id = p.stripe_session_id
+        WHERE p.status = 'completed'
+        AND pk.id IS NULL
+        AND p.created_at > NOW() - INTERVAL '30 days'
+        ORDER BY p.created_at DESC
+        LIMIT 3
+      `;
+      
+      const missingCharges = await client.query(missingChargesQuery);
+      
+      if (missingCharges.rows.length > 0) {
+        console.log(`🔄 Found ${missingCharges.rows.length} missing packages, processing...`);
+        
+        for (const charge of missingCharges.rows) {
+          try {
+            // Create a mock session object from the payment data
+            const mockSession = {
+              id: charge.charge_id,
+              amount_total: charge.amount,
+              currency: charge.currency,
+              customer_details: { email: charge.metadata?.email },
+              metadata: charge.metadata,
+              payment_status: 'paid',
+              status: 'complete'
+            };
+            
+            // Process the missing package
+            await handleCheckoutSessionCompleted(mockSession);
+            console.log(`✅ Auto-processed package for charge: ${charge.charge_id}`);
+          } catch (processError) {
+            console.error(`❌ Failed to auto-process charge ${charge.charge_id}:`, processError);
+          }
+        }
+      }
+    } catch (autoProcessError) {
+      console.error('❌ Auto-processing error:', autoProcessError);
+    } finally {
+      client.release();
+    }
+  }
 
   if (!fullName || !program || !packageName) {
     return res.status(400).json({ message: 'Missing required fields: fullName, program, packageName.' });
