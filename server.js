@@ -713,6 +713,20 @@ async function handleCheckoutSessionCompleted(session) {
     metadata: session.metadata
   });
 
+  // Special handling for zero-amount payments (100% off coupons)
+  if (session.amount_total === 0) {
+    console.log('🎫 Zero-amount payment detected (likely 100% off coupon applied)');
+    console.log('📊 Payment details:', {
+      amount_total: session.amount_total,
+      payment_status: session.payment_status,
+      total_details: session.total_details,
+      discounts: session.total_details?.amount_discount,
+      subtotal: session.total_details?.amount_subtotal
+    });
+    console.log('ℹ️ Note: Zero-amount payments will not appear as charges in Stripe dashboard');
+    console.log('ℹ️ This is normal behavior - Stripe only creates charge records for actual payments');
+  }
+
   const client = await pool.connect();
   
   try {
@@ -792,6 +806,7 @@ async function handleCheckoutSessionCompleted(session) {
     }
 
     // Insert payment record with proper error handling
+    console.log('💳 Creating payment record with amount:', session.amount_total);
     const paymentResult = await client.query(
       `INSERT INTO payments (
         user_id, 
@@ -812,6 +827,21 @@ async function handleCheckoutSessionCompleted(session) {
     );
 
     console.log(`💳 Payment record created with ID: ${paymentResult.rows[0].id}`);
+    console.log('💳 Payment details stored:', {
+      amount: session.amount_total,
+      currency: session.currency,
+      status: 'completed'
+    });
+
+    // Log original price information for zero-amount payments
+    if (session.amount_total === 0 && session.total_details) {
+      console.log('💰 Original price information:', {
+        subtotal: session.total_details.amount_subtotal,
+        discount: session.total_details.amount_discount,
+        tax: session.total_details.amount_tax,
+        total: session.amount_total
+      });
+    }
 
     // NEW: Fetch line items from Stripe to get product information
     let lineItems = [];
