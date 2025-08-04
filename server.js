@@ -1722,6 +1722,127 @@ app.post('/api/test-process-session', async (req, res) => {
   }
 });
 
+// Debug endpoint to check payments table
+app.get('/api/debug/payments', async (req, res) => {
+  try {
+    const client = await pool.connect();
+    try {
+      const query = `
+        SELECT 
+          id,
+          stripe_session_id,
+          amount,
+          currency,
+          status,
+          metadata,
+          created_at
+        FROM payments
+        ORDER BY created_at DESC
+        LIMIT 10
+      `;
+      
+      const result = await client.query(query);
+      res.json({
+        success: true,
+        payments: result.rows,
+        count: result.rows.length
+      });
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    console.error('❌ Error fetching payments:', error);
+    res.status(500).json({ error: 'Failed to fetch payments', details: error.message });
+  }
+});
+
+// Manual process specific charge endpoint
+app.post('/api/process-specific-charge', async (req, res) => {
+  const { chargeId } = req.body;
+  
+  if (!chargeId) {
+    return res.status(400).json({ error: 'Charge ID is required' });
+  }
+
+  try {
+    console.log('🔧 Manually processing specific charge:', chargeId);
+    
+    const client = await pool.connect();
+    try {
+      // Find the payment in the database
+      const paymentQuery = `
+        SELECT 
+          stripe_session_id,
+          amount,
+          currency,
+          metadata,
+          created_at
+        FROM payments 
+        WHERE stripe_session_id = $1
+        AND status = 'completed'
+      `;
+      
+      const paymentResult = await client.query(paymentQuery, [chargeId]);
+      
+      if (paymentResult.rows.length === 0) {
+        return res.status(404).json({ 
+          error: 'Payment not found', 
+          message: `No completed payment found with ID: ${chargeId}` 
+        });
+      }
+      
+      const payment = paymentResult.rows[0];
+      console.log('📦 Found payment:', payment);
+      
+      // Check if package already exists
+      const existingPackageQuery = `
+        SELECT id FROM packages WHERE stripe_payment_id = $1
+      `;
+      const existingPackage = await client.query(existingPackageQuery, [chargeId]);
+      
+      if (existingPackage.rows.length > 0) {
+        return res.json({
+          success: true,
+          message: 'Package already exists for this charge',
+          packageId: existingPackage.rows[0].id
+        });
+      }
+      
+      // Create mock session object
+      const mockSession = {
+        id: payment.stripe_session_id,
+        amount_total: payment.amount,
+        currency: payment.currency,
+        customer_details: { email: payment.metadata?.email },
+        metadata: payment.metadata,
+        payment_status: 'paid',
+        status: 'complete'
+      };
+      
+      console.log('🔍 Created mock session:', mockSession);
+      
+      // Process the package
+      await handleCheckoutSessionCompleted(mockSession);
+      
+      res.json({
+        success: true,
+        message: 'Charge processed successfully',
+        chargeId,
+        payment: payment
+      });
+      
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    console.error('❌ Error processing specific charge:', error);
+    res.status(500).json({ 
+      error: 'Failed to process charge', 
+      details: error.message 
+    });
+  }
+});
+
 // Auto-process missing packages endpoint
 app.post('/api/auto-process-packages', async (req, res) => {
   const { limit = 10, days = 30 } = req.body;
@@ -1748,7 +1869,48 @@ app.post('/api/auto-process-packages', async (req, res) => {
         LIMIT $1
       `;
       
-      const missingCharges = await client.query(missingChargesQuery, [limit]);
+      // Also check for charge IDs (ch_ prefix) that don't have packages
+      const missingChargesQuery2 = `
+        SELECT 
+          p.stripe_session_id as charge_id,
+          p.amount,
+          p.currency,
+          p.metadata,
+          p.created_at
+        FROM payments p
+        LEFT JOIN packages pk ON pk.stripe_payment_id = p.stripe_session_id
+        WHERE p.status = 'completed'
+        AND pk.id IS NULL
+        AND p.stripe_session_id LIKE 'ch_%'
+        AND p.created_at > NOW() - INTERVAL '${days} days'
+        ORDER BY p.created_at DESC
+        LIMIT $1
+      `;
+      
+      console.log('🔍 Debug: Executing missing charges query...');
+      console.log('🔍 Debug: Query params:', { limit, days });
+      
+      // First, get all payments that don't have corresponding packages
+      const allMissingChargesQuery = `
+        SELECT 
+          p.stripe_session_id as charge_id,
+          p.amount,
+          p.currency,
+          p.metadata,
+          p.created_at
+        FROM payments p
+        LEFT JOIN packages pk ON pk.stripe_payment_id = p.stripe_session_id
+        WHERE p.status = 'completed'
+        AND pk.id IS NULL
+        AND p.created_at > NOW() - INTERVAL '${days} days'
+        ORDER BY p.created_at DESC
+        LIMIT $1
+      `;
+      
+      const missingCharges = await client.query(allMissingChargesQuery, [limit]);
+      
+      console.log('🔍 Debug: Found missing charges:', missingCharges.rows.length);
+      console.log('🔍 Debug: Missing charges data:', missingCharges.rows);
       
       if (missingCharges.rows.length === 0) {
         return res.json({
@@ -1763,23 +1925,41 @@ app.post('/api/auto-process-packages', async (req, res) => {
       let processedCount = 0;
       let errors = [];
       
-      for (const charge of missingCharges.rows) {
-        try {
-          // Create a mock session object from the payment data
-          const mockSession = {
-            id: charge.charge_id,
-            amount_total: charge.amount,
-            currency: charge.currency,
-            customer_details: { email: charge.metadata?.email },
-            metadata: charge.metadata,
-            payment_status: 'paid',
-            status: 'complete'
-          };
-          
-          // Process the missing package
-          await handleCheckoutSessionCompleted(mockSession);
-          processedCount++;
-          console.log(`✅ Auto-processed package for charge: ${charge.charge_id}`);
+              for (const charge of missingCharges.rows) {
+          try {
+            console.log(`🔍 Debug: Processing charge: ${charge.charge_id}`);
+            console.log(`🔍 Debug: Charge data:`, charge);
+            
+            // Create a mock session object from the payment data
+            const mockSession = {
+              id: charge.charge_id,
+              amount_total: charge.amount,
+              currency: charge.currency,
+              customer_details: { email: charge.metadata?.email },
+              metadata: charge.metadata,
+              payment_status: 'paid',
+              status: 'complete'
+            };
+            
+            console.log(`🔍 Debug: Created mock session:`, mockSession);
+            
+            // Process the missing package
+            const result = await handleCheckoutSessionCompleted(mockSession);
+            processedCount++;
+            console.log(`✅ Auto-processed package for charge: ${charge.charge_id}`);
+            console.log(`🔍 Debug: Processing result:`, result);
+            
+            // Log additional details if available
+            if (charge.metadata) {
+              console.log(`📦 Package details:`, {
+                charge_id: charge.charge_id,
+                amount: charge.amount,
+                currency: charge.currency,
+                customer_email: charge.metadata.email,
+                student_name: charge.metadata.studentName || charge.metadata.actualStudentName,
+                program: charge.metadata.program
+              });
+            }
         } catch (processError) {
           console.error(`❌ Failed to auto-process charge ${charge.charge_id}:`, processError);
           errors.push({
