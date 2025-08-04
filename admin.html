@@ -2282,8 +2282,13 @@
         } else if (page === 'drills') {
             loadSavedDrills(); // Load saved drills when 'Saved Drills' page is activated
         } else if (page === 'users') { // Added for User Management
+            console.log('Users page activated, checking data...');
             if (allParentPlayersData.length === 0) { // Fetch only if data isn't already loaded
+                console.log('No data loaded, fetching parent player data...');
                 fetchParentPlayerData();
+            } else {
+                console.log('Data already loaded, rendering users...');
+                handleSearch(''); // Re-render with current data
             }
         } else if (page === 'create-drill') {
             if (!isReactAppInitialized) {
@@ -2781,11 +2786,13 @@
 
     async function fetchParentPlayerData() {
       try {
+        console.log('Fetching parent player data...');
         const response = await fetch('/api/parent-players');
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
         }
         allParentPlayersData = await response.json();
+        console.log('Fetched parent player data:', allParentPlayersData);
         handleSearch(''); // Render all users initially
       } catch (error) {
         console.error("Could not fetch parent-player data:", error);
@@ -2801,6 +2808,9 @@
     }
 
     function handleSearch(term) {
+      console.log('Search term:', term);
+      console.log('All parent players data:', allParentPlayersData);
+      
       term = term.toLowerCase().trim();
 
       const userList = document.getElementById("user-list");
@@ -2811,11 +2821,24 @@
           return;
       }
 
+      // If no data is loaded yet, try to fetch it
+      if (!allParentPlayersData || allParentPlayersData.length === 0) {
+          console.log('No data loaded, fetching parent player data...');
+          fetchParentPlayerData();
+          return;
+      }
+
       userList.innerHTML = ""; // Clear existing users
 
-      const usersToDisplay = term === "" ? allParentPlayersData : allParentPlayersData.filter(user =>
-        user.parent_name.toLowerCase().includes(term)
-      );
+      const usersToDisplay = term === "" ? allParentPlayersData : allParentPlayersData.filter(user => {
+        if (!user || !user.parent_name) {
+          console.log('Invalid user data:', user);
+          return false;
+        }
+        return user.parent_name.toLowerCase().includes(term);
+      });
+
+      console.log('Users to display:', usersToDisplay);
 
       if (usersToDisplay.length > 0) {
         usersToDisplay.forEach(user => renderUser(user, userList));

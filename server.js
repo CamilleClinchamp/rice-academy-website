@@ -12063,6 +12063,43 @@ app.post('/api/save-selected-dates', async (req, res) => {
 
 
 
+// Users API endpoint - Get all users (students)
+app.get('/api/users', ensureCoach, async (req, res) => {
+  try {
+    console.log('🔍 Fetching all users for coach');
+    
+    // Query to get all users (students) from the students table
+    const usersQuery = `
+      SELECT 
+        s.id,
+        s.name,
+        s.relationship,
+        s.created_at,
+        u.email,
+        u.phone
+      FROM students s
+      LEFT JOIN users u ON s.user_id = u.id
+      ORDER BY s.name ASC
+    `;
+
+    const result = await pool.query(usersQuery);
+    
+    console.log(`🔍 Found ${result.rows.length} users`);
+    
+    res.json({
+      success: true,
+      users: result.rows
+    });
+
+  } catch (error) {
+    console.error('Error fetching users:', error);
+    res.status(500).json({ 
+      success: false, 
+      error: 'Failed to fetch users' 
+    });
+  }
+});
+
 // Coach Schedule API endpoint
 app.get('/api/coach/schedule', ensureCoach, async (req, res) => {
   const { start_date, end_date } = req.query;
