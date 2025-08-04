@@ -12084,23 +12084,27 @@ app.get('/api/coach/schedule', ensureCoach, async (req, res) => {
     const scheduleQuery = `
       SELECT 
         up.selected_date,
-        up.coach_name,
-        s.first_name as student_first_name,
-        s.last_name as student_last_name,
-        s.email as student_email,
-        s.phone as student_phone,
+        COALESCE(dca.coach_name, up.coach_name) as coach_name,
+        s.name as student_name,
         p.program,
-        p.package_name,
-        p.relationship,
+        p.package as package_name,
+        s.relationship,
         up.id as package_date_id,
         up.student_id,
         up.package_id
       FROM user_package_dates up
       JOIN students s ON up.student_id = s.id
       JOIN packages p ON up.package_id = p.id
-      WHERE up.coach_name = $1 
+      LEFT JOIN daily_coach_assignments dca ON up.selected_date = dca.assignment_date AND (
+        up.program = dca.program OR 
+        p.program = dca.program OR
+        (p.program LIKE '%Kids Camp%' AND dca.program = 'Kids Camp') OR
+        (p.program LIKE '%High Performance%' AND dca.program = 'High Performance') OR
+        (p.program LIKE '%Adult Clinic%' AND dca.program = 'Adult Clinic')
+      )
+      WHERE COALESCE(dca.coach_name, up.coach_name) = $1 
         AND up.selected_date BETWEEN $2 AND $3
-      ORDER BY up.selected_date, up.coach_name
+      ORDER BY up.selected_date, COALESCE(dca.coach_name, up.coach_name)
     `;
 
     const result = await pool.query(scheduleQuery, [coachName, start_date, end_date]);
@@ -12125,9 +12129,9 @@ app.get('/api/coach/schedule', ensureCoach, async (req, res) => {
         id: row.package_date_id,
         package_id: row.package_id,
         student_id: row.student_id,
-        student_name: `${row.student_first_name} ${row.student_last_name}`,
-        student_email: row.student_email,
-        student_phone: row.student_phone,
+        student_name: row.student_name,
+        student_email: '', // Students table doesn't have email
+        student_phone: '', // Students table doesn't have phone
         program: row.program,
         package_name: row.package_name,
         relationship: row.relationship
