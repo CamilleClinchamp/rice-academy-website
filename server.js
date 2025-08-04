@@ -24,11 +24,11 @@ if (!fs.existsSync(blogsUploadDir)) {
 
 // PostgreSQL Pool Initialization
 const pool = new Pool({
-  host:     process.env.DB_HOST,
-  port:    +process.env.DB_PORT,
-  database: process.env.DB_NAME,
-  user:     process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
+  host:     process.env.DB_HOST || 'localhost',
+  port:    +(process.env.DB_PORT || 5432),
+  database: process.env.DB_NAME || 'rice_academy',
+  user:     process.env.DB_USER || 'postgres',
+  password: process.env.DB_PASSWORD || '',
   ssl:      process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
   // Prevents client from sitting idle in the pool forever.
   // AWS RDS pgBouncer has a 20 second timeout for idle connections.
@@ -48,9 +48,29 @@ pool.on('error', (err, client) => {
 
 // PostgreSQL Pool Connect Handler
 pool.on('connect', (client) => {
-  client.query('SELECT NOW()'); // Example query to ensure client is active
+  client.query('SELECT NOW()').catch(err => {
+    console.error('Failed to test database connection:', err);
+  });
   console.log('New client connected to the database.');
 });
+
+// Test database connection on startup
+pool.connect()
+  .then(client => {
+    console.log('✅ Database connection successful');
+    client.release();
+  })
+  .catch(err => {
+    console.error('❌ Database connection failed:', err.message);
+    console.log('💡 Make sure your database is running and environment variables are set correctly');
+    console.log('💡 Required environment variables: DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD');
+    console.log('💡 For local development, you can use:');
+    console.log('   DB_HOST=localhost');
+    console.log('   DB_PORT=5432');
+    console.log('   DB_NAME=rice_academy');
+    console.log('   DB_USER=postgres');
+    console.log('   DB_PASSWORD=your_password');
+  });
 
 // Function to check and add 'period' column to 'expenses' table
 async function ensureExpensesSchema() {
@@ -1478,6 +1498,22 @@ app.use((req, res, next) => {
 
 // Static file serving (typically after other middleware, before specific routes)
 app.use(express.static(__dirname, { extensions: ['html'] }));
+
+// Error handling middleware
+app.use((err, req, res, next) => {
+  console.error('🔍 [ERROR HANDLER] Unhandled error:', {
+    message: err.message,
+    stack: err.stack,
+    url: req.url,
+    method: req.method,
+    body: req.body
+  });
+  
+  res.status(500).json({
+    error: 'Internal server error',
+    message: process.env.NODE_ENV === 'development' ? err.message : 'Something went wrong'
+  });
+});
 
 // Middleware to ensure the user is a logged-in coach
 const ensureCoach = (req, res, next) => {
@@ -11223,10 +11259,13 @@ app.post('/api/student-schedule', async (req, res) => {
   console.log('🔍 [STUDENT SCHEDULE DEBUG] Full req.body:', req.body);
   console.log('🔍 [STUDENT SCHEDULE DEBUG] Session user:', req.session.user);
   
-  if (!req.session.user || !req.session.user.id) {
+  // Enhanced session validation
+  if (!req.session || !req.session.user || !req.session.user.id) {
     console.log('🔍 [STUDENT SCHEDULE DEBUG] Unauthorized - no user session');
     return res.status(401).json({ message: 'Unauthorized: Please log in.' });
   }
+  
+  // Check if user is admin or coach (should not access this endpoint)
   if (req.session.user.isAdmin || req.session.user.isCoach) {
     console.log('🔍 [STUDENT SCHEDULE DEBUG] Forbidden - user is admin/coach');
     return res.status(403).json({ message: 'Forbidden: This endpoint is for parent users only.' });
@@ -11241,24 +11280,50 @@ app.post('/api/student-schedule', async (req, res) => {
     selected_days
   });
 
-  if (!student_id || !Number.isInteger(student_id) || student_id <= 0) {
-    console.log('🔍 [STUDENT SCHEDULE DEBUG] Invalid student_id:', student_id);
-    return res.status(400).json({ message: 'Invalid student_id provided.' });
+  // Enhanced input validation
+  if (!student_id) {
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Missing student_id');
+    return res.status(400).json({ message: 'Missing student_id parameter.' });
   }
-  if (!Array.isArray(selected_days) || selected_days.some(d => !/^\d{4}-\d{2}-\d{2}$/.test(d))) {
-    console.log('🔍 [STUDENT SCHEDULE DEBUG] Invalid selected_days:', selected_days);
-    return res.status(400).json({ message: 'Invalid input: selected_days must be an array of YYYY-MM-DD strings.' });
+  
+  // Convert student_id to number and validate
+  const studentId = parseInt(student_id);
+  if (isNaN(studentId) || studentId <= 0) {
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Invalid student_id:', student_id);
+    return res.status(400).json({ message: 'Invalid student_id provided. Must be a positive integer.' });
+  }
+  
+  if (!Array.isArray(selected_days)) {
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] selected_days is not an array:', selected_days);
+    return res.status(400).json({ message: 'Invalid input: selected_days must be an array.' });
+  }
+  
+  // Validate date format for each selected day
+  const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+  for (const dateStr of selected_days) {
+    if (typeof dateStr !== 'string' || !dateRegex.test(dateStr)) {
+      console.log('🔍 [STUDENT SCHEDULE DEBUG] Invalid date format:', dateStr);
+      return res.status(400).json({ message: 'Invalid date format. All dates must be in YYYY-MM-DD format.' });
+    }
+    
+    // Validate that the date is actually valid
+    const date = new Date(dateStr);
+    if (isNaN(date.getTime())) {
+      console.log('🔍 [STUDENT SCHEDULE DEBUG] Invalid date:', dateStr);
+      return res.status(400).json({ message: 'Invalid date provided.' });
+    }
   }
 
-  const client = await pool.connect();
+  let client;
   try {
+    client = await pool.connect();
     console.log('🔍 [STUDENT SCHEDULE DEBUG] Starting database transaction');
     await client.query('BEGIN');
 
     // 1. Verify student_id belongs to the logged-in parent
-    const studentCheckQuery = 'SELECT id FROM students WHERE id = $1 AND parent_id = $2;';
-    console.log('🔍 [STUDENT SCHEDULE DEBUG] Checking student ownership:', { student_id, parentUserId });
-    const studentCheckResult = await client.query(studentCheckQuery, [student_id, parentUserId]);
+    const studentCheckQuery = 'SELECT id, name FROM students WHERE id = $1 AND parent_id = $2;';
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Checking student ownership:', { studentId, parentUserId });
+    const studentCheckResult = await client.query(studentCheckQuery, [studentId, parentUserId]);
     console.log('🔍 [STUDENT SCHEDULE DEBUG] Student check result:', studentCheckResult.rows);
     
     if (studentCheckResult.rows.length === 0) {
@@ -11268,18 +11333,16 @@ app.post('/api/student-schedule', async (req, res) => {
     }
 
     // 2. Find an active package for this student
-    //    An active package is one that hasn't ended yet.
-    //    If multiple active packages, prefer the one ending latest or purchased latest.
     const activePackageQuery = `
-      SELECT id, total_lessons, program
+      SELECT id, total_lessons, program, package_ending_date
       FROM packages
       WHERE student_id = $1
         AND (package_ending_date >= CURRENT_DATE OR package_ending_date IS NULL)
       ORDER BY package_ending_date DESC NULLS LAST, date_of_purchase DESC, id DESC
       LIMIT 1;
     `;
-    console.log('🔍 [STUDENT SCHEDULE DEBUG] Looking for active package for student:', student_id);
-    const activePackageResult = await client.query(activePackageQuery, [student_id]);
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Looking for active package for student:', studentId);
+    const activePackageResult = await client.query(activePackageQuery, [studentId]);
     console.log('🔍 [STUDENT SCHEDULE DEBUG] Active package result:', activePackageResult.rows);
 
     if (activePackageResult.rows.length === 0) {
@@ -11287,34 +11350,38 @@ app.post('/api/student-schedule', async (req, res) => {
       await client.query('ROLLBACK');
       return res.status(404).json({ message: 'No active package found for this student to save schedule against.' });
     }
+    
     const packageId = activePackageResult.rows[0].id;
     const totalLessonsInPackage = activePackageResult.rows[0].total_lessons || 0;
-    console.log('🔍 [STUDENT SCHEDULE DEBUG] Found package:', { packageId, totalLessonsInPackage, program: activePackageResult.rows[0].program });
+    const packageProgram = activePackageResult.rows[0].program;
+    
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Found package:', { 
+      packageId, 
+      totalLessonsInPackage, 
+      program: packageProgram,
+      endingDate: activePackageResult.rows[0].package_ending_date
+    });
 
     // 3. Clear existing schedule for this student and package
-    //    This simplifies logic: always delete then insert.
-    await client.query('DELETE FROM user_package_dates WHERE package_id = $1', [packageId]);
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Clearing existing schedule for package:', packageId);
+    const deleteResult = await client.query('DELETE FROM user_package_dates WHERE package_id = $1', [packageId]);
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Deleted existing dates:', deleteResult.rowCount);
 
     let datesSuccessfullySaved = 0;
     let datesSkippedLimitReached = 0;
-    let currentBookedCount = 0; // After clearing, count starts from 0 for this save operation
+    let currentBookedCount = 0;
 
     // 4. Insert new selected dates, respecting total_lessons limit
     if (selected_days.length > 0) {
       for (const dateStr of selected_days) {
         if (totalLessonsInPackage > 0 && currentBookedCount >= totalLessonsInPackage) {
           datesSkippedLimitReached++;
-          console.log(`Skipping date ${dateStr} for student ${student_id}, package ${packageId}: lesson limit reached.`);
+          console.log(`🔍 [STUDENT SCHEDULE DEBUG] Skipping date ${dateStr} for student ${studentId}, package ${packageId}: lesson limit reached.`);
           continue;
         }
+        
         const date = new Date(dateStr);
-        const dayOfWeek = date.getDay();
-        
-        const week_start = startOfISOWeek(date);
-        const assignment_date = format(date, 'yyyy-mm-dd');
-        
-        // Get the program from the active package
-        const packageProgram = activePackageResult.rows[0].program;
+        const assignment_date = format(date, 'yyyy-MM-dd');
         
         // Only try to get coach assignment if we have a program
         let coachName = null;
@@ -11327,36 +11394,49 @@ app.post('/api/student-schedule', async (req, res) => {
             
             if (coachAssignmentResult.rows.length > 0) {
               coachName = coachAssignmentResult.rows[0].coach_name;
+              console.log(`🔍 [STUDENT SCHEDULE DEBUG] Found coach assignment for ${assignment_date}: ${coachName}`);
             }
           } catch (coachErr) {
-            console.error('Error getting coach assignment:', coachErr);
+            console.error('🔍 [STUDENT SCHEDULE DEBUG] Error getting coach assignment:', coachErr);
             // Continue without coach assignment
           }
         }
 
-        const insertQuery = 'INSERT INTO user_package_dates (student_id, package_id, selected_date, coach_name, program) VALUES ($1, $2, $3, $4, $5);';
-        await client.query(insertQuery, [student_id, packageId, dateStr, coachName, packageProgram]);
-        datesSuccessfullySaved++;
-        currentBookedCount++;
+        try {
+          const insertQuery = 'INSERT INTO user_package_dates (student_id, package_id, selected_date, coach_name, program) VALUES ($1, $2, $3, $4, $5);';
+          await client.query(insertQuery, [studentId, packageId, dateStr, coachName, packageProgram]);
+          datesSuccessfullySaved++;
+          currentBookedCount++;
+          console.log(`🔍 [STUDENT SCHEDULE DEBUG] Successfully saved date: ${dateStr}`);
+        } catch (insertErr) {
+          console.error(`🔍 [STUDENT SCHEDULE DEBUG] Error inserting date ${dateStr}:`, insertErr);
+          throw insertErr; // Re-throw to trigger rollback
+        }
       }
     }
 
     await client.query('COMMIT');
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Transaction committed successfully');
+    
     res.status(200).json({
       message: 'Student schedule saved successfully.',
       datesSaved: datesSuccessfullySaved,
       datesSkippedLimitReached: datesSkippedLimitReached,
       totalAttempted: selected_days.length,
-      packageIdUsed: packageId
+      packageIdUsed: packageId,
+      studentName: studentCheckResult.rows[0].name
     });
 
   } catch (err) {
-    await client.query('ROLLBACK');
-    console.error("Error saving student schedule:", {
+    if (client) {
+      await client.query('ROLLBACK');
+    }
+    console.error("🔍 [STUDENT SCHEDULE DEBUG] Error saving student schedule:", {
         message: err.message,
         detail: err.detail,
+        code: err.code,
         stack: err.stack,
-        student_id: student_id,
+        student_id: studentId,
         selected_days: selected_days
     });
     res.status(500).json({ 
@@ -11370,6 +11450,51 @@ app.post('/api/student-schedule', async (req, res) => {
   }
 });
 
+
+// Test endpoint to verify database schema and connection
+app.get('/api/test-db', async (req, res) => {
+  const client = await pool.connect();
+  try {
+    // Test basic connection
+    const connectionTest = await client.query('SELECT NOW() as current_time');
+    
+    // Test if required tables exist
+    const tablesQuery = `
+      SELECT table_name 
+      FROM information_schema.tables 
+      WHERE table_schema = 'public' 
+      AND table_name IN ('students', 'packages', 'user_package_dates', 'daily_coach_assignments')
+      ORDER BY table_name;
+    `;
+    const tablesResult = await client.query(tablesQuery);
+    
+    // Test if user_package_dates table has required columns
+    const columnsQuery = `
+      SELECT column_name, data_type, is_nullable
+      FROM information_schema.columns 
+      WHERE table_schema = 'public' 
+      AND table_name = 'user_package_dates'
+      ORDER BY ordinal_position;
+    `;
+    const columnsResult = await client.query(columnsQuery);
+    
+    res.json({
+      status: 'success',
+      connection: connectionTest.rows[0],
+      tables: tablesResult.rows,
+      user_package_dates_columns: columnsResult.rows
+    });
+  } catch (err) {
+    console.error('Database test error:', err);
+    res.status(500).json({
+      status: 'error',
+      message: err.message,
+      stack: err.stack
+    });
+  } finally {
+    client.release();
+  }
+});
 
 module.exports = { app, pool, normalizeProgramType };
 

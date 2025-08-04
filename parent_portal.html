@@ -557,31 +557,54 @@
                     alert('No changes to save for this student.');
                     return;
                 }
-                 if (studentState.selectedDays.length === 0 && studentState.previouslySavedDates.length === 0) {
+                 if (!currentActiveStudentId) {
+                    alert('No student selected. Please select a student first.');
+                    return;
+                }
+                
+                if (studentState.selectedDays.length === 0 && studentState.previouslySavedDates.length === 0) {
                     alert('No dates selected or saved to modify.');
                     return;
                 }
 
 
                 console.log(`Saving schedule for student ${currentActiveStudentId}, package ${studentState.activePackageId}, dates:`, studentState.selectedDays);
+                
+                // Additional debugging
+                console.log('🔍 [PARENT PORTAL DEBUG] Request data:', {
+                    student_id: currentActiveStudentId,
+                    selected_days: studentState.selectedDays,
+                    student_id_type: typeof currentActiveStudentId,
+                    selected_days_type: typeof studentState.selectedDays,
+                    is_array: Array.isArray(studentState.selectedDays)
+                });
+                
                 saveButton.disabled = true;
                 saveButton.textContent = 'Saving...';
 
                 try {
+                    const requestBody = {
+                        student_id: currentActiveStudentId,
+                        selected_days: studentState.selectedDays 
+                    };
+                    
+                    console.log('🔍 [PARENT PORTAL DEBUG] Sending request body:', requestBody);
+                    
                     const response = await fetch('/api/student-schedule', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            student_id: currentActiveStudentId,
-                            selected_days: studentState.selectedDays 
-                        })
+                        body: JSON.stringify(requestBody)
                     });
                     
                     saveButton.textContent = 'Save Schedule'; // Reset text early
 
                     if (!response.ok) {
-                        const errorData = await response.json().catch(() => ({ message: 'Failed to save student schedule. Server returned: ' + response.status }));
-                        throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+                        console.log('🔍 [PARENT PORTAL DEBUG] Response not ok:', response.status, response.statusText);
+                        const errorData = await response.json().catch(() => ({ 
+                            message: 'Failed to save student schedule. Server returned: ' + response.status + ' ' + response.statusText 
+                        }));
+                        console.log('🔍 [PARENT PORTAL DEBUG] Error data:', errorData);
+                        throw new Error(errorData.message || errorData.error || `HTTP error! status: ${response.status}`);
                     }
 
                     const result = await response.json();
