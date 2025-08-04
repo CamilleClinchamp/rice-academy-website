@@ -2687,6 +2687,173 @@ app.get('/api/debug/packages-account-owners', async (req, res) => {
   }
 });
 
+// Fix user names from Stripe data endpoint
+app.post('/api/fix-user-names-from-stripe', async (req, res) => {
+  if (!stripe) {
+    return res.status(500).json({ error: 'Stripe not configured' });
+  }
+
+  try {
+    console.log('🔧 Fixing user names from Stripe data...');
+    
+    const client = await pool.connect();
+    try {
+      // Get recent charges from Stripe to extract customer names
+      const charges = await stripe.charges.list({
+        limit: 100,
+        created: { gte: Math.floor((Date.now() - (365 * 24 * 60 * 60 * 1000)) / 1000) }
+      });
+      
+      // Create a map of email -> customer name from Stripe
+      const emailToNameMap = {};
+      charges.data.forEach(charge => {
+        const email = charge.billing_details?.email || charge.metadata?.email;
+        const name = charge.billing_details?.name;
+        if (email && name) {
+          emailToNameMap[email] = name;
+        }
+      });
+      
+      console.log(`📊 Found ${Object.keys(emailToNameMap).length} email-name mappings from Stripe`);
+      
+      // Get all users that need updating
+      const usersQuery = `
+        SELECT id, email, full_name
+        FROM users
+        WHERE (full_name IS NULL OR full_name = 'Unknown' OR full_name = '')
+        AND email IS NOT NULL
+      `;
+      
+      const users = await client.query(usersQuery);
+      console.log(`🔍 Found ${users.rows.length} users with missing names`);
+      
+      let updatedCount = 0;
+      let errors = [];
+      
+      for (const user of users.rows) {
+        try {
+          const stripeName = emailToNameMap[user.email];
+          if (stripeName) {
+            await client.query(
+              'UPDATE users SET full_name = $1 WHERE id = $2',
+              [stripeName, user.id]
+            );
+            console.log(`✅ Updated user ${user.id} (${user.email}): ${user.full_name} -> ${stripeName}`);
+            updatedCount++;
+          } else {
+            console.log(`⚠️ No Stripe name found for user ${user.id} (${user.email})`);
+          }
+        } catch (updateError) {
+          console.error(`❌ Failed to update user ${user.id}:`, updateError);
+          errors.push({
+            user_id: user.id,
+            email: user.email,
+            error: updateError.message
+          });
+        }
+      }
+      
+      res.json({
+        success: true,
+        message: `User names updated successfully`,
+        total_users: users.rows.length,
+        updated: updatedCount,
+        errors: errors,
+        email_mappings: Object.keys(emailToNameMap).length
+      });
+      
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    console.error('❌ Error fixing user names from Stripe:', error);
+    res.status(500).json({ 
+      error: 'Failed to fix user names from Stripe', 
+      details: error.message 
+    });
+  }
+});
+
+// Manual fix for specific user names endpoint
+app.post('/api/fix-specific-user-names', async (req, res) => {
+  try {
+    console.log('🔧 Manually fixing specific user names...');
+    
+    const client = await pool.connect();
+    try {
+      // Manual mapping of email to names based on your Stripe data
+      const emailNameMappings = [
+        { email: 'kim.m.tran@att.net', name: 'neal asaad' },
+        { email: 'adri_ovallec@gmail.com', name: 'Ricardo Carvajalino' },
+        { email: 'laali06@sbcglobal.net', name: 'Laali Elkhalifa' },
+        { email: 'esterbueno2201@gmail.com', name: 'Ester Camargo Bueno' },
+        { email: 'hopedavo@gmail.com', name: 'Hope Davo' },
+        { email: 'shivani.rathore14@gmail.com', name: 'Shivani Rathore' },
+        { email: 'diamad555@yahoo.com', name: 'Diana Ahmad' },
+        { email: 'benoit.lavier@gmail.com', name: 'Benoit Lavier' },
+        { email: 'cjgoldthwaite@yahoo.com', name: 'Jennifer Goldthwaite' },
+        { email: 'mariajerry1991@icloud.com', name: 'Maria Jerry' },
+        { email: 'megdmiller@yahoo.com', name: 'Megan D Miller' },
+        { email: 'malavikanambiar81@gmail.com', name: 'Malavika Nambiar' },
+        { email: 'ashleytullier@gmail.com', name: 'Ashley Tullier' },
+        { email: 'laura.dethlefsen@gmail.com', name: 'Laura Dethlefsen' },
+        { email: 'mevillasana12@gmail.com', name: 'Mari Villasana' },
+        { email: 'natasha.hitchcock.02@gmail.com', name: 'Natasha Hitchcock' },
+        { email: 'marla@garnetcomm.com', name: 'Marla Anderson' },
+        { email: 'ninapmathew@yahoo.com', name: 'Nina P Sabanayagam' },
+        { email: 'idalisksosa@gmail.com', name: 'Idalis Sosa' },
+        { email: 'priyancp@gmail.com', name: 'Chandi Priya Nagabandi' },
+        { email: 'ana.cantu.realtor@gmail.com', name: 'Ana Cantu' },
+        { email: 'mamamiya85@gmail.com', name: 'Mamiko Isogai' },
+        { email: 'erojas303@outlook.com', name: 'Estefania Rojas' },
+        { email: 'lindarghebert@gmail.com', name: 'Lindar Cook' },
+        { email: 'brooke.hodierne@gmail.com', name: 'Brooke Hodierne' }
+      ];
+      
+      let updatedCount = 0;
+      let errors = [];
+      
+      for (const mapping of emailNameMappings) {
+        try {
+          const result = await client.query(
+            'UPDATE users SET full_name = $1 WHERE email = $2 RETURNING id, email, full_name',
+            [mapping.name, mapping.email]
+          );
+          
+          if (result.rows.length > 0) {
+            console.log(`✅ Updated user ${result.rows[0].id} (${mapping.email}): ${mapping.name}`);
+            updatedCount++;
+          } else {
+            console.log(`⚠️ No user found for email: ${mapping.email}`);
+          }
+        } catch (updateError) {
+          console.error(`❌ Failed to update user ${mapping.email}:`, updateError);
+          errors.push({
+            email: mapping.email,
+            error: updateError.message
+          });
+        }
+      }
+      
+      res.json({
+        success: true,
+        message: `Specific user names updated successfully`,
+        updated: updatedCount,
+        errors: errors
+      });
+      
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    console.error('❌ Error fixing specific user names:', error);
+    res.status(500).json({ 
+      error: 'Failed to fix specific user names', 
+      details: error.message 
+    });
+  }
+});
+
 // Webhook validation endpoint for testing
 app.post('/api/webhook/validate', async (req, res) => {
   try {
