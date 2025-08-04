@@ -660,12 +660,33 @@ async function ensureStudentsTable() {
           id SERIAL PRIMARY KEY,
           name TEXT NOT NULL,
           parent_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+          user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
           relationship TEXT,
           created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
       );
     `;
     await client.query(createStudentsTableQuery);
     console.log('Table "students" is ready (created if it did not exist).');
+    
+    // Check if 'user_id' column exists and add it if missing
+    try {
+      const checkUserIdColumnQuery = `
+        SELECT column_name 
+        FROM information_schema.columns 
+        WHERE table_schema = 'public' AND table_name='students' AND column_name='user_id';
+      `;
+      const { rows } = await client.query(checkUserIdColumnQuery);
+      
+      if (rows.length === 0) {
+        console.log('"user_id" column not found in "students" table. Adding column...');
+        await client.query('ALTER TABLE students ADD COLUMN user_id INTEGER REFERENCES users(id) ON DELETE CASCADE;');
+        console.log('"user_id" column added successfully to "students" table.');
+      } else {
+        console.log('"user_id" column already exists in "students" table.');
+      }
+    } catch (columnErr) {
+      console.log('Column check/modification not needed or failed:', columnErr.message);
+    }
     
     // Check if the relationship check constraint exists and update it if needed
     try {
@@ -5527,7 +5548,7 @@ app.post('/api/register', async (req, res) => {
     if (students && students.length) {
       const studentInsertPromises = students.map(student =>
         client.query(
-          `INSERT INTO students (parent_id, name, relationship) VALUES ($1, $2, $3)`, 
+          `INSERT INTO students (parent_id, user_id, name, relationship) VALUES ($1, $1, $2, $3)`, 
           [userId, student.name, student.relationship]
         )
       );
@@ -10927,22 +10948,29 @@ app.post('/api/fix-student-parent-ids', async (req, res) => {
   const client = await pool.connect();
 
   try {
-    // Find students that belong to this parent but have NULL parent_id
-    const fixQuery = `
+    // Find students that belong to this parent but have NULL parent_id or user_id
+    const fixParentIdQuery = `
       UPDATE students 
       SET parent_id = $1 
       WHERE user_id = $1 AND parent_id IS NULL
     `;
     
-    const result = await client.query(fixQuery, [parentUserId]);
+    const fixUserIdQuery = `
+      UPDATE students 
+      SET user_id = $1 
+      WHERE parent_id = $1 AND user_id IS NULL
+    `;
+    
+    const result1 = await client.query(fixParentIdQuery, [parentUserId]);
+    const result2 = await client.query(fixUserIdQuery, [parentUserId]);
     
     // Get updated students list
-    const studentsQuery = `SELECT id, name, parent_id FROM students WHERE parent_id = $1`;
+    const studentsQuery = `SELECT id, name, parent_id, user_id FROM students WHERE parent_id = $1 OR user_id = $1`;
     const studentsResult = await client.query(studentsQuery, [parentUserId]);
     
     res.json({
       success: true,
-      message: `Fixed ${result.rowCount} students with missing parent_id`,
+      message: `Fixed ${result1.rowCount} students with missing parent_id and ${result2.rowCount} students with missing user_id`,
       updatedStudents: studentsResult.rows,
       studentCount: studentsResult.rows.length
     });
@@ -11015,13 +11043,13 @@ app.get('/api/parent-active-students', async (req, res) => {
     
     // Fetch students linked to the parent who have active packages
     // An active package means:
-    // - It's linked to a student who is linked to the logged-in parent.
+    // - It's linked to a student who is linked to the logged-in parent (via parent_id OR user_id).
     // - (p.package_ending_date >= CURRENT_DATE OR p.package_ending_date IS NULL)
     const query = `
       SELECT DISTINCT s.id, s.name
       FROM students s
       INNER JOIN packages p ON s.id = p.student_id
-      WHERE s.parent_id = $1 -- students.parent_id is the parent's user ID
+      WHERE (s.parent_id = $1 OR s.user_id = $1) -- students.parent_id OR user_id is the parent's user ID
         AND (p.package_ending_date >= CURRENT_DATE OR p.package_ending_date IS NULL) -- Ensure package_ending_date is not in the past
       ORDER BY s.name ASC;
     `;
