@@ -11036,25 +11036,26 @@ app.get('/api/calendar-data', async (req, res) => {
     return res.status(403).json({ message: 'Forbidden: This endpoint is for parent users only.' });
   }
 
-  const userEmail = req.session.user.email;
+  const parentUserId = req.session.user.id;
   const { studentId: studentIdQuery } = req.query; // Get studentId from query parameters
   const client = await pool.connect();
   try {
-    // Base query to find active packages for the parent
+    // Base query to find active packages for the parent through their students
     let packagesQuery = `
-      SELECT id, total_lessons, package_ending_date, student_id
-      FROM packages 
-      WHERE email = $1 
-        AND (package_ending_date IS NULL OR package_ending_date >= CURRENT_DATE)
+      SELECT p.id, p.total_lessons, p.package_ending_date, p.student_id
+      FROM packages p
+      INNER JOIN students s ON p.student_id = s.id
+      WHERE s.parent_id = $1 
+        AND (p.package_ending_date IS NULL OR p.package_ending_date >= CURRENT_DATE)
     `;
-    const queryParams = [userEmail];
+    const queryParams = [parentUserId];
     let targetStudentId = null;
 
     if (studentIdQuery && studentIdQuery !== 'null' && studentIdQuery !== '') {
       const studentIdNum = parseInt(studentIdQuery, 10);
       if (!isNaN(studentIdNum) && studentIdNum > 0) {
         // Filter packages for this specific student
-        packagesQuery += ` AND student_id = $2`;
+        packagesQuery += ` AND p.student_id = $2`;
         queryParams.push(studentIdNum);
         targetStudentId = studentIdNum; // Keep track for fetching specific student's dates
       } else {
@@ -11065,7 +11066,7 @@ app.get('/api/calendar-data', async (req, res) => {
     // If studentIdQuery is null or empty, we consider all students of the parent for package details,
     // but previously_selected_dates will be for all their packages.
 
-    packagesQuery += ` ORDER BY package_ending_date ASC;`;
+    packagesQuery += ` ORDER BY p.package_ending_date ASC;`;
     const packagesResult = await client.query(packagesQuery, queryParams);
 
     if (packagesResult.rows.length === 0) {
@@ -11136,24 +11137,25 @@ app.get('/api/get-active-package-id', async (req, res) => {
     return res.status(403).json({ message: 'Forbidden: This endpoint is for parent users only.' });
   }
 
-  const userEmail = req.session.user.email; // Parent's email
+  const parentUserId = req.session.user.id; // Parent's user ID
   const { studentId: studentIdQuery } = req.query;
   const client = await pool.connect();
 
   try {
     let packageQuery = `
-      SELECT id
-      FROM packages
-      WHERE email = $1 -- Filter by parent's email
-        AND (package_ending_date IS NULL OR package_ending_date >= CURRENT_DATE)
+      SELECT p.id
+      FROM packages p
+      INNER JOIN students s ON p.student_id = s.id
+      WHERE s.parent_id = $1 -- Filter by parent's user ID through students
+        AND (p.package_ending_date IS NULL OR p.package_ending_date >= CURRENT_DATE)
     `;
-    const queryParams = [userEmail];
+    const queryParams = [parentUserId];
 
     if (studentIdQuery && studentIdQuery !== 'null' && studentIdQuery !== '') {
       const studentIdNum = parseInt(studentIdQuery, 10);
       if (!isNaN(studentIdNum) && studentIdNum > 0) {
         // If a specific studentId is provided, further filter by that student_id
-        packageQuery += ` AND student_id = $2`;
+        packageQuery += ` AND p.student_id = $2`;
         queryParams.push(studentIdNum);
       } else {
         client.release();
@@ -11166,7 +11168,7 @@ app.get('/api/get-active-package-id', async (req, res) => {
     // "All Students" might not have a single "active package ID".
     // For now, this finds the most recently purchased active package matching the criteria.
 
-    packageQuery += ` ORDER BY date_of_purchase DESC, id DESC LIMIT 1;`;
+    packageQuery += ` ORDER BY p.date_of_purchase DESC, p.id DESC LIMIT 1;`;
     
     const packageResult = await client.query(packageQuery, queryParams);
 
@@ -11218,11 +11220,12 @@ app.post('/api/save-selected-dates', async (req, res) => {
 
     // Verify the packageId belongs to the logged-in user and is active
     const verifyPackageQuery = `
-      SELECT id, total_lessons, program 
-      FROM packages 
-      WHERE id = $1 AND email = $2 AND (package_ending_date IS NULL OR package_ending_date >= CURRENT_DATE);
+      SELECT p.id, p.total_lessons, p.program 
+      FROM packages p
+      INNER JOIN students s ON p.student_id = s.id
+      WHERE p.id = $1 AND s.parent_id = $2 AND (p.package_ending_date IS NULL OR p.package_ending_date >= CURRENT_DATE);
     `;
-    const verifyResult = await client.query(verifyPackageQuery, [packageId, req.session.user.email]);
+    const verifyResult = await client.query(verifyPackageQuery, [packageId, req.session.user.id]);
     if (verifyResult.rows.length === 0) {
       await client.query('ROLLBACK');
       return res.status(403).json({ message: 'Package not found, does not belong to user, or is inactive.' });
