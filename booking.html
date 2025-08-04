@@ -359,12 +359,15 @@
             studentDropdownArea.classList.remove("hidden"); // Ensure area is visible
             studentDropdownArea.classList.add("grid", "grid-cols-1", "sm:grid-cols-2", "gap-4", "mb-4"); // Add grid styling
 
-            const createStudentButton = (id, text, isManual = false) => {
+            const createStudentButton = (id, text, isManual = false, isMyself = false) => {
               const button = document.createElement("button");
               button.type = "button"; // Important for forms
               button.dataset.studentId = id;
               if (isManual) {
                 button.dataset.manualInput = "true";
+              }
+              if (isMyself) {
+                button.dataset.myselfButton = "true";
               }
               button.className = "px-5 py-4 rounded-lg border-2 border-gray-200 hover:border-blue-300 hover:bg-gray-50 text-left text-gray-700";
               button.innerHTML = `<span class="font-medium">${text}</span>`;
@@ -373,7 +376,8 @@
                 console.log("🔍 [BUTTON CLICK DEBUG] Button clicked:", {
                   buttonId: id,
                   buttonText: text,
-                  isManual: isManual
+                  isManual: isManual,
+                  isMyself: isMyself
                 });
                 
                 document.querySelectorAll("#student-selection-dropdown-area button").forEach(btn => {
@@ -398,68 +402,47 @@
                   state.selectedStudentId = null;
                   state.selectedStudentSource = 'input';
                   nameInput.focus();
+                } else if (isMyself) {
+                  console.log("🔍 [STUDENT SELECTION DEBUG] This is the 'Myself' button");
+                  state.name = state.currentUser.fullName;
+                  state.selectedStudentId = null;
+                  state.selectedStudentSource = 'selection';
+                  nameInput.value = state.name;
+                  nameInput.readOnly = true;
                 } else {
-                  const studentIdStr = id.toString(); // id can be number or string "manual"
-                  console.log("🔍 [BUTTON CLICK DEBUG] Non-manual button clicked. studentIdStr:", studentIdStr);
-                  console.log("🔍 [BUTTON CLICK DEBUG] state.currentUser.id:", state.currentUser.id);
-
-                  if (isManual) {
-                    console.log("🔍 [BUTTON CLICK DEBUG] This should not happen - isManual is true in else branch");
-                    state.name = "";
-                    nameInput.value = "";
-                    nameInput.readOnly = false;
-                    state.selectedStudentId = null;
-                    state.selectedStudentSource = 'input';
-                    nameInput.focus();
-                  } else if (studentIdStr === state.currentUser.id.toString()) { // "Myself" selected
-                    console.log("🔍 [BUTTON CLICK DEBUG] 'Myself' selected");
-                    state.name = state.currentUser.fullName;
-                    state.selectedStudentId = null; // Requirement: null for self-booking
-                    nameInput.value = state.name;
-                    nameInput.readOnly = true;
-                    state.selectedStudentSource = 'selection';
-                  } else { // A student selected
-                    console.log("🔍 [BUTTON CLICK DEBUG] Student selected - entering student selection logic");
-                    const selectedStudent = state.studentsList.find(s => s.id.toString() === studentIdStr);
-                    console.log("🔍 [STUDENT SELECTION DEBUG] studentIdStr:", studentIdStr);
-                    console.log("🔍 [STUDENT SELECTION DEBUG] state.studentsList:", state.studentsList);
-                    console.log("🔍 [STUDENT SELECTION DEBUG] selectedStudent:", selectedStudent);
-                    
-                    // Check if this is actually a student (not the parent)
-                    // We'll use the button text to determine if it's a student or "Myself"
-                    const buttonText = text; // This is the button text passed to createStudentButton
-                    const isMyselfButton = buttonText.includes("(Myself)");
-                    
-                    if (isMyselfButton) {
-                      console.log("🔍 [STUDENT SELECTION DEBUG] This is the 'Myself' button");
-                      state.name = state.currentUser.fullName;
-                      state.selectedStudentId = null;
-                      state.selectedStudentSource = 'selection';
-                    } else if (selectedStudent) {
-                      // This is a real student
-                      console.log("🔍 [STUDENT SELECTION DEBUG] Setting student name to:", selectedStudent.student_name);
-                      state.name = selectedStudent.student_name;
-                      state.selectedStudentId = selectedStudent.id; // This should be a positive integer
-                      console.log("🔍 [STUDENT SELECTION DEBUG] State after setting student name:", {
-                        name: state.name,
-                        selectedStudentId: state.selectedStudentId,
-                        selectedStudentSource: state.selectedStudentSource
-                      });
-                    } else {
-                      // Should not happen if buttons are generated correctly
-                      console.log("🔍 [STUDENT SELECTION DEBUG] No student found for ID:", studentIdStr);
-                      state.name = "";
-                      state.selectedStudentId = null;
-                    }
-                    nameInput.value = state.name;
-                    nameInput.readOnly = true;
-                    state.selectedStudentSource = 'selection';
-                    console.log("🔍 [STUDENT SELECTION DEBUG] Final state after selection:", {
+                  // This is a real student
+                  const studentIdStr = id.toString();
+                  console.log("🔍 [BUTTON CLICK DEBUG] Student selected - entering student selection logic");
+                  console.log("🔍 [STUDENT SELECTION DEBUG] studentIdStr:", studentIdStr);
+                  console.log("🔍 [STUDENT SELECTION DEBUG] state.studentsList:", state.studentsList);
+                  
+                  const selectedStudent = state.studentsList.find(s => s.id.toString() === studentIdStr);
+                  console.log("🔍 [STUDENT SELECTION DEBUG] selectedStudent:", selectedStudent);
+                  
+                  if (selectedStudent) {
+                    console.log("🔍 [STUDENT SELECTION DEBUG] Setting student name to:", selectedStudent.student_name);
+                    state.name = selectedStudent.student_name;
+                    state.selectedStudentId = selectedStudent.id; // This should be a positive integer
+                    console.log("🔍 [STUDENT SELECTION DEBUG] State after setting student name:", {
                       name: state.name,
                       selectedStudentId: state.selectedStudentId,
                       selectedStudentSource: state.selectedStudentSource
                     });
+                  } else {
+                    // Should not happen if buttons are generated correctly
+                    console.log("🔍 [STUDENT SELECTION DEBUG] No student found for ID:", studentIdStr);
+                    state.name = "";
+                    state.selectedStudentId = null;
                   }
+                  
+                  nameInput.value = state.name;
+                  nameInput.readOnly = true;
+                  state.selectedStudentSource = 'selection';
+                  console.log("🔍 [STUDENT SELECTION DEBUG] Final state after selection:", {
+                    name: state.name,
+                    selectedStudentId: state.selectedStudentId,
+                    selectedStudentSource: state.selectedStudentSource
+                  });
                 }
                 enableNextButtons();
               });
@@ -467,7 +450,7 @@
             };
 
             // "Myself" button
-            const myselfButton = createStudentButton(state.currentUser.id.toString(), `${state.currentUser.fullName} (Myself)`);
+            const myselfButton = createStudentButton(state.currentUser.id.toString(), `${state.currentUser.fullName} (Myself)`, false, true);
             studentDropdownArea.appendChild(myselfButton);
 
             // Student buttons
@@ -484,12 +467,12 @@
                 parent_id: student.parent_id,
                 user_id: student.user_id
               });
-              const studentButton = createStudentButton(student.id.toString(), student.student_name);
+              const studentButton = createStudentButton(student.id.toString(), student.student_name, false, false);
               studentDropdownArea.appendChild(studentButton);
             });
 
             // "Enter name manually" button
-            const manualInputButton = createStudentButton("manual", "Enter name manually...", true);
+            const manualInputButton = createStudentButton("manual", "Enter name manually...", true, false);
             studentDropdownArea.appendChild(manualInputButton);
             
             // Set initial active button and name input state
@@ -501,7 +484,7 @@
                     if (preSelectedStudent) nameInput.value = preSelectedStudent.student_name;
                     else nameInput.value = state.name; // Fallback, should be set
                 } else if (state.currentUser && state.name === state.currentUser.fullName) { // "Myself" is selected (studentId is null)
-                    activeBtn = studentDropdownArea.querySelector(`button[data-student-id="${state.currentUser.id.toString()}"]`);
+                    activeBtn = studentDropdownArea.querySelector(`button[data-myself-button="true"]`);
                     nameInput.value = state.currentUser.fullName;
                 }
 
