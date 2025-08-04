@@ -12076,7 +12076,7 @@ app.get('/api/coach/schedule', ensureCoach, async (req, res) => {
 
   try {
     // Get the coach's name from the session
-    const coachName = req.session.user.firstName + ' ' + req.session.user.lastName;
+    const coachName = req.session.coachName;
     
     console.log(`🔍 Fetching schedule for coach: ${coachName} from ${start_date} to ${end_date}`);
 
