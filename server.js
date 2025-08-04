@@ -10938,7 +10938,93 @@ app.delete('/api/packages/:id', async (req, res) => {
 });
 
 
-// Fix missing parent_id for students
+// Database-wide fix for all users (admin only)
+app.post('/api/admin/fix-all-student-parent-ids', async (req, res) => {
+  // Check if user is admin
+  if (!req.session.user || !req.session.user.isAdmin) {
+    return res.status(403).json({ message: 'Forbidden: Admin access required.' });
+  }
+
+  const client = await pool.connect();
+
+  try {
+    console.log('🔧 [ADMIN FIX] Starting database-wide student parent ID fix...');
+    
+    // Get all users who are parents (not admins/coaches)
+    const usersQuery = `
+      SELECT id, first_name, last_name, email 
+      FROM users 
+      WHERE is_admin = false AND is_coach = false
+      ORDER BY id
+    `;
+    const usersResult = await client.query(usersQuery);
+    console.log(`🔧 [ADMIN FIX] Found ${usersResult.rows.length} parent users to process`);
+    
+    let totalFixed = 0;
+    let results = [];
+    
+    for (const user of usersResult.rows) {
+      try {
+        // Fix parent_id for students with user_id but no parent_id
+        const fixParentIdQuery = `
+          UPDATE students 
+          SET parent_id = $1 
+          WHERE user_id = $1 AND parent_id IS NULL
+        `;
+        
+        // Fix user_id for students with parent_id but no user_id
+        const fixUserIdQuery = `
+          UPDATE students 
+          SET user_id = $1 
+          WHERE parent_id = $1 AND user_id IS NULL
+        `;
+        
+        const result1 = await client.query(fixParentIdQuery, [user.id]);
+        const result2 = await client.query(fixUserIdQuery, [user.id]);
+        
+        const fixedCount = result1.rowCount + result2.rowCount;
+        if (fixedCount > 0) {
+          totalFixed += fixedCount;
+          results.push({
+            userId: user.id,
+            userName: `${user.first_name} ${user.last_name}`,
+            userEmail: user.email,
+            parentIdFixed: result1.rowCount,
+            userIdFixed: result2.rowCount,
+            totalFixed: fixedCount
+          });
+          console.log(`🔧 [ADMIN FIX] Fixed ${fixedCount} students for user ${user.id} (${user.first_name} ${user.last_name})`);
+        }
+      } catch (userError) {
+        console.error(`🔧 [ADMIN FIX] Error fixing user ${user.id}:`, userError);
+        results.push({
+          userId: user.id,
+          userName: `${user.first_name} ${user.last_name}`,
+          userEmail: user.email,
+          error: userError.message
+        });
+      }
+    }
+    
+    console.log(`🔧 [ADMIN FIX] Database-wide fix completed. Total students fixed: ${totalFixed}`);
+    
+    res.json({
+      success: true,
+      message: `Database-wide fix completed. Fixed ${totalFixed} students across ${results.length} users.`,
+      totalFixed,
+      usersProcessed: usersResult.rows.length,
+      results: results
+    });
+    
+  } catch (err) {
+    console.error('🔧 [ADMIN FIX] Error in database-wide fix:', err);
+    res.status(500).json({ message: 'Server error during database-wide fix' });
+  } finally {
+    client.release();
+  }
+});
+
+// Fix missing parent_id for students (individual user)
 app.post('/api/fix-student-parent-ids', async (req, res) => {
   if (!req.session.user || !req.session.user.id) {
     return res.status(401).json({ message: 'Unauthorized: User not logged in.' });
