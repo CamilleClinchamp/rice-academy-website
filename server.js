@@ -5534,11 +5534,31 @@ app.post('/api/register', async (req, res) => {
       await Promise.all(studentInsertPromises);
     }
     await client.query('COMMIT');
-    res.json({ 
-      message: 'Registration successful',
-      firstName: first_name,
+    
+    // Set up session for the newly registered user
+    req.session.user = {
+      id: userId,
+      email: email,
+      username: username,
       isAdmin: false,
-      isCoach: false
+      firstName: first_name,
+      lastName: last_name,
+      phone: phone
+    };
+    
+    res.json({ 
+      success: true,
+      message: 'Welcome to C2 Tennis Academy! Your account has been created successfully.',
+      user: {
+        id: userId,
+        firstName: first_name,
+        lastName: last_name,
+        email: email,
+        username: username,
+        isAdmin: false,
+        isCoach: false
+      },
+      redirectUrl: '/parent_portal.html'
     });
   } catch (err) {
     await client.query('ROLLBACK');
