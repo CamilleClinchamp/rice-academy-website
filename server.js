@@ -2374,6 +2374,214 @@ app.post('/api/process-charge-manual', async (req, res) => {
   }
 });
 
+// Bulk sync packages from Stripe charges endpoint
+app.post('/api/sync-packages-from-stripe', async (req, res) => {
+  const { limit = 100, days = 365, dryRun = false } = req.body;
+  
+  if (!stripe) {
+    return res.status(500).json({ error: 'Stripe not configured' });
+  }
+
+  try {
+    console.log('🔄 Starting bulk sync of packages from Stripe charges...');
+    console.log('📊 Sync parameters:', { limit, days, dryRun });
+    
+    const client = await pool.connect();
+    try {
+      // Get all successful charges from Stripe
+      console.log('🔍 Fetching charges from Stripe...');
+      const charges = await stripe.charges.list({
+        limit: limit,
+        created: {
+          gte: Math.floor((Date.now() - (days * 24 * 60 * 60 * 1000)) / 1000)
+        }
+      });
+      
+      console.log(`📦 Found ${charges.data.length} charges from Stripe`);
+      
+      // Get existing package charge IDs from database
+      const existingPackagesQuery = `
+        SELECT stripe_payment_id 
+        FROM packages 
+        WHERE stripe_payment_id IS NOT NULL
+      `;
+      const existingPackages = await client.query(existingPackagesQuery);
+      const existingChargeIds = new Set(existingPackages.rows.map(p => p.stripe_payment_id));
+      
+      console.log(`📊 Found ${existingChargeIds.size} existing packages in database`);
+      
+      // Filter charges that don't have corresponding packages
+      const missingCharges = charges.data.filter(charge => 
+        charge.status === 'succeeded' && 
+        !existingChargeIds.has(charge.id)
+      );
+      
+      console.log(`🔍 Found ${missingCharges.length} charges without corresponding packages`);
+      
+      if (missingCharges.length === 0) {
+        return res.json({
+          success: true,
+          message: 'No missing packages found',
+          total_charges: charges.data.length,
+          existing_packages: existingChargeIds.size,
+          missing_packages: 0,
+          processed: 0
+        });
+      }
+      
+      let processedCount = 0;
+      let errors = [];
+      let skippedCount = 0;
+      
+      for (const charge of missingCharges) {
+        try {
+          console.log(`🔍 Processing charge: ${charge.id}`);
+          
+          // Extract data from charge
+          const customerEmail = charge.billing_details?.email || charge.metadata?.email;
+          const accountOwnerName = charge.billing_details?.name;
+          const studentName = charge.metadata?.actualStudentName || charge.metadata?.studentName;
+          const program = charge.metadata?.program;
+          const packageDescription = charge.metadata?.packageDescription || charge.metadata?.package_name;
+          const totalLessons = parseInt(charge.metadata?.totalLessons || charge.metadata?.lesson_count || '1', 10);
+          const phone = charge.metadata?.phone;
+          
+          // Skip if missing essential data
+          if (!customerEmail || !studentName || !program) {
+            console.log(`⚠️ Skipping charge ${charge.id} - missing essential data:`, {
+              customerEmail: !!customerEmail,
+              studentName: !!studentName,
+              program: !!program
+            });
+            skippedCount++;
+            continue;
+          }
+          
+          if (dryRun) {
+            console.log(`🔍 [DRY RUN] Would create package for charge ${charge.id}:`, {
+              customerEmail,
+              accountOwnerName,
+              studentName,
+              program,
+              packageDescription,
+              totalLessons
+            });
+            processedCount++;
+            continue;
+          }
+          
+          // Process the charge using the existing handler
+          await handleChargeSucceeded(charge);
+          processedCount++;
+          console.log(`✅ Created package for charge: ${charge.id}`);
+          
+        } catch (processError) {
+          console.error(`❌ Failed to process charge ${charge.id}:`, processError);
+          errors.push({
+            charge_id: charge.id,
+            error: processError.message
+          });
+        }
+      }
+      
+      res.json({
+        success: true,
+        message: `Bulk sync completed`,
+        total_charges: charges.data.length,
+        existing_packages: existingChargeIds.size,
+        missing_packages: missingCharges.length,
+        processed: processedCount,
+        skipped: skippedCount,
+        errors: errors,
+        dry_run: dryRun
+      });
+      
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    console.error('❌ Error in bulk sync:', error);
+    res.status(500).json({ 
+      error: 'Failed to sync packages from Stripe', 
+      details: error.message 
+    });
+  }
+});
+
+// Get missing packages summary endpoint
+app.get('/api/missing-packages-summary', async (req, res) => {
+  if (!stripe) {
+    return res.status(500).json({ error: 'Stripe not configured' });
+  }
+
+  try {
+    console.log('🔍 Getting missing packages summary...');
+    
+    const client = await pool.connect();
+    try {
+      // Get recent charges from Stripe (last 30 days)
+      const thirtyDaysAgo = Math.floor((Date.now() - (30 * 24 * 60 * 60 * 1000)) / 1000);
+      const charges = await stripe.charges.list({
+        limit: 100,
+        created: { gte: thirtyDaysAgo }
+      });
+      
+      // Get existing package charge IDs
+      const existingPackagesQuery = `
+        SELECT stripe_payment_id 
+        FROM packages 
+        WHERE stripe_payment_id IS NOT NULL
+      `;
+      const existingPackages = await client.query(existingPackagesQuery);
+      const existingChargeIds = new Set(existingPackages.rows.map(p => p.stripe_payment_id));
+      
+      // Filter missing charges
+      const missingCharges = charges.data.filter(charge => 
+        charge.status === 'succeeded' && 
+        !existingChargeIds.has(charge.id)
+      );
+      
+      // Group by customer email for summary
+      const summary = {};
+      missingCharges.forEach(charge => {
+        const email = charge.billing_details?.email || charge.metadata?.email;
+        if (email) {
+          if (!summary[email]) {
+            summary[email] = {
+              customer_name: charge.billing_details?.name,
+              charges: []
+            };
+          }
+          summary[email].charges.push({
+            id: charge.id,
+            amount: charge.amount,
+            student_name: charge.metadata?.actualStudentName || charge.metadata?.studentName,
+            program: charge.metadata?.program,
+            created: new Date(charge.created * 1000).toISOString()
+          });
+        }
+      });
+      
+      res.json({
+        success: true,
+        total_charges: charges.data.length,
+        existing_packages: existingChargeIds.size,
+        missing_packages: missingCharges.length,
+        summary: summary
+      });
+      
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    console.error('❌ Error getting missing packages summary:', error);
+    res.status(500).json({ 
+      error: 'Failed to get missing packages summary', 
+      details: error.message 
+    });
+  }
+});
+
 // Webhook validation endpoint for testing
 app.post('/api/webhook/validate', async (req, res) => {
   try {
