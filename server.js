@@ -1434,7 +1434,7 @@ app.post('/api/fix-package-student', async (req, res) => {
     
     // Check if student already exists
     let studentResult = await client.query(
-      'SELECT id, full_name FROM students WHERE full_name = $1 AND parent_id = $2',
+      'SELECT id, name FROM students WHERE name = $1 AND parent_id = $2',
       [package.full_name, package.user_id]
     );
     
@@ -1443,15 +1443,15 @@ app.post('/api/fix-package-student', async (req, res) => {
     if (studentResult.rows.length > 0) {
       // Student exists, use existing ID
       studentId = studentResult.rows[0].id;
-      console.log(`👤 Found existing student: ID ${studentId}, Name: ${studentResult.rows[0].full_name}`);
+      console.log(`👤 Found existing student: ID ${studentId}, Name: ${studentResult.rows[0].name}`);
     } else {
       // Create new student
       const newStudentResult = await client.query(
-        'INSERT INTO students (full_name, parent_id) VALUES ($1, $2) RETURNING id, full_name',
+        'INSERT INTO students (name, parent_id) VALUES ($1, $2) RETURNING id, name',
         [package.full_name, package.user_id]
       );
       studentId = newStudentResult.rows[0].id;
-      console.log(`👤 Created new student: ID ${studentId}, Name: ${newStudentResult.rows[0].full_name}`);
+      console.log(`👤 Created new student: ID ${studentId}, Name: ${newStudentResult.rows[0].name}`);
     }
     
     // Update the package with student_id and account_owner_name
@@ -2356,7 +2356,7 @@ app.get('/api/students/search', async (req, res) => {
 
   try {
     const result = await pool.query(
-      'SELECT id, name, user_id FROM students WHERE LOWER(name) LIKE $1 ORDER BY name LIMIT 10',
+              'SELECT id, name, parent_id FROM students WHERE LOWER(name) LIKE $1 ORDER BY name LIMIT 10',
       [searchQuery]
     );
     res.json(result.rows);
@@ -3612,13 +3612,13 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
         if (!isNaN(parsedStudentId)) {
           // Check if this student exists and belongs to the account owner
           const studentResult = await client.query(
-            'SELECT id, full_name FROM students WHERE id = $1 AND parent_id = $2',
+            'SELECT id, name FROM students WHERE id = $1 AND parent_id = $2',
             [parsedStudentId, parentUserId]
           );
           
           if (studentResult.rows.length > 0) {
             linkedStudentId = parsedStudentId;
-            studentNameToStore = studentResult.rows[0].full_name;
+            studentNameToStore = studentResult.rows[0].name;
             console.log(`👤 Found linked student: ID ${linkedStudentId}, Name: ${studentNameToStore}`);
           } else {
             console.warn(`⚠️ Student ID ${parsedStudentId} not found or doesn't belong to account owner ${parentUserId}`);
@@ -3630,22 +3630,22 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
         
         // First, check if this student already exists for this parent
         const existingStudentResult = await client.query(
-          'SELECT id, full_name FROM students WHERE full_name = $1 AND parent_id = $2',
+          'SELECT id, name FROM students WHERE name = $1 AND parent_id = $2',
           [metadataActualStudentName, parentUserId]
         );
         
         if (existingStudentResult.rows.length > 0) {
           linkedStudentId = existingStudentResult.rows[0].id;
-          studentNameToStore = existingStudentResult.rows[0].full_name;
+          studentNameToStore = existingStudentResult.rows[0].name;
           console.log(`👤 Found existing student: ID ${linkedStudentId}, Name: ${studentNameToStore}`);
         } else {
           // Create new student for this parent
           const newStudentResult = await client.query(
-            'INSERT INTO students (full_name, parent_id) VALUES ($1, $2) RETURNING id, full_name',
+            'INSERT INTO students (name, parent_id) VALUES ($1, $2) RETURNING id, name',
             [metadataActualStudentName, parentUserId]
           );
           linkedStudentId = newStudentResult.rows[0].id;
-          studentNameToStore = newStudentResult.rows[0].full_name;
+          studentNameToStore = newStudentResult.rows[0].name;
           console.log(`👤 Created new student: ID ${linkedStudentId}, Name: ${studentNameToStore}`);
         }
       } else {
@@ -3654,11 +3654,11 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
         if (metadataActualStudentName === accountOwnerName || studentNameToStore === accountOwnerName) {
           console.log(`👤 Creating student record for account owner: ${accountOwnerName}`);
           const newStudentResult = await client.query(
-            'INSERT INTO students (full_name, parent_id) VALUES ($1, $2) RETURNING id, full_name',
+            'INSERT INTO students (name, parent_id) VALUES ($1, $2) RETURNING id, name',
             [accountOwnerName, parentUserId]
           );
           linkedStudentId = newStudentResult.rows[0].id;
-          studentNameToStore = newStudentResult.rows[0].full_name;
+          studentNameToStore = newStudentResult.rows[0].name;
           console.log(`👤 Created student record for account owner: ID ${linkedStudentId}, Name: ${studentNameToStore}`);
         }
       }
@@ -3969,7 +3969,7 @@ app.post('/api/register', async (req, res) => {
     if (students && students.length) {
       const studentInsertPromises = students.map(student =>
         client.query(
-          `INSERT INTO students (user_id, name, relationship) VALUES ($1, $2, $3)`, 
+          `INSERT INTO students (parent_id, name, relationship) VALUES ($1, $2, $3)`, 
           [userId, student.name, student.relationship]
         )
       );
@@ -4212,7 +4212,7 @@ app.get('/api/family-members', async (req, res) => {
 
     // Get all students associated with this user
     const studentsResult = await pool.query(
-      'SELECT id, name, relationship, user_id FROM students WHERE user_id = $1',
+              'SELECT id, name, relationship, parent_id FROM students WHERE parent_id = $1',
       [userId]
     );
 
@@ -5718,7 +5718,7 @@ app.put('/api/admin/lessons/group/update', async (req, res) => {
             const received_user_id = studentObj.user_id;
 
             if (received_student_id) { 
-              const studentCheck = await client.query('SELECT id, user_id FROM students WHERE id = $1', [parseInt(received_student_id, 10)]);
+              const studentCheck = await client.query('SELECT id, parent_id FROM students WHERE id = $1', [parseInt(received_student_id, 10)]);
               if (studentCheck.rows.length > 0) {
                 linkedStudentIdForDb = studentCheck.rows[0].id;
                 parentUserIdForDb = studentCheck.rows[0].user_id; 
@@ -5734,7 +5734,7 @@ app.put('/api/admin/lessons/group/update', async (req, res) => {
               }
             } else {
               const studentLookupResult = await client.query(
-                  'SELECT id, user_id FROM students WHERE LOWER(name) = LOWER($1) LIMIT 1', 
+                  'SELECT id, parent_id FROM students WHERE LOWER(name) = LOWER($1) LIMIT 1', 
                   [studentName.toLowerCase()]
               );
               if (studentLookupResult.rows.length > 0) {
@@ -8170,7 +8170,7 @@ app.get('/api/parent-players', async (req, res) => {
             u.phone,
             COALESCE(ARRAY_AGG(s.name) FILTER (WHERE s.name IS NOT NULL), '{}') AS students
           FROM users u
-          LEFT JOIN students s ON u.id = s.user_id
+          LEFT JOIN students s ON u.id = s.parent_id
           -- WHERE u.user_type = 'user' -- This column does not exist
           GROUP BY u.id, u.first_name, u.last_name, u.email, u.phone
           ORDER BY parent_name;
@@ -9247,7 +9247,7 @@ app.get('/api/parent-active-students', async (req, res) => {
       SELECT DISTINCT s.id, s.name
       FROM students s
       INNER JOIN packages p ON s.id = p.student_id
-      WHERE s.user_id = $1 -- students.user_id is the parent_id
+      WHERE s.parent_id = $1 -- students.parent_id is the parent's user ID
         AND (p.package_ending_date >= CURRENT_DATE OR p.package_ending_date IS NULL) -- Ensure package_ending_date is not in the past
       ORDER BY s.name ASC;
     `;
@@ -9291,7 +9291,7 @@ app.post('/api/student-schedule', async (req, res) => {
     await client.query('BEGIN');
 
     // 1. Verify student_id belongs to the logged-in parent
-    const studentCheckQuery = 'SELECT id FROM students WHERE id = $1 AND user_id = $2;';
+    const studentCheckQuery = 'SELECT id FROM students WHERE id = $1 AND parent_id = $2;';
     const studentCheckResult = await client.query(studentCheckQuery, [student_id, parentUserId]);
     if (studentCheckResult.rows.length === 0) {
       await client.query('ROLLBACK');
