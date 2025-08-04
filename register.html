@@ -220,7 +220,7 @@
               />
               <select
                 name="student-relationships[]"
-                class="px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                class="px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white min-w-[150px]"
                 required
               >
                 <option value="">Select Relationship</option>
@@ -274,7 +274,7 @@
       const select = document.createElement("select");
       select.name = "student-relationships[]";
       select.required = true;
-      select.className = "px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white";
+      select.className = "px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white min-w-[150px]";
       
       const defaultOption = document.createElement("option");
       defaultOption.value = "";
@@ -324,6 +324,13 @@
         password: document.getElementById('password').value, // Password should not be trimmed
         students: students
       };
+
+      // Debug logging
+      console.log('Form data being sent:', data);
+      console.log('Students array:', students);
+      
+      // Show alert with form data for debugging
+      alert(`Form submitted with ${students.length} students:\n${students.map(s => `${s.name} (${s.relationship})`).join('\n')}`);
 
       try {
         const res = await fetch('/api/register', {
