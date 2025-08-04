@@ -2582,6 +2582,111 @@ app.get('/api/missing-packages-summary', async (req, res) => {
   }
 });
 
+// Fix account owner names for existing packages endpoint
+app.post('/api/fix-account-owner-names', async (req, res) => {
+  try {
+    console.log('🔧 Fixing account owner names for existing packages...');
+    
+    const client = await pool.connect();
+    try {
+      // Get all packages that have user_id but missing account_owner_name
+      const packagesQuery = `
+        SELECT 
+          p.id,
+          p.user_id,
+          p.full_name as student_name,
+          p.email,
+          u.full_name as user_full_name
+        FROM packages p
+        LEFT JOIN users u ON p.user_id = u.id
+        WHERE p.account_owner_name IS NULL 
+        AND p.user_id IS NOT NULL
+        ORDER BY p.id
+      `;
+      
+      const packages = await client.query(packagesQuery);
+      console.log(`🔍 Found ${packages.rows.length} packages with missing account_owner_name`);
+      
+      let updatedCount = 0;
+      let errors = [];
+      
+      for (const pkg of packages.rows) {
+        try {
+          // Update the package with the account owner name
+          await client.query(
+            'UPDATE packages SET account_owner_name = $1 WHERE id = $2',
+            [pkg.user_full_name || 'Unknown', pkg.id]
+          );
+          
+          console.log(`✅ Updated package ${pkg.id}: ${pkg.student_name} -> Account Owner: ${pkg.user_full_name || 'Unknown'}`);
+          updatedCount++;
+          
+        } catch (updateError) {
+          console.error(`❌ Failed to update package ${pkg.id}:`, updateError);
+          errors.push({
+            package_id: pkg.id,
+            error: updateError.message
+          });
+        }
+      }
+      
+      res.json({
+        success: true,
+        message: `Account owner names updated successfully`,
+        total_packages: packages.rows.length,
+        updated: updatedCount,
+        errors: errors
+      });
+      
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    console.error('❌ Error fixing account owner names:', error);
+    res.status(500).json({ 
+      error: 'Failed to fix account owner names', 
+      details: error.message 
+    });
+  }
+});
+
+// Get packages with account owner info for debugging
+app.get('/api/debug/packages-account-owners', async (req, res) => {
+  try {
+    const client = await pool.connect();
+    try {
+      const query = `
+        SELECT 
+          p.id,
+          p.full_name as student_name,
+          p.email,
+          p.account_owner_name,
+          u.full_name as user_full_name,
+          p.user_id
+        FROM packages p
+        LEFT JOIN users u ON p.user_id = u.id
+        ORDER BY p.id DESC
+        LIMIT 20
+      `;
+      
+      const result = await client.query(query);
+      res.json({
+        success: true,
+        packages: result.rows
+      });
+      
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    console.error('❌ Error getting packages debug info:', error);
+    res.status(500).json({ 
+      error: 'Failed to get packages debug info', 
+      details: error.message 
+    });
+  }
+});
+
 // Webhook validation endpoint for testing
 app.post('/api/webhook/validate', async (req, res) => {
   try {
