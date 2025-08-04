@@ -10917,6 +10917,39 @@ app.delete('/api/packages/:id', async (req, res) => {
 });
 
 
+// Debug endpoint to check packages and students data
+app.get('/api/debug/parent-data', async (req, res) => {
+  if (!req.session.user || !req.session.user.id) {
+    return res.status(401).json({ message: 'Unauthorized: User not logged in.' });
+  }
+
+  const parentUserId = req.session.user.id;
+  const client = await pool.connect();
+
+  try {
+    // Get all students for this parent
+    const studentsQuery = `SELECT id, name, parent_id FROM students WHERE parent_id = $1`;
+    const studentsResult = await client.query(studentsQuery, [parentUserId]);
+    
+    // Get all packages for this parent
+    const packagesQuery = `SELECT id, student_id, user_id, package_ending_date, total_lessons, program, full_name FROM packages WHERE user_id = $1`;
+    const packagesResult = await client.query(packagesQuery, [parentUserId]);
+    
+    res.json({
+      parentUserId,
+      students: studentsResult.rows,
+      packages: packagesResult.rows,
+      studentCount: studentsResult.rows.length,
+      packageCount: packagesResult.rows.length
+    });
+  } catch (err) {
+    console.error('Error in debug endpoint:', err);
+    res.status(500).json({ message: 'Server error' });
+  } finally {
+    client.release();
+  }
+});
+
 // ---- API Endpoint for Parent's Active Students ----
 app.get('/api/parent-active-students', async (req, res) => {
   if (!req.session.user || !req.session.user.id) {
@@ -10931,6 +10964,18 @@ app.get('/api/parent-active-students', async (req, res) => {
   const client = await pool.connect();
 
   try {
+    console.log(`🔍 [PARENT ACTIVE STUDENTS DEBUG] Parent User ID: ${parentUserId}`);
+    
+    // First, let's check what students exist for this parent
+    const studentsQuery = `SELECT id, name, parent_id FROM students WHERE parent_id = $1`;
+    const studentsResult = await client.query(studentsQuery, [parentUserId]);
+    console.log(`🔍 [PARENT ACTIVE STUDENTS DEBUG] Students for parent ${parentUserId}:`, studentsResult.rows);
+    
+    // Check what packages exist for this parent
+    const packagesQuery = `SELECT id, student_id, package_ending_date, total_lessons FROM packages WHERE user_id = $1`;
+    const packagesResult = await client.query(packagesQuery, [parentUserId]);
+    console.log(`🔍 [PARENT ACTIVE STUDENTS DEBUG] Packages for parent ${parentUserId}:`, packagesResult.rows);
+    
     // Fetch students linked to the parent who have active packages
     // An active package means:
     // - It's linked to a student who is linked to the logged-in parent.
@@ -10948,6 +10993,7 @@ app.get('/api/parent-active-students', async (req, res) => {
     // - The condition for p.classes_remaining > 0 has been removed as per the new requirement.
 
     const result = await client.query(query, [parentUserId]);
+    console.log(`🔍 [PARENT ACTIVE STUDENTS DEBUG] Final result:`, result.rows);
     res.status(200).json(result.rows);
 
   } catch (err) {
