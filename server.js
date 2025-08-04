@@ -11939,6 +11939,95 @@ app.post('/api/save-selected-dates', async (req, res) => {
 
 
 
+// Coach Schedule API endpoint
+app.get('/api/coach/schedule', ensureCoach, async (req, res) => {
+  const { start_date, end_date } = req.query;
+  
+  if (!start_date || !end_date) {
+    return res.status(400).json({ 
+      success: false, 
+      error: 'start_date and end_date query parameters are required' 
+    });
+  }
+
+  try {
+    // Get the coach's name from the session
+    const coachName = req.session.user.firstName + ' ' + req.session.user.lastName;
+    
+    console.log(`🔍 Fetching schedule for coach: ${coachName} from ${start_date} to ${end_date}`);
+
+    // Query to get all scheduled lessons for this coach in the date range
+    const scheduleQuery = `
+      SELECT 
+        up.selected_date,
+        up.coach_name,
+        s.first_name as student_first_name,
+        s.last_name as student_last_name,
+        s.email as student_email,
+        s.phone as student_phone,
+        p.program,
+        p.package_name,
+        p.relationship,
+        up.id as package_date_id,
+        up.student_id,
+        up.package_id
+      FROM user_package_dates up
+      JOIN students s ON up.student_id = s.id
+      JOIN packages p ON up.package_id = p.id
+      WHERE up.coach_name = $1 
+        AND up.selected_date BETWEEN $2 AND $3
+      ORDER BY up.selected_date, up.coach_name
+    `;
+
+    const result = await pool.query(scheduleQuery, [coachName, start_date, end_date]);
+    
+    // Group the data by date and coach as expected by the frontend
+    const scheduleData = {};
+    
+    result.rows.forEach(row => {
+      const dateString = row.selected_date;
+      const coachName = row.coach_name;
+      
+      if (!scheduleData[dateString]) {
+        scheduleData[dateString] = {};
+      }
+      
+      if (!scheduleData[dateString][coachName]) {
+        scheduleData[dateString][coachName] = [];
+      }
+      
+      // Create the UserPackageDate object as expected by the frontend
+      const userPackageDate = {
+        id: row.package_date_id,
+        package_id: row.package_id,
+        student_id: row.student_id,
+        student_name: `${row.student_first_name} ${row.student_last_name}`,
+        student_email: row.student_email,
+        student_phone: row.student_phone,
+        program: row.program,
+        package_name: row.package_name,
+        relationship: row.relationship
+      };
+      
+      scheduleData[dateString][coachName].push(userPackageDate);
+    });
+
+    console.log(`🔍 Found ${result.rows.length} scheduled lessons for coach ${coachName}`);
+    
+    res.json({
+      success: true,
+      data: scheduleData
+    });
+
+  } catch (error) {
+    console.error('Error fetching coach schedule:', error);
+    res.status(500).json({ 
+      success: false, 
+      error: 'Failed to fetch schedule data' 
+    });
+  }
+});
+
 // Financials API endpoint
 app.get('/api/financials', async (req, res) => {
   const { start, end } = req.query;
