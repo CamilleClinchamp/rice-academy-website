@@ -6039,11 +6039,11 @@ app.get('/api/parent-students', async (req, res) => {
     const client = await pool.connect();
     try {
       // Assuming 'students' table has 'id' (student's PK), 'name' (student's name),
-      // and 'user_id' (FK to users.id, representing the parent_user_id)
+      // and 'parent_id' (FK to users.id, representing the parent_user_id)
       const query = `
         SELECT id, name AS student_name 
         FROM students 
-        WHERE user_id = $1 
+        WHERE parent_id = $1 
         ORDER BY name ASC;
       `;
       const result = await client.query(query, [parentUserId]);

@@ -370,6 +370,12 @@
               button.innerHTML = `<span class="font-medium">${text}</span>`;
 
               button.addEventListener("click", () => {
+                console.log("🔍 [BUTTON CLICK DEBUG] Button clicked:", {
+                  buttonId: id,
+                  buttonText: text,
+                  isManual: isManual
+                });
+                
                 document.querySelectorAll("#student-selection-dropdown-area button").forEach(btn => {
                   btn.classList.remove("border-blue-500", "bg-blue-50", "text-blue-800");
                   btn.classList.add("border-gray-200", "hover:border-blue-300", "hover:bg-gray-50", "text-gray-700");
@@ -447,7 +453,12 @@
             studentDropdownArea.appendChild(myselfButton);
 
             // Student buttons
+            console.log("🔍 [BUTTON CREATION DEBUG] Creating student buttons for:", state.studentsList);
             state.studentsList.forEach(student => {
+              console.log("🔍 [BUTTON CREATION DEBUG] Creating button for student:", {
+                id: student.id,
+                name: student.student_name
+              });
               const studentButton = createStudentButton(student.id.toString(), student.student_name);
               studentDropdownArea.appendChild(studentButton);
             });
