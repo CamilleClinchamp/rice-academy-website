@@ -1717,22 +1717,35 @@
     function createSavedDrillCard(drillPlan) {
       const div = document.createElement("div");
       // Styling similar to Lesson_display.html cards
-      div.className = "bg-white p-4 rounded-lg shadow border-l-4 border-blue-500 cursor-pointer hover:shadow-md transition-shadow";
-      div.addEventListener("click", () => showSavedDrillModal(drillPlan));
+      div.className = "bg-white p-4 rounded-lg shadow border-l-4 border-blue-500 hover:shadow-md transition-shadow";
 
       const header = document.createElement("div");
       header.className = "flex justify-between items-start mb-2";
 
       const nameElement = document.createElement("h3");
-      nameElement.className = "text-xl font-semibold text-gray-800";
+      nameElement.className = "text-xl font-semibold text-gray-800 cursor-pointer";
       nameElement.textContent = drillPlan.name;
+      nameElement.addEventListener("click", () => showSavedDrillModal(drillPlan));
+
+      const rightSection = document.createElement("div");
+      rightSection.className = "flex items-center space-x-2";
 
       const durationBadge = document.createElement("span");
       durationBadge.className = "bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-medium";
       durationBadge.textContent = `${drillPlan.duration} mins`;
 
+      const editButton = document.createElement("button");
+      editButton.className = "bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-sm font-medium transition-colors";
+      editButton.textContent = "Edit";
+      editButton.addEventListener("click", (e) => {
+        e.stopPropagation();
+        editDrillPlan(drillPlan);
+      });
+
+      rightSection.appendChild(durationBadge);
+      rightSection.appendChild(editButton);
       header.appendChild(nameElement);
-      header.appendChild(durationBadge);
+      header.appendChild(rightSection);
       div.appendChild(header);
 
       const levelElement = document.createElement("p");
@@ -1804,6 +1817,24 @@
         modalContent.appendChild(li);
       }
       modal.classList.add("active");
+    }
+
+    function editDrillPlan(drillPlan) {
+      // Switch to the create-drill page and load the lesson plan for editing
+      setActivePage('create-drill');
+      
+      // Wait for the iframe to load, then send a message to edit the lesson plan
+      setTimeout(() => {
+        const iframe = document.querySelector('#create-drill iframe');
+        if (iframe && iframe.contentWindow) {
+          iframe.contentWindow.postMessage({
+            type: 'EDIT_LESSON_PLAN',
+            lessonPlan: drillPlan
+          }, '*');
+        } else {
+          console.error('Create drill iframe not found');
+        }
+      }, 1000); // Give iframe time to load
     }
     
     // Event listener for closing the modal

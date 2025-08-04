@@ -8015,6 +8015,54 @@ app.post('/api/drills', async (req, res) => {
   }
 });
 
+// PUT /api/drills/:id - Updates a specific drill
+app.put('/api/drills/:id', async (req, res) => {
+  console.log(`[Backend Logging] PUT /api/drills/${req.params.id} HIT`);
+  const { id } = req.params;
+  const { name, description, category } = req.body;
+  const drillId = parseInt(id, 10);
+
+  if (isNaN(drillId) || drillId <= 0) {
+    return res.status(400).json({ success: false, message: 'Invalid drill ID.' });
+  }
+
+  if (!name || name.trim() === '') {
+    return res.status(400).json({ success: false, message: 'Drill name is required.' });
+  }
+
+  const client = await pool.connect();
+  try {
+    const updateQuery = `
+      UPDATE drills 
+      SET name = $1, description = $2, category = $3
+      WHERE id = $4
+      RETURNING id, name, description, category, created_at;
+    `;
+    const updateValues = [
+      name.trim(),
+      description || null,
+      category || 'other',
+      drillId
+    ];
+    const result = await client.query(updateQuery, updateValues);
+
+    if (result.rows.length === 0) {
+      console.log(`[Backend Logging] Drill ID ${drillId} not found for update.`);
+      return res.status(404).json({ success: false, message: 'Drill not found.' });
+    }
+
+    const updatedDrill = result.rows[0];
+    console.log(`[Backend Logging] Successfully updated drill ID ${drillId}.`);
+    res.status(200).json({ success: true, message: 'Drill updated successfully.', drill: updatedDrill });
+
+  } catch (err) {
+    console.error(`[Backend Logging] Error updating drill ID ${drillId}:`, err);
+    res.status(500).json({ success: false, message: 'Failed to update drill due to a server error.', error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
 // DELETE /api/drills/:id - Deletes a specific drill
 app.delete('/api/drills/:id', async (req, res) => {
   console.log(`[Backend Logging] DELETE /api/drills/${req.params.id} HIT`);
@@ -8219,6 +8267,85 @@ app.put('/api/lesson-plans/:id', async (req, res) => {
   } catch (err) {
     console.error('[Backend Logging] Error updating lesson date:', err);
     res.status(500).json({ success: false, message: 'Failed to update lesson date.', error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+// ---- API Endpoint for Updating Lesson Plan with Drills ----
+app.put('/api/lesson-plans/:id/update', async (req, res) => {
+  const { id } = req.params;
+  const { title, skill_level, lesson_date, drills } = req.body;
+  
+  console.log(`[Backend Logging] PUT /api/lesson-plans/${id}/update HIT`);
+  console.log(`[Backend Logging] Updating lesson ${id} with:`, { title, skill_level, lesson_date, drillsCount: drills?.length });
+  
+  if (!title || !skill_level || !lesson_date || !drills || !Array.isArray(drills)) {
+    return res.status(400).json({ success: false, message: 'Missing required fields: title, skill_level, lesson_date, and drills array.' });
+  }
+
+  if (drills.some(drill => !drill.name || drill.duration === undefined || drill.position === undefined)) {
+    return res.status(400).json({ success: false, message: 'Each drill must have a name, duration, and position.' });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // Calculate total duration from drills
+    const totalDuration = drills.reduce((sum, drill) => sum + (drill.duration || 0), 0);
+
+    // Update the lesson
+    const lessonUpdateQuery = `
+      UPDATE lessons 
+      SET title = $1, skill_level = $2, lesson_date = $3, duration = $4
+      WHERE id = $5
+      RETURNING id, title, skill_level, lesson_date, duration;
+    `;
+    const lessonUpdateValues = [title, skill_level, lesson_date, totalDuration, id];
+    const lessonResult = await client.query(lessonUpdateQuery, lessonUpdateValues);
+    
+    if (lessonResult.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, message: 'Lesson not found.' });
+    }
+
+    // Delete existing activities for this lesson
+    await client.query('DELETE FROM lesson_activities WHERE lesson_id = $1', [id]);
+
+    // Insert new activities
+    const activityInsertPromises = drills.map(drill => {
+      const activityInsertQuery = `
+        INSERT INTO lesson_activities (lesson_id, name, description, category, color, position, duration)
+        VALUES ($1, $2, $3, $4, $5, $6, $7);
+      `;
+      const activityInsertValues = [
+        id,
+        drill.name,
+        drill.description || null,
+        drill.category || null,
+        drill.color || null,
+        drill.position,
+        drill.duration
+      ];
+      return client.query(activityInsertQuery, activityInsertValues);
+    });
+
+    await Promise.all(activityInsertPromises);
+
+    await client.query('COMMIT');
+    
+    console.log(`[Backend Logging] Lesson ${id} updated successfully with ${drills.length} drills.`);
+    res.status(200).json({ 
+      success: true, 
+      message: 'Lesson plan updated successfully.',
+      lesson: lessonResult.rows[0]
+    });
+
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('[Backend Logging] Error updating lesson plan:', err);
+    res.status(500).json({ success: false, message: 'Failed to update lesson plan.', error: err.message });
   } finally {
     client.release();
   }
