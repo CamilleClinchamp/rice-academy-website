@@ -224,9 +224,9 @@
                 required
               >
                 <option value="">Select Relationship</option>
-                <option value="child">Child</option>
-                <option value="parent">Parent</option>
-                <option value="spouse">Spouse</option>
+                <option value="Child">Child</option>
+                <option value="Parent">Parent</option>
+                <option value="Spouse">Spouse</option>
               </select>
               <button
                 type="button"
@@ -281,11 +281,11 @@
       defaultOption.textContent = "Select Relationship";
       select.appendChild(defaultOption);
       
-      const relationships = ["child", "parent", "spouse"];
+      const relationships = ["Child", "Parent", "Spouse"];
       relationships.forEach(rel => {
         const option = document.createElement("option");
         option.value = rel;
-        option.textContent = rel.charAt(0).toUpperCase() + rel.slice(1);
+        option.textContent = rel;
         select.appendChild(option);
       });
 
@@ -328,9 +328,6 @@
       // Debug logging
       console.log('Form data being sent:', data);
       console.log('Students array:', students);
-      
-      // Show alert with form data for debugging
-      alert(`Form submitted with ${students.length} students:\n${students.map(s => `${s.name} (${s.relationship})`).join('\n')}`);
 
       try {
         const res = await fetch('/api/register', {

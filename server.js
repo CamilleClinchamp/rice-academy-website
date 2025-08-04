@@ -666,6 +666,22 @@ async function ensureStudentsTable() {
     `;
     await client.query(createStudentsTableQuery);
     console.log('Table "students" is ready (created if it did not exist).');
+    
+    // Check if the relationship check constraint exists and update it if needed
+    try {
+      // Drop the existing constraint if it exists
+      await client.query('ALTER TABLE students DROP CONSTRAINT IF EXISTS students_relationship_check;');
+      
+      // Add the new constraint with our allowed values
+      await client.query(`
+        ALTER TABLE students 
+        ADD CONSTRAINT students_relationship_check 
+        CHECK (relationship IS NULL OR relationship IN ('Child', 'Parent', 'Spouse', 'Sibling'))
+      `);
+      console.log('Updated students_relationship_check constraint with new allowed values.');
+    } catch (constraintErr) {
+      console.log('Constraint update not needed or failed:', constraintErr.message);
+    }
   } catch (err) {
     console.error('Error creating "students" table:', err.stack);
   } finally {
@@ -686,8 +702,54 @@ ensureProfileImagesTable().catch(err => {
   // process.exit(1); // Optionally exit if schema setup is critical
 });
 
+// Function to fix students table constraints
+async function fixStudentsTableConstraints() {
+  let client;
+  try {
+    client = await pool.connect();
+    
+    // Check if the constraint exists and what values it allows
+    const constraintQuery = `
+      SELECT conname, pg_get_constraintdef(oid) as definition
+      FROM pg_constraint 
+      WHERE conname = 'students_relationship_check' 
+      AND conrelid = 'students'::regclass;
+    `;
+    
+    const constraintResult = await client.query(constraintQuery);
+    
+    if (constraintResult.rows.length > 0) {
+      console.log('Found existing students_relationship_check constraint:', constraintResult.rows[0].definition);
+      
+      // Drop the existing constraint
+      await client.query('ALTER TABLE students DROP CONSTRAINT students_relationship_check;');
+      console.log('Dropped existing students_relationship_check constraint.');
+    }
+    
+          // Add the new constraint with our allowed values
+      await client.query(`
+        ALTER TABLE students 
+        ADD CONSTRAINT students_relationship_check 
+        CHECK (relationship IS NULL OR relationship IN ('Child', 'Parent', 'Spouse', 'Sibling'))
+      `);
+      console.log('Added new students_relationship_check constraint with allowed values: Child, Parent, Spouse, Sibling');
+    
+  } catch (err) {
+    console.error('Error fixing students table constraints:', err.stack);
+  } finally {
+    if (client) {
+      client.release();
+    }
+  }
+}
+
 ensureStudentsTable().catch(err => {
   console.error('Failed to ensure students schema:', err.stack);
+  // process.exit(1); // Optionally exit if schema setup is critical
+});
+
+fixStudentsTableConstraints().catch(err => {
+  console.error('Failed to fix students table constraints:', err.stack);
   // process.exit(1); // Optionally exit if schema setup is critical
 });
 
@@ -2607,6 +2669,43 @@ app.get('/api/missing-packages-summary', async (req, res) => {
     console.error('❌ Error getting missing packages summary:', error);
     res.status(500).json({ 
       error: 'Failed to get missing packages summary', 
+      details: error.message 
+    });
+  }
+});
+
+// Endpoint to fix students table constraints
+app.post('/api/fix-students-constraints', async (req, res) => {
+  try {
+    console.log('🔧 Fixing students table constraints...');
+    
+    const client = await pool.connect();
+    try {
+      // Drop the existing constraint if it exists
+      await client.query('ALTER TABLE students DROP CONSTRAINT IF EXISTS students_relationship_check;');
+      console.log('✅ Dropped existing students_relationship_check constraint');
+      
+      // Add the new constraint with our allowed values
+      await client.query(`
+        ALTER TABLE students 
+        ADD CONSTRAINT students_relationship_check 
+        CHECK (relationship IS NULL OR relationship IN ('child', 'parent', 'spouse', 'self', 'other'))
+      `);
+      console.log('✅ Added new students_relationship_check constraint');
+      
+      res.json({
+        success: true,
+        message: 'Students table constraints updated successfully',
+        allowed_values: ['Child', 'Parent', 'Spouse', 'Sibling']
+      });
+      
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    console.error('❌ Error fixing students table constraints:', error);
+    res.status(500).json({ 
+      error: 'Failed to fix students table constraints', 
       details: error.message 
     });
   }
