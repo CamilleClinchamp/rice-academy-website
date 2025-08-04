@@ -11128,6 +11128,86 @@ app.get('/api/calendar-data', async (req, res) => {
   }
 });
 
+// ---- API Endpoint to fix student_id for packages ----
+app.post('/api/fix-package-student-ids', async (req, res) => {
+  try {
+    console.log('🔧 Fixing student_id for packages...');
+    
+    const client = await pool.connect();
+    try {
+      // Get all packages that have full_name but missing or incorrect student_id
+      const packagesQuery = `
+        SELECT 
+          id,
+          full_name,
+          student_id,
+          email
+        FROM packages
+        WHERE full_name IS NOT NULL
+        ORDER BY id
+      `;
+      
+      const packages = await client.query(packagesQuery);
+      console.log(`🔍 Found ${packages.rows.length} packages to check`);
+      
+      let updatedCount = 0;
+      let errors = [];
+      
+      for (const pkg of packages.rows) {
+        try {
+          // Find the student by name and parent email
+          const studentQuery = `
+            SELECT s.id 
+            FROM students s
+            INNER JOIN users u ON s.parent_id = u.id
+            WHERE s.name = $1 AND u.email = $2
+          `;
+          const studentResult = await client.query(studentQuery, [pkg.full_name, pkg.email]);
+          
+          if (studentResult.rows.length > 0) {
+            const studentId = studentResult.rows[0].id;
+            
+            // Update the package with the correct student_id
+            await client.query(
+              'UPDATE packages SET student_id = $1 WHERE id = $2',
+              [studentId, pkg.id]
+            );
+            
+            console.log(`✅ Updated package ${pkg.id}: ${pkg.full_name} -> student_id: ${studentId}`);
+            updatedCount++;
+          } else {
+            console.log(`⚠️ No student found for package ${pkg.id}: ${pkg.full_name} (${pkg.email})`);
+          }
+          
+        } catch (updateError) {
+          console.error(`❌ Failed to update package ${pkg.id}:`, updateError);
+          errors.push({
+            package_id: pkg.id,
+            error: updateError.message
+          });
+        }
+      }
+      
+      res.json({
+        success: true,
+        message: `Package student_id values updated successfully`,
+        total_packages: packages.rows.length,
+        updated: updatedCount,
+        errors: errors
+      });
+      
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    console.error('❌ Error fixing package student_id values:', error);
+    res.status(500).json({ 
+      error: 'Failed to fix package student_id values', 
+      details: error.message 
+    });
+  }
+});
+
 // ---- API Endpoint to get active package ID for the logged-in parent (and optionally student) ----
 app.get('/api/get-active-package-id', async (req, res) => {
   if (!req.session.user || !req.session.user.email) {
