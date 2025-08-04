@@ -424,7 +424,11 @@
                     console.log("🔍 [STUDENT SELECTION DEBUG] studentIdStr:", studentIdStr);
                     console.log("🔍 [STUDENT SELECTION DEBUG] state.studentsList:", state.studentsList);
                     console.log("🔍 [STUDENT SELECTION DEBUG] selectedStudent:", selectedStudent);
-                    if (selectedStudent) {
+                    
+                    // Additional check: if the selected student has the same ID as the parent,
+                    // we need to distinguish between them. Let's check if this is actually a student
+                    // by looking at the student name vs parent name
+                    if (selectedStudent && selectedStudent.student_name !== state.currentUser.fullName) {
                       console.log("🔍 [STUDENT SELECTION DEBUG] Setting student name to:", selectedStudent.student_name);
                       state.name = selectedStudent.student_name;
                       state.selectedStudentId = selectedStudent.id; // This should be a positive integer
@@ -433,6 +437,12 @@
                         selectedStudentId: state.selectedStudentId,
                         selectedStudentSource: state.selectedStudentSource
                       });
+                    } else if (selectedStudent && selectedStudent.student_name === state.currentUser.fullName) {
+                      // This is actually "Myself" - the student record is the same as the parent
+                      console.log("🔍 [STUDENT SELECTION DEBUG] Student name matches parent - treating as 'Myself'");
+                      state.name = state.currentUser.fullName;
+                      state.selectedStudentId = null;
+                      state.selectedStudentSource = 'selection';
                     } else {
                       // Should not happen if buttons are generated correctly
                       console.log("🔍 [STUDENT SELECTION DEBUG] No student found for ID:", studentIdStr);
@@ -460,10 +470,17 @@
 
             // Student buttons
             console.log("🔍 [BUTTON CREATION DEBUG] Creating student buttons for:", state.studentsList);
+            console.log("🔍 [BUTTON CREATION DEBUG] Current user data:", {
+              id: state.currentUser.id,
+              fullName: state.currentUser.fullName,
+              email: state.currentUser.email
+            });
             state.studentsList.forEach(student => {
               console.log("🔍 [BUTTON CREATION DEBUG] Creating button for student:", {
                 id: student.id,
-                name: student.student_name
+                name: student.student_name,
+                parent_id: student.parent_id,
+                user_id: student.user_id
               });
               const studentButton = createStudentButton(student.id.toString(), student.student_name);
               studentDropdownArea.appendChild(studentButton);
