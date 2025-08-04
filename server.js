@@ -1395,6 +1395,46 @@ app.get('/api/webhook/health', (req, res) => {
   });
 });
 
+// Test endpoint to manually process a Stripe session
+app.post('/api/test-process-session', async (req, res) => {
+  const { sessionId } = req.body;
+  
+  if (!sessionId) {
+    return res.status(400).json({ error: 'Session ID is required' });
+  }
+
+  try {
+    console.log('🧪 Manually processing session:', sessionId);
+    
+    // Fetch the session from Stripe
+    const session = await stripe.checkout.sessions.retrieve(sessionId);
+    console.log('📋 Retrieved session:', {
+      id: session.id,
+      amount_total: session.amount_total,
+      customer_email: session.customer_details?.email,
+      payment_status: session.payment_status,
+      status: session.status
+    });
+
+    // Process the session
+    await handleCheckoutSessionCompleted(session);
+    
+    res.json({ 
+      success: true, 
+      message: 'Session processed successfully',
+      session: {
+        id: session.id,
+        amount_total: session.amount_total,
+        customer_email: session.customer_details?.email,
+        payment_status: session.payment_status
+      }
+    });
+  } catch (error) {
+    console.error('❌ Error processing session:', error);
+    res.status(500).json({ error: 'Failed to process session', details: error.message });
+  }
+});
+
 // Webhook validation endpoint for testing
 app.post('/api/webhook/validate', async (req, res) => {
   try {
@@ -3394,6 +3434,13 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
     // Determine the primary email for user lookup
     const customerEmail = session.customer_details?.email || metadataEmail;
 
+    console.log('📧 Package creation - Email details:', {
+      sessionId: session.id,
+      customerEmail,
+      metadataEmail,
+      customerDetails: session.customer_details
+    });
+
     // Validate required metadata
     if (!customerEmail) {
       console.error('❌ Package creation failed: Missing customer email', {
@@ -3460,21 +3507,72 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
       return { success: false, error: 'Invalid program name in metadata or product info' };
     }
 
-    // Find user (parent) by email
+    // Find user (parent/account owner) by email
     let parentUserId = null;
     let studentNameToStore = metadataActualStudentName || studentName || customerEmail;
     let linkedStudentId = null;
+    let accountOwnerName = null;
 
-    const userResult = await client.query('SELECT id FROM users WHERE email = $1 LIMIT 1', [customerEmail]);
+    console.log('👤 Looking up account owner and student:', {
+      customerEmail,
+      actualStudentName: metadataActualStudentName,
+      studentName,
+      selectedStudentId: metadataSelectedStudentId
+    });
+
+    const userResult = await client.query('SELECT id, full_name FROM users WHERE email = $1 LIMIT 1', [customerEmail]);
     if (userResult.rows.length > 0) {
       parentUserId = userResult.rows[0].id;
+      accountOwnerName = userResult.rows[0].full_name;
+      console.log(`👤 Found account owner: ID ${parentUserId}, Name: ${accountOwnerName}`);
       
-      if (metadataSelectedStudentId && metadataSelectedStudentId !== parentUserId.toString()) {
+      // Handle student information
+      if (metadataSelectedStudentId && metadataSelectedStudentId.trim() !== '') {
         const parsedStudentId = parseInt(metadataSelectedStudentId, 10);
         if (!isNaN(parsedStudentId)) {
-          linkedStudentId = parsedStudentId;
+          // Check if this student exists and belongs to the account owner
+          const studentResult = await client.query(
+            'SELECT id, full_name FROM students WHERE id = $1 AND parent_id = $2',
+            [parsedStudentId, parentUserId]
+          );
+          
+          if (studentResult.rows.length > 0) {
+            linkedStudentId = parsedStudentId;
+            studentNameToStore = studentResult.rows[0].full_name;
+            console.log(`👤 Found linked student: ID ${linkedStudentId}, Name: ${studentNameToStore}`);
+          } else {
+            console.warn(`⚠️ Student ID ${parsedStudentId} not found or doesn't belong to account owner ${parentUserId}`);
+          }
         }
+      } else if (metadataActualStudentName && metadataActualStudentName !== customerEmail) {
+        // If no student ID but we have a different student name, try to find/create the student
+        console.log(`👤 Looking for student with name: ${metadataActualStudentName}`);
+        
+        // First, check if this student already exists for this parent
+        const existingStudentResult = await client.query(
+          'SELECT id, full_name FROM students WHERE full_name = $1 AND parent_id = $2',
+          [metadataActualStudentName, parentUserId]
+        );
+        
+        if (existingStudentResult.rows.length > 0) {
+          linkedStudentId = existingStudentResult.rows[0].id;
+          studentNameToStore = existingStudentResult.rows[0].full_name;
+          console.log(`👤 Found existing student: ID ${linkedStudentId}, Name: ${studentNameToStore}`);
+        } else {
+          // Create new student for this parent
+          const newStudentResult = await client.query(
+            'INSERT INTO students (full_name, parent_id) VALUES ($1, $2) RETURNING id, full_name',
+            [metadataActualStudentName, parentUserId]
+          );
+          linkedStudentId = newStudentResult.rows[0].id;
+          studentNameToStore = newStudentResult.rows[0].full_name;
+          console.log(`👤 Created new student: ID ${linkedStudentId}, Name: ${studentNameToStore}`);
+        }
+      } else {
+        console.log(`👤 No specific student identified, using account owner name: ${studentNameToStore}`);
       }
+    } else {
+      console.warn(`⚠️ No user found with email: ${customerEmail}`);
     }
 
     // Determine total lessons from metadata or fallback
@@ -3496,29 +3594,51 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
     // Insert the package with proper null handling
     const packageInsertQuery = `
       INSERT INTO packages (
-        user_id, full_name, program, package, email, phone, date_of_purchase, total_lessons, classes_remaining, package_ending_date, stripe_payment_id, student_id
-      ) VALUES ($1, $2, $3, $4, $5, $6, CURRENT_DATE, $7, $8, $9, $10, $11)
+        user_id, full_name, program, package, email, phone, date_of_purchase, total_lessons, classes_remaining, package_ending_date, stripe_payment_id, student_id, account_owner_name
+      ) VALUES ($1, $2, $3, $4, $5, $6, CURRENT_DATE, $7, $8, $9, $10, $11, $12)
       RETURNING id;
     `;
     
     const packageValues = [
-      parentUserId, // user_id (parent's user ID)
-      studentNameToStore || 'Unknown Student', // full_name (fallback)
+      parentUserId, // user_id (account owner's user ID)
+      studentNameToStore || 'Unknown Student', // full_name (student's name)
       finalProgram.trim(), // program (trimmed) - using finalProgram
       finalPackageDescription, // package name/description - using finalPackageDescription
-      customerEmail, // email
+      customerEmail, // email (account owner's email)
       metadataPhone || null, // phone
       totalLessons, // total_lessons
       classesRemaining, // classes_remaining
       packageEndingDate, // package_ending_date
       session.id, // stripe_payment_id (Stripe session ID)
-      linkedStudentId // student_id (null for parent/self, or the student's ID)
+      linkedStudentId, // student_id (actual student's ID)
+      accountOwnerName // account_owner_name (person who bought the package)
     ];
+
+    console.log('📦 Package insertion details:', {
+      user_id: parentUserId, // Account owner
+      full_name: studentNameToStore, // Student name
+      student_id: linkedStudentId, // Student ID
+      email: customerEmail, // Account owner email
+      program: finalProgram,
+      package: finalPackageDescription,
+      account_owner_name: accountOwnerName
+    });
 
     const newPackageResult = await client.query(packageInsertQuery, packageValues);
     const packageId = newPackageResult.rows[0].id;
 
     console.log(`✅ Successfully created package ID ${packageId} for user ${customerEmail}, student: ${studentNameToStore}, program: ${finalProgram}`);
+    console.log('📦 Package details stored:', {
+      packageId,
+      email: customerEmail,
+      accountOwnerName: accountOwnerName,
+      studentName: studentNameToStore,
+      studentId: linkedStudentId,
+      program: finalProgram,
+      packageDescription: finalPackageDescription,
+      totalLessons,
+      classesRemaining: classesRemaining
+    });
     
     return { 
       success: true, 
@@ -3526,6 +3646,8 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
       data: {
         user_id: parentUserId,
         full_name: studentNameToStore,
+        student_id: linkedStudentId,
+        account_owner_name: accountOwnerName,
         program,
         email: customerEmail,
         total_lessons: totalLessons,
@@ -8700,6 +8822,39 @@ ensurePackagesTable().catch(err => {
   // process.exit(1); // Optionally exit if schema setup is critical
 });
 
+// Function to ensure 'account_owner_name' column exists in packages table
+async function ensurePackagesAccountOwnerColumn() {
+  let client;
+  try {
+    client = await pool.connect();
+    const checkColumnQuery = `
+      SELECT column_name 
+      FROM information_schema.columns 
+      WHERE table_schema = 'public' AND table_name='packages' AND column_name='account_owner_name';
+    `;
+    let { rows } = await client.query(checkColumnQuery);
+
+    if (rows.length === 0) {
+      console.log('"account_owner_name" column not found in "packages" table. Attempting to add it...');
+      await client.query('ALTER TABLE packages ADD COLUMN account_owner_name TEXT;');
+      console.log('"account_owner_name" column added successfully to "packages" table.');
+    } else {
+      console.log('"account_owner_name" column already exists in "packages" table.');
+    }
+  } catch (err) {
+    console.error('Error ensuring packages account_owner_name column:', err.stack);
+  } finally {
+    if (client) {
+      client.release();
+    }
+  }
+}
+
+// Call this function at startup
+ensurePackagesAccountOwnerColumn().catch(err => {
+  console.error('Failed to ensure packages account_owner_name column:', err.stack);
+});
+
 // API endpoint for fetching package data
 app.get('/api/packages', async (req, res) => {
   // Basic admin check, adjust as necessary for your auth system
@@ -8843,14 +8998,39 @@ app.get('/api/parent/my-packages', async (req, res) => {
   }
 
   const userEmail = req.session.user.email;
+  console.log('🔍 Parent portal requesting packages for email:', userEmail);
+  
   const client = await pool.connect();
   try {
+    // First, let's check what packages exist in the database
+    const allPackagesQuery = `
+      SELECT 
+        id, 
+        program, 
+        package AS package_name, 
+        email,
+        student_id,
+        account_owner_name,
+        full_name AS student_name,
+        TO_CHAR(date_of_purchase, 'YYYY-MM-DD HH24:MI:SS') AS date_of_purchase, 
+        TO_CHAR(package_ending_date, 'YYYY-MM-DD') AS package_ending_date,
+        total_lessons
+      FROM packages
+      ORDER BY date_of_purchase DESC
+      LIMIT 10;
+    `;
+    const allPackagesResult = await client.query(allPackagesQuery);
+    console.log('📦 All packages in database:', allPackagesResult.rows);
+
+    // Now get packages for the specific user
     const query = `
       SELECT 
         id, 
         program, 
         package AS package_name, 
         student_id, -- Added student_id
+        account_owner_name,
+        full_name AS student_name,
         TO_CHAR(date_of_purchase, 'YYYY-MM-DD HH24:MI:SS') AS date_of_purchase, 
         TO_CHAR(package_ending_date, 'YYYY-MM-DD') AS package_ending_date,
         total_lessons
@@ -8859,7 +9039,32 @@ app.get('/api/parent/my-packages', async (req, res) => {
       ORDER BY date_of_purchase DESC;
     `;
     const { rows } = await client.query(query, [userEmail]);
-    res.status(200).json(rows);
+    console.log('📦 Packages found for user:', rows);
+    
+    // If no packages found, also check by user ID (in case email doesn't match)
+    if (rows.length === 0 && req.session.user.id) {
+      console.log('🔍 No packages found by email, checking by user ID:', req.session.user.id);
+      const userQuery = `
+        SELECT 
+          id, 
+          program, 
+          package AS package_name, 
+          student_id,
+          account_owner_name,
+          full_name AS student_name,
+          TO_CHAR(date_of_purchase, 'YYYY-MM-DD HH24:MI:SS') AS date_of_purchase, 
+          TO_CHAR(package_ending_date, 'YYYY-MM-DD') AS package_ending_date,
+          total_lessons
+        FROM packages
+        WHERE user_id = $1
+        ORDER BY date_of_purchase DESC;
+      `;
+      const userRows = await client.query(userQuery, [req.session.user.id]);
+      console.log('📦 Packages found by user ID:', userRows.rows);
+      res.status(200).json(userRows.rows);
+    } else {
+      res.status(200).json(rows);
+    }
   } catch (err) {
     console.error('Error fetching packages for parent portal:', err);
     res.status(500).json({ message: 'Failed to fetch your packages due to a server error.' });
