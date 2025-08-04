@@ -2650,6 +2650,93 @@ app.post('/api/fix-account-owner-names', async (req, res) => {
   }
 });
 
+// Fix missing classes_remaining and total_lessons for packages endpoint
+app.post('/api/fix-package-classes', async (req, res) => {
+  try {
+    console.log('🔧 Fixing missing classes_remaining and total_lessons for packages...');
+    
+    const client = await pool.connect();
+    try {
+      // Get all packages that have null classes_remaining or total_lessons
+      const packagesQuery = `
+        SELECT 
+          id,
+          program,
+          total_lessons,
+          classes_remaining,
+          package_ending_date
+        FROM packages
+        WHERE (classes_remaining IS NULL OR total_lessons IS NULL)
+        ORDER BY id
+      `;
+      
+      const packages = await client.query(packagesQuery);
+      console.log(`🔍 Found ${packages.rows.length} packages with missing classes data`);
+      
+      let updatedCount = 0;
+      let errors = [];
+      
+      for (const pkg of packages.rows) {
+        try {
+          // Calculate total lessons based on program
+          let totalLessons = 1; // Default
+          if (pkg.program) {
+            if (pkg.program.includes('5 Classes')) {
+              totalLessons = 5;
+            } else if (pkg.program.includes('4 Classes')) {
+              totalLessons = 4;
+            } else if (pkg.program.includes('2 Classes')) {
+              totalLessons = 2;
+            } else if (pkg.program.includes('3 Classes') || pkg.program.includes('3/wk')) {
+              totalLessons = 3;
+            } else if (pkg.program.includes('Private')) {
+              totalLessons = 1;
+            } else if (pkg.program.includes('Day Pass')) {
+              totalLessons = 1;
+            }
+          }
+          
+          // Set classes_remaining equal to total_lessons
+          const classesRemaining = totalLessons;
+          
+          // Update the package
+          await client.query(
+            'UPDATE packages SET total_lessons = $1, classes_remaining = $2 WHERE id = $3',
+            [totalLessons, classesRemaining, pkg.id]
+          );
+          
+          console.log(`✅ Updated package ${pkg.id}: ${pkg.program} -> Total: ${totalLessons}, Remaining: ${classesRemaining}`);
+          updatedCount++;
+          
+        } catch (updateError) {
+          console.error(`❌ Failed to update package ${pkg.id}:`, updateError);
+          errors.push({
+            package_id: pkg.id,
+            error: updateError.message
+          });
+        }
+      }
+      
+      res.json({
+        success: true,
+        message: `Package classes data updated successfully`,
+        total_packages: packages.rows.length,
+        updated: updatedCount,
+        errors: errors
+      });
+      
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    console.error('❌ Error fixing package classes:', error);
+    res.status(500).json({ 
+      error: 'Failed to fix package classes', 
+      details: error.message 
+    });
+  }
+});
+
 // Get packages with account owner info for debugging
 app.get('/api/debug/packages-account-owners', async (req, res) => {
   try {
@@ -2662,7 +2749,10 @@ app.get('/api/debug/packages-account-owners', async (req, res) => {
           p.email,
           p.account_owner_name,
           u.full_name as user_full_name,
-          p.user_id
+          p.user_id,
+          p.classes_remaining,
+          p.total_lessons,
+          p.package_ending_date
         FROM packages p
         LEFT JOIN users u ON p.user_id = u.id
         ORDER BY p.id DESC
