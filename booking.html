@@ -391,6 +391,7 @@
                 nameInput.classList.remove("border-red-500");
 
                 if (isManual) {
+                  console.log("🔍 [BUTTON CLICK DEBUG] Manual input selected");
                   state.name = "";
                   nameInput.value = "";
                   nameInput.readOnly = false;
@@ -399,8 +400,11 @@
                   nameInput.focus();
                 } else {
                   const studentIdStr = id.toString(); // id can be number or string "manual"
+                  console.log("🔍 [BUTTON CLICK DEBUG] Non-manual button clicked. studentIdStr:", studentIdStr);
+                  console.log("🔍 [BUTTON CLICK DEBUG] state.currentUser.id:", state.currentUser.id);
 
                   if (isManual) {
+                    console.log("🔍 [BUTTON CLICK DEBUG] This should not happen - isManual is true in else branch");
                     state.name = "";
                     nameInput.value = "";
                     nameInput.readOnly = false;
@@ -408,12 +412,14 @@
                     state.selectedStudentSource = 'input';
                     nameInput.focus();
                   } else if (studentIdStr === state.currentUser.id.toString()) { // "Myself" selected
+                    console.log("🔍 [BUTTON CLICK DEBUG] 'Myself' selected");
                     state.name = state.currentUser.fullName;
                     state.selectedStudentId = null; // Requirement: null for self-booking
                     nameInput.value = state.name;
                     nameInput.readOnly = true;
                     state.selectedStudentSource = 'selection';
                   } else { // A student selected
+                    console.log("🔍 [BUTTON CLICK DEBUG] Student selected - entering student selection logic");
                     const selectedStudent = state.studentsList.find(s => s.id.toString() === studentIdStr);
                     console.log("🔍 [STUDENT SELECTION DEBUG] studentIdStr:", studentIdStr);
                     console.log("🔍 [STUDENT SELECTION DEBUG] state.studentsList:", state.studentsList);
