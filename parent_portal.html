@@ -214,6 +214,21 @@
       renderPage();
     }
 
+    // Add global fix function for easy access
+    window.fixStudentParentIds = async () => {
+      try {
+        const response = await fetch('/api/fix-student-parent-ids', { method: 'POST' });
+        const result = await response.json();
+        console.log('🔧 [FIX RESULT]:', result);
+        if (result.success) {
+          console.log('✅ Students fixed! Refreshing page...');
+          setTimeout(() => window.location.reload(), 1000);
+        }
+      } catch (error) {
+        console.error('❌ Error fixing students:', error);
+      }
+    };
+
     // Initialize with dashboard
     document.addEventListener('DOMContentLoaded', async () => {
       let userName = 'Parent'; // Default name

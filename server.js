@@ -10917,6 +10917,43 @@ app.delete('/api/packages/:id', async (req, res) => {
 });
 
 
+// Fix missing parent_id for students
+app.post('/api/fix-student-parent-ids', async (req, res) => {
+  if (!req.session.user || !req.session.user.id) {
+    return res.status(401).json({ message: 'Unauthorized: User not logged in.' });
+  }
+
+  const parentUserId = req.session.user.id;
+  const client = await pool.connect();
+
+  try {
+    // Find students that belong to this parent but have NULL parent_id
+    const fixQuery = `
+      UPDATE students 
+      SET parent_id = $1 
+      WHERE user_id = $1 AND parent_id IS NULL
+    `;
+    
+    const result = await client.query(fixQuery, [parentUserId]);
+    
+    // Get updated students list
+    const studentsQuery = `SELECT id, name, parent_id FROM students WHERE parent_id = $1`;
+    const studentsResult = await client.query(studentsQuery, [parentUserId]);
+    
+    res.json({
+      success: true,
+      message: `Fixed ${result.rowCount} students with missing parent_id`,
+      updatedStudents: studentsResult.rows,
+      studentCount: studentsResult.rows.length
+    });
+  } catch (err) {
+    console.error('Error fixing student parent IDs:', err);
+    res.status(500).json({ message: 'Server error' });
+  } finally {
+    client.release();
+  }
+});
+
 // Debug endpoint to check packages and students data
 app.get('/api/debug/parent-data', async (req, res) => {
   if (!req.session.user || !req.session.user.id) {
