@@ -611,7 +611,7 @@
                 }
 
                 const expiryDate = pkg.package_ending_date ? new Date(pkg.package_ending_date).toLocaleDateString() : 'N/A';
-                const studentNameForPackage = pkg.account_owner_name || activeParentStudents.find(s => s.id === pkg.student_id)?.name || 'N/A (or Parent)';
+                const studentNameForPackage = pkg.student_name || activeParentStudents.find(s => s.id === pkg.student_id)?.name || 'N/A (or Parent)';
 
                 return `
                 <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
