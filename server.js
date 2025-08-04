@@ -2599,7 +2599,7 @@ app.post('/api/fix-account-owner-names', async (req, res) => {
           u.full_name as user_full_name
         FROM packages p
         LEFT JOIN users u ON p.user_id = u.id
-        WHERE p.account_owner_name IS NULL 
+        WHERE (p.account_owner_name IS NULL OR p.account_owner_name = 'Unknown')
         AND p.user_id IS NOT NULL
         ORDER BY p.id
       `;
