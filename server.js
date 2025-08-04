@@ -9023,8 +9023,8 @@ const coachAssignmentResult = await client.query(
           coachName = coachAssignmentResult.rows[0].coach_name;
         }
 
-        const insertQuery = 'INSERT INTO user_package_dates (student_id, package_id, selected_date, coach_name) VALUES ($1, $2, $3, $4);';
-        await client.query(insertQuery, [student_id, packageId, dateStr, coachName]);
+        const insertQuery = 'INSERT INTO user_package_dates (student_id, package_id, selected_date, coach_name, program) VALUES ($1, $2, $3, $4, $5);';
+        await client.query(insertQuery, [student_id, packageId, dateStr, coachName, activePackageResult.rows[0].program]);
         datesSuccessfullySaved++;
         currentBookedCount++;
       }
@@ -9349,7 +9349,7 @@ app.post('/api/save-selected-dates', async (req, res) => {
 
     // Verify the packageId belongs to the logged-in user and is active
     const verifyPackageQuery = `
-      SELECT id, total_lessons 
+      SELECT id, total_lessons, program 
       FROM packages 
       WHERE id = $1 AND email = $2 AND (package_ending_date IS NULL OR package_ending_date >= CURRENT_DATE);
     `;
@@ -9387,8 +9387,8 @@ app.post('/api/save-selected-dates', async (req, res) => {
         datesSkippedAsDuplicate++;
         console.log(`Date ${dateStr} already exists for package ${packageId}. Skipping.`);
       } else {
-        const insertQuery = 'INSERT INTO user_package_dates (package_id, selected_date) VALUES ($1, $2);';
-        await client.query(insertQuery, [packageId, dateStr]);
+        const insertQuery = 'INSERT INTO user_package_dates (package_id, selected_date, program) VALUES ($1, $2, $3);';
+        await client.query(insertQuery, [packageId, dateStr, packageDetails.program]);
         datesSuccessfullySaved++;
         currentBookedCount++; // Increment booked count after successful save
         console.log(`Saved date ${dateStr} for package ${packageId}.`);
