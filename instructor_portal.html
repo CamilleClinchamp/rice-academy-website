@@ -986,7 +986,7 @@
           return;
       }
       
-      const matches = userList.filter(u => u.name.toLowerCase().includes(inputValue));
+      const matches = userList.filter(u => u.name && u.name.toLowerCase().includes(inputValue));
       if (!matches.length) {
         container.innerHTML = "<div class='px-3 py-1 text-gray-500'>No matches found.</div>";
         container.classList.remove("hidden");
@@ -1165,7 +1165,7 @@
           matchedItem = userList.find(u => u.id === currentStudentId && u.type === 'Student');
         }
 
-        if (matchedItem && value.toLowerCase() === matchedItem.name.toLowerCase()) {
+        if (matchedItem && matchedItem.name && value.toLowerCase() === matchedItem.name.toLowerCase()) {
           students[index].name = matchedItem.name;
           students[index].type = matchedItem.type;
           if (matchedItem.type === 'Parent') {
@@ -1190,7 +1190,7 @@
           }
 
           if (value.trim() !== "") {
-            const newMatch = userList.find(item => item.name.toLowerCase() === value.toLowerCase());
+            const newMatch = userList.find(item => item.name && item.name.toLowerCase() === value.toLowerCase());
             if (newMatch) {
               students[index].name = newMatch.name;
               students[index].type = newMatch.type;
@@ -1286,7 +1286,7 @@
             isMatched = true;
           }
         } else if (student.name && student.name.trim() !== "") {
-          const itemInList = userList.find(item => item.name.toLowerCase() === student.name.toLowerCase());
+          const itemInList = userList.find(item => item.name && student.name && item.name.toLowerCase() === student.name.toLowerCase());
           if (itemInList) {
               isMatched = true;
               students[idx].type = itemInList.type;

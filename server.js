@@ -5504,8 +5504,10 @@ app.get('/api/admin/users', async (req, res) => {
     try {
       const query = `
         SELECT id, first_name || ' ' || last_name AS name, 'Parent' AS type FROM users
+        WHERE first_name IS NOT NULL AND last_name IS NOT NULL
         UNION ALL
         SELECT id, name, 'Student' AS type FROM students
+        WHERE name IS NOT NULL
         ORDER BY name ASC;
       `;
       const result = await client.query(query);
@@ -5531,8 +5533,10 @@ app.get('/api/instructor/users', async (req, res) => {
     try {
       const query = `
         SELECT id, first_name || ' ' || last_name AS name, 'Parent' AS type FROM users
+        WHERE first_name IS NOT NULL AND last_name IS NOT NULL
         UNION ALL
         SELECT id, name, 'Student' AS type FROM students
+        WHERE name IS NOT NULL
         ORDER BY name ASC;
       `;
       const result = await client.query(query);
