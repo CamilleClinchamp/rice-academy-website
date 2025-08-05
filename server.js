@@ -1538,12 +1538,12 @@ const PRICE_IDS = {
   "Private": "price_1RhcHFRwmEclK3zKxIzrZlwb",
   "Kids Daily Rate": "price_1RgIGhRwmEclK3zKHUoEg54B",
   "Adult Clinic": "price_1RgIGVRwmEclK3zKtNJavcXJ",
-  "Single Day Drop-in high performance": "price_1RgIFyRwmEclK3zKUiCAwiDI",
+  "Single Day Drop-in": "price_1RgIFyRwmEclK3zKUiCAwiDI",
 
   // Weekly Recurring Price IDs
-  "High Performance 5 Classes / Week": "price_1Rl07TRwmEclK3zKETgLDa8v",
-  "High Performance 4 Classes / Week": "price_1RmIqjRwmEclK3zKDjZ80wov",
-  "High Performance 2 Classes / Week": "price_1Rl06FRwmEclK3zKNAhmD1IC",
+  "5 Classes / Week": "price_1Rl07TRwmEclK3zKETgLDa8v",
+  "4 Classes / Week": "price_1RmIqjRwmEclK3zKDjZ80wov",
+  "2 Classes / Week": "price_1Rl06FRwmEclK3zKNAhmD1IC",
   "Kids Weekly Plan": "price_1Rl08XRwmEclK3zKGoycEQev"
 };
 
