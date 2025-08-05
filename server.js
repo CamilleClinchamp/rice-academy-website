@@ -9959,6 +9959,75 @@ app.get('/api/parent-players', async (req, res) => {
     }
 });
 
+// ---- Cart Checkout Endpoint ----
+
+// POST /api/create-cart-checkout-session - Creates a checkout session for multiple cart items
+app.post('/api/create-cart-checkout-session', async (req, res) => {
+  console.log('🔍 [Server] /api/create-cart-checkout-session called');
+  
+  try {
+    const { lineItems, cartItems, email, phone } = req.body;
+    
+    if (!lineItems || !Array.isArray(lineItems) || lineItems.length === 0) {
+      return res.status(400).json({ error: 'No valid line items provided' });
+    }
+    
+    if (!stripe) {
+      console.error('❌ [Server] /api/create-cart-checkout-session: Stripe is not initialized.');
+      return res.status(500).json({ error: 'Payment system is not available' });
+    }
+    
+    // Create or find customer
+    let customer;
+    try {
+      const existingCustomers = await stripe.customers.list({ email: email, limit: 1 });
+      if (existingCustomers.data.length > 0) {
+        customer = existingCustomers.data[0];
+        console.log(`[create-cart-checkout-session] Found existing Stripe customer: ${customer.id} for ${email}`);
+      } else {
+        customer = await stripe.customers.create({
+          email: email,
+          phone: phone,
+          metadata: {
+            source: 'cart_checkout'
+          }
+        });
+        console.log(`[create-cart-checkout-session] Created new Stripe customer: ${customer.id} for ${email}`);
+      }
+    } catch (customerError) {
+      console.error('[create-cart-checkout-session] Customer creation error:', customerError);
+      return res.status(500).json({ error: 'Failed to create or find customer' });
+    }
+    
+    // Create checkout session
+    const sessionCreateParams = {
+      customer: customer.id,
+      payment_method_types: ['card'],
+      line_items: lineItems,
+      mode: 'payment',
+      success_url: `${req.protocol}://${req.get('host')}/parent_portal.html?payment_success=true&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${req.protocol}://${req.get('host')}/pricing.html`,
+      metadata: {
+        cart_items: JSON.stringify(cartItems),
+        source: 'cart_checkout',
+        email: email,
+        phone: phone
+      }
+    };
+    
+    console.log('[create-cart-checkout-session] Creating session with params:', sessionCreateParams);
+    
+    const session = await stripe.checkout.sessions.create(sessionCreateParams);
+    console.log(`[create-cart-checkout-session] Session created: ${session.id}`);
+    
+    res.json({ sessionId: session.id });
+    
+  } catch (error) {
+    console.error('[create-cart-checkout-session] Error:', error);
+    res.status(500).json({ error: 'Failed to create checkout session', details: error.message });
+  }
+});
+
 // ---- API Endpoints for Drills ----
 
 // GET /api/drills - Fetches all drills

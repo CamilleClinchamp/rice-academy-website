@@ -98,6 +98,14 @@
         <li><a href="contact.html" class="nav-link block py-2 px-3 text-white hover:text-blue-500 transition-colors">Contact</a></li>
         <li><a href="register.html" id="registerLink" class="nav-link block py-2 px-3 text-white hover:text-blue-500 transition-colors">Register</a></li>
         <li><a href="login.html" id="loginLink" class="nav-link block py-2 px-3 text-white hover:text-blue-500 transition-colors">Login</a></li>
+        <li>
+          <button onclick="openCart()" class="nav-link block py-2 px-3 text-white hover:text-blue-500 transition-colors relative">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4m0 0L7 13m0 0l-2.5 5M7 13l2.5 5m6-5v6a2 2 0 01-2 2H9a2 2 0 01-2-2v-6m8 0V9a2 2 0 00-2-2H9a2 2 0 00-2 2v4.01"></path>
+            </svg>
+            <span id="cart-count" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center" style="display: none;">0</span>
+          </button>
+        </li>
         <li class="ml-2">
           <a href="booking.html" class="block text-center px-4 py-2 rounded-full bg-blue-600 text-white hover:bg-blue-700 transition-colors text-sm sm:text-base">
             Book Now
@@ -390,7 +398,7 @@
                     <li class="text-xs italic text-gray-500 mt-2">+ 2.9% + 30 ct card fee applies</li>
                 </ul>
                 <button class="bg-${colorClass}-600 text-white px-8 py-4 rounded-full hover:bg-${colorClass}-700 transition-colors text-xl font-semibold w-full" data-program-title="${plan.title}">
-                    Register
+                    Add to Cart
                 </button>
                 </div>
             `;
@@ -470,6 +478,182 @@
         }
       }
 
+      // ---- Cart System ----
+      let cart = JSON.parse(localStorage.getItem('riceAcademyCart')) || [];
+      
+      function addToCart(program, packageName, planPrice, totalLessons, studentNameForStripePayload) {
+        const cartItem = {
+          id: Date.now() + Math.random(), // Unique ID
+          program: program,
+          packageName: packageName,
+          planPrice: planPrice,
+          totalLessons: totalLessons,
+          studentName: studentNameForStripePayload,
+          timestamp: new Date().toISOString()
+        };
+        
+        cart.push(cartItem);
+        localStorage.setItem('riceAcademyCart', JSON.stringify(cart));
+        updateCartUI();
+        showCartNotification();
+      }
+      
+      function removeFromCart(itemId) {
+        cart = cart.filter(item => item.id !== itemId);
+        localStorage.setItem('riceAcademyCart', JSON.stringify(cart));
+        updateCartUI();
+      }
+      
+      function updateCartUI() {
+        const cartCount = document.getElementById('cart-count');
+        if (cartCount) {
+          cartCount.textContent = cart.length;
+          cartCount.style.display = cart.length > 0 ? 'inline' : 'none';
+        }
+      }
+      
+      function showCartNotification() {
+        const notification = document.createElement('div');
+        notification.className = 'fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+        notification.textContent = 'Item added to cart!';
+        document.body.appendChild(notification);
+        
+        setTimeout(() => {
+          notification.remove();
+        }, 3000);
+      }
+      
+      function openCart() {
+        const cartModal = document.getElementById('cart-modal');
+        if (cartModal) {
+          cartModal.classList.remove('hidden');
+          renderCartItems();
+        }
+      }
+      
+      function closeCart() {
+        const cartModal = document.getElementById('cart-modal');
+        if (cartModal) {
+          cartModal.classList.add('hidden');
+        }
+      }
+      
+      function renderCartItems() {
+        const cartItemsContainer = document.getElementById('cart-items');
+        if (!cartItemsContainer) return;
+        
+        if (cart.length === 0) {
+          cartItemsContainer.innerHTML = '<p class="text-gray-500 text-center py-8">Your cart is empty</p>';
+          return;
+        }
+        
+        cartItemsContainer.innerHTML = cart.map(item => `
+          <div class="flex items-center justify-between p-4 border-b border-gray-200">
+            <div class="flex-1">
+              <h4 class="font-semibold text-gray-900">${item.program}</h4>
+              <p class="text-sm text-gray-600">${item.packageName}</p>
+              <p class="text-sm text-gray-500">${item.totalLessons} lessons</p>
+            </div>
+            <div class="flex items-center space-x-4">
+              <span class="font-semibold text-gray-900">$${item.planPrice}</span>
+              <button onclick="removeFromCart(${item.id})" class="text-red-500 hover:text-red-700">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        `).join('');
+        
+        // Update total
+        const total = cart.reduce((sum, item) => sum + parseFloat(item.planPrice), 0);
+        const cartTotal = document.getElementById('cart-total');
+        if (cartTotal) {
+          cartTotal.textContent = `$${total.toFixed(2)}`;
+        }
+      }
+      
+      function checkoutCart() {
+        if (cart.length === 0) {
+          alert('Your cart is empty');
+          return;
+        }
+        
+        // Process all cart items
+        processCartCheckout();
+      }
+      
+      async function processCartCheckout() {
+        try {
+          // Create a combined checkout session for all cart items
+          const lineItems = cart.map(item => ({
+            price: getPriceId(item.program, item.packageName),
+            quantity: 1
+          })).filter(item => item.price); // Remove items without valid price IDs
+          
+          if (lineItems.length === 0) {
+            alert('No valid items in cart');
+            return;
+          }
+          
+          const stripePayload = {
+            lineItems: lineItems,
+            cartItems: cart,
+            email: currentUser.email || '',
+            phone: currentUser.phone || ''
+          };
+          
+          const response = await fetch('/api/create-cart-checkout-session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(stripePayload),
+          });
+          
+          if (!response.ok) {
+            throw new Error('Failed to create checkout session');
+          }
+          
+          const sessionData = await response.json();
+          
+          if (sessionData.sessionId) {
+            const { error } = await stripe.redirectToCheckout({ sessionId: sessionData.sessionId });
+            if (error) {
+              alert(`Stripe redirect error: ${error.message}`);
+            } else {
+              // Clear cart after successful redirect
+              cart = [];
+              localStorage.setItem('riceAcademyCart', JSON.stringify(cart));
+              updateCartUI();
+            }
+          }
+        } catch (error) {
+          console.error('Cart checkout error:', error);
+          alert('Failed to process cart checkout');
+        }
+      }
+      
+      function getPriceId(program, packageName) {
+        // Map program and package to price ID
+        const priceMap = {
+          'High Performance': {
+            '5 Classes / Week': 'price_1Rl07TRwmEclK3zKETgLDa8v',
+            '4 Classes / Week': 'price_1RmIqjRwmEclK3zKDjZ80wov',
+            '2 Classes / Week': 'price_1Rl06FRwmEclK3zKNAhmD1IC'
+          },
+          'Kids Camp': {
+            'Weekly (3/wk)': 'price_1Rl08XRwmEclK3zKGoycEQev'
+          },
+          'Adult Clinic': {
+            '1/wk': 'price_placeholder_adult_clinic_1wk'
+          },
+          'Private Lesson': {
+            'Private Lesson': 'price_1RhcHFRwmEclK3zKxIzrZlwb'
+          }
+        };
+        
+        return priceMap[program]?.[packageName] || null;
+      }
+
       // Function to fetch publishable key and initialize Stripe
       // Similar to loadStripeClient in booking.html
       async function initializeStripe() {
@@ -503,6 +687,9 @@
       document.addEventListener('DOMContentLoaded', async () => {
         await fetchCurrentUserSession(); // Fetch session data first
         initializeStripe(); // Then initialize Stripe
+        
+        // Initialize cart UI
+        updateCartUI();
         
         // Set default tab on load (already part of existing pricing.html)
         setActiveTab('adult');
@@ -554,13 +741,7 @@
       document.getElementById('pricing-grid').addEventListener('click', async function(event) {
         const purchaseButton = event.target.closest('button');
 
-        if (purchaseButton && purchaseButton.textContent.trim().toLowerCase() === 'register') {
-          if (!stripe) {
-            alert('Payment system is not initialized. Please wait or refresh the page.');
-            purchaseButton.disabled = false; // Re-enable button
-            return;
-          }
-
+        if (purchaseButton && purchaseButton.textContent.trim().toLowerCase() === 'add to cart') {
           // Check login status from `currentUser`
           if (!currentUser.loggedIn) {
             window.location.href = 'booking.html'; // Redirect to booking.html
@@ -569,7 +750,7 @@
 
           const originalButtonText = purchaseButton.textContent;
           purchaseButton.disabled = true;
-          purchaseButton.textContent = 'Saving your package...'; // Bonus: Loader message
+          purchaseButton.textContent = 'Adding to cart...';
 
           try {
             const cardElement = purchaseButton.closest('.bg-white.rounded-2xl.shadow-2xl');
@@ -579,38 +760,23 @@
             if (!programTitle) throw new Error("Could not extract program title from the button's data attribute.");
 
             // Extract program and packageName
-            // program will be the main category (e.g., "High Performance", "Kids Camp")
-            // packageName will be the specific option (e.g., "High Performance - 2/wk (Monthly)")
-            // For simplicity, we can use programTitle as packageName for now, and derive program from it.
             const packageName = programTitle;
-            let programName; // This will be "High Performance", "Kids Camp", "Adult Clinic", or "Private Lesson"
+            let programName;
 
             if (programTitle.toLowerCase().includes("high performance")) programName = "High Performance";
             else if (programTitle.toLowerCase().includes("kids camp")) programName = "Kids Camp";
             else if (programTitle.toLowerCase().includes("adult clinic")) programName = "Adult Clinic";
             else if (programTitle.toLowerCase().includes("private lesson")) programName = "Private Lesson";
             else {
-                // Fallback or error if program cannot be determined
                 console.error("Could not determine program type from title:", programTitle);
                 throw new Error("Invalid program type.");
             }
 
-            // Extract user info
-            const fullName = currentUser.firstName || "N/A"; // `firstName` from session is usually just first name.
-                                                              // `server.js` /api/user-info provides `fullName`.
-                                                              // For now, we'll use firstName as fullName, or fetch if critical.
-                                                              // Let's assume `currentUser.firstName` is acceptable as fullName for `/api/save-package`
-            const email = currentUser.email;
-            const phone = currentUser.phone || "";
+            // Extract price from the card
+            const priceElement = cardElement.querySelector('.text-3xl.font-bold');
+            const planPrice = priceElement ? parseFloat(priceElement.textContent.replace('$', '')) : 0;
 
-            if (!email) {
-              alert("Your email is missing from your session. Please log out and back in, or contact support.");
-              purchaseButton.disabled = false;
-              purchaseButton.textContent = originalButtonText;
-              return;
-            }
-            
-            // Determine totalLessons (similar to booking.html logic)
+            // Determine totalLessons
             let totalLessons = 0;
             if (programName === "High Performance") {
                 if (packageName.includes("2 classes/week") || packageName.includes("2/wk")) totalLessons = 8;
@@ -621,35 +787,19 @@
                 if (packageName.includes("3 classes/week") || packageName.includes("Monthly (3/wk)")) totalLessons = 12;
                 else if (packageName.includes("Day Pass") || packageName.includes("Single Day")) totalLessons = 1;
             } else if (programName === "Adult Clinic") {
-                totalLessons = 1; // Assuming day pass
+                totalLessons = 1;
             } else if (programName === "Private Lesson") {
                 totalLessons = 1;
             }
 
-            const packageData = {
-              fullName: fullName, // Using currentUser.firstName as fullName
-              email: email,
-              phone: phone,
-              program: programName, // The derived program category
-              packageName: packageName, // The specific plan title
-              totalLessons: totalLessons
-            };
-
-            console.log("Data being sent to /api/save-package:", packageData);
-
-            // Call /api/save-package
-            const savePackageRes = await fetch('/api/save-package', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(packageData)
-            });
-
-            if (!savePackageRes.ok) {
-              const errorData = await savePackageRes.json().catch(() => ({ message: 'Error saving package details.' }));
-              throw new Error(errorData.message || 'Error saving package details.');
-            }
-            console.log("Package details saved successfully.");
-            purchaseButton.textContent = 'Processing payment...'; // Update loader
+            // Add to cart
+            addToCart(programName, packageName, planPrice, totalLessons, currentUser.firstName || 'N/A');
+            
+            purchaseButton.textContent = 'Added to Cart!';
+            setTimeout(() => {
+              purchaseButton.disabled = false;
+              purchaseButton.textContent = originalButtonText;
+            }, 2000);
 
             // Coupon modal logic
             couponModal.style.display = 'block';
@@ -939,5 +1089,35 @@
       }
     });
   </script>
+
+  <!-- Cart Modal -->
+  <div id="cart-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden">
+    <div class="flex items-center justify-center min-h-screen p-4">
+      <div class="bg-white rounded-lg shadow-xl max-w-md w-full max-h-[80vh] overflow-hidden">
+        <div class="flex items-center justify-between p-6 border-b border-gray-200">
+          <h2 class="text-xl font-semibold text-gray-900">Shopping Cart</h2>
+          <button onclick="closeCart()" class="text-gray-400 hover:text-gray-600">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+        
+        <div id="cart-items" class="overflow-y-auto max-h-96">
+          <!-- Cart items will be rendered here -->
+        </div>
+        
+        <div class="p-6 border-t border-gray-200">
+          <div class="flex items-center justify-between mb-4">
+            <span class="text-lg font-semibold text-gray-900">Total:</span>
+            <span id="cart-total" class="text-lg font-semibold text-gray-900">$0.00</span>
+          </div>
+          <button onclick="checkoutCart()" class="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 transition-colors">
+            Proceed to Checkout
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
   </body>
 </html>
