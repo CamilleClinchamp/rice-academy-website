@@ -85,13 +85,13 @@
                 <!-- Date Filters -->
                 <div class="flex flex-wrap gap-2 mb-4">
                     <span class="text-sm font-medium text-gray-700 mr-2">Date Filter:</span>
-                    <button id="filter-date-all" class="px-3 py-1 bg-blue-600 text-white rounded-full text-sm hover:bg-blue-700">
+                    <button id="filter-date-all" class="px-3 py-1 bg-gray-300 text-gray-700 rounded-full text-sm hover:bg-gray-400">
                         All Time
                     </button>
                     <button id="filter-date-week" class="px-3 py-1 bg-gray-300 text-gray-700 rounded-full text-sm hover:bg-gray-400">
                         This Week
                     </button>
-                    <button id="filter-date-today" class="px-3 py-1 bg-gray-300 text-gray-700 rounded-full text-sm hover:bg-gray-400">
+                    <button id="filter-date-today" class="px-3 py-1 bg-blue-600 text-white rounded-full text-sm hover:bg-blue-700">
                         Today
                     </button>
                 </div>
@@ -110,9 +110,6 @@
                     </button>
                     <button id="filter-level-kids" class="px-3 py-1 bg-gray-300 text-gray-700 rounded-full text-sm hover:bg-gray-400">
                         Kids Camp
-                    </button>
-                    <button id="filter-level-private" class="px-3 py-1 bg-gray-300 text-gray-700 rounded-full text-sm hover:bg-gray-400">
-                        Private
                     </button>
                 </div>
             </div>
@@ -152,7 +149,7 @@
         });
 
         let allLessonPlans = [];
-        let currentDateFilter = 'all';
+        let currentDateFilter = 'today';
         let currentLevelFilter = 'all';
 
         // Load lesson plans on page load
