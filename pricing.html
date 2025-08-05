@@ -842,14 +842,12 @@
             const stripeFee = (basePrice * 0.029) + 0.30;
             const planPrice = basePrice + stripeFee;
             
-            console.log('Price extraction debug:', {
-              cardElement: cardElement,
-              priceElement: priceElement,
-              priceText: priceElement ? priceElement.textContent : 'No element found',
+            console.log('Price calculation debug:', {
+              programName: programName,
+              packageName: packageName,
               basePrice: basePrice,
               stripeFee: stripeFee,
-              totalPrice: planPrice,
-              allDivs: cardElement.querySelectorAll('div').length
+              totalPrice: planPrice
             });
 
             // Determine totalLessons
