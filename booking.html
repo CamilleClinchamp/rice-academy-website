@@ -835,10 +835,14 @@
       let program = state.classType;
       let packageName;
       
-      if (state.classType === "High Performance" || state.classType === "Kids Camp") {
+      if (state.classType === "High Performance") {
+        packageName = state.selectedOption;
+      } else if (state.classType === "Kids Camp") {
         packageName = state.selectedOption;
       } else if (state.classType === "Private") {
-        packageName = "Private Lesson";
+        packageName = "Private";
+      } else if (state.classType === "Adult Clinic") {
+        packageName = "Adult Clinic";
       } else {
         packageName = state.classType;
       }
@@ -858,10 +862,14 @@
         planPrice: planPrice
       });
 
-      if (state.classType === "High Performance" || state.classType === "Kids Camp") {
+      if (state.classType === "High Performance") {
+        packageName = state.selectedOption;
+      } else if (state.classType === "Kids Camp") {
         packageName = state.selectedOption;
       } else if (state.classType === "Private") {
-        packageName = "Private Lesson";
+        packageName = "Private";
+      } else if (state.classType === "Adult Clinic") {
+        packageName = "Adult Clinic";
       } else {
         packageName = state.classType;
       }
@@ -918,10 +926,14 @@
       let program = state.classType;
       let packageName;
 
-      if (state.classType === "High Performance" || state.classType === "Kids Camp") {
+      if (state.classType === "High Performance") {
+        packageName = state.selectedOption;
+      } else if (state.classType === "Kids Camp") {
         packageName = state.selectedOption;
       } else if (state.classType === "Private") {
-        packageName = "Private Lesson";
+        packageName = "Private";
+      } else if (state.classType === "Adult Clinic") {
+        packageName = "Adult Clinic";
       } else {
         packageName = state.classType;
       }
@@ -1594,42 +1606,48 @@
       }
     }
     
-          function getPriceId(program, packageName) {
-        // Map program and package to price ID using actual Stripe prices
-        const priceMap = {
-          'High Performance': {
-            '5 Classes / Week': 'price_1Rl07TRwmEclK3zKETgLDa8v',
-            '4 Classes / Week': 'price_1RmIqjRwmEclK3zKDjZ80wov',
-            '2 Classes / Week': 'price_1Rl06FRwmEclK3zKNAhmD1IC'
-          },
-          'Kids Camp': {
-            'Weekly (3/wk)': 'price_1Rl08XRwmEclK3zKGoycEQev'
-          },
-          'Adult Clinic': {
-            '1/wk': 'price_placeholder_adult_clinic_1wk'
-          },
-          'Private Lesson': {
-            'Private Lesson': 'price_1RhcHFRwmEclK3zKxIzrZlwb'
-          }
-        };
-        
-        return priceMap[program]?.[packageName] || null;
-      }
+                     function getPriceId(program, packageName) {
+         // Map program and package to price ID using actual Stripe prices
+         const priceMap = {
+           'High Performance': {
+             '5 Classes / Week': 'price_1Rl07TRwmEclK3zKETgLDa8v',
+             '4 Classes / Week': 'price_1RmIqjRwmEclK3zKDjZ80wov',
+             '2 Classes / Week': 'price_1Rl06FRwmEclK3zKNAhmD1IC'
+           },
+           'Kids Camp': {
+             'Kids Weekly Plan': 'price_1Rl08XRwmEclK3zKGoycEQev',
+             'Kids Daily Rate': 'price_1RgIGhRwmEclK3zKHUoEg54B'
+           },
+           'Adult Clinic': {
+             'Adult Clinic': 'price_1RgIGVRwmEclK3zKtNJavcXJ'
+           },
+           'Private': {
+             'Private': 'price_1RhcHFRwmEclK3zKxIzrZlwb'
+           },
+           'Single Day Drop-in': {
+             'Single Day Drop-in': 'price_1RgIFyRwmEclK3zKUiCAwiDI'
+           }
+         };
+         
+         return priceMap[program]?.[packageName] || null;
+       }
 
-      // Get the actual Stripe price amount (in cents) for a given price ID
-      function getStripePriceAmount(priceId) {
-        // These are the actual Stripe prices in cents
-        const stripePrices = {
-          'price_1Rl07TRwmEclK3zKETgLDa8v': 15000, // $150.00 - High Performance 5/wk
-          'price_1RmIqjRwmEclK3zKDjZ80wov': 13600, // $136.00 - High Performance 4/wk
-          'price_1Rl06FRwmEclK3zKNAhmD1IC': 7000,  // $70.00 - High Performance 2/wk
-          'price_1Rl08XRwmEclK3zKGoycEQev': 9000,  // $90.00 - Kids Camp Weekly
-          'price_1RhcHFRwmEclK3zKxIzrZlwb': 8000,  // $80.00 - Private Lesson
-          'price_placeholder_adult_clinic_1wk': 2500 // $25.00 - Adult Clinic (placeholder)
-        };
-        
-        return stripePrices[priceId] || 0;
-      }
+       // Get the actual Stripe price amount (in cents) for a given price ID
+       function getStripePriceAmount(priceId) {
+         // These are the actual Stripe prices in cents based on your Stripe products
+         const stripePrices = {
+           'price_1Rl07TRwmEclK3zKETgLDa8v': 15000, // $150.00 - High Performance 5 Classes / Week
+           'price_1RmIqjRwmEclK3zKDjZ80wov': 13600, // $136.00 - High Performance 4 Classes / Week
+           'price_1Rl06FRwmEclK3zKNAhmD1IC': 7000,  // $70.00 - High Performance 2 Classes / Week
+           'price_1Rl08XRwmEclK3zKGoycEQev': 9000,  // $90.00 - Kids Weekly Plan
+           'price_1RgIGhRwmEclK3zKHUoEg54B': 3500,  // $35.00 - Kids Daily Rate
+           'price_1RgIGVRwmEclK3zKtNJavcXJ': 2500,  // $25.00 - Adult Clinic
+           'price_1RhcHFRwmEclK3zKxIzrZlwb': 8000,  // $80.00 - Private
+           'price_1RgIFyRwmEclK3zKUiCAwiDI': 4000   // $40.00 - Single Day Drop-in
+         };
+         
+         return stripePrices[priceId] || 0;
+       }
 
     // Initialize cart UI when page loads
     document.addEventListener('DOMContentLoaded', () => {

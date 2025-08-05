@@ -642,13 +642,17 @@
             '2 Classes / Week': 'price_1Rl06FRwmEclK3zKNAhmD1IC'
           },
           'Kids Camp': {
-            'Weekly (3/wk)': 'price_1Rl08XRwmEclK3zKGoycEQev'
+            'Kids Weekly Plan': 'price_1Rl08XRwmEclK3zKGoycEQev',
+            'Kids Daily Rate': 'price_1RgIGhRwmEclK3zKHUoEg54B'
           },
           'Adult Clinic': {
-            '1/wk': 'price_placeholder_adult_clinic_1wk'
+            'Adult Clinic': 'price_1RgIGVRwmEclK3zKtNJavcXJ'
           },
-          'Private Lesson': {
-            'Private Lesson': 'price_1RhcHFRwmEclK3zKxIzrZlwb'
+          'Private': {
+            'Private': 'price_1RhcHFRwmEclK3zKxIzrZlwb'
+          },
+          'Single Day Drop-in': {
+            'Single Day Drop-in': 'price_1RgIFyRwmEclK3zKUiCAwiDI'
           }
         };
         
@@ -657,14 +661,16 @@
 
       // Get the actual Stripe price amount (in cents) for a given price ID
       function getStripePriceAmount(priceId) {
-        // These are the actual Stripe prices in cents
+        // These are the actual Stripe prices in cents based on your Stripe products
         const stripePrices = {
-          'price_1Rl07TRwmEclK3zKETgLDa8v': 15000, // $150.00 - High Performance 5/wk
-          'price_1RmIqjRwmEclK3zKDjZ80wov': 13600, // $136.00 - High Performance 4/wk
-          'price_1Rl06FRwmEclK3zKNAhmD1IC': 7000,  // $70.00 - High Performance 2/wk
-          'price_1Rl08XRwmEclK3zKGoycEQev': 9000,  // $90.00 - Kids Camp Weekly
-          'price_1RhcHFRwmEclK3zKxIzrZlwb': 8000,  // $80.00 - Private Lesson
-          'price_placeholder_adult_clinic_1wk': 2500 // $25.00 - Adult Clinic (placeholder)
+          'price_1Rl07TRwmEclK3zKETgLDa8v': 15000, // $150.00 - High Performance 5 Classes / Week
+          'price_1RmIqjRwmEclK3zKDjZ80wov': 13600, // $136.00 - High Performance 4 Classes / Week
+          'price_1Rl06FRwmEclK3zKNAhmD1IC': 7000,  // $70.00 - High Performance 2 Classes / Week
+          'price_1Rl08XRwmEclK3zKGoycEQev': 9000,  // $90.00 - Kids Weekly Plan
+          'price_1RgIGhRwmEclK3zKHUoEg54B': 3500,  // $35.00 - Kids Daily Rate
+          'price_1RgIGVRwmEclK3zKtNJavcXJ': 2500,  // $25.00 - Adult Clinic
+          'price_1RhcHFRwmEclK3zKxIzrZlwb': 8000,  // $80.00 - Private
+          'price_1RgIFyRwmEclK3zKUiCAwiDI': 4000   // $40.00 - Single Day Drop-in
         };
         
         return stripePrices[priceId] || 0;
