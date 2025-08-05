@@ -1,1 +1,620 @@
- 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lesson Plans - C2 Tennis Academy</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.show {
+            display: flex;
+        }
+        
+        .modal-content {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+            margin: auto;
+            padding: 24px;
+        }
+        
+        .lesson-card {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .lesson-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-4">
+                <h1 class="text-2xl font-bold text-gray-900">Lesson Plans</h1>
+                <a href="instructor_portal.html" class="text-blue-600 hover:text-blue-800">← Back to Portal</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Basic content that should always appear -->
+        <div class="mb-6">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">Lesson Plans Display</h2>
+            <p class="text-gray-600 mb-4">This page displays all lesson plans. If you see this message, the page is loading correctly.</p>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loading" class="text-center py-12">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+            <p class="mt-4 text-gray-600">Loading lesson plans...</p>
+        </div>
+
+        <!-- Error State -->
+        <div id="error" class="hidden text-center py-12">
+            <div class="text-red-500 text-xl mb-4">⚠️</div>
+            <p class="text-gray-600">Failed to load lesson plans. Please try again.</p>
+            <button onclick="loadLessonPlans()" class="mt-4 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+                Retry
+            </button>
+        </div>
+
+        <!-- Lesson Plans Grid -->
+        <div id="lesson-container" class="hidden">
+            <div class="mb-6">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">All Lesson Plans</h2>
+                
+                <!-- Date Filters -->
+                <div class="flex flex-wrap gap-2 mb-4">
+                    <span class="text-sm font-medium text-gray-700 mr-2">Date Filter:</span>
+                    <button id="filter-date-all" class="px-3 py-1 bg-blue-600 text-white rounded-full text-sm hover:bg-blue-700">
+                        All Time
+                    </button>
+                    <button id="filter-date-week" class="px-3 py-1 bg-gray-300 text-gray-700 rounded-full text-sm hover:bg-gray-400">
+                        This Week
+                    </button>
+                    <button id="filter-date-today" class="px-3 py-1 bg-gray-300 text-gray-700 rounded-full text-sm hover:bg-gray-400">
+                        Today
+                    </button>
+                </div>
+                
+                <!-- Level Filters -->
+                <div class="flex flex-wrap gap-2 mb-6">
+                    <span class="text-sm font-medium text-gray-700 mr-2">Level Filter:</span>
+                    <button id="filter-level-all" class="px-3 py-1 bg-blue-600 text-white rounded-full text-sm hover:bg-blue-700">
+                        All Levels
+                    </button>
+                    <button id="filter-level-adult" class="px-3 py-1 bg-gray-300 text-gray-700 rounded-full text-sm hover:bg-gray-400">
+                        Adult Clinic
+                    </button>
+                    <button id="filter-level-high" class="px-3 py-1 bg-gray-300 text-gray-700 rounded-full text-sm hover:bg-gray-400">
+                        High Performance
+                    </button>
+                    <button id="filter-level-kids" class="px-3 py-1 bg-gray-300 text-gray-700 rounded-full text-sm hover:bg-gray-400">
+                        Kids Camp
+                    </button>
+                    <button id="filter-level-private" class="px-3 py-1 bg-gray-300 text-gray-700 rounded-full text-sm hover:bg-gray-400">
+                        Private
+                    </button>
+                </div>
+            </div>
+            <div id="lesson-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Lesson cards will be inserted here -->
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty" class="hidden text-center py-12">
+            <div class="text-gray-400 text-6xl mb-4">📚</div>
+            <h3 class="text-xl font-medium text-gray-700 mb-2">No Lesson Plans Found</h3>
+            <p class="text-gray-500">No lesson plans have been created yet.</p>
+        </div>
+    </main>
+
+    <!-- Modal -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <button id="close-modal" class="absolute top-3 right-3 text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+            <h2 id="modal-title" class="text-2xl font-bold text-blue-700 mb-4"></h2>
+            <div id="modal-content" class="space-y-4">
+                <!-- Modal content will be inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Add error handling for any JavaScript errors
+        window.addEventListener('error', function(e) {
+            console.error('JavaScript error:', e.error);
+            // Show error message on page
+            const errorDiv = document.createElement('div');
+            errorDiv.style.cssText = 'position: fixed; top: 10px; left: 10px; background: red; color: white; padding: 10px; z-index: 10000; border-radius: 5px;';
+            errorDiv.innerHTML = `JavaScript Error: ${e.error.message}`;
+            document.body.appendChild(errorDiv);
+        });
+
+        let allLessonPlans = [];
+        let currentDateFilter = 'all';
+        let currentLevelFilter = 'all';
+
+        // Load lesson plans on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM Content Loaded - Lesson Display Page');
+            console.log('Page URL:', window.location.href);
+            console.log('Document ready state:', document.readyState);
+            
+            // Add a test message to verify the page is working
+            const testDiv = document.createElement('div');
+            testDiv.innerHTML = '<p style="color: red; font-weight: bold;">Page is loading - JavaScript is working!</p>';
+            testDiv.style.position = 'fixed';
+            testDiv.style.top = '10px';
+            testDiv.style.right = '10px';
+            testDiv.style.zIndex = '9999';
+            testDiv.style.backgroundColor = 'white';
+            testDiv.style.padding = '10px';
+            testDiv.style.border = '2px solid red';
+            document.body.appendChild(testDiv);
+            
+            // Remove test message after 3 seconds
+            setTimeout(() => {
+                testDiv.remove();
+            }, 3000);
+            
+            try {
+                loadLessonPlans();
+                setupFilterButtons();
+                setupModal();
+            } catch (error) {
+                console.error('Error in DOMContentLoaded:', error);
+                // Show error on page
+                const errorDiv = document.createElement('div');
+                errorDiv.style.cssText = 'position: fixed; top: 50px; left: 10px; background: orange; color: white; padding: 10px; z-index: 10000; border-radius: 5px;';
+                errorDiv.innerHTML = `Setup Error: ${error.message}`;
+                document.body.appendChild(errorDiv);
+            }
+        });
+
+        async function loadLessonPlans() {
+            const loading = document.getElementById('loading');
+            const error = document.getElementById('error');
+            const container = document.getElementById('lesson-container');
+            const empty = document.getElementById('empty');
+
+            // Show loading
+            loading.classList.remove('hidden');
+            error.classList.add('hidden');
+            container.classList.add('hidden');
+            empty.classList.add('hidden');
+
+            console.log('Starting to load lesson plans...');
+
+            try {
+                console.log('Fetching from /api/lesson-plans...');
+                const response = await fetch('/api/lesson-plans');
+                console.log('Response status:', response.status);
+                console.log('Response ok:', response.ok);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const lessonPlans = await response.json();
+                console.log('Loaded lesson plans:', lessonPlans);
+                console.log('Number of lesson plans:', lessonPlans.length);
+
+                if (lessonPlans.length === 0) {
+                    console.log('No lesson plans found, showing empty state');
+                    loading.classList.add('hidden');
+                    empty.classList.remove('hidden');
+                    return;
+                }
+
+                allLessonPlans = lessonPlans.sort((a, b) => {
+                    const dateA = a.lesson_date ? new Date(a.lesson_date) : new Date(0);
+                    const dateB = b.lesson_date ? new Date(b.lesson_date) : new Date(0);
+                    
+                    if (dateA.getTime() === dateB.getTime()) {
+                        return (b.id || 0) - (a.id || 0);
+                    }
+                    
+                    return dateB.getTime() - dateA.getTime();
+                });
+                
+                console.log('Sorted lesson plans:', allLessonPlans);
+                renderLessonPlans();
+                
+                loading.classList.add('hidden');
+                container.classList.remove('hidden');
+                console.log('Lesson plans loaded successfully');
+
+            } catch (error) {
+                console.error('Error loading lesson plans:', error);
+                loading.classList.add('hidden');
+                
+                // Try to load mock data for demonstration
+                console.log('Loading mock data for demonstration...');
+                const mockData = [
+                    {
+                        id: 1,
+                        title: "Sample Adult Clinic",
+                        skill_level: "Adult Clinic",
+                        lesson_date: "2025-01-15",
+                        duration: 90,
+                        activities: [
+                            {
+                                name: "Warm-up Drills",
+                                description: "Dynamic stretching and light hitting to prepare for the session.",
+                                duration: 15,
+                                category: "warmup"
+                            },
+                            {
+                                name: "Groundstroke Practice",
+                                description: "Focus on forehand and backhand consistency from the baseline.",
+                                duration: 30,
+                                category: "groundstroke"
+                            },
+                            {
+                                name: "Serve Practice",
+                                description: "Work on serve technique and placement.",
+                                duration: 20,
+                                category: "serve"
+                            },
+                            {
+                                name: "Match Play",
+                                description: "Practice games to apply skills learned.",
+                                duration: 25,
+                                category: "point"
+                            }
+                        ]
+                    },
+                    {
+                        id: 2,
+                        title: "High Performance Training",
+                        skill_level: "High Performance",
+                        lesson_date: "2025-01-16",
+                        duration: 120,
+                        activities: [
+                            {
+                                name: "Advanced Footwork",
+                                description: "Quick direction changes and court coverage drills.",
+                                duration: 25,
+                                category: "footwork"
+                            },
+                            {
+                                name: "Tactical Play",
+                                description: "Strategy and shot selection under pressure.",
+                                duration: 35,
+                                category: "point"
+                            },
+                            {
+                                name: "Mental Training",
+                                description: "Focus and concentration exercises.",
+                                duration: 20,
+                                category: "mental"
+                            },
+                            {
+                                name: "Competition",
+                                description: "High-intensity match simulation.",
+                                duration: 40,
+                                category: "match"
+                            }
+                        ]
+                    }
+                ];
+                
+                allLessonPlans = mockData.sort((a, b) => {
+                    const dateA = a.lesson_date ? new Date(a.lesson_date) : new Date(0);
+                    const dateB = b.lesson_date ? new Date(b.lesson_date) : new Date(0);
+                    return dateB.getTime() - dateA.getTime();
+                });
+                
+                renderLessonPlans();
+                container.classList.remove('hidden');
+                
+                // Show a warning about using mock data
+                const warningDiv = document.createElement('div');
+                warningDiv.className = 'bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-4 mb-6';
+                warningDiv.innerHTML = `
+                    <div class="flex">
+                        <div class="flex-shrink-0">
+                            <svg class="h-5 w-5 text-yellow-400" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+                            </svg>
+                        </div>
+                        <div class="ml-3">
+                            <p class="text-sm">
+                                <strong>Demo Mode:</strong> Showing sample lesson plans because the database is not connected. 
+                                The page functionality is working correctly - you can test the filters and click on lesson plans to see the modal.
+                            </p>
+                        </div>
+                    </div>
+                `;
+                container.insertBefore(warningDiv, container.firstChild);
+                
+                console.log('Mock data loaded successfully');
+            }
+        }
+
+        function renderLessonPlans() {
+            console.log('Starting to render lesson plans...');
+            const grid = document.getElementById('lesson-grid');
+            console.log('Grid element:', grid);
+            grid.innerHTML = '';
+
+            let filteredPlans = allLessonPlans;
+
+            // Apply date filter
+            if (currentDateFilter !== 'all') {
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                
+                const startOfWeek = new Date(today);
+                startOfWeek.setDate(today.getDate() - today.getDay()); // Start of current week (Sunday)
+                
+                const endOfWeek = new Date(startOfWeek);
+                endOfWeek.setDate(startOfWeek.getDate() + 6); // End of current week (Saturday)
+
+                filteredPlans = filteredPlans.filter(plan => {
+                    if (!plan.lesson_date) return false;
+                    
+                    const lessonDate = new Date(plan.lesson_date);
+                    lessonDate.setHours(0, 0, 0, 0);
+                    
+                    if (currentDateFilter === 'today') {
+                        return lessonDate.getTime() === today.getTime();
+                    } else if (currentDateFilter === 'week') {
+                        return lessonDate >= startOfWeek && lessonDate <= endOfWeek;
+                    }
+                    
+                    return true;
+                });
+            }
+
+            // Apply level filter
+            if (currentLevelFilter !== 'all') {
+                filteredPlans = filteredPlans.filter(plan => {
+                    const level = plan.skill_level || plan.category || '';
+                    return level.toLowerCase().includes(currentLevelFilter.replace('-', ' '));
+                });
+            }
+
+            console.log('Filtered plans:', filteredPlans);
+            console.log('Number of filtered plans:', filteredPlans.length);
+
+            if (filteredPlans.length === 0) {
+                console.log('No filtered plans found, showing empty message');
+                grid.innerHTML = `
+                    <div class="col-span-full text-center py-8">
+                        <p class="text-gray-500">No lesson plans found for the selected filters.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            console.log('Creating cards for filtered plans...');
+            filteredPlans.forEach((lessonPlan, index) => {
+                console.log(`Creating card ${index + 1} for:`, lessonPlan.title);
+                const card = createLessonCard(lessonPlan);
+                grid.appendChild(card);
+                console.log(`Card ${index + 1} added to DOM`);
+            });
+            console.log('All cards rendered successfully');
+        }
+
+        function createLessonCard(lessonPlan) {
+            const card = document.createElement('div');
+            card.className = 'lesson-card bg-white rounded-lg shadow-md border-l-4 border-blue-500 p-6';
+            
+            const totalDuration = lessonPlan.activities ? 
+                lessonPlan.activities.reduce((sum, activity) => sum + (activity.duration || 0), 0) : 
+                lessonPlan.duration || 0;
+
+            const dateDisplay = lessonPlan.lesson_date ? 
+                new Date(lessonPlan.lesson_date).toLocaleDateString() : 
+                'No date set';
+
+            const hasDate = lessonPlan.lesson_date;
+            const dateClass = hasDate ? 'text-green-600' : 'text-gray-500';
+
+            card.innerHTML = `
+                <div class="flex justify-between items-start mb-3">
+                    <h3 class="text-xl font-semibold text-gray-800">${lessonPlan.title || 'Untitled Lesson'}</h3>
+                    <span class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-medium">
+                        ${totalDuration} mins
+                    </span>
+                </div>
+                <div class="space-y-2 text-sm text-gray-600">
+                    <p><strong>Level:</strong> ${lessonPlan.skill_level || 'N/A'}</p>
+                    <p class="${dateClass}"><strong>Date:</strong> ${dateDisplay}</p>
+                    <p><strong>Activities:</strong> ${lessonPlan.activities ? lessonPlan.activities.length : 0} drills</p>
+                </div>
+                <div class="mt-4 pt-3 border-t border-gray-200">
+                    <p class="text-blue-600 text-sm font-medium cursor-pointer hover:text-blue-800">
+                        Click to view details →
+                    </p>
+                </div>
+            `;
+
+            // Add click event
+            card.addEventListener('click', () => showLessonModal(lessonPlan));
+            
+            return card;
+        }
+
+        function showLessonModal(lessonPlan) {
+            console.log('Showing modal for lesson plan:', lessonPlan);
+            
+            const modal = document.getElementById('modal');
+            const modalTitle = document.getElementById('modal-title');
+            const modalContent = document.getElementById('modal-content');
+
+            if (!modal || !modalTitle || !modalContent) {
+                console.error('Modal elements not found');
+                return;
+            }
+
+            modalTitle.textContent = lessonPlan.title || 'Untitled Lesson Plan';
+            modalContent.innerHTML = '';
+
+            // Add lesson plan details
+            const detailsSection = document.createElement('div');
+            detailsSection.className = 'mb-6 p-4 bg-gray-50 rounded-lg';
+            
+            const totalDuration = lessonPlan.activities ? 
+                lessonPlan.activities.reduce((sum, activity) => sum + (activity.duration || 0), 0) : 
+                lessonPlan.duration || 0;
+
+            const dateDisplay = lessonPlan.lesson_date ? 
+                new Date(lessonPlan.lesson_date).toLocaleDateString() : 
+                'No date set';
+
+            detailsSection.innerHTML = `
+                <div class="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                        <strong>Level:</strong> ${lessonPlan.skill_level || 'N/A'}
+                    </div>
+                    <div>
+                        <strong>Total Duration:</strong> ${totalDuration} minutes
+                    </div>
+                    <div>
+                        <strong>Date:</strong> ${dateDisplay}
+                    </div>
+                    <div>
+                        <strong>Activities:</strong> ${lessonPlan.activities ? lessonPlan.activities.length : 0} drills
+                    </div>
+                </div>
+            `;
+            modalContent.appendChild(detailsSection);
+
+            // Add activities/drills
+            if (lessonPlan.activities && lessonPlan.activities.length > 0) {
+                const activitiesSection = document.createElement('div');
+                activitiesSection.innerHTML = '<h3 class="text-lg font-semibold text-gray-800 mb-3">Activities & Drills</h3>';
+                
+                const activitiesList = document.createElement('div');
+                activitiesList.className = 'space-y-4';
+                
+                lessonPlan.activities.forEach((activity, index) => {
+                    const activityItem = document.createElement('div');
+                    activityItem.className = 'border-b border-gray-200 pb-4 last:border-b-0';
+                    activityItem.innerHTML = `
+                        <div class="flex justify-between items-start mb-2">
+                            <h4 class="text-lg font-medium text-gray-800">${activity.name || 'Unnamed Activity'}</h4>
+                            <span class="bg-gray-100 text-gray-700 px-2 py-1 rounded text-xs">
+                                ${activity.duration || 0} mins
+                            </span>
+                        </div>
+                        <p class="text-gray-600 text-sm mb-2">
+                            ${activity.description || 'No description provided.'}
+                        </p>
+                        <div class="flex items-center gap-2">
+                            <span class="bg-blue-100 text-blue-700 px-2 py-1 rounded text-xs">
+                                ${activity.category || 'N/A'}
+                            </span>
+                            <span class="text-gray-500 text-xs">
+                                Position: ${activity.position || index + 1}
+                            </span>
+                        </div>
+                    `;
+                    activitiesList.appendChild(activityItem);
+                });
+                
+                activitiesSection.appendChild(activitiesList);
+                modalContent.appendChild(activitiesSection);
+            } else {
+                const noActivities = document.createElement('div');
+                noActivities.className = 'text-center py-8 text-gray-500';
+                noActivities.innerHTML = `
+                    <div class="text-4xl mb-2">📝</div>
+                    <p>No specific activities listed for this lesson plan.</p>
+                `;
+                modalContent.appendChild(noActivities);
+            }
+
+            // Show modal
+            modal.classList.add('show');
+        }
+
+        function setupFilterButtons() {
+            const dateFilterButtons = document.querySelectorAll('[id^="filter-date-"]');
+            const levelFilterButtons = document.querySelectorAll('[id^="filter-level-"]');
+            
+            // Setup date filter buttons
+            dateFilterButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    // Update active button for date filters
+                    dateFilterButtons.forEach(btn => {
+                        btn.className = btn.className.replace('bg-blue-600 text-white', 'bg-gray-300 text-gray-700');
+                    });
+                    button.className = button.className.replace('bg-gray-300 text-gray-700', 'bg-blue-600 text-white');
+                    
+                    // Update filter
+                    currentDateFilter = button.id.replace('filter-date-', '');
+                    renderLessonPlans();
+                });
+            });
+            
+            // Setup level filter buttons
+            levelFilterButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    // Update active button for level filters
+                    levelFilterButtons.forEach(btn => {
+                        btn.className = btn.className.replace('bg-blue-600 text-white', 'bg-gray-300 text-gray-700');
+                    });
+                    button.className = button.className.replace('bg-gray-300 text-gray-700', 'bg-blue-600 text-white');
+                    
+                    // Update filter
+                    currentLevelFilter = button.id.replace('filter-level-', '');
+                    renderLessonPlans();
+                });
+            });
+        }
+
+        function setupModal() {
+            const modal = document.getElementById('modal');
+            const closeButton = document.getElementById('close-modal');
+
+            // Close button
+            closeButton.addEventListener('click', () => {
+                modal.classList.remove('show');
+            });
+
+            // Click outside to close
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.remove('show');
+                }
+            });
+
+            // Escape key to close
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && modal.classList.contains('show')) {
+                    modal.classList.remove('show');
+                }
+            });
+        }
+    </script>
+</body>
+</html> 
