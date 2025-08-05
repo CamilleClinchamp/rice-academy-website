@@ -660,9 +660,13 @@
           const sessionData = await response.json();
           console.log('🔍 [Cart Checkout] Session data:', sessionData);
           
-          if (sessionData.sessionId) {
+          if (sessionData.url) {
             console.log('🔍 [Cart Checkout] Redirecting to Stripe checkout...');
-            // Redirect to Stripe checkout with proper URL format
+            // Use the session URL directly from Stripe
+            window.location.href = sessionData.url;
+          } else if (sessionData.sessionId) {
+            console.log('🔍 [Cart Checkout] Fallback: Redirecting to Stripe checkout...');
+            // Fallback to constructed URL if session URL is not available
             window.location.href = `https://checkout.stripe.com/pay/${sessionData.sessionId}`;
           } else {
             console.error('🔍 [Cart Checkout] No session ID in response');

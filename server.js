@@ -10034,7 +10034,7 @@ app.post('/api/create-cart-checkout-session', async (req, res) => {
     const session = await stripe.checkout.sessions.create(sessionCreateParams);
     console.log(`[create-cart-checkout-session] Session created: ${session.id}`);
     
-    res.json({ sessionId: session.id });
+    res.json({ sessionId: session.id, url: session.url });
     
   } catch (error) {
     console.error('[create-cart-checkout-session] Error:', error);
