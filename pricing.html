@@ -773,8 +773,14 @@
             }
 
             // Extract price from the card
-            const priceElement = cardElement.querySelector('.text-3xl.font-bold');
+            const priceElement = cardElement.querySelector('.text-6xl.font-extrabold');
             const planPrice = priceElement ? parseFloat(priceElement.textContent.replace('$', '')) : 0;
+            
+            console.log('Price extraction debug:', {
+              priceElement: priceElement,
+              priceText: priceElement ? priceElement.textContent : 'No element found',
+              planPrice: planPrice
+            });
 
             // Determine totalLessons
             let totalLessons = 0;
