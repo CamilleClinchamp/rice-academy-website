@@ -1606,11 +1606,17 @@
     
     async function processCartCheckout() {
       try {
+        console.log('🔍 [Cart Checkout] Starting checkout process');
+        console.log('🔍 [Cart Checkout] Cart items:', cart);
+        console.log('🔍 [Cart Checkout] State currentUser:', state.currentUser);
+        
         // Create a combined checkout session for all cart items
         const lineItems = cart.map(item => ({
           price: getPriceId(item.program, item.packageName),
           quantity: 1
         })).filter(item => item.price); // Remove items without valid price IDs
+        
+        console.log('🔍 [Cart Checkout] Line items:', lineItems);
         
         if (lineItems.length === 0) {
           alert('No valid items in cart');
@@ -1624,21 +1630,35 @@
           phone: state.currentUser?.phone || ''
         };
         
+        console.log('🔍 [Cart Checkout] Stripe payload:', stripePayload);
+        
+        console.log('🔍 [Cart Checkout] Sending request to server...');
+        
         const response = await fetch('/api/create-cart-checkout-session', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(stripePayload),
         });
         
+        console.log('🔍 [Cart Checkout] Response status:', response.status);
+        console.log('🔍 [Cart Checkout] Response ok:', response.ok);
+        
         if (!response.ok) {
-          throw new Error('Failed to create checkout session');
+          const errorText = await response.text();
+          console.error('🔍 [Cart Checkout] Error response:', errorText);
+          throw new Error(`Failed to create checkout session: ${response.status} ${response.statusText}`);
         }
         
         const sessionData = await response.json();
+        console.log('🔍 [Cart Checkout] Session data:', sessionData);
         
         if (sessionData.sessionId) {
+          console.log('🔍 [Cart Checkout] Redirecting to Stripe checkout...');
           // Redirect to Stripe checkout
           window.location.href = `https://checkout.stripe.com/pay/${sessionData.sessionId}#fid=...`;
+        } else {
+          console.error('🔍 [Cart Checkout] No session ID in response');
+          alert('Failed to create checkout session - no session ID received');
         }
       } catch (error) {
         console.error('Cart checkout error:', error);
