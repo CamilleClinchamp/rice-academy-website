@@ -161,22 +161,7 @@
             console.log('Page URL:', window.location.href);
             console.log('Document ready state:', document.readyState);
             
-            // Add a test message to verify the page is working
-            const testDiv = document.createElement('div');
-            testDiv.innerHTML = '<p style="color: red; font-weight: bold;">Page is loading - JavaScript is working!</p>';
-            testDiv.style.position = 'fixed';
-            testDiv.style.top = '10px';
-            testDiv.style.right = '10px';
-            testDiv.style.zIndex = '9999';
-            testDiv.style.backgroundColor = 'white';
-            testDiv.style.padding = '10px';
-            testDiv.style.border = '2px solid red';
-            document.body.appendChild(testDiv);
-            
-            // Remove test message after 3 seconds
-            setTimeout(() => {
-                testDiv.remove();
-            }, 3000);
+
             
             try {
                 loadLessonPlans();
