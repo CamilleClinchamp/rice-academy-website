@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     <title>Pricing - C2 Tennis Academy</title>
-    <script src="https://js.stripe.com/v3/"></script> <!-- Stripe.js added -->
+    <!-- Removed Stripe.js since we're using direct URL redirects -->
     <script src="https://cdn.tailwindcss.com "></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
@@ -743,7 +743,7 @@
 
       document.addEventListener('DOMContentLoaded', async () => {
         await fetchCurrentUserSession(); // Fetch session data first
-        initializeStripe(); // Then initialize Stripe
+        // initializeStripe(); // Commented out since we're using direct URL redirects
         
         // Initialize cart UI
         updateCartUI();
