@@ -773,8 +773,20 @@
                 throw new Error("Invalid program type.");
             }
 
-            // Extract price from the card
-            const priceElement = cardElement.querySelector('.text-6xl.font-extrabold');
+            // Extract price from the card - find the div containing the price
+            let priceElement = cardElement.querySelector('div[class*="text-6xl"]');
+            
+            // If that doesn't work, try finding any element with a dollar sign
+            if (!priceElement || !priceElement.textContent.includes('$')) {
+              const allElements = cardElement.querySelectorAll('*');
+              for (let element of allElements) {
+                if (element.textContent && element.textContent.includes('$')) {
+                  priceElement = element;
+                  break;
+                }
+              }
+            }
+            
             const basePrice = priceElement ? parseFloat(priceElement.textContent.replace('$', '')) : 0;
             
             // Calculate total price with Stripe fees (2.9% + $0.30)
@@ -782,11 +794,13 @@
             const planPrice = basePrice + stripeFee;
             
             console.log('Price extraction debug:', {
+              cardElement: cardElement,
               priceElement: priceElement,
               priceText: priceElement ? priceElement.textContent : 'No element found',
               basePrice: basePrice,
               stripeFee: stripeFee,
-              totalPrice: planPrice
+              totalPrice: planPrice,
+              allDivs: cardElement.querySelectorAll('div').length
             });
 
             // Determine totalLessons

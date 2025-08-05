@@ -1412,6 +1412,8 @@
     let cart = JSON.parse(localStorage.getItem('riceAcademyCart')) || [];
     
     function addToCart(program, packageName, planPrice, totalLessons, studentNameForStripePayload) {
+      console.log('Adding to cart:', { program, packageName, planPrice, totalLessons, studentNameForStripePayload });
+      
       const cartItem = {
         id: Date.now() + Math.random(), // Unique ID
         program: program,
@@ -1424,6 +1426,10 @@
       
       cart.push(cartItem);
       localStorage.setItem('riceAcademyCart', JSON.stringify(cart));
+      
+      console.log('Cart after adding item:', cart);
+      console.log('Cart length:', cart.length);
+      
       updateCartUI();
       showCartNotification();
     }
@@ -1454,10 +1460,13 @@
     }
     
     function openCart() {
+      console.log('Opening cart. Current cart:', cart);
       const cartModal = document.getElementById('cart-modal');
       if (cartModal) {
         cartModal.classList.remove('hidden');
         renderCartItems();
+      } else {
+        console.log('Cart modal not found');
       }
     }
     
@@ -1470,7 +1479,13 @@
     
     function renderCartItems() {
       const cartItemsContainer = document.getElementById('cart-items');
-      if (!cartItemsContainer) return;
+      if (!cartItemsContainer) {
+        console.log('Cart items container not found');
+        return;
+      }
+      
+      console.log('Rendering cart items. Cart length:', cart.length);
+      console.log('Cart items:', cart);
       
       if (cart.length === 0) {
         cartItemsContainer.innerHTML = '<p class="text-gray-500 text-center py-8">Your cart is empty</p>';
@@ -1580,7 +1595,10 @@
 
     // Initialize cart UI when page loads
     document.addEventListener('DOMContentLoaded', () => {
+      // Reload cart from localStorage to ensure it's up to date
+      cart = JSON.parse(localStorage.getItem('riceAcademyCart')) || [];
       updateCartUI();
+      console.log('Cart initialized with', cart.length, 'items');
     });
   </script>
 
