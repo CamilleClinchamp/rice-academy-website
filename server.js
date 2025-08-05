@@ -1534,24 +1534,17 @@ app.get('/favicon.ico', (req, res) => {
 // const StripeNode = require('stripe'); // Already required at the top
 
 const PRICE_IDS = {
-  // One-time Price IDs (examples from problem description, replace with actual IDs)
-  "Private Lesson": "price_1RhcHFRwmEclK3zKxIzrZlwb", // Example, ensure this is a one-time price
-  "Kids Camp - Day Pass": "price_1RgIGhRwmEclK3zKHUoEg54B", // Example, ensure this is a one-time price
-  "Adult Clinic - Day Pass": "price_1RgIGVRwmEclK3zKtNJavcXJ", // Example, ensure this is a one-time price
-  "High Performance - Day Pass": "price_1RgIFyRwmEclK3zKUiCAwiDI", // Example, ensure this is a one-time price
+  // One-time Price IDs
+  "Private": "price_1RhcHFRwmEclK3zKxIzrZlwb",
+  "Kids Daily Rate": "price_1RgIGhRwmEclK3zKHUoEg54B",
+  "Adult Clinic": "price_1RgIGVRwmEclK3zKtNJavcXJ",
+  "Single Day Drop-in high performance": "price_1RgIFyRwmEclK3zKUiCAwiDI",
 
-  // Recurring Price IDs (examples from problem description, replace with actual IDs)
- 
-  "High Performance - 5/wk (Monthly)": "price_1RgIFgRwmEclK3zKXqJBIOok", // Example, ensure this is a recurring price
-  "High Performance - 4/wk (Monthly)": "price_1RgIETRwmEclK3zKfO80GBUd", // Example, ensure this is a recurring price
-  "High Performance - 2/wk (Monthly)": "price_1RhcHjRwmEclK3zK1uQP0yEy",  // Example, ensure this is a recurring price
-
-  // New Weekly Recurring Price IDs
-  "High Performance - 5 Classes / Week": "price_1Rl07TRwmEclK3zKETgLDa8v",
-  "High Performance - 4 Classes / Week": "price_1RmIqjRwmEclK3zKDjZ80wov",
-  "High Performance - 2 Classes / Week": "price_1Rl06FRwmEclK3zKNAhmD1IC",
-  "Kids Camp - Weekly (3/wk)": "price_1Rl08XRwmEclK3zKGoycEQev",
-  "Adult Clinic - 1/wk": "price_placeholder_adult_clinic_1wk"
+  // Weekly Recurring Price IDs
+  "High Performance 5 Classes / Week": "price_1Rl07TRwmEclK3zKETgLDa8v",
+  "High Performance 4 Classes / Week": "price_1RmIqjRwmEclK3zKDjZ80wov",
+  "High Performance 2 Classes / Week": "price_1Rl06FRwmEclK3zKNAhmD1IC",
+  "Kids Weekly Plan": "price_1Rl08XRwmEclK3zKGoycEQev"
 };
 
 // Helper function to map price ID to program name

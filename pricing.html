@@ -682,10 +682,10 @@
         // Map program and package to price ID using actual Stripe prices
         const priceMap = {
           'High Performance': {
-            '5 Classes / Week': 'price_1Rl07TRwmEclK3zKETgLDa8v',
-            '4 Classes / Week': 'price_1RmIqjRwmEclK3zKDjZ80wov',
-            '2 Classes / Week': 'price_1Rl06FRwmEclK3zKNAhmD1IC',
-            'Single Day Drop-in': 'price_1RgIFyRwmEclK3zKUiCAwiDI'
+            'High Performance 5 Classes / Week': 'price_1Rl07TRwmEclK3zKETgLDa8v',
+            'High Performance 4 Classes / Week': 'price_1RmIqjRwmEclK3zKDjZ80wov',
+            'High Performance 2 Classes / Week': 'price_1Rl06FRwmEclK3zKNAhmD1IC',
+            'Single Day Drop-in high performance': 'price_1RgIFyRwmEclK3zKUiCAwiDI'
           },
           'Kids Camp': {
             'Kids Weekly Plan': 'price_1Rl08XRwmEclK3zKGoycEQev',
@@ -699,7 +699,12 @@
           }
         };
         
-        return priceMap[program]?.[packageName] || null;
+        console.log('🔍 [DEBUG] getPriceId called with:', { program, packageName });
+        console.log('🔍 [DEBUG] Available programs:', Object.keys(priceMap));
+        console.log('🔍 [DEBUG] Available packages for', program + ':', priceMap[program] ? Object.keys(priceMap[program]) : 'Program not found');
+        const result = priceMap[program]?.[packageName] || null;
+        console.log('🔍 [DEBUG] getPriceId result:', result);
+        return result;
       }
 
       // Get the actual Stripe price amount (in cents) for a given price ID
@@ -716,7 +721,11 @@
           'price_1RgIFyRwmEclK3zKUiCAwiDI': 4000   // $40.00 - Single Day Drop-in (High Performance)
         };
         
-        return stripePrices[priceId] || 0;
+        console.log('🔍 [DEBUG] getStripePriceAmount called with priceId:', priceId);
+        console.log('🔍 [DEBUG] Available price IDs:', Object.keys(stripePrices));
+        const result = stripePrices[priceId] || 0;
+        console.log('🔍 [DEBUG] getStripePriceAmount result:', result);
+        return result;
       }
 
       // Function to fetch publishable key and initialize Stripe
@@ -827,15 +836,19 @@
             if (programTitle.toLowerCase().includes("high performance")) programName = "High Performance";
             else if (programTitle.toLowerCase().includes("kids camp")) programName = "Kids Camp";
             else if (programTitle.toLowerCase().includes("adult clinic")) programName = "Adult Clinic";
-            else if (programTitle.toLowerCase().includes("private lesson")) programName = "Private Lesson";
+            else if (programTitle.toLowerCase().includes("private")) programName = "Private";
             else {
                 console.error("Could not determine program type from title:", programTitle);
                 throw new Error("Invalid program type.");
             }
 
             // Get the price ID for this program/package combination
+            console.log('🔍 [DEBUG] Program name:', programName);
+            console.log('🔍 [DEBUG] Package name:', packageName);
             const priceId = getPriceId(programName, packageName);
+            console.log('🔍 [DEBUG] Price ID:', priceId);
             const basePriceInCents = getStripePriceAmount(priceId);
+            console.log('🔍 [DEBUG] Base price in cents:', basePriceInCents);
             const basePrice = basePriceInCents / 100; // Convert cents to dollars
             
             // Calculate total price with Stripe fees (2.9% + $0.30)
@@ -862,7 +875,7 @@
                 else if (packageName.includes("Day Pass") || packageName.includes("Single Day")) totalLessons = 1;
             } else if (programName === "Adult Clinic") {
                 totalLessons = 1;
-            } else if (programName === "Private Lesson") {
+            } else if (programName === "Private") {
                 totalLessons = 1;
             }
 

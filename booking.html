@@ -869,8 +869,12 @@
       }
       
       // Get the price ID and actual Stripe price
+      console.log('🔍 [DEBUG] Program:', program);
+      console.log('🔍 [DEBUG] Package name:', packageName);
       const priceId = getPriceId(program, packageName);
+      console.log('🔍 [DEBUG] Price ID:', priceId);
       const basePriceInCents = getStripePriceAmount(priceId);
+      console.log('🔍 [DEBUG] Base price in cents:', basePriceInCents);
       let basePrice = basePriceInCents / 100; // Convert cents to dollars
       
       // Calculate total price with Stripe fees (2.9% + $0.30)
@@ -1682,10 +1686,10 @@
          // Map program and package to price ID using actual Stripe prices
          const priceMap = {
            'High Performance': {
-             '5 Classes / Week': 'price_1Rl07TRwmEclK3zKETgLDa8v',
-             '4 Classes / Week': 'price_1RmIqjRwmEclK3zKDjZ80wov',
-             '2 Classes / Week': 'price_1Rl06FRwmEclK3zKNAhmD1IC',
-             'Single Day Drop-in': 'price_1RgIFyRwmEclK3zKUiCAwiDI'
+             'High Performance 5 Classes / Week': 'price_1Rl07TRwmEclK3zKETgLDa8v',
+             'High Performance 4 Classes / Week': 'price_1RmIqjRwmEclK3zKDjZ80wov',
+             'High Performance 2 Classes / Week': 'price_1Rl06FRwmEclK3zKNAhmD1IC',
+             'Single Day Drop-in high performance': 'price_1RgIFyRwmEclK3zKUiCAwiDI'
            },
            'Kids Camp': {
              'Kids Weekly Plan': 'price_1Rl08XRwmEclK3zKGoycEQev',
@@ -1699,7 +1703,12 @@
            }
          };
          
-         return priceMap[program]?.[packageName] || null;
+         console.log('🔍 [DEBUG] getPriceId called with:', { program, packageName });
+         console.log('🔍 [DEBUG] Available programs:', Object.keys(priceMap));
+         console.log('🔍 [DEBUG] Available packages for', program + ':', priceMap[program] ? Object.keys(priceMap[program]) : 'Program not found');
+         const result = priceMap[program]?.[packageName] || null;
+         console.log('🔍 [DEBUG] getPriceId result:', result);
+         return result;
        }
 
                // Get the actual Stripe price amount (in cents) for a given price ID
@@ -1716,7 +1725,11 @@
             'price_1RgIFyRwmEclK3zKUiCAwiDI': 4000   // $40.00 - Single Day Drop-in (High Performance)
           };
           
-          return stripePrices[priceId] || 0;
+          console.log('🔍 [DEBUG] getStripePriceAmount called with priceId:', priceId);
+          console.log('🔍 [DEBUG] Available price IDs:', Object.keys(stripePrices));
+          const result = stripePrices[priceId] || 0;
+          console.log('🔍 [DEBUG] getStripePriceAmount result:', result);
+          return result;
         }
 
     // Initialize cart UI when page loads
