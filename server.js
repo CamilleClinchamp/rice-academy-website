@@ -9964,12 +9964,26 @@ app.get('/api/parent-players', async (req, res) => {
 // POST /api/create-cart-checkout-session - Creates a checkout session for multiple cart items
 app.post('/api/create-cart-checkout-session', async (req, res) => {
   console.log('🔍 [Server] /api/create-cart-checkout-session called');
+  console.log('🔍 [Server] Request body:', req.body);
   
   try {
     const { lineItems, cartItems, email, phone } = req.body;
     
     if (!lineItems || !Array.isArray(lineItems) || lineItems.length === 0) {
       return res.status(400).json({ error: 'No valid line items provided' });
+    }
+    
+    // Validate line items structure
+    for (let i = 0; i < lineItems.length; i++) {
+      const item = lineItems[i];
+      if (!item.price || typeof item.price !== 'string') {
+        console.error(`[create-cart-checkout-session] Invalid line item at index ${i}:`, item);
+        return res.status(400).json({ error: `Invalid line item at index ${i}: missing or invalid price ID` });
+      }
+      if (!item.quantity || item.quantity < 1) {
+        console.error(`[create-cart-checkout-session] Invalid quantity at index ${i}:`, item);
+        return res.status(400).json({ error: `Invalid quantity at index ${i}` });
+      }
     }
     
     if (!stripe) {
