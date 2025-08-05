@@ -634,7 +634,7 @@
       }
       
       function getPriceId(program, packageName) {
-        // Map program and package to price ID
+        // Map program and package to price ID using actual Stripe prices
         const priceMap = {
           'High Performance': {
             '5 Classes / Week': 'price_1Rl07TRwmEclK3zKETgLDa8v',
@@ -653,6 +653,21 @@
         };
         
         return priceMap[program]?.[packageName] || null;
+      }
+
+      // Get the actual Stripe price amount (in cents) for a given price ID
+      function getStripePriceAmount(priceId) {
+        // These are the actual Stripe prices in cents
+        const stripePrices = {
+          'price_1Rl07TRwmEclK3zKETgLDa8v': 15000, // $150.00 - High Performance 5/wk
+          'price_1RmIqjRwmEclK3zKDjZ80wov': 13600, // $136.00 - High Performance 4/wk
+          'price_1Rl06FRwmEclK3zKNAhmD1IC': 7000,  // $70.00 - High Performance 2/wk
+          'price_1Rl08XRwmEclK3zKGoycEQev': 9000,  // $90.00 - Kids Camp Weekly
+          'price_1RhcHFRwmEclK3zKxIzrZlwb': 8000,  // $80.00 - Private Lesson
+          'price_placeholder_adult_clinic_1wk': 2500 // $25.00 - Adult Clinic (placeholder)
+        };
+        
+        return stripePrices[priceId] || 0;
       }
 
       // Function to fetch publishable key and initialize Stripe
@@ -773,21 +788,10 @@
                 throw new Error("Invalid program type.");
             }
 
-            // Extract price from the card - find the div containing the price
-            let priceElement = cardElement.querySelector('div[class*="text-6xl"]');
-            
-            // If that doesn't work, try finding any element with a dollar sign
-            if (!priceElement || !priceElement.textContent.includes('$')) {
-              const allElements = cardElement.querySelectorAll('*');
-              for (let element of allElements) {
-                if (element.textContent && element.textContent.includes('$')) {
-                  priceElement = element;
-                  break;
-                }
-              }
-            }
-            
-            const basePrice = priceElement ? parseFloat(priceElement.textContent.replace('$', '')) : 0;
+            // Get the price ID for this program/package combination
+            const priceId = getPriceId(programName, packageName);
+            const basePriceInCents = getStripePriceAmount(priceId);
+            const basePrice = basePriceInCents / 100; // Convert cents to dollars
             
             // Calculate total price with Stripe fees (2.9% + $0.30)
             const stripeFee = (basePrice * 0.029) + 0.30;
