@@ -60,11 +60,7 @@
 
     <!-- Main Content -->
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <!-- Basic content that should always appear -->
-        <div class="mb-6">
-            <h2 class="text-xl font-semibold text-gray-800 mb-4">Lesson Plans Display</h2>
-            <p class="text-gray-600 mb-4">This page displays all lesson plans. If you see this message, the page is loading correctly.</p>
-        </div>
+
 
         <!-- Loading State -->
         <div id="loading" class="text-center py-12">
@@ -252,108 +248,15 @@
             } catch (error) {
                 console.error('Error loading lesson plans:', error);
                 loading.classList.add('hidden');
+                error.classList.remove('hidden');
                 
-                // Try to load mock data for demonstration
-                console.log('Loading mock data for demonstration...');
-                const mockData = [
-                    {
-                        id: 1,
-                        title: "Sample Adult Clinic",
-                        skill_level: "Adult Clinic",
-                        lesson_date: "2025-01-15",
-                        duration: 90,
-                        activities: [
-                            {
-                                name: "Warm-up Drills",
-                                description: "Dynamic stretching and light hitting to prepare for the session.",
-                                duration: 15,
-                                category: "warmup"
-                            },
-                            {
-                                name: "Groundstroke Practice",
-                                description: "Focus on forehand and backhand consistency from the baseline.",
-                                duration: 30,
-                                category: "groundstroke"
-                            },
-                            {
-                                name: "Serve Practice",
-                                description: "Work on serve technique and placement.",
-                                duration: 20,
-                                category: "serve"
-                            },
-                            {
-                                name: "Match Play",
-                                description: "Practice games to apply skills learned.",
-                                duration: 25,
-                                category: "point"
-                            }
-                        ]
-                    },
-                    {
-                        id: 2,
-                        title: "High Performance Training",
-                        skill_level: "High Performance",
-                        lesson_date: "2025-01-16",
-                        duration: 120,
-                        activities: [
-                            {
-                                name: "Advanced Footwork",
-                                description: "Quick direction changes and court coverage drills.",
-                                duration: 25,
-                                category: "footwork"
-                            },
-                            {
-                                name: "Tactical Play",
-                                description: "Strategy and shot selection under pressure.",
-                                duration: 35,
-                                category: "point"
-                            },
-                            {
-                                name: "Mental Training",
-                                description: "Focus and concentration exercises.",
-                                duration: 20,
-                                category: "mental"
-                            },
-                            {
-                                name: "Competition",
-                                description: "High-intensity match simulation.",
-                                duration: 40,
-                                category: "match"
-                            }
-                        ]
-                    }
-                ];
-                
-                allLessonPlans = mockData.sort((a, b) => {
-                    const dateA = a.lesson_date ? new Date(a.lesson_date) : new Date(0);
-                    const dateB = b.lesson_date ? new Date(b.lesson_date) : new Date(0);
-                    return dateB.getTime() - dateA.getTime();
-                });
-                
-                renderLessonPlans();
-                container.classList.remove('hidden');
-                
-                // Show a warning about using mock data
-                const warningDiv = document.createElement('div');
-                warningDiv.className = 'bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-4 mb-6';
-                warningDiv.innerHTML = `
-                    <div class="flex">
-                        <div class="flex-shrink-0">
-                            <svg class="h-5 w-5 text-yellow-400" viewBox="0 0 20 20" fill="currentColor">
-                                <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
-                            </svg>
-                        </div>
-                        <div class="ml-3">
-                            <p class="text-sm">
-                                <strong>Demo Mode:</strong> Showing sample lesson plans because the database is not connected. 
-                                The page functionality is working correctly - you can test the filters and click on lesson plans to see the modal.
-                            </p>
-                        </div>
-                    </div>
-                `;
-                container.insertBefore(warningDiv, container.firstChild);
-                
-                console.log('Mock data loaded successfully');
+                // Show specific error message based on the error type
+                const errorMessage = document.querySelector('#error p');
+                if (error.message.includes('Failed to fetch')) {
+                    errorMessage.textContent = 'Unable to connect to the server. Please ensure the server is running on port 3000.';
+                } else {
+                    errorMessage.textContent = `Failed to load lesson plans: ${error.message}`;
+                }
             }
         }
 
