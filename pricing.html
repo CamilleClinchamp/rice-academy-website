@@ -456,7 +456,7 @@
       });
 
       // ---- START: Stripe Integration Code (inspired by booking.html) ----
-      let stripe; // Will be initialized after fetching the publishable key
+      // let stripe; // Will be initialized after fetching the publishable key - Not needed for direct URL redirects
       let currentUser = {}; // Object to store current user session data
 
       // Function to fetch current user session
@@ -728,16 +728,12 @@
           if (!publishableKey) {
             throw new Error('Publishable key not found in /config response.');
           }
-          stripe = Stripe(publishableKey); // Initialize Stripe with the key
+          // Comment out Stripe initialization since we're using direct URL redirects
+          // stripe = Stripe(publishableKey); // Initialize Stripe with the key
         } catch (error) {
           console.error("Error initializing Stripe:", error);
-          alert(`Error initializing payment system: ${error.message}. Please try refreshing the page or contact support.`);
-          // Disable all purchase buttons if Stripe fails to initialize
-          document.querySelectorAll('#pricing-grid button').forEach(button => {
-            button.disabled = true;
-            button.textContent = 'Payment Error';
-            button.classList.add('cursor-not-allowed', 'opacity-50');
-          });
+          // Since we're using direct URL redirects, we don't need to disable buttons
+          // The cart checkout will work regardless of Stripe client-side initialization
         }
       }
 
@@ -949,16 +945,8 @@
                 const stripeSessionData = await stripeBackendRes.json();
                 if (stripeSessionData.sessionId) {
                   purchaseButton.textContent = 'Redirecting...';
-                  const { error } = await stripe.redirectToCheckout({ sessionId: stripeSessionData.sessionId });
-                  if (error) {
-                    alert(`Stripe redirect error: ${error.message}`);
-                  }
-                  setTimeout(() => {
-                    if (document.contains(purchaseButton)) {
-                        purchaseButton.disabled = false;
-                        purchaseButton.textContent = originalButtonText;
-                    }
-                  }, 3000);
+                  // Use direct URL redirect instead of Stripe SDK
+                  window.location.href = `https://checkout.stripe.com/pay/${stripeSessionData.sessionId}`;
                   resolve('success');
                 } else if (stripeSessionData.url) {
                   purchaseButton.textContent = 'Redirecting...';

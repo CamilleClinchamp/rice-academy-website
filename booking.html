@@ -1164,17 +1164,8 @@
 
         const sessionData = await stripeBackendRes.json();
         if (sessionData.sessionId) {
-          const stripe = Stripe(stripePublishableKey);
-          const { error } = await stripe.redirectToCheckout({
-            sessionId: sessionData.sessionId
-          });
-          if (error) {
-            console.error('Stripe redirectToCheckout error:', error.message);
-            alert('Error: ' + error.message);
-            // Don't re-enable button here if Stripe itself fails, as data is already saved.
-            // User might need to contact support or try payment again later.
-            // Or, consider if a rollback of the saved package is needed. For now, leave as is.
-          }
+          // Use direct URL redirect instead of Stripe SDK
+          window.location.href = `https://checkout.stripe.com/pay/${sessionData.sessionId}`;
         } else if (sessionData.url) { // Fallback for older backend or other flows if needed
           window.location.href = sessionData.url;
         } else {
