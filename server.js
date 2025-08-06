@@ -1536,16 +1536,23 @@ app.get('/favicon.ico', (req, res) => {
 const PRICE_IDS = {
   // One-time Price IDs
   "Private": "price_1RhcHFRwmEclK3zKxIzrZlwb",
+  "Private Lesson": "price_1RhcHFRwmEclK3zKxIzrZlwb", // Same as Private
   "Kids Daily Rate": "price_1RgIGhRwmEclK3zKHUoEg54B",
   "Kids Camp - Day Pass": "price_1RgIGhRwmEclK3zKHUoEg54B", // Same as Kids Daily Rate
   "Adult Clinic": "price_1RgIGVRwmEclK3zKtNJavcXJ",
+  "Adult Clinic - Day Pass": "price_1RgIGVRwmEclK3zKtNJavcXJ", // Same as Adult Clinic
   "Single Day Drop-in": "price_1RgIFyRwmEclK3zKUiCAwiDI",
+  "High Performance - Day Pass": "price_1RgIFyRwmEclK3zKUiCAwiDI", // Same as Single Day Drop-in
 
   // Weekly Recurring Price IDs
   "5 Classes / Week": "price_1Rl07TRwmEclK3zKETgLDa8v",
+  "High Performance - 5 Classes / Week": "price_1Rl07TRwmEclK3zKETgLDa8v", // Same as 5 Classes / Week
   "4 Classes / Week": "price_1RmIqjRwmEclK3zKDjZ80wov",
+  "High Performance - 4 Classes / Week": "price_1RmIqjRwmEclK3zKDjZ80wov", // Same as 4 Classes / Week
   "2 Classes / Week": "price_1Rl06FRwmEclK3zKNAhmD1IC",
-  "Kids Weekly Plan": "price_1Rl08XRwmEclK3zKGoycEQev"
+  "High Performance - 2 Classes / Week": "price_1Rl06FRwmEclK3zKNAhmD1IC", // Same as 2 Classes / Week
+  "Kids Weekly Plan": "price_1Rl08XRwmEclK3zKGoycEQev",
+  "Kids Camp - Weekly (3/wk)": "price_1Rl08XRwmEclK3zKGoycEQev" // Same as Kids Weekly Plan
 };
 
 // Helper function to map price ID to program name
