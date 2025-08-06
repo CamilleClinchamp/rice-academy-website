@@ -1155,13 +1155,19 @@
         }
 
         const sessionData = await stripeBackendRes.json();
-        if (sessionData.sessionId) {
-          // Use direct URL redirect instead of Stripe SDK
-          window.location.href = `https://checkout.stripe.com/pay/${sessionData.sessionId}`;
-        } else if (sessionData.url) { // Fallback for older backend or other flows if needed
+        console.log('🔍 [Booking Checkout] Session data received:', sessionData);
+        
+        if (sessionData.url) {
+          console.log('🔍 [Booking Checkout] Using Stripe session URL:', sessionData.url);
+          // Use the session URL provided by Stripe (most reliable)
           window.location.href = sessionData.url;
+        } else if (sessionData.sessionId) {
+          console.log('🔍 [Booking Checkout] Using constructed URL with session ID:', sessionData.sessionId);
+          // Fallback to constructed URL if session URL is not available
+          window.location.href = `https://checkout.stripe.com/pay/${sessionData.sessionId}`;
         } else {
-          throw new Error('Failed to get Stripe session ID or URL.');
+          console.error('🔍 [Booking Checkout] No session URL or ID found in response');
+          throw new Error('Failed to get Stripe session URL or ID.');
         }
 
       } catch (err) {
