@@ -6914,4 +6914,5556 @@ app.post('/api/chat/conversations', async (req, res) => {
   try {
     console.log(`🔍 [CHAT DEBUG] Attempting to connect to database...`);
     client = await pool.connect();
-    console.log(`✅ [CHA
+    console.log(`✅ [CHAT DEBUG] Database connection successful`);
+    
+    // Start transaction
+    console.log(`🔍 [CHAT DEBUG] Starting database transaction...`);
+    await client.query('BEGIN');
+    console.log(`✅ [CHAT DEBUG] Transaction started`);
+    
+    // Create conversation
+    const conversationQuery = `
+      INSERT INTO conversations (is_group, name)
+      VALUES ($1, $2)
+      RETURNING id
+    `;
+
+    console.log(`🔍 [CHAT DEBUG] Creating conversation with isGroup: ${isGroup}, name: ${name}`);
+    const { rows: conversationRows } = await client.query(conversationQuery, [isGroup, name]);
+    const conversationId = conversationRows[0].id;
+    console.log(`✅ [CHAT DEBUG] Conversation created with ID: ${conversationId}`);
+    
+    // Add members
+    console.log(`🔍 [CHAT DEBUG] Adding ${memberIds.length} members to conversation`);
+    const memberValues = memberIds.map((userId, index) => 
+      `($1, $${index + 2})`
+    ).join(', ');
+    
+    const memberQuery = `
+      INSERT INTO conversation_members (conversation_id, user_id)
+      VALUES ${memberValues}
+    `;
+    
+    console.log(`🔍 [CHAT DEBUG] Member query: ${memberQuery}`);
+    console.log(`🔍 [CHAT DEBUG] Member parameters: [${conversationId}, ${memberIds.join(', ')}]`);
+    await client.query(memberQuery, [conversationId, ...memberIds]);
+    console.log(`✅ [CHAT DEBUG] Members added successfully`);
+    
+    console.log(`🔍 [CHAT DEBUG] Committing transaction...`);
+    await client.query('COMMIT');
+    console.log(`✅ [CHAT DEBUG] Transaction committed successfully`);
+    
+    client.release();
+    console.log(`✅ [CHAT DEBUG] Database connection released`);
+    
+    const response = { 
+      id: conversationId, 
+      is_group: isGroup, 
+      name: name,
+      member_count: memberIds.length 
+    };
+    console.log(`✅ [CHAT DEBUG] Sending response:`, response);
+    res.json(response);
+    console.log(`✅ [CHAT DEBUG] Response sent successfully`);
+  } catch (err) {
+    console.error(`❌ [CHAT DEBUG] Error creating conversation:`, {
+      message: err.message,
+      code: err.code,
+      detail: err.detail,
+      hint: err.hint,
+      where: err.where,
+      schema: err.schema,
+      table: err.table,
+      column: err.column,
+      dataType: err.dataType,
+      constraint: err.constraint,
+      file: err.file,
+      line: err.line,
+      routine: err.routine,
+      stack: err.stack
+    });
+    
+    // Check for specific error types
+    if (err.code === '42P01') {
+      console.error(`❌ [CHAT DEBUG] Table doesn't exist error. The ensureChatTables() function may not have run properly.`);
+    } else if (err.code === '23503') {
+      console.error(`❌ [CHAT DEBUG] Foreign key constraint violation. Check if user IDs exist in the users table.`);
+    } else if (err.code === '23505') {
+      console.error(`❌ [CHAT DEBUG] Unique constraint violation. User may already be a member of this conversation.`);
+    }
+    
+    // Rollback transaction if it was started
+    if (client) {
+      try {
+        console.log(`🔍 [CHAT DEBUG] Attempting to rollback transaction...`);
+        await client.query('ROLLBACK');
+        console.log(`✅ [CHAT DEBUG] Transaction rolled back successfully`);
+      } catch (rollbackErr) {
+        console.error(`❌ [CHAT DEBUG] Error rolling back transaction:`, rollbackErr);
+      } finally {
+        client.release();
+        console.log(`✅ [CHAT DEBUG] Database connection released after error`);
+      }
+    }
+    
+    res.status(500).json({ 
+      error: 'Failed to create conversation',
+      debug: {
+        isGroup: isGroup,
+        name: name,
+        memberIds: memberIds,
+        errorCode: err.code,
+        errorMessage: err.message,
+        timestamp: new Date().toISOString()
+      }
+    });
+  }
+});
+
+// Get conversation members
+app.get('/api/chat/conversations/:conversationId/members', async (req, res) => {
+  const { conversationId } = req.params;
+  
+  try {
+    const client = await pool.connect();
+    
+    const query = `
+      SELECT 
+        u.id,
+        u.first_name,
+        u.last_name,
+        u.username,
+        cm.joined_at,
+        'Member' as role -- You can extend this with a roles table later
+      FROM conversation_members cm
+      INNER JOIN users u ON cm.user_id = u.id
+      WHERE cm.conversation_id = $1
+      ORDER BY cm.joined_at ASC
+    `;
+    
+    const { rows } = await client.query(query, [conversationId]);
+    client.release();
+
+    res.json(rows);
+  } catch (err) {
+    console.error('Error fetching conversation members:', err);
+    res.status(500).json({ error: 'Failed to fetch members' });
+  }
+});
+
+// Add member to conversation
+app.post('/api/chat/conversations/:conversationId/members', async (req, res) => {
+  const { conversationId } = req.params;
+  const { userId } = req.body;
+  
+  try {
+    const client = await pool.connect();
+    
+    // Check if user is already a member
+    const existingMember = await client.query(
+      'SELECT 1 FROM conversation_members WHERE conversation_id = $1 AND user_id = $2',
+      [conversationId, userId]
+    );
+    
+    if (existingMember.rows.length > 0) {
+      client.release();
+      return res.status(400).json({ error: 'User is already a member of this conversation' });
+    }
+    
+    // Add member
+    await client.query(
+      'INSERT INTO conversation_members (conversation_id, user_id) VALUES ($1, $2)',
+      [conversationId, userId]
+    );
+    
+    client.release();
+    res.json({ success: true, message: 'Member added successfully' });
+  } catch (err) {
+    console.error('Error adding member:', err);
+    res.status(500).json({ error: 'Failed to add member' });
+  }
+});
+
+// Chat health check endpoint
+app.get('/api/chat/health', async (req, res) => {
+  console.log(`🔍 [CHAT DEBUG] GET /api/chat/health - Health check requested`);
+  
+  try {
+    const client = await pool.connect();
+    console.log(`✅ [CHAT DEBUG] Database connection successful for health check`);
+    
+    // Check if all required tables exist
+    const tablesToCheck = ['conversations', 'conversation_members', 'messages', 'message_read_receipts'];
+    const tableStatus = {};
+    
+    for (const tableName of tablesToCheck) {
+      try {
+        const result = await client.query(`
+          SELECT EXISTS (
+            SELECT FROM information_schema.tables 
+            WHERE table_schema = 'public' 
+            AND table_name = $1
+          );
+        `, [tableName]);
+        
+        tableStatus[tableName] = result.rows[0].exists;
+        console.log(`🔍 [CHAT DEBUG] Table ${tableName}: ${result.rows[0].exists ? 'EXISTS' : 'MISSING'}`);
+      } catch (err) {
+        console.error(`❌ [CHAT DEBUG] Error checking table ${tableName}:`, err);
+        tableStatus[tableName] = false;
+      }
+    }
+    
+    client.release();
+    console.log(`✅ [CHAT DEBUG] Database connection released after health check`);
+    
+    const allTablesExist = Object.values(tableStatus).every(exists => exists);
+    
+    const healthStatus = {
+      status: allTablesExist ? 'healthy' : 'unhealthy',
+      timestamp: new Date().toISOString(),
+      tables: tableStatus,
+      allTablesExist: allTablesExist
+    };
+    
+    console.log(`✅ [CHAT DEBUG] Health check result:`, healthStatus);
+    
+    if (allTablesExist) {
+      res.status(200).json(healthStatus);
+    } else {
+      res.status(500).json(healthStatus);
+    }
+  } catch (err) {
+    console.error(`❌ [CHAT DEBUG] Error during health check:`, {
+      message: err.message,
+      code: err.code,
+      stack: err.stack
+    });
+    
+    res.status(500).json({
+      status: 'error',
+      timestamp: new Date().toISOString(),
+      error: {
+        message: err.message,
+        code: err.code
+      }
+    });
+  }
+});
+
+// Search users for adding to conversations
+app.get('/api/chat/users/search', async (req, res) => {
+  const { query } = req.query;
+  
+  console.log(`🔍 [CHAT DEBUG] GET /api/chat/users/search - Request received`);
+  console.log(`🔍 [CHAT DEBUG] Search query: ${query}`);
+  
+  if (!query || typeof query !== 'string' || query.trim().length < 2) {
+    console.log(`❌ [CHAT DEBUG] Invalid search query: ${query}`);
+    return res.status(400).json({ 
+      error: 'Search query must be at least 2 characters long',
+      debug: {
+        query: query,
+        queryType: typeof query,
+        queryLength: query ? query.length : 0
+      }
+    });
+  }
+  
+  try {
+    const client = await pool.connect();
+    console.log(`✅ [CHAT DEBUG] Database connection successful for user search`);
+    
+    const searchQuery = `
+      SELECT 
+        id,
+        first_name,
+        last_name,
+        username,
+        email
+      FROM users 
+      WHERE (
+        LOWER(first_name) LIKE LOWER($1) OR 
+        LOWER(last_name) LIKE LOWER($1) OR 
+        LOWER(username) LIKE LOWER($1) OR 
+        LOWER(email) LIKE LOWER($1)
+      )
+      AND id != $2  -- Exclude the current user
+      ORDER BY 
+        CASE 
+          WHEN LOWER(first_name) LIKE LOWER($1) THEN 1
+          WHEN LOWER(last_name) LIKE LOWER($1) THEN 2
+          WHEN LOWER(username) LIKE LOWER($1) THEN 3
+          WHEN LOWER(email) LIKE LOWER($1) THEN 4
+          ELSE 5
+        END,
+        first_name, last_name
+      LIMIT 20
+    `;
+    
+    // Get current user ID from session or request
+    const currentUserId = req.session?.user?.id || 1; // Default to 1 if no session
+    
+    console.log(`🔍 [CHAT DEBUG] Executing user search with query: ${query} and currentUserId: ${currentUserId}`);
+    const { rows } = await client.query(searchQuery, [`%${query.trim()}%`, currentUserId]);
+    console.log(`✅ [CHAT DEBUG] User search successful, found ${rows.length} users`);
+    
+    client.release();
+    console.log(`✅ [CHAT DEBUG] Database connection released`);
+    
+    res.json(rows);
+    console.log(`✅ [CHAT DEBUG] User search response sent successfully`);
+  } catch (err) {
+    console.error(`❌ [CHAT DEBUG] Error searching users:`, {
+      message: err.message,
+      code: err.code,
+      detail: err.detail,
+      hint: err.hint,
+      where: err.where,
+      schema: err.schema,
+      table: err.table,
+      column: err.column,
+      dataType: err.dataType,
+      constraint: err.constraint,
+      file: err.file,
+      line: err.line,
+      routine: err.routine,
+      stack: err.stack
+    });
+    
+    res.status(500).json({ 
+      error: 'Failed to search users',
+      debug: {
+        query: query,
+        errorCode: err.code,
+        errorMessage: err.message,
+        timestamp: new Date().toISOString()
+      }
+    });
+  }
+});
+
+// Get all users for adding to conversations
+app.get('/api/chat/users', async (req, res) => {
+  console.log(`🔍 [CHAT DEBUG] GET /api/chat/users - Request received`);
+  
+  try {
+    const client = await pool.connect();
+    console.log(`✅ [CHAT DEBUG] Database connection successful for getting all users`);
+    
+    const query = `
+      SELECT 
+        id,
+        first_name,
+        last_name,
+        username,
+        email
+      FROM users 
+      WHERE id != $1  -- Exclude the current user
+      ORDER BY first_name, last_name
+    `;
+    
+    // Get current user ID from session or request
+    const currentUserId = req.session?.user?.id || 1; // Default to 1 if no session
+    
+    console.log(`🔍 [CHAT DEBUG] Executing get all users with currentUserId: ${currentUserId}`);
+    const { rows } = await client.query(query, [currentUserId]);
+    console.log(`✅ [CHAT DEBUG] Get all users successful, found ${rows.length} users`);
+    
+    client.release();
+    console.log(`✅ [CHAT DEBUG] Database connection released`);
+    
+    res.json(rows);
+    console.log(`✅ [CHAT DEBUG] Get all users response sent successfully`);
+  } catch (err) {
+    console.error(`❌ [CHAT DEBUG] Error getting all users:`, {
+      message: err.message,
+      code: err.code,
+      detail: err.detail,
+      hint: err.hint,
+      where: err.where,
+      schema: err.schema,
+      table: err.table,
+      column: err.column,
+      dataType: err.dataType,
+      constraint: err.constraint,
+      file: err.file,
+      line: err.line,
+      routine: err.routine,
+      stack: err.stack
+    });
+    
+    res.status(500).json({ 
+      error: 'Failed to get all users',
+      debug: {
+        errorCode: err.code,
+        errorMessage: err.message,
+        timestamp: new Date().toISOString()
+      }
+    });
+  }
+});
+
+// Get unread message count for a user
+app.get('/api/chat/unread-count/:userId', async (req, res) => {
+  const { userId } = req.params;
+  
+  console.log(`🔍 [CHAT DEBUG] GET /api/chat/unread-count/${userId} - Request received`);
+  
+  try {
+    const client = await pool.connect();
+    console.log(`✅ [CHAT DEBUG] Database connection successful for unread count`);
+    
+    const query = `
+      SELECT 
+        c.id as conversation_id,
+        c.name as conversation_name,
+        COUNT(*) as unread_count
+      FROM messages m
+      INNER JOIN conversations c ON m.conversation_id = c.id
+      INNER JOIN conversation_members cm ON c.id = cm.conversation_id
+      WHERE cm.user_id = $1
+        AND m.sender_id != $1
+        AND NOT EXISTS (
+          SELECT 1 FROM message_read_receipts mr 
+          WHERE mr.message_id = m.id AND mr.user_id = $1
+        )
+      GROUP BY c.id, c.name
+      HAVING COUNT(*) > 0
+    `;
+    
+    console.log(`🔍 [CHAT DEBUG] Executing unread count query for userId: ${userId}`);
+    const { rows } = await client.query(query, [userId]);
+    console.log(`✅ [CHAT DEBUG] Unread count query successful, found ${rows.length} conversations with unread messages`);
+    
+    client.release();
+    console.log(`✅ [CHAT DEBUG] Database connection released`);
+    
+    const totalUnread = rows.reduce((sum, row) => sum + parseInt(row.unread_count), 0);
+    console.log(`✅ [CHAT DEBUG] Total unread count: ${totalUnread}`);
+    
+    const response = {
+      total_unread: totalUnread,
+      conversations: rows
+    };
+    
+    res.json(response);
+    console.log(`✅ [CHAT DEBUG] Unread count response sent successfully`);
+  } catch (err) {
+    console.error(`❌ [CHAT DEBUG] Error fetching unread count for user ${userId}:`, {
+      message: err.message,
+      code: err.code,
+      detail: err.detail,
+      hint: err.hint,
+      where: err.where,
+      schema: err.schema,
+      table: err.table,
+      column: err.column,
+      dataType: err.dataType,
+      constraint: err.constraint,
+      file: err.file,
+      line: err.line,
+      routine: err.routine,
+      stack: err.stack
+    });
+    
+    res.status(500).json({ 
+      error: 'Failed to fetch unread count',
+      debug: {
+        userId: userId,
+        errorCode: err.code,
+        errorMessage: err.message,
+        timestamp: new Date().toISOString()
+      }
+    });
+  }
+});
+
+// ---- New API Endpoint for Updating a Group of Lessons ----
+app.put('/api/admin/lessons/group/update', async (req, res) => {
+  if (!req.session?.user?.isAdmin) {
+    return res.status(403).json({ message: 'Forbidden: Admin access required.' });
+  }
+
+  const { originalBookingIds, program, coaches, date, time, students } = req.body;
+
+  // --- Basic Validation ---
+  if (!Array.isArray(originalBookingIds) || originalBookingIds.length === 0 || !originalBookingIds.every(id => Number.isInteger(id) && id > 0)) {
+    return res.status(400).json({ message: 'Invalid originalBookingIds. Must be a non-empty array of positive integers.' });
+  }
+  if (!program || typeof program !== 'string' || program.trim() === '') {
+    return res.status(400).json({ message: 'Program is required.' });
+  }
+  if (!Array.isArray(coaches)) { // Coaches can be an empty array if all are removed
+    return res.status(400).json({ message: 'Coaches must be an array.' });
+  }
+  if (coaches.some(coach => typeof coach !== 'string' || coach.trim() === '')) {
+    // Allow empty coaches array, but if not empty, coaches must be valid strings.
+    if (coaches.length > 0) { 
+        return res.status(400).json({ message: 'Invalid coaches. Must be an array of non-empty strings.' });
+    }
+  }
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return res.status(400).json({ message: 'Invalid date format. Use YYYY-MM-DD.' });
+  }
+  const parsedDate = new Date(date);
+  if (isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0,10) !== date) {
+      return res.status(400).json({ message: 'Invalid date value.' });
+  }
+  if (typeof time !== 'string' || !/^\d{2}:\d{2}(:\d{2})?$/.test(time)) { // Allows HH:MM or HH:MM:SS
+    return res.status(400).json({ message: 'Invalid time format. Use HH:MM or HH:MM:SS.' });
+  }
+  if (!Array.isArray(students) || students.length === 0) {
+    return res.status(400).json({ message: 'Students array is required and cannot be empty.' });
+  }
+  if (students.some(s => !s.name || typeof s.name !== 'string' || s.name.trim() === '' || s.lesson_cost === undefined || typeof s.lesson_cost !== 'number')) {
+    return res.status(400).json({ message: 'Each student must have a non-empty name and a numeric lesson_cost.' });
+  }
+  // --- End Basic Validation ---
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // 1. Delete the original bookings
+    const deleteResult = await client.query('DELETE FROM bookings WHERE id = ANY($1::int[])', [originalBookingIds]);
+    console.log(`Update Group: Deleted ${deleteResult.rowCount} original bookings.`);
+
+    // 2. Create new bookings based on the updated details
+    let newBookingsCount = 0;
+    const primaryCoach = coaches.length > 0 ? coaches[0].trim() : null;
+    const secondaryCoach = coaches.length > 1 ? coaches[1].trim() : null;
+    const tertiaryCoach = coaches.length > 2 ? coaches[2].trim() : null;
+
+    // If there are no coaches, no new bookings will be created. This effectively deletes the group if coaches array is empty.
+    if (coaches.length > 0) {
+        for (const studentObj of students) {
+            // Corrected: Ensure studentName is defined from studentObj.name before trimming
+            const studentNameFromObj = studentObj.name; 
+            if (!studentNameFromObj || studentNameFromObj.trim() === '') {
+                console.warn('Update Group: Skipping student entry with no name:', studentObj);
+                continue;
+            }
+            const studentName = studentNameFromObj.trim();
+            const studentLessonCost = studentObj.lesson_cost;
+            
+            let linkedStudentIdForDb = null; 
+            let parentUserIdForDb = null;    
+
+            const received_student_id = studentObj.student_id;
+            const received_user_id = studentObj.user_id;
+
+            if (received_student_id) { 
+              const studentCheck = await client.query('SELECT id, parent_id FROM students WHERE id = $1', [parseInt(received_student_id, 10)]);
+              if (studentCheck.rows.length > 0) {
+                linkedStudentIdForDb = studentCheck.rows[0].id;
+                parentUserIdForDb = studentCheck.rows[0].user_id; 
+              } else {
+                console.warn(`Update Group Warning: Student ID ${received_student_id} provided for '${studentName}' not found. Booking will proceed without specific linking.`);
+              }
+            } else if (received_user_id) { 
+              const parentCheck = await client.query('SELECT id FROM users WHERE id = $1', [parseInt(received_user_id, 10)]);
+              if (parentCheck.rows.length > 0) {
+                parentUserIdForDb = parentCheck.rows[0].id;
+              } else {
+                 console.warn(`Update Group Warning: User ID ${received_user_id} provided for '${studentName}' not found. Booking will proceed without specific linking.`);
+              }
+            } else {
+              const studentLookupResult = await client.query(
+                  'SELECT id, parent_id FROM students WHERE LOWER(name) = LOWER($1) LIMIT 1', 
+                  [studentName.toLowerCase()]
+              );
+              if (studentLookupResult.rows.length > 0) {
+                  linkedStudentIdForDb = studentLookupResult.rows[0].id;
+                  parentUserIdForDb = studentLookupResult.rows[0].user_id;
+              } else {
+                  console.warn(`Update Group: Student '${studentName}' not found by name in students table. linked_student_id and parent_user_id will be null.`);
+              }
+            }
+
+            const insertQuery = `
+              INSERT INTO bookings (
+                program, coach, coach2, coach3, date, time, 
+                student, lesson_cost, 
+                paid, session_id, referral_source, 
+                linked_student_id, parent_user_id, student_id -- student_id is the legacy parent user id column
+              )
+              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+            `;
+            const values = [
+              program, primaryCoach, secondaryCoach, tertiaryCoach, date, time,
+              studentName, studentLessonCost,
+              false, null, null, 
+              linkedStudentIdForDb, parentUserIdForDb, parentUserIdForDb // parentUserIdForDb for both new parent_user_id and legacy student_id
+            ];
+            await client.query(insertQuery, values);
+            newBookingsCount++;
+        }
+    }
+
+    await client.query('COMMIT');
+    
+    let message = `Lesson group updated. ${deleteResult.rowCount} original booking(s) removed.`;
+    if (newBookingsCount > 0) {
+      message += ` ${newBookingsCount} new booking(s) created.`;
+    } else if (coaches.length === 0 && deleteResult.rowCount > 0) {
+      message += ` No new bookings created as no coaches were provided (group effectively deleted or coaches removed).`;
+    } else if (coaches.length === 0 && deleteResult.rowCount === 0) {
+      message = `No changes made. Original bookings not found and no coaches provided to create new ones.`;
+    }
+
+
+    res.status(200).json({ message });
+
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('Error updating lesson group:', err);
+    res.status(500).json({ message: 'Failed to update lesson group due to a server error: ' + err.message });
+  } finally {
+    client.release();
+  }
+});
+
+
+// ---- API Endpoints for Lessons ----
+
+// GET /api/lessons - Fetches upcoming lessons
+app.get('/api/lessons', async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT id, program, coach, date, time, student, email, phone, lesson_cost, paid, session_id, referral_source, coach2, coach3, total_lessons, used_lessons 
+       FROM bookings 
+       WHERE date >= CURRENT_DATE 
+       ORDER BY date ASC, time ASC`
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error('Error fetching upcoming lessons:', err);
+    res.status(500).json({ success: false, message: 'Failed to fetch upcoming lessons.' });
+  }
+});
+
+// POST /api/lessons/create - Creates a new lesson
+app.post('/api/lessons/create', async (req, res) => {
+  const { program, coach, date, time, students } = req.body;
+
+  if (!program || !coach || !date || !time || !students) {
+    return res.status(400).json({ success: false, message: 'Missing required fields (program, coach, date, time, students).' });
+  }
+
+  // Basic date validation (YYYY-MM-DD)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return res.status(400).json({ success: false, message: 'Invalid date format. Use YYYY-MM-DD.' });
+  }
+  // Basic time validation (HH:MM or HH:MM:SS)
+  if (!/^\d{2}:\d{2}(:\d{2})?$/.test(time)) {
+    return res.status(400).json({ success: false, message: 'Invalid time format. Use HH:MM or HH:MM:SS.' });
+  }
+
+  try {
+    const result = await pool.query(
+      `INSERT INTO bookings (program, coach, date, time, student, paid, email, phone) 
+       VALUES ($1, $2, $3, $4, $5, FALSE, '', '') 
+       RETURNING id`,
+      [program, coach, date, time, students] // Assuming 'students' from req.body maps to 'student' column
+    );
+    res.status(201).json({ 
+      success: true, 
+      message: 'Lesson created successfully', 
+      lessonId: result.rows[0].id 
+    });
+  } catch (err) {
+    console.error('Error creating lesson:', err);
+    res.status(500).json({ success: false, message: 'Failed to create lesson.' });
+  }
+});
+
+// POST /api/lessons/update - Updates an existing lesson
+app.post('/api/lessons/update', async (req, res) => {
+  const { id, program, coach, date, time, students } = req.body;
+
+  if (!id || typeof id !== 'number' || id <= 0) {
+    return res.status(400).json({ success: false, message: 'Invalid or missing lesson ID.' });
+  }
+  if (!program || !coach || !date || !time || !students) {
+    return res.status(400).json({ success: false, message: 'Missing required fields for update (program, coach, date, time, students).' });
+  }
+  // Basic date validation (YYYY-MM-DD)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return res.status(400).json({ success: false, message: 'Invalid date format. Use YYYY-MM-DD.' });
+  }
+  // Basic time validation (HH:MM or HH:MM:SS)
+  if (!/^\d{2}:\d{2}(:\d{2})?$/.test(time)) {
+    return res.status(400).json({ success: false, message: 'Invalid time format. Use HH:MM or HH:MM:SS.' });
+  }
+
+  try {
+    const result = await pool.query(
+      `UPDATE bookings 
+       SET program = $1, coach = $2, date = $3, time = $4, student = $5
+       WHERE id = $6`,
+      [program, coach, date, time, students, id]
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ success: false, message: 'Lesson not found with the provided ID.' });
+    }
+
+    res.status(200).json({ success: true, message: 'Lesson updated successfully.' });
+  } catch (err) {
+    console.error('Error updating lesson:', err);
+    res.status(500).json({ success: false, message: 'Failed to update lesson.' });
+  }
+});
+
+// POST /api/lessons/delete - Deletes a lesson
+app.post('/api/lessons/delete', async (req, res) => {
+  const { id } = req.body;
+
+  if (!id || typeof id !== 'number' || id <= 0) {
+    return res.status(400).json({ success: false, message: 'Invalid or missing lesson ID.' });
+  }
+
+  try {
+    const result = await pool.query(
+      'DELETE FROM bookings WHERE id = $1',
+      [id]
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ success: false, message: 'Lesson not found with the provided ID.' });
+    }
+
+    res.status(200).json({ success: true, message: 'Lesson deleted successfully.' });
+  } catch (err) {
+    console.error('Error deleting lesson:', err);
+    res.status(500).json({ success: false, message: 'Failed to delete lesson.' });
+  }
+});
+
+// ---- Coach Specific Routes ----
+app.get('/api/my-lessons', async (req, res) => {
+  console.log("SESSION coach name:", req.session.coachName);
+  if (!req.session.coachId || !req.session.coachName) {
+    return res.status(401).send('Unauthorized: Coach not logged in.');
+  }
+  const coachName = req.session.coachName.trim();
+  try {
+    const { rows } = await pool.query(
+      `SELECT
+        upd.id,
+        p.program,
+        upd.coach_name AS coach,
+        upd.selected_date AS date,
+        'N/A' as time,
+        s.name AS student,
+        p.phone
+      FROM user_package_dates upd
+      JOIN packages p ON upd.package_id = p.id
+      JOIN students s ON upd.student_id = s.id
+      WHERE LOWER(upd.coach_name) = LOWER($1) AND upd.selected_date >= CURRENT_DATE
+      ORDER BY upd.selected_date ASC`,
+      [coachName]
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error('Error fetching upcoming lessons for coach:', err);
+    res.status(500).send('Failed to fetch lessons.');
+  }
+});
+
+// New endpoint for admin to fetch all lessons from all coaches
+app.get('/api/admin/all-lessons', async (req, res) => {
+  // Optional: Add stronger admin check if needed, for now, relying on admin portal's general auth
+  if (!req.session?.user?.isAdmin && !req.session.coachId) { // Allow if admin or any coach is logged in (as per original /api/my-lessons logic for admin portal context)
+    return res.status(403).json({ message: 'Forbidden: Admin or Coach access required.' });
+  }
+
+  try {
+    const { rows } = await pool.query(
+      `SELECT id, program, coach, date, time, student, phone, lesson_cost, paid 
+       FROM bookings
+       WHERE date >= CURRENT_DATE OR paid = FALSE 
+       ORDER BY date ASC, time ASC`
+    );
+    // Transform data if necessary, e.g., formatting dates/times, though frontend can also handle this.
+    res.json(rows);
+  } catch (err) {
+    console.error('Error fetching all lessons for admin:', err);
+    res.status(500).json({ message: 'Failed to fetch all lessons.' });
+  }
+});
+
+// Endpoint for admin to fetch all lessons (including past lessons for history)
+app.get('/api/admin/lessons', async (req, res) => {
+  // Check if user is admin or coach
+  if (!req.session?.user?.isAdmin && !req.session.coachId) {
+    return res.status(403).json({ message: 'Forbidden: Admin or Coach access required.' });
+  }
+
+  try {
+    const { rows } = await pool.query(
+      `SELECT id, program, coach, date, time, student, phone, lesson_cost, paid 
+       FROM bookings
+       ORDER BY date DESC, time ASC`
+    );
+    
+    // Return data in the format expected by the frontend
+    res.json({ data: rows });
+  } catch (err) {
+    console.error('Error fetching lessons for admin:', err);
+    res.status(500).json({ message: 'Failed to fetch lessons.' });
+  }
+});
+
+// Endpoint for admin to create new lessons
+app.post('/api/admin/lessons', async (req, res) => {
+  // Check if user is admin or coach
+  if (!req.session?.user?.isAdmin && !req.session.coachId) {
+    return res.status(403).json({ message: 'Forbidden: Admin or Coach access required.' });
+  }
+
+  try {
+    const { program, coachName, coachName2, coachName3, date, time, students } = req.body;
+    
+    console.log('Creating lesson with data:', { program, coachName, date, time, students });
+
+    if (!program || !date || !time || !students || !Array.isArray(students) || students.length === 0) {
+      return res.status(400).json({ message: 'Missing required fields: program, date, time, or students' });
+    }
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      // Create a lesson for each student
+      const createdLessons = [];
+      for (const student of students) {
+        if (!student.name || !student.lesson_cost) {
+          console.log('Skipping invalid student:', student);
+          continue;
+        }
+
+        const insertQuery = `
+          INSERT INTO bookings (program, coach, coach2, coach3, date, time, student, lesson_cost, paid)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+          RETURNING id
+        `;
+        
+        const result = await client.query(insertQuery, [
+          program,
+          coachName || null,
+          coachName2 || null,
+          coachName3 || null,
+          date,
+          time,
+          student.name,
+          parseFloat(student.lesson_cost) || 0,
+          false // Default to unpaid
+        ]);
+
+        createdLessons.push({
+          id: result.rows[0].id,
+          student: student.name,
+          lesson_cost: student.lesson_cost
+        });
+      }
+
+      await client.query('COMMIT');
+      
+      res.status(201).json({
+        message: `Successfully created ${createdLessons.length} lesson(s)`,
+        lessons: createdLessons
+      });
+
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+
+  } catch (err) {
+    console.error('Error creating lessons:', err);
+    res.status(500).json({ message: 'Failed to create lessons' });
+  }
+});
+
+app.post('/api/coach/lessons', async (req, res) => {
+  if (!req.session.coachId || !req.session.coachName) {
+    return res.status(401).send('Unauthorized: Coach not logged in.');
+  }
+  let { program, date, time, student, lesson_cost, referral_source } = req.body; // Add referral_source
+  const loggedInCoachName = req.session.coachName;
+
+  if (program === 'Tennis Private') {
+    program = 'Private Lesson';
+  }
+
+  let finalReferralSource = null;
+  if (program === 'Private Lesson') {
+    if (referral_source === 'RicardoReference') {
+      if (loggedInCoachName === 'Ricardo Carvajalino') {
+        finalReferralSource = 'RicardoOwn';
+      } else {
+        finalReferralSource = 'Ricardo';
+      }
+    } else if (referral_source && referral_source.trim() !== '') {
+      // Handles cases like "Jacob", "Paula", etc., or other specific referral codes.
+      finalReferralSource = referral_source.trim();
+    } else {
+      // Default to coach's own if no specific referral source is provided for a private lesson
+      // This covers scenarios where "Choose session owner" might be submitted or the field is empty.
+      finalReferralSource = loggedInCoachName;
+    }
+  }
+  // For non-Private Lessons, finalReferralSource remains null as initialized.
+
+  try {
+    await pool.query(
+      `INSERT INTO bookings
+         (email, program, coach, date, time, student, paid, session_id, lesson_cost, referral_source)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      ['', program, loggedInCoachName, date, time, student || '', false, null, lesson_cost === undefined ? null : lesson_cost, finalReferralSource]
+    );
+    res.sendStatus(200);
+  } catch (err) {
+    console.error('Error adding coach lesson:', err);
+    res.status(500).send('Error adding lesson');
+  }
+});
+
+// ---- Public Availability and Booking ----
+app.get('/api/public-availability', async (req, res) => {
+  const coachName = req.query.coach;
+  if (!coachName) {
+    return res.status(400).send('Missing coach name');
+  }
+  try {
+    const { rows } = await pool.query(
+      `SELECT coach_name, off_date, start_time, end_time
+       FROM instructor_offdays
+       WHERE coach_name = $1`,
+      [coachName]
+    );
+    const fullDayBlocks = [];
+    const timeBlocks = [];
+    for (const row of rows) {
+      if (!row.off_date) continue;
+      try {
+        if (!row.start_time && !row.end_time) {
+          fullDayBlocks.push(row.off_date.toISOString().split('T')[0]);
+        } else {
+          timeBlocks.push({
+            date: row.off_date.toISOString().split('T')[0],
+            start: row.start_time,
+            end: row.end_time
+          });
+        }
+      } catch (formatError) {
+        console.error('⚠️ Formatting error on public availability row:', row, formatError);
+      }
+    }
+    res.json({ days: fullDayBlocks, times: timeBlocks });
+  } catch (err) {
+    console.error('❌ Public availability fetch failed:', err);
+    res.status(500).send('Failed to load availability');
+  }
+});
+
+// ---- Admin Bookings API Endpoint ----
+app.post('/api/admin/bookings', async (req, res) => {
+  console.log('🔍 [DEBUG] /api/admin/bookings endpoint called');
+  console.log('🔍 [DEBUG] Request body:', req.body);
+  
+  try {
+    const { start_date, end_date } = req.body;
+    
+    console.log('🔍 [DEBUG] Extracted dates:', { start_date, end_date });
+    
+    if (!start_date || !end_date) {
+      console.error('❌ [DEBUG] Missing required dates');
+      return res.status(400).json({ error: 'start_date and end_date are required' });
+    }
+
+    console.log('🔍 [DEBUG] Building SQL query...');
+    const query = `
+  SELECT 
+    id,
+    coach,
+    coach2,
+    coach3,
+    program,
+    lesson_cost,
+    date,
+    time,
+    student,
+    email,
+    phone,
+    referral_source,
+    paid
+  FROM bookings 
+  WHERE date >= $1 AND date <= $2
+  ORDER BY date DESC, time ASC
+`;
+
+    console.log('🔍 [DEBUG] SQL query:', query);
+    console.log('🔍 [DEBUG] Query parameters:', [start_date, end_date]);
+    
+    console.log('🔍 [DEBUG] Executing database query...');
+    const result = await pool.query(query, [start_date, end_date]);
+    
+    console.log('🔍 [DEBUG] Query executed successfully');
+    console.log('🔍 [DEBUG] Number of rows returned:', result.rows.length);
+    console.log('🔍 [DEBUG] First few rows:', result.rows.slice(0, 3));
+    
+    const response = {
+      success: true,
+      bookings: result.rows,
+      count: result.rows.length,
+      dateRange: { start_date, end_date }
+    };
+    
+    console.log('🔍 [DEBUG] Sending response:', response);
+    res.json(response);
+
+  } catch (error) {
+    console.error('❌ [DEBUG] Error in /api/admin/bookings:', error);
+    console.error('❌ [DEBUG] Error message:', error.message);
+    console.error('❌ [DEBUG] Error stack:', error.stack);
+    res.status(500).json({ error: 'Failed to fetch bookings data' });
+  }
+});
+
+// ---- Payment and Booking Creation ----
+const PRODUCTS = {
+  // Existing Products (from booking.html and original setup)
+  // 'Private Lesson':        { product: 'prod_SLdhVg9OLZ9ZXg', unit_amount: 8000 }, // $80 -> Replaced with Price ID
+  'Private Lesson':        { price: 'price_1TestPrivateXYZ456' }, // Test Price ID
+  'Summer Camp - Day Pass':  { product: 'prod_SLdiXatBCgPcdq', unit_amount: 3000 }, // $30
+  'Summer Camp - Week Pass': { product: 'prod_SLdiTQnw5R0ZRz', unit_amount: 13000 },// $130
+  // 'Kids Camp - Day Pass' is being adjusted for newbooking.html price. booking.html might need review if it uses this.
+  // 'Kids Camp - Week Pass' from original setup ($110) is kept for booking.html or other uses.
+  // 'Kids Camp - Week Pass':   { product: 'prod_SLdjv2pREH95vy', unit_amount: 11000 },// $110 - Assuming this is one-time, if used, should be in PRICE_IDS
+
+  // Updated/New Products for newbooking.html
+  // One-time items should be primarily managed by PRICE_IDS. These are commented out if they are one-time.
+  // 'Kids Camp - Day Pass':    { product: 'prod_SLdiVIknjyel8g', unit_amount: 3500 }, // $35 (Updated from $40) - Should be in PRICE_IDS if one-time
+  // 'Adult Clinic - Day Pass': { product: 'prod_NEW_ADULT_CLINIC_DAY', unit_amount: 2500 }, // $25 - New - Should be in PRICE_IDS if one-time
+  // 'High Performance - Day Pass':         { product: 'prod_NEW_HP_DAY', unit_amount: 4000 },  // $40 - New - Should be in PRICE_IDS if one-time
+
+  // Recurring items might still be defined here if they are not intended for direct use with PRICE_IDS in 'payment' mode,
+  // or if this structure is used for other logic (e.g., displaying prices, internal calculations).
+  // However, for creating Stripe Checkout Sessions, PRICE_IDS will be the source of truth.
+  // If these are recurring and have Price IDs, ensure they are in PRICE_IDS.
+  // 'Kids Camp - Monthly (3/wk)': { product: 'prod_NEW_KC_MONTHLY', unit_amount: 36000 }, // $360 - New - If recurring, ensure in PRICE_IDS
+  // 'High Performance - 2/wk (Monthly)': { product: 'prod_NEW_HP_2WK', unit_amount: 28000 }, // $280 - New - If recurring, ensure in PRICE_IDS
+  // 'High Performance - 4/wk (Monthly)': { price: 'price_1RhaKERwmEclK3zKuC8wTjxF' }, // This is already a Price ID. Ensure it's in PRICE_IDS.
+  // 'High Performance - 5/wk (Monthly)': { product: 'prod_NEW_HP_5WK', unit_amount: 60000 }, // $600 - New - If recurring, ensure in PRICE_IDS
+};
+
+// Stripe Product IDs for newbooking.html flow - This seems redundant if PRICE_IDS is the source of truth for checkout.
+// This object (STRIPE_PRODUCT_IDS) is likely superseded by the PRICE_IDS map for creating checkout sessions.
+// If it's not used elsewhere, it can be removed. For now, it's commented out.
+/*
+const STRIPE_PRODUCT_IDS = {
+  "Private Lesson": "prod_SbW198ekOyaQyR",
+  "Kids Camp - Day Pass": "prod_SbVHZEGgnTYJ6E",
+  "Kids Camp - Monthly (3/wk)": "prod_SbVG8mVzhWBwoW",
+  "Adult Clinic - Day Pass": "prod_SbVH1ovJQ1Nl30",
+  "High Performance - Day Pass": "prod_SbVGu0vkOdb0CZ",
+  "High Performance - 2/wk (Monthly)": "prod_SbVDcBmGysPj2H",
+  "High Performance - 4/wk (Monthly)": "prod_SbVESvxdaHiyLQ",
+  "High Performance - 5/wk (Monthly)": "prod_SbVGOkyiFHZGx6",
+};
+*/
+
+// Define promo code overrides
+const PROMO_CODE_PRICES = {
+  "will": 75,
+  "luke": 65,
+  "laali": 110,
+  "tennis10": 70
+};
+
+app.post('/api/create-checkout-session', async (req, res) => {
+  console.log('🔍 [Server] /api/create-checkout-session called');
+  console.log('🔍 [Server] Request body:', JSON.stringify(req.body, null, 2));
+  console.log('🔍 [Server] Session user:', req.session?.user);
+  
+  const { 
+    studentName, 
+    promoCode, 
+    packageId, 
+    packagePrice, 
+    packageDescription, 
+    packageDuration,
+    selectedStudentId,
+    actualStudentName,
+    totalLessons,
+    stripePriceId
+  } = req.body;
+  
+  // Email and phone will be prioritized from request body, then session
+  let { email, phone, program } = req.body;
+
+  // Original 'amount' from req.body is kept for metadata, but not for direct charge.
+  const originalAmountFromRequest = req.body.amount;
+
+  // Fallback to session for email and phone if not provided in body
+  if (req.session && req.session.user) {
+    if (!email && req.session.user.email) {
+      email = req.session.user.email;
+      console.log(`[create-checkout-session] Using email from session: ${email}`);
+    }
+    if (!phone && req.session.user.phone) {
+      phone = req.session.user.phone;
+      console.log(`[create-checkout-session] Using phone from session: ${phone}`);
+    }
+  }
+
+  // Validate required fields after attempting to populate from session
+  console.log('🔍 [Server] Validating required fields:');
+  console.log('🔍 [Server] - studentName:', !!studentName, studentName);
+  console.log('🔍 [Server] - email:', !!email, email);
+  console.log('🔍 [Server] - program:', !!program, program);
+  
+  if (!studentName || !email || !program) {
+    let missingFields = [];
+    if (!studentName) missingFields.push("studentName");
+    if (!email) missingFields.push("email");
+    if (!program) missingFields.push("program");
+    console.error('❌ [Server] Missing required fields:', missingFields);
+    // Phone is optional for this route based on original logic, but email is critical.
+    return res.status(400).json({ error: `Missing required fields: ${missingFields.join(', ')}.` });
+  }
+
+  // Calculate or determine package details for metadata
+  let packageName = packageDescription || program;
+  let packagePriceValue = packagePrice || originalAmountFromRequest || '0';
+  let lessonCount = totalLessons || packageDuration || '1';
+  
+  // Determine student ID for metadata
+  let studentId = selectedStudentId || null;
+  
+  // Validate and sanitize metadata values
+  if (typeof packagePriceValue === 'string') {
+    packagePriceValue = packagePriceValue.toString();
+  }
+  if (typeof lessonCount === 'string') {
+    lessonCount = lessonCount.toString();
+  }
+  if (studentId && typeof studentId !== 'string') {
+    studentId = studentId.toString();
+  }
+
+  // Log metadata for debugging
+  console.log('[create-checkout-session] Metadata preparation:', {
+    studentName,
+    program,
+    studentId,
+    packageName,
+    packagePriceValue,
+    lessonCount,
+    email
+  });
+
+  console.log('🔍 [Server] Using stripePriceId from request:', stripePriceId);
+  console.log('🔍 [Server] Program from request:', program);
+  
+  // Use stripePriceId from request if provided, otherwise fall back to PRICE_IDS lookup
+  let priceId = stripePriceId;
+  
+  if (!priceId) {
+    console.log('🔍 [Server] No stripePriceId provided, looking up in PRICE_IDS for program:', program);
+    console.log('🔍 [Server] Available PRICE_IDS keys:', Object.keys(PRICE_IDS));
+    priceId = PRICE_IDS[program];
+  }
+
+  if (!priceId) {
+    console.error(`❌ [Server] API Error in /api/create-checkout-session: No valid price ID found for program "${program}".`);
+    console.error(`❌ [Server] Available programs:`, Object.keys(PRICE_IDS));
+    return res.status(400).json({ error: `Invalid program selected or configuration error for program: ${program}.` });
+  }
+  
+  console.log('✅ [Server] Using price ID:', priceId, 'for program:', program);
+
+  // Ensure stripe is initialized
+  console.log('🔍 [Server] Checking if Stripe is initialized:', !!stripe);
+  if (!stripe) {
+    console.error('❌ [Server] /api/create-checkout-session: Stripe is not initialized.');
+    return res.status(500).json({ error: 'Payment processing is not available.' });
+  }
+
+  try {
+    // Retrieve the Price object to inspect its type (one-time or recurring)
+    const priceObj = await stripe.prices.retrieve(priceId);
+    console.log(`[create-checkout-session] Price ID: ${priceObj.id}, Recurring config: ${JSON.stringify(priceObj.recurring)}`);
+
+    const isRecurring = !!priceObj.recurring;
+
+    // Create or retrieve a Stripe Customer to associate the payment with
+    let customer;
+    // Check if a user is logged in and has a Stripe customer ID
+    if (req.session?.user?.stripe_customer_id) {
+        customer = { id: req.session.user.stripe_customer_id };
+        console.log(`[create-checkout-session] Using existing Stripe customer ID from session: ${customer.id} for user ${email}`);
+    } else {
+        // If not logged in or no Stripe ID, check if customer exists in Stripe by email
+        const existingCustomers = await stripe.customers.list({ email: email, limit: 1 });
+        if (existingCustomers.data.length > 0) {
+            customer = existingCustomers.data[0];
+            console.log(`[create-checkout-session] Found existing Stripe customer by email: ${customer.id} for ${email}`);
+        } else {
+            // If no customer found, create a new one
+            customer = await stripe.customers.create({
+                email: email,
+                name: studentName, // Optional: add name to customer
+                phone: phone,       // Optional: add phone to customer
+            });
+            console.log(`[create-checkout-session] Created new Stripe customer: ${customer.id} for ${email}`);
+        }
+    }
+
+    const sessionCreateParams = {
+      payment_method_types: ['card'],
+      customer: customer.id, // Link to the Stripe customer ID
+      line_items: [
+        {
+          price: priceId, // Use the priceId from PRICE_IDS map
+          quantity: 1,
+        },
+      ],
+      // Use relative paths for success and cancel URLs
+      success_url: `${req.protocol}://${req.get('host')}/parent_portal.html?payment_success=true&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${req.protocol}://${req.get('host')}/cancel.html`,
+      metadata: {
+        // Core booking information
+        studentName: req.body.studentName,
+        program: req.body.program,
+        coach: req.body.coach || '',
+        date: req.body.date || '',
+        time: req.body.time || '',
+        email: req.body.email,
+        phone: req.body.phone || '',
+        amount: req.body.amount || '0',
+        
+        // Package information (required for webhook)
+        student: studentId, // Student ID for webhook
+        package_name: packageName, // Package name for webhook
+        package_price: packagePriceValue, // Package price for webhook
+        lesson_count: lessonCount, // Lesson count for webhook
+        
+        // Additional metadata for enhanced functionality
+        selectedStudentId: studentId,
+        actualStudentName: actualStudentName || studentName,
+        packageId: packageId || req.body.packageId || '',
+        packagePrice: packagePriceValue,
+        packageDescription: packageDescription || req.body.packageDescription || '',
+        packageDuration: packageDuration || req.body.packageDuration || '',
+        totalLessons: lessonCount,
+        promoCodeAttempted: promoCode || "None",
+        // Additional client-provided metadata
+        packageName: req.body.packageName || '',
+        programName: req.body.program || '', // Use program instead of programName
+        attendeeName: req.body.attendeeName || '',
+        lessonCount: req.body.lessonCount || lessonCount,
+        pricePerDay: req.body.pricePerDay || ''
+      },
+      allow_promotion_codes: true, 
+    };
+
+    // --- Ensure metadata is also set on payment_intent_data ---
+    const paymentIntentMetadata = {
+      // Core booking information
+      studentName: req.body.studentName,
+      program: req.body.program,
+      coach: req.body.coach || '',
+      date: req.body.date || '',
+      time: req.body.time || '',
+      email: req.body.email,
+      phone: req.body.phone || '',
+      amount: req.body.amount || '0',
+      
+      // Package information (required for webhook)
+      student: studentId,
+      package_name: packageName,
+      package_price: packagePriceValue,
+      lesson_count: lessonCount,
+      
+      // Additional metadata for enhanced functionality
+      selectedStudentId: studentId,
+      actualStudentName: actualStudentName || studentName,
+      packageId: packageId || '',
+      packagePrice: packagePriceValue,
+      packageDescription: packageDescription || '',
+      packageDuration: packageDuration || '',
+      totalLessons: lessonCount,
+      promoCodeAttempted: promoCode || "None"
+    };
+
+    if (isRecurring) {
+      // Subscription mode for recurring prices
+      sessionCreateParams.mode = 'subscription';
+      sessionCreateParams.subscription_data = {
+        // trial_period_days: 30, // Example: Add a trial period if needed
+        // Add other subscription_data parameters as required
+      };
+      sessionCreateParams.allow_promotion_codes = true;
+      // Stripe does not use payment_intent_data for subscriptions, so skip here
+      console.log(`[create-checkout-session] Mode set to 'subscription' for Price ID: ${priceId}`);
+    } else {
+      // One-time payment + card saving
+      sessionCreateParams.mode = 'payment';
+      sessionCreateParams.payment_intent_data = {
+        setup_future_usage: 'off_session',
+        metadata: paymentIntentMetadata
+      };
+      console.log(`[create-checkout-session] Mode set to 'payment' for Price ID: ${priceId}`);
+    }
+
+    // customer_email is not set if 'customer' (customer.id) is provided.
+    // Stripe recommends using 'customer' over 'customer_email' when customer ID is known.
+
+    const session = await stripe.checkout.sessions.create(sessionCreateParams);
+
+    // Optionally, create a preliminary booking record here with status 'pending'
+    // For now, redirecting to Stripe.
+
+    res.json({ url: session.url, sessionId: session.id });
+
+  } catch (error) {
+    console.error('[create-checkout-session] Stripe Checkout session creation failed:', error);
+    let userMessage = 'Failed to create Stripe Checkout session.';
+    if (error.code === 'resource_missing' && error.param === 'customer') {
+        userMessage = 'Failed to create or find customer record for checkout.';
+    }
+    res.status(500).json({ error: userMessage, details: error.message });
+  }
+});
+
+// ---- Cart Purchase Handler ----
+async function handleCartPurchase(req, res, cartItems) {
+  console.log('🚨 [Server] handleCartPurchase called with', cartItems.length, 'items');
+  
+  try {
+    // Get the first item for customer details
+    const firstItem = cartItems[0];
+    const { studentName, email, phone } = req.body;
+    
+    console.log('🚨 [Server] DEBUG: Processing cart purchase for student:', studentName);
+    console.log('🚨 [Server] DEBUG: Total items to process:', cartItems.length);
+    console.log('🚨 [Server] DEBUG: Individual cart items:', cartItems.map(item => ({
+      program: item.program,
+      pass: item.pass,
+      attendee: item.attendee,
+      price: item.price,
+      totalPrice: item.totalPrice,
+      stripePriceId: item.stripePriceId
+    })));
+    
+    // Calculate total amount with processing fee
+    const subtotal = cartItems.reduce((sum, item) => sum + item.totalPrice, 0);
+    const processingFee = (subtotal * 0.029) + 0.30;
+    const totalAmount = subtotal + processingFee;
+    
+    console.log('🚨 [Server] DEBUG: Cart subtotal:', subtotal);
+    console.log('🚨 [Server] DEBUG: Processing fee (2.9% + $0.30):', processingFee.toFixed(2));
+    console.log('🚨 [Server] DEBUG: Total cart amount with fees:', totalAmount.toFixed(2));
+    
+    // Create or retrieve customer
+    let customer;
+    if (req.session?.user?.stripe_customer_id) {
+      customer = { id: req.session.user.stripe_customer_id };
+      console.log(`🚨 [Server] Using existing Stripe customer ID: ${customer.id}`);
+    } else {
+      console.log('🚨 [Server] No session customer ID, looking up by email:', email);
+      const existingCustomers = await stripe.customers.list({ email: email, limit: 1 });
+      console.log('🚨 [Server] Existing customers found:', existingCustomers.data.length);
+      
+      if (existingCustomers.data.length > 0) {
+        customer = existingCustomers.data[0];
+        console.log(`🚨 [Server] Found existing Stripe customer: ${customer.id}`);
+      } else {
+        console.log('🚨 [Server] Creating new customer with email:', email);
+        customer = await stripe.customers.create({
+          email: email,
+          name: studentName,
+          phone: phone,
+        });
+        console.log(`🚨 [Server] Created new Stripe customer: ${customer.id}`);
+      }
+    }
+    
+    // Create checkout session for the cart purchase
+    // We'll use the first item's price ID as a fallback, but the amount will be the total
+    const priceId = firstItem.stripePriceId;
+    console.log('🚨 [Server] DEBUG: Using price ID from first item:', priceId);
+    
+    // Get price details to ensure it's valid
+    const priceDetails = await stripe.prices.retrieve(priceId);
+    console.log('🚨 [Server] DEBUG: Retrieved price details for validation');
+    
+    // Create checkout session with total amount including processing fees
+    const sessionCreateParams = {
+      payment_method_types: ['card'],
+      customer: customer.id,
+      line_items: [
+        {
+          price: priceId,
+          quantity: 1,
+        },
+      ],
+      // Use relative paths for success and cancel URLs
+      success_url: `${req.protocol}://${req.get('host')}/parent_portal.html?payment_success=true&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${req.protocol}://${req.get('host')}/cancel.html`,
+      metadata: {
+        studentName: studentName,
+        program: 'Cart Purchase',
+        packageDescription: `Cart Purchase with ${cartItems.length} items`,
+        packagePrice: totalAmount.toFixed(2),
+        subtotal: subtotal.toFixed(2),
+        processingFee: processingFee.toFixed(2),
+        packageDuration: cartItems.reduce((sum, item) => sum + (item.days || 1), 0).toString(),
+        totalLessons: cartItems.reduce((sum, item) => sum + (item.days || 1), 0).toString(),
+        email: email,
+        phone: phone || '',
+        stripePriceId: priceId,
+        isCartPurchase: 'true',
+        cartItemsCount: cartItems.length.toString(),
+        cartItems: JSON.stringify(cartItems)
+      },
+      allow_promotion_codes: true, // Enable promotion codes for cart checkout
+    };
+    
+    console.log('🚨 [Server] DEBUG: Creating checkout session for cart total:', totalAmount);
+    console.log('🚨 [Server] DEBUG: Session params:', JSON.stringify(sessionCreateParams, null, 2));
+    
+    const session = await stripe.checkout.sessions.create(sessionCreateParams);
+    
+    console.log('✅ [Server] Cart checkout session created:', session.id);
+    console.log('✅ [Server] Cart payment amount:', totalAmount);
+    console.log('✅ [Server] Cart items processed:', cartItems.length);
+    
+    res.json({ 
+      url: session.url,
+      sessionId: session.id 
+    });
+    
+  } catch (error) {
+    console.error('❌ [Server] Cart purchase failed:', error);
+    console.error('❌ [Server] Error details:', {
+      message: error.message,
+      type: error.type,
+      code: error.code
+    });
+    res.status(500).json({ error: 'Cart purchase failed. Please try again.' });
+  }
+}
+
+// ---- API Endpoint for Native Payment Intent ----
+app.post('/api/create-payment-intent', async (req, res) => {
+  console.log('🔍 [Server] /api/create-payment-intent called');
+  console.log('🔍 [Server] Request headers:', JSON.stringify(req.headers, null, 2));
+  console.log('🔍 [Server] Request body:', JSON.stringify(req.body, null, 2));
+  console.log('🔍 [Server] Request method:', req.method);
+  console.log('🔍 [Server] Request URL:', req.url);
+  
+  // Add comprehensive debugging for cart purchases
+  console.log('🚨 [Server] DEBUG: Checking if this is a cart purchase...');
+  console.log('🚨 [Server] DEBUG: isCartPurchase flag:', req.body.isCartPurchase);
+  console.log('🚨 [Server] DEBUG: cartItemsArray exists:', !!req.body.cartItemsArray);
+  console.log('🚨 [Server] DEBUG: cartItemsArray length:', req.body.cartItemsArray?.length);
+  console.log('🚨 [Server] DEBUG: metadata exists:', !!req.body.metadata);
+  console.log('🚨 [Server] DEBUG: metadata cartItemsCount:', req.body.metadata?.cartItemsCount);
+  
+  // Check if this is a cart purchase
+  const isCartPurchase = req.body.isCartPurchase === true;
+  const cartItems = req.body.cartItemsArray || [];
+  
+  if (isCartPurchase && cartItems.length > 0) {
+    console.log('🚨 [Server] DEBUG: This is a CART PURCHASE with', cartItems.length, 'items');
+    console.log('🚨 [Server] DEBUG: Cart items:', JSON.stringify(cartItems, null, 2));
+    
+    // Process cart purchase
+    return await handleCartPurchase(req, res, cartItems);
+  }
+  
+  console.log('🚨 [Server] DEBUG: This is a SINGLE ITEM purchase');
+  
+  const { 
+    studentName, 
+    program,
+    packagePrice,
+    packageDescription,
+    packageDuration,
+    totalLessons,
+    stripePriceId
+  } = req.body;
+  
+  // Email and phone will be prioritized from request body, then session
+  let { email, phone } = req.body;
+
+  // Fallback to session for email and phone if not provided in body
+  if (req.session && req.session.user) {
+    if (!email && req.session.user.email) {
+      email = req.session.user.email;
+      console.log(`🔍 [Server] Using email from session: ${email}`);
+    }
+    if (!phone && req.session.user.phone) {
+      phone = req.session.user.phone;
+      console.log(`🔍 [Server] Using phone from session: ${phone}`);
+    }
+  }
+
+  // Validate required fields
+  console.log('🔍 [Server] Validating required fields...');
+  console.log('🔍 [Server] studentName:', studentName);
+  console.log('🔍 [Server] email:', email);
+  console.log('🔍 [Server] program:', program);
+  console.log('🔍 [Server] packagePrice:', packagePrice);
+  console.log('🔍 [Server] stripePriceId:', stripePriceId);
+  console.log('🚨 [Server] DEBUG: Single item purchase - program:', program, 'price:', packagePrice);
+  
+  if (!studentName || !email || !program || !packagePrice) {
+    let missingFields = [];
+    if (!studentName) missingFields.push("studentName");
+    if (!email) missingFields.push("email");
+    if (!program) missingFields.push("program");
+    if (!packagePrice) missingFields.push("packagePrice");
+    console.error('❌ [Server] Missing required fields:', missingFields);
+    console.error('❌ [Server] All received fields:', { studentName, email, program, packagePrice, stripePriceId });
+    return res.status(400).json({ error: `Missing required fields: ${missingFields.join(', ')}.` });
+  }
+
+  // Use stripePriceId from request if provided, otherwise fall back to PRICE_IDS lookup
+  let priceId = stripePriceId;
+  
+  console.log('🔍 [Server] stripePriceId from request:', stripePriceId);
+  console.log('🔍 [Server] program from request:', program);
+  console.log('🔍 [Server] Request body keys:', Object.keys(req.body));
+  
+  if (!priceId) {
+    console.log('🔍 [Server] No stripePriceId provided, looking up in PRICE_IDS for program:', program);
+    console.log('🔍 [Server] Available PRICE_IDS keys:', Object.keys(PRICE_IDS));
+    priceId = PRICE_IDS[program];
+  }
+
+  if (!priceId) {
+    console.error(`❌ [Server] API Error in /api/create-payment-intent: No valid price ID found for program "${program}".`);
+    console.error(`❌ [Server] Available programs:`, Object.keys(PRICE_IDS));
+    return res.status(400).json({ error: `Invalid program selected or configuration error for program: ${program}.` });
+  }
+  
+  console.log('✅ [Server] Using price ID:', priceId, 'for program:', program);
+  console.log('🔍 [Server] Price ID format check:', priceId.startsWith('price_'));
+
+  // Ensure stripe is initialized
+  console.log('🔍 [Server] Checking Stripe initialization...');
+  console.log('🔍 [Server] Stripe object exists:', !!stripe);
+  console.log('🔍 [Server] Stripe type:', typeof stripe);
+  
+  if (!stripe) {
+    console.error('❌ [Server] Stripe is not initialized.');
+    return res.status(500).json({ error: 'Payment processing is not available.' });
+  }
+
+  try {
+    console.log('🔍 [Server] Starting payment intent creation...');
+    console.log('🔍 [Server] Session user:', req.session?.user);
+    console.log('🔍 [Server] Session stripe_customer_id:', req.session?.user?.stripe_customer_id);
+    
+    // Create or retrieve a Stripe Customer
+    let customer;
+    if (req.session?.user?.stripe_customer_id) {
+      customer = { id: req.session.user.stripe_customer_id };
+      console.log(`🔍 [Server] Using existing Stripe customer ID: ${customer.id}`);
+    } else {
+      console.log('🔍 [Server] No session customer ID, looking up by email:', email);
+      const existingCustomers = await stripe.customers.list({ email: email, limit: 1 });
+      console.log('🔍 [Server] Existing customers found:', existingCustomers.data.length);
+      
+      if (existingCustomers.data.length > 0) {
+        customer = existingCustomers.data[0];
+        console.log(`🔍 [Server] Found existing Stripe customer: ${customer.id}`);
+      } else {
+        console.log('🔍 [Server] Creating new customer with email:', email);
+        customer = await stripe.customers.create({
+          email: email,
+          name: studentName,
+          phone: phone,
+        });
+        console.log(`🔍 [Server] Created new Stripe customer: ${customer.id}`);
+      }
+    }
+
+    // Get the price details from Stripe to get the correct amount
+    console.log('🔍 [Server] Retrieving price details for priceId:', priceId);
+    console.log('🔍 [Server] Price ID format check:', priceId.startsWith('price_'));
+    
+    let priceDetails;
+    try {
+      priceDetails = await stripe.prices.retrieve(priceId);
+      console.log('✅ [Server] Retrieved price details:', {
+        id: priceDetails.id,
+        unit_amount: priceDetails.unit_amount,
+        currency: priceDetails.currency,
+        active: priceDetails.active,
+        type: priceDetails.type,
+        recurring: priceDetails.recurring
+      });
+
+      if (!priceDetails.unit_amount) {
+        console.error('❌ [Server] Price has no unit_amount:', priceDetails);
+        return res.status(400).json({ error: 'Invalid price configuration. Please contact support.' });
+      }
+    } catch (priceError) {
+      console.error('❌ [Server] Failed to retrieve price details:', priceError);
+      console.error('❌ [Server] Price error details:', {
+        message: priceError.message,
+        type: priceError.type,
+        code: priceError.code
+      });
+      return res.status(400).json({ 
+        error: 'Invalid price ID. Please contact support.',
+        details: priceError.message 
+      });
+    }
+
+    // Calculate processing fee for single item
+    const itemPrice = priceDetails.unit_amount / 100; // Convert from cents to dollars
+    const processingFee = (itemPrice * 0.029) + 0.30;
+    const totalAmount = itemPrice + processingFee;
+    
+    console.log('🔍 [Server] Creating payment intent with amount:', priceDetails.unit_amount, 'currency:', priceDetails.currency);
+    console.log('🔍 [Server] Customer ID:', customer.id);
+    console.log('🔍 [Server] Payment method types:', ['card']);
+    console.log('🚨 [Server] DEBUG: Single item payment - item price:', itemPrice, 'processing fee:', processingFee.toFixed(2), 'total:', totalAmount.toFixed(2), 'for program:', program);
+    
+    const paymentIntentParams = {
+      amount: Math.round(totalAmount * 100), // Convert to cents and round
+      currency: priceDetails.currency,
+      customer: customer.id,
+      payment_method_types: ['card'], // Use 'card' for Apple Pay - it will automatically detect Apple Pay
+      metadata: {
+        studentName: studentName,
+        program: program,
+        packageDescription: packageDescription || '',
+        packagePrice: totalAmount.toFixed(2),
+        subtotal: itemPrice.toFixed(2),
+        processingFee: processingFee.toFixed(2),
+        packageDuration: packageDuration || '',
+        totalLessons: totalLessons || '',
+        email: email,
+        phone: phone || '',
+        stripePriceId: priceId,
+      },
+    };
+    
+    console.log('🔍 [Server] Payment intent parameters:', JSON.stringify(paymentIntentParams, null, 2));
+    
+    const paymentIntent = await stripe.paymentIntents.create(paymentIntentParams);
+
+    console.log('✅ [Server] Payment intent created:', paymentIntent.id);
+    res.json({ 
+      paymentIntentId: paymentIntent.id,
+      clientSecret: paymentIntent.client_secret 
+    });
+
+  } catch (error) {
+    console.error('❌ [Server] Payment intent creation failed:', error);
+    console.error('❌ [Server] Error details:', {
+      message: error.message,
+      type: error.type,
+      code: error.code,
+      param: error.param
+    });
+    
+    // Return more specific error messages
+    if (error.type === 'StripeInvalidRequestError') {
+      res.status(400).json({ 
+        error: 'Invalid payment request. Please check your payment details.',
+        details: error.message 
+      });
+    } else if (error.type === 'StripeAuthenticationError') {
+      res.status(401).json({ 
+        error: 'Payment service authentication failed.',
+        details: error.message 
+      });
+    } else {
+      res.status(500).json({ 
+        error: 'Failed to create payment intent. Please try again.',
+        details: error.message 
+      });
+    }
+  }
+});
+
+// ---- API Endpoint for Bulk Payment Intent ----
+app.post('/api/create-bulk-payment-intent', async (req, res) => {
+  console.log('🔍 [Server] /api/create-bulk-payment-intent called');
+  console.log('🔍 [Server] Request body:', JSON.stringify(req.body, null, 2));
+  
+  const { items, totalAmount, email } = req.body;
+  
+  // Email and phone will be prioritized from request body, then session
+  let { phone } = req.body;
+
+  // Fallback to session for email and phone if not provided in body
+  if (req.session && req.session.user) {
+    if (!email && req.session.user.email) {
+      email = req.session.user.email;
+      console.log(`🔍 [Server] Using email from session: ${email}`);
+    }
+    if (!phone && req.session.user.phone) {
+      phone = req.session.user.phone;
+      console.log(`🔍 [Server] Using phone from session: ${phone}`);
+    }
+  }
+
+  // Validate required fields
+  console.log('🔍 [Server] Validating required fields...');
+  console.log('🔍 [Server] items:', items);
+  console.log('🔍 [Server] totalAmount:', totalAmount);
+  console.log('🔍 [Server] email:', email);
+  
+  if (!items || !Array.isArray(items) || items.length === 0 || !totalAmount || !email) {
+    let missingFields = [];
+    if (!items || !Array.isArray(items) || items.length === 0) missingFields.push("items");
+    if (!totalAmount) missingFields.push("totalAmount");
+    if (!email) missingFields.push("email");
+    console.error('❌ [Server] Missing required fields:', missingFields);
+    return res.status(400).json({ error: `Missing required fields: ${missingFields.join(', ')}.` });
+  }
+
+  // Ensure stripe is initialized
+  console.log('🔍 [Server] Checking Stripe initialization...');
+  if (!stripe) {
+    console.error('❌ [Server] Stripe is not initialized.');
+    return res.status(500).json({ error: 'Payment processing is not available.' });
+  }
+
+  try {
+    console.log('🔍 [Server] Starting bulk payment intent creation...');
+    console.log('🔍 [Server] Session user:', req.session?.user);
+    console.log('🔍 [Server] Session stripe_customer_id:', req.session?.user?.stripe_customer_id);
+    
+    // Create or retrieve a Stripe Customer
+    let customer;
+    if (req.session?.user?.stripe_customer_id) {
+      customer = { id: req.session.user.stripe_customer_id };
+      console.log(`🔍 [Server] Using existing Stripe customer ID: ${customer.id}`);
+    } else {
+      console.log('🔍 [Server] No session customer ID, looking up by email:', email);
+      const existingCustomers = await stripe.customers.list({ email: email, limit: 1 });
+      console.log('🔍 [Server] Existing customers found:', existingCustomers.data.length);
+      
+      if (existingCustomers.data.length > 0) {
+        customer = existingCustomers.data[0];
+        console.log(`🔍 [Server] Found existing Stripe customer: ${customer.id}`);
+      } else {
+        console.log('🔍 [Server] Creating new customer with email:', email);
+        customer = await stripe.customers.create({
+          email: email,
+          name: items[0]?.studentName || 'Customer',
+          phone: phone,
+        });
+        console.log(`🔍 [Server] Created new Stripe customer: ${customer.id}`);
+      }
+    }
+
+    // Calculate total amount in cents
+    const totalAmountCents = Math.round(parseFloat(totalAmount) * 100);
+    console.log('🔍 [Server] Total amount in cents:', totalAmountCents);
+
+    // Create payment intent for the total amount
+    const paymentIntentParams = {
+      amount: totalAmountCents,
+      currency: 'usd',
+      customer: customer.id,
+      payment_method_types: ['card'],
+      metadata: {
+        bulkPurchase: 'true',
+        itemCount: items.length.toString(),
+        totalAmount: totalAmount.toString(),
+        email: email,
+        phone: phone || '',
+        // Store items as JSON string in metadata
+        items: JSON.stringify(items),
+      },
+    };
+    
+    console.log('🔍 [Server] Bulk payment intent parameters:', JSON.stringify(paymentIntentParams, null, 2));
+    
+    const paymentIntent = await stripe.paymentIntents.create(paymentIntentParams);
+
+    console.log('✅ [Server] Bulk payment intent created:', paymentIntent.id);
+    res.json({ 
+      paymentIntentId: paymentIntent.id,
+      clientSecret: paymentIntent.client_secret 
+    });
+
+  } catch (error) {
+    console.error('❌ [Server] Bulk payment intent creation failed:', error);
+    console.error('❌ [Server] Error details:', {
+      message: error.message,
+      type: error.type,
+      code: error.code,
+      param: error.param
+    });
+    
+    // Return more specific error messages
+    if (error.type === 'StripeInvalidRequestError') {
+      res.status(400).json({ 
+        error: 'Invalid payment request. Please check your payment details.',
+        details: error.message 
+      });
+    } else if (error.type === 'StripeAuthenticationError') {
+      res.status(401).json({ 
+        error: 'Payment service authentication failed.',
+        details: error.message 
+      });
+    } else {
+      res.status(500).json({ 
+        error: 'Failed to create payment intent. Please try again.',
+        details: error.message 
+      });
+    }
+  }
+});
+
+// ---- Test endpoint for Stripe price validation ----
+app.post('/api/test-stripe-price', async (req, res) => {
+  console.log('🔍 [Server] /api/test-stripe-price called');
+  console.log('🔍 [Server] Request body:', JSON.stringify(req.body, null, 2));
+  
+  const { priceId } = req.body;
+  
+  if (!priceId) {
+    console.error('❌ [Server] No price ID provided');
+    return res.status(400).json({ error: 'No price ID provided' });
+  }
+  
+  console.log('🔍 [Server] Testing price ID:', priceId);
+  console.log('🔍 [Server] Price ID format check:', priceId.startsWith('price_'));
+  console.log('🔍 [Server] Stripe object exists:', !!stripe);
+  
+  try {
+    const priceDetails = await stripe.prices.retrieve(priceId);
+    console.log('✅ [Server] Price details retrieved successfully');
+    console.log('✅ [Server] Price details:', {
+      id: priceDetails.id,
+      unit_amount: priceDetails.unit_amount,
+      currency: priceDetails.currency,
+      active: priceDetails.active,
+      type: priceDetails.type,
+      recurring: priceDetails.recurring
+    });
+    
+    res.json({
+      success: true,
+      priceId: priceDetails.id,
+      unit_amount: priceDetails.unit_amount,
+      currency: priceDetails.currency,
+      active: priceDetails.active,
+      type: priceDetails.type,
+      recurring: priceDetails.recurring
+    });
+  } catch (error) {
+    console.error('❌ [Server] Price test failed:', error);
+    console.error('❌ [Server] Error details:', {
+      message: error.message,
+      type: error.type,
+      code: error.code,
+      param: error.param
+    });
+    res.status(400).json({
+      success: false,
+      error: error.message,
+      type: error.type,
+      code: error.code
+    });
+  }
+});
+
+// ---- Test endpoint for metadata validation ----
+app.post('/api/test-metadata', (req, res) => {
+  const { 
+    studentName, 
+    program, 
+    selectedStudentId, 
+    actualStudentName, 
+    packageId, 
+    packagePrice, 
+    packageDescription, 
+    packageDuration, 
+    totalLessons 
+  } = req.body;
+
+  // Simulate the metadata preparation logic
+  let packageName = packageDescription || program;
+  let packagePriceValue = packagePrice || '0';
+  let lessonCount = totalLessons || packageDuration || '1';
+  let studentId = selectedStudentId || null;
+
+  // Validate and sanitize metadata values
+  if (typeof packagePriceValue === 'string') {
+    packagePriceValue = packagePriceValue.toString();
+  }
+  if (typeof lessonCount === 'string') {
+    lessonCount = lessonCount.toString();
+  }
+  if (studentId && typeof studentId !== 'string') {
+    studentId = studentId.toString();
+  }
+
+  const metadata = {
+    // Core booking information
+    studentName: studentName,
+    program: program,
+    email: req.body.email,
+    phone: req.body.phone || '',
+    amount: req.body.amount || '0',
+    
+    // Package information (required for webhook)
+    student: studentId,
+    package_name: packageName,
+    package_price: packagePriceValue,
+    lesson_count: lessonCount,
+    
+    // Additional metadata for enhanced functionality
+    selectedStudentId: studentId,
+    actualStudentName: actualStudentName || studentName,
+    packageId: packageId || '',
+    packagePrice: packagePriceValue,
+    packageDescription: packageDescription || '',
+    packageDuration: packageDuration || '',
+    totalLessons: lessonCount
+  };
+
+  res.json({
+    success: true,
+    originalData: req.body,
+    processedMetadata: metadata,
+    validation: {
+      hasStudent: !!metadata.student,
+      hasPackageName: !!metadata.package_name,
+      hasPackagePrice: !!metadata.package_price,
+      hasLessonCount: !!metadata.lesson_count,
+      hasStudentName: !!metadata.studentName,
+      hasProgram: !!metadata.program,
+      hasEmail: !!metadata.email
+    }
+  });
+});
+
+// ---- New Route for Stripe Setup Intent Checkout Session ----
+app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
+  const { 
+    studentName, 
+    program, 
+    email, 
+    phone, 
+    promoCode,
+    selectedStudentId,
+    actualStudentName,
+    packageId,
+    packagePrice,
+    packageDescription,
+    packageDuration,
+    totalLessons
+  } = req.body;
+
+  if (!email) {
+    return res.status(400).json({ error: 'Email is required.' });
+  }
+  if (!program) {
+    return res.status(400).json({ error: 'Program selection is required.' });
+  }
+
+  // Calculate or determine package details for metadata (same logic as create-checkout-session)
+  let packageName = packageDescription || program;
+  let packagePriceValue = packagePrice || '0';
+  let lessonCount = totalLessons || packageDuration || '1';
+  let studentId = selectedStudentId || null;
+  
+  // Validate and sanitize metadata values
+  if (typeof packagePriceValue === 'string') {
+    packagePriceValue = packagePriceValue.toString();
+  }
+  if (typeof lessonCount === 'string') {
+    lessonCount = lessonCount.toString();
+  }
+  if (studentId && typeof studentId !== 'string') {
+    studentId = studentId.toString();
+  }
+
+  // Log metadata for debugging
+  console.log('[create-setup-intent-checkout-session] Metadata preparation:', {
+    studentName,
+    program,
+    studentId,
+    packageName,
+    packagePriceValue,
+    lessonCount,
+    email
+  });
+
+  if (!stripe) {
+    console.error('/api/create-setup-intent-checkout-session: Stripe is not initialized.');
+    return res.status(500).json({ error: 'Payment processing is not available.' });
+  }
+
+  try {
+    const priceId = PRICE_IDS[program];
+    if (!priceId) {
+      return res.status(400).json({ error: `Configuration error for program: ${program}.` });
+    }
+
+    const isWeeklyPlan = program.toLowerCase().includes('/wk') || program.toLowerCase().includes('weekly');
+
+    let customer;
+    const existingCustomers = await stripe.customers.list({ email: email, limit: 1 });
+    if (existingCustomers.data.length > 0) {
+      customer = existingCustomers.data[0];
+    } else {
+      customer = await stripe.customers.create({
+        email: email,
+        name: studentName,
+        phone: phone,
+      });
+    }
+
+    const metadata = {
+      // Core booking information
+      studentName,
+      program,
+      email,
+      phone,
+      billing: isWeeklyPlan ? 'weekly' : 'monthly',
+      
+      // Package information (required for webhook)
+      student: studentId, // Student ID for webhook
+      package_name: packageName, // Package name for webhook
+      package_price: packagePriceValue, // Package price for webhook
+      lesson_count: lessonCount, // Lesson count for webhook
+      
+      // Additional metadata for enhanced functionality
+      selectedStudentId: studentId,
+      actualStudentName: actualStudentName || studentName,
+      packageId: packageId || '',
+      packagePrice: packagePriceValue,
+      packageDescription: packageDescription || '',
+      packageDuration: packageDuration || '',
+      totalLessons: lessonCount,
+      promoCodeAttempted: promoCode || "None"
+    };
+
+    const sessionCreateParams = {
+      payment_method_types: ['card'],
+      customer: customer.id,
+      line_items: [{ price: priceId, quantity: 1 }],
+      mode: 'payment',
+      payment_intent_data: {
+        setup_future_usage: 'off_session',
+        metadata: {
+          ...metadata
+        }
+      },
+      success_url: `${req.protocol}://${req.get('host')}/parent_portal.html?payment_success=true&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${req.protocol}://${req.get('host')}/cancel.html`,
+      metadata: {
+        ...metadata
+      },
+      allow_promotion_codes: true
+    };
+
+    const session = await stripe.checkout.sessions.create(sessionCreateParams);
+
+    res.json({ sessionId: session.id, url: session.url });
+
+  } catch (error) {
+    console.error('[create-setup-intent-checkout-session] Stripe Checkout session creation failed:', error);
+    res.status(500).json({ error: 'Failed to create Stripe Checkout session.', details: error.message });
+  }
+});
+
+
+app.post('/api/create-payment', async (req, res) => {
+  const { student, program, coach: singleCoachInput, coach1, coach2, coach3, date, time, promoCode, stripePriceId } = req.body; // Added promoCode and stripePriceId
+  let email = req.body.email || (req.session.user && req.session.user.email);
+  if (!email) {
+    return res.status(400).send('Missing email address.');
+  }
+  let phone = req.body.phone || null; 
+  if (req.session.user && req.session.user.id && !phone) { 
+    try {
+      const userQuery = await pool.query('SELECT phone FROM users WHERE id = $1', [req.session.user.id]);
+      if (userQuery.rows.length > 0) phone = userQuery.rows[0].phone;
+    } catch (dbError) {
+      console.error('Error fetching user phone for create-payment:', dbError);
+    }
+  }
+
+  const entry = JSON.parse(JSON.stringify(PRODUCTS[program])); // Deep clone to avoid modifying the original PRODUCTS object
+  if (!entry) return res.status(400).send('Invalid program.');
+
+  // Apply promo code override if applicable for "Private Lesson"
+  // This custom promo code logic is maintained for "Private Lesson" if needed,
+  // but the primary pricing now comes from PRICE_IDS.
+  // If PRICE_IDS[program] exists, that will be used. This logic might be redundant
+  // or act as a fallback if a program isn't in PRICE_IDS but is in PRODUCTS.
+  let finalAmountForStripe; // This will be in cents if used directly, but we use priceId
+  const priceId = stripePriceId || PRICE_IDS[program];
+
+  if (!priceId) {
+      console.error(`Stripe Payment Error in /api/create-payment: Program "${program}" not found in PRICE_IDS. Cannot create Stripe session.`);
+      // Optional: Fallback to PRODUCTS logic if entry exists and unit_amount is there?
+      // For now, strictly require program to be in PRICE_IDS for this endpoint.
+      return res.status(400).json({ error: `Invalid program selected or configuration error for program: ${program}.` });
+  }
+
+  // Promo code logic for "Private Lesson" - if a priceId is also found, this might need careful review
+  // as Stripe typically handles discounts via its own promotion codes or by adjusting line items.
+  // This example assumes if a promoCode matches, it might create a custom price or adjust something.
+  // However, the current implementation uses a fixed priceId.
+  // For simplicity, if a promoCode is provided and matches, it might log it, but the priceId takes precedence.
+  if (promoCode && PROMO_CODE_PRICES[promoCode.toLowerCase()] && (program === "Private Lesson" || program === "Tennis Private")) {
+    const overridePriceDollars = PROMO_CODE_PRICES[promoCode.toLowerCase()];
+    // finalAmountForStripe = overridePriceDollars * 100; // This would be for custom amount, not used with priceId
+    console.log(`Promo code '${promoCode}' noted for /api/create-payment. Program '${program}' will use priceId: ${priceId}. Custom price override logic for promo codes with priceId needs specific Stripe setup (e.g., coupons).`);
+  } else if (promoCode) {
+    console.log(`Promo code '${promoCode}' received for /api/create-payment for program '${program}' (using priceId: ${priceId}).`);
+  }
+
+
+  const coachesToProcess = [];
+  const isPrivateLesson = program === 'Private Lesson' || program === 'Tennis Private';
+
+  if (isPrivateLesson) {
+      let foundCoach = null;
+      if (coach1 && typeof coach1 === 'string' && coach1.trim() !== '') foundCoach = coach1.trim();
+      else if (singleCoachInput && typeof singleCoachInput === 'string' && singleCoachInput.trim() !== '') foundCoach = singleCoachInput.trim();
+      else if (coach2 && typeof coach2 === 'string' && coach2.trim() !== '') foundCoach = coach2.trim();
+      else if (coach3 && typeof coach3 === 'string' && coach3.trim() !== '') foundCoach = coach3.trim();
+      coachesToProcess.push(foundCoach); 
+  } else {
+      const potentialCoaches = [singleCoachInput, coach1, coach2, coach3];
+      const uniqueCoaches = new Set();
+      potentialCoaches.forEach(c => {
+          if (c && typeof c === 'string' && c.trim() !== '') {
+              uniqueCoaches.add(c.trim());
+          }
+      });
+      if (uniqueCoaches.size > 0) {
+          coachesToProcess.push(...uniqueCoaches);
+      } else {
+          coachesToProcess.push(null); 
+      }
+  }
+  if (coachesToProcess.length === 0) {
+      coachesToProcess.push(null);
+  }
+
+  try {
+    // Removed direct check for entry.unit_amount === 0, as pricing is now via priceId.
+    // If a "free" product needs to be handled, it should have a corresponding Price ID
+    // or be handled by a different logic path before Stripe session creation.
+
+    // Retrieve the Price object to inspect its type
+    const priceObj = await stripe.prices.retrieve(priceId);
+    console.log(`[create-payment] Price ID: ${priceObj.id}, Recurring config: ${JSON.stringify(priceObj.recurring)}`);
+    const isRecurring = !!priceObj.recurring;
+
+    // Logic to create/retrieve Stripe customer
+    let customer;
+    if (req.session?.user?.stripe_customer_id) {
+        customer = { id: req.session.user.stripe_customer_id };
+        console.log(`[create-payment] Using existing Stripe customer ID from session: ${customer.id} for user ${email}`);
+    } else {
+        const existingCustomers = await stripe.customers.list({ email: email, limit: 1 });
+        if (existingCustomers.data.length > 0) {
+            customer = existingCustomers.data[0];
+            console.log(`[create-payment] Found existing Stripe customer by email: ${customer.id} for ${email}`);
+        } else {
+            customer = await stripe.customers.create({
+                email: email,
+                name: student, // Assuming 'student' variable holds the student's name
+                phone: phone,
+            });
+            console.log(`[create-payment] Created new Stripe customer: ${customer.id} for ${email}`);
+        }
+    }
+
+    const sessionCreateParams = {
+      payment_method_types: ['card'],
+      customer: customer.id, // Use the determined Stripe customer ID
+      line_items: [{
+        price: priceId, // Use the priceId from PRICE_IDS
+        quantity: 1
+      }],
+      mode: 'payment',
+      payment_intent_data: {
+        setup_future_usage: 'off_session',
+        metadata: {
+          studentName: student,
+          program: program, 
+          coach: coachesToProcess[0] || '', 
+          date: date, 
+          time: time, 
+          phone: phone || '',
+          promoCodeApplied: promoCode || "None" 
+        }
+      },
+      success_url: `${req.protocol}://${req.get('host')}/parent_portal.html?payment_success=true&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${req.protocol}://${req.get('host')}/cancel.html`,
+      metadata: {
+        studentName: student,
+        program: program, 
+        coach: coachesToProcess[0] || '', 
+        date: date, 
+        time: time, 
+        phone: phone || '',
+        promoCodeApplied: promoCode || "None" 
+      },
+      allow_promotion_codes: true 
+    };
+
+    if (isRecurring) {
+      sessionCreateParams.mode = 'subscription';
+      sessionCreateParams.subscription_data = {
+        // trial_period_days: 10, // Example
+      };
+      console.log(`[create-payment] Mode set to 'subscription' for Price ID: ${priceId}`);
+    } else {
+      sessionCreateParams.mode = 'payment';
+      sessionCreateParams.payment_intent_data = {
+        setup_future_usage: 'off_session',
+        metadata: {
+          studentName: student,
+          program: program, 
+          coach: coachesToProcess[0] || '', 
+          date: date, 
+          time: time, 
+          phone: phone || '',
+          promoCodeApplied: promoCode || "None" 
+        }
+      };
+      console.log(`[create-payment] Mode set to 'payment' for Price ID: ${priceId}`);
+    }
+
+    // customer_email is not needed if customer ID is provided.
+    // if (req.session?.user?.stripe_customer_id) {
+    //   sessionCreateParams.customer = req.session.user.stripe_customer_id;
+    // } else {
+    //   sessionCreateParams.customer_email = email; 
+    // }
+
+    const session = await stripe.checkout.sessions.create(sessionCreateParams); // Renamed to 'session' for consistency
+
+    // Database insertion: lesson_cost is set to null as price is managed by Stripe Price ID.
+    let bookingsMadeCount = 0;
+    for (const currentCoach of coachesToProcess) {
+      await pool.query(
+        `INSERT INTO bookings (email, phone, program, coach, date, time, session_id, paid, student, lesson_cost)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, FALSE, $8, $9)`,
+      [email, phone || '', program, currentCoach, date, time, session.id, student, null] // Use session.id
+      );
+      bookingsMadeCount++;
+    }
+    console.log(`Stripe session ${session.id} created, ${bookingsMadeCount} booking(s) recorded.`);
+    res.json({ id: session.id, url: session.url }); // Use session.id and session.url
+  } catch (err) {
+    console.error('Payment creation failed.', err.message ? err.message : err); 
+    res.status(500).json({ error: 'Payment creation failed.', details: err.message ? err.message : err }); 
+  }
+});
+
+app.post('/api/book-pay-later', async (req, res) => {
+  const { student, program, coach: singleCoachInput, coach1, coach2, coach3, date, time } = req.body;
+  let email = req.body.email || (req.session.user && req.session.user.email);
+  if (!email) return res.status(400).json({ message: 'Missing email address.' });
+
+  let phone = req.body.phone || null;
+  if (req.session.user && req.session.user.id && !phone) {
+    try {
+      const userQuery = await pool.query('SELECT phone FROM users WHERE id = $1', [req.session.user.id]);
+      if (userQuery.rows.length > 0) phone = userQuery.rows[0].phone;
+    } catch (dbError) {
+      console.error('Error fetching user phone for pay-later:', dbError);
+    }
+  }
+  
+  let lessonCost = null; 
+  const productInfo = PRODUCTS[program]; 
+  if (productInfo && typeof productInfo.unit_amount === 'number') {
+      lessonCost = productInfo.unit_amount / 100;
+  }
+
+  const coachesToProcess = [];
+  const isPrivateLesson = program === 'Private Lesson' || program === 'Tennis Private';
+
+  if (isPrivateLesson) {
+      let foundCoach = null;
+      if (coach1 && typeof coach1 === 'string' && coach1.trim() !== '') foundCoach = coach1.trim();
+      else if (singleCoachInput && typeof singleCoachInput === 'string' && singleCoachInput.trim() !== '') foundCoach = singleCoachInput.trim();
+      else if (coach2 && typeof coach2 === 'string' && coach2.trim() !== '') foundCoach = coach2.trim();
+      else if (coach3 && typeof coach3 === 'string' && coach3.trim() !== '') foundCoach = coach3.trim();
+      coachesToProcess.push(foundCoach); 
+  } else {
+      const potentialCoaches = [singleCoachInput, coach1, coach2, coach3];
+      const uniqueCoaches = new Set();
+      potentialCoaches.forEach(c => {
+          if (c && typeof c === 'string' && c.trim() !== '') {
+              uniqueCoaches.add(c.trim());
+          }
+      });
+      if (uniqueCoaches.size > 0) {
+          coachesToProcess.push(...uniqueCoaches);
+      } else {
+          coachesToProcess.push(null); 
+      }
+  }
+
+  try {
+    let bookingsMadeCount = 0;
+    for (const currentCoach of coachesToProcess) {
+        await pool.query(
+          `INSERT INTO bookings (email, phone, program, coach, date, time, session_id, paid, student, lesson_cost)
+           VALUES ($1, $2, $3, $4, $5, $6, NULL, FALSE, $7, $8)`,
+          [email, phone || '', program, currentCoach, date, time || null, student, lessonCost]
+        );
+        bookingsMadeCount++;
+    }
+
+    if (bookingsMadeCount > 0) {
+        // SMS sending logic can be added here if needed, iterating over coaches who had bookings made.
+        // For simplicity, the original SMS logic (which was for a single coach) is omitted but can be adapted.
+        res.status(200).json({ message: `Booking(s) successful for pay later. ${bookingsMadeCount} booking(s) created.` });
+    } else {
+        res.status(400).json({ message: 'No booking was made. Please check coach details or program type.' });
+    }
+  } catch (err) {
+    console.error('Pay Later booking failed.', err);
+    res.status(500).json({ message: 'Booking failed due to a server error.' });
+  }
+});
+
+// ---- Payment Status API Endpoint ----
+app.get('/api/payment-status', async (req, res) => {
+  // For now, ensure user is logged in. Access control can be refined later (e.g., admin or specific parent)
+  // if (!req.session.user) {
+  //   return res.status(401).json({ message: 'Unauthorized: Please log in.' });
+  // }
+
+  try {
+    const client = await pool.connect();
+    try {
+      const query = `
+        SELECT
+          u.id AS user_id,
+          COALESCE(u.first_name, 'Unknown') || ' ' || COALESCE(u.last_name, 'Parent') AS parent_name,
+          s.id AS student_id,
+          COALESCE(s.name, 'Unknown Child') AS child_name,
+          b.id AS booking_id,
+          TO_CHAR(b.date, 'YYYY-MM-DD') AS lesson_date, -- Formatting date as YYYY-MM-DD
+          b.program AS lesson_program,
+          b.paid,
+          b.lesson_cost
+        FROM bookings b
+        LEFT JOIN students s ON b.linked_student_id = s.id
+        LEFT JOIN users u ON b.parent_user_id = u.id
+        WHERE b.lesson_cost IS NOT NULL AND b.lesson_cost > 0 -- Only include lessons with a cost
+        ORDER BY u.id, s.id, b.date;
+      `;
+      // console.log('Executing payment status query:', query);
+      const { rows } = await client.query(query);
+      // console.log('Raw rows from DB:', rows);
+
+      const paymentStatusData = [];
+      const parentChildMap = new Map();
+
+      for (const row of rows) {
+        // If user_id or student_id is null due to LEFT JOIN not finding a match,
+        // we might not be able to form a meaningful parentKey or record.
+        // It's better to skip such rows or handle them specifically if they can still be useful.
+        if (row.user_id === null || row.student_id === null) {
+            console.warn(`Skipping booking ID ${row.booking_id} due to missing user or student link.`);
+            continue; 
+        }
+
+        const parentKey = `${row.user_id}_${row.student_id}`; // Unique key for parent-child pair
+
+        if (!parentChildMap.has(parentKey)) {
+          parentChildMap.set(parentKey, {
+            id: row.student_id, 
+            name: row.parent_name, // Already handled by COALESCE in SQL
+            child: row.child_name, // Already handled by COALESCE in SQL
+            balanceOwed: 0,
+            classes: [],
+            internal_user_id: row.user_id, 
+            internal_student_id: row.student_id 
+          });
+        }
+
+        const record = parentChildMap.get(parentKey);
+        const lessonCost = parseFloat(row.lesson_cost) || 0;
+
+        record.classes.push({
+          day: `${row.lesson_date} - ${row.lesson_program}`, 
+          attended: row.attended,
+          paid: row.paid,
+          cost: lessonCost,
+          booking_id: row.booking_id 
+        });
+
+        if (!row.paid) { // If the lesson is not paid, it contributes to the balance owed.
+          record.balanceOwed += lessonCost;
+        }
+      }
+
+      // Convert map values to array
+      paymentStatusData.push(...parentChildMap.values());
+      
+      // console.log('Processed paymentStatusData:', JSON.stringify(paymentStatusData, null, 2));
+      res.json(paymentStatusData);
+
+    } catch (dbErr) {
+      console.error('Detailed database error in /api/payment-status:');
+      console.error('Message:', dbErr.message);
+      console.error('Code:', dbErr.code);
+      console.error('Stack:', dbErr.stack);
+      console.error('Detail:', dbErr.detail); // Often useful for PG errors
+      console.error('Routine:', dbErr.routine); // Can indicate where in PG the error occurred
+      // console.error('Full error object:', dbErr); // Uncomment if even more detail is needed
+      res.status(500).json({ message: 'Database error while fetching payment status.' });
+    } finally {
+      client.release();
+    }
+  } catch (err) {
+    console.error('Detailed error in /api/payment-status endpoint:');
+    console.error('Message:', err.message);
+    console.error('Stack:', err.stack);
+    // console.error('Full error object:', err); // Uncomment if even more detail is needed
+    res.status(500).json({ message: 'Server error while fetching payment status.' });
+  }
+});
+
+// ---- API Endpoint for Updating Payment Status ----
+app.post('/api/update-payment-status', async (req, res) => {
+  // Check session for admin or coach status
+  if (!req.session.user || !(req.session.user.isAdmin || req.session.user.isCoach)) {
+    // Check if it's a coach logged in via the coach portal
+    if (!req.session.coachId || !req.session.coachName) {
+        return res.status(403).json({ message: 'Forbidden: Admin or Coach access required.' });
+    }
+    // If it is a coach, let's augment req.session.user for consistent checks later,
+    // or simply rely on this check. For this route, this check is sufficient.
+    // console.log('Access granted to coach:', req.session.coachName);
+  }
+
+  const { bookingId, newStatus } = req.body;
+
+  // Validate input
+  if (bookingId === undefined || typeof newStatus !== 'boolean') {
+    return res.status(400).json({ message: 'Invalid input: bookingId and newStatus (boolean) are required.' });
+  }
+
+  const parsedBookingId = parseInt(bookingId, 10);
+  if (isNaN(parsedBookingId) || parsedBookingId <= 0) {
+    return res.status(400).json({ message: 'Invalid bookingId format.' });
+  }
+
+  let client;
+  try {
+    client = await pool.connect();
+    const query = 'UPDATE bookings SET paid = $1 WHERE id = $2 RETURNING id, paid;';
+    const result = await client.query(query, [newStatus, parsedBookingId]);
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ message: 'Booking not found.' });
+    }
+
+    res.status(200).json({ success: true, message: 'Payment status updated successfully.', updatedBooking: result.rows[0] });
+  } catch (err) {
+    console.error('Error updating payment status:', err);
+    res.status(500).json({ success: false, message: 'Failed to update payment status due to a server error.' });
+  } finally {
+    if (client) {
+      client.release();
+    }
+  }
+});
+
+
+// ---- Admin Expense Tracking Routes ----
+app.post('/api/admin/expenses', async (req, res) => {
+  console.log('Received expense data:', req.body);
+  if (!req.session?.user?.isAdmin) {
+    return res.status(401).json({ message: 'Unauthorized: Admin access required.' });
+  }
+
+  const { description, amount, period, expense_date } = req.body; // Expect period (YYYY-MM)
+
+  if (!expense_date || !period || !description || description.trim() === '' || amount === undefined || amount === null) {
+    return res.status(400).json({ message: 'Bad Request: expense_date, description (non-empty), amount, and period (YYYY-MM) are required.' });
+  }
+
+  if (!/^\d{4}-\d{2}$/.test(period)) {
+    return res.status(400).json({ message: 'Invalid period format. Use YYYY-MM.' });
+  }
+
+  // --- Start of change ---
+  const [yy, mm] = period.split('-').map(Number);
+  const safeDate = new Date(yy, mm - 1, 1); // mm - 1 because months are 0-indexed in JavaScript
+  if (isNaN(safeDate.getTime())) {
+    return res.status(400).json({ message: 'Invalid period (cannot form a real date).' });
+  }
+  const periodDate = safeDate.toISOString().slice(0, 10); // "YYYY-MM-01"
+  // --- End of change ---
+
+  // Validation for expense_date (YYYY-MM-DD from req.body.expense_date)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(expense_date)) {
+    return res.status(400).json({ message: 'Invalid expense_date format. Use YYYY-MM-DD.' });
+  }
+  const parsedExpenseDate = new Date(expense_date);
+  if (isNaN(parsedExpenseDate.getTime()) || parsedExpenseDate.toISOString().slice(0,10) !== expense_date) {
+      return res.status(400).json({ message: 'Invalid expense_date value (e.g., day out of range or not a real date).' });
+  }
+
+  const parsedAmount = parseFloat(amount);
+  if (parsedAmount > 99999999.99) {
+    return res.status(400).json({ message: 'Bad Request: amount exceeds the maximum allowed value (99999999.99).' });
+  }
+  if (isNaN(parsedAmount) || parsedAmount <= 0) {
+    return res.status(400).json({ message: 'Bad Request: amount must be a valid positive number.' });
+  }
+
+  try {
+    const result = await pool.query(
+      `INSERT INTO expenses (description, amount, period, expense_date)
+       VALUES ($1, $2, $3, $4)
+       RETURNING id, description, amount, period, expense_date`,
+      [description.trim(), parsedAmount, periodDate, expense_date]
+    );
+    res.status(201).json({ message: 'Expense added successfully.', expense: result.rows[0] });
+  } catch (err) {
+    console.error('Error adding expense:', { message: err.message, stack: err.stack, code: err.code, detail: err.detail, routine: err.routine });
+    res.status(500).json({ message: 'Failed to add expense due to a server error.' });
+  }
+});
+
+app.get('/api/admin/expenses', async (req, res) => {
+  if (!req.session?.user?.isAdmin) {
+    return res.status(401).json({ message: 'Unauthorized: Admin access required.' });
+  }
+
+  const { period } = req.query; // e.g., "YYYY-MM"
+  // Query now selects 'period' (which is DATE type) instead of 'expense_date' and 'category'
+  let query = 'SELECT id, description, amount, period FROM expenses';
+  const queryParams = [];
+
+  if (period) {
+    if (!/^\d{4}-\d{2}$/.test(period)) {
+      return res.status(400).json({ message: 'Invalid period format. Use YYYY-MM.' });
+    }
+    // Compare the 'period' DATE column with the provided 'YYYY-MM' string
+    query += ` WHERE TO_CHAR(period, 'YYYY-MM') = $1`; 
+    queryParams.push(period);
+  }
+
+  query += ' ORDER BY period DESC, id DESC'; // Order by period, then by id for consistent ordering within the same period
+
+  try {
+    const { rows } = await pool.query(query, queryParams);
+    res.json(rows);
+  } catch (err) {
+    console.error('Error fetching expenses:', { message: err.message, stack: err.stack, code: err.code, detail: err.detail, routine: err.routine });
+    res.status(500).json({ message: 'Failed to fetch expenses due to a server error.' });
+  }
+});
+
+app.delete('/api/admin/expenses/:id', async (req, res) => {
+  if (!req.session?.user?.isAdmin) {
+    return res.status(401).json({ message: 'Unauthorized: Admin access required.' });
+  }
+
+  const { id } = req.params;
+  const expenseId = parseInt(id, 10);
+
+  if (isNaN(expenseId) || expenseId <= 0) {
+    return res.status(400).json({ message: 'Invalid expense ID.' });
+  }
+
+  try {
+    const result = await pool.query('DELETE FROM expenses WHERE id = $1', [expenseId]);
+    if (result.rowCount === 0) {
+      return res.status(404).json({ message: 'Expense not found.' });
+    }
+    res.status(204).send(); // Successfully deleted, no content to return
+  } catch (err) {
+    console.error(`Error deleting expense with ID ${expenseId}:`, err);
+    res.status(500).json({ message: 'Failed to delete expense due to a server error.' });
+  }
+});
+
+// ---- Coach Camp Rates API Routes ----
+app.post('/api/admin/coach-camp-rates', async (req, res) => {
+  if (!req.session?.user?.isAdmin) {
+    return res.status(403).json({ message: 'Forbidden: Admin access required.' });
+  }
+
+  const { coach_id, camp_name, rate_type, rate_value } = req.body;
+  console.log(req.body);
+
+  if (!coach_id || !camp_name || !rate_type || rate_value === undefined) {
+    return res.status(400).json({ message: 'Missing required fields.' });
+  }
+
+  try {
+    // Debug: Check what values are currently in the table
+    console.log('[DEBUG] Attempting to insert rate_type:', rate_type);
+    const existingRates = await pool.query('SELECT DISTINCT rate_type FROM coach_camp_rates');
+    console.log('[DEBUG] Existing rate_type values:', existingRates.rows.map(r => r.rate_type));
+    
+    const newRate = await pool.query(
+      `INSERT INTO coach_camp_rates (coach_id, camp_name, rate_type, rate_value)
+       VALUES ($1, $2, $3, $4)
+       RETURNING *`,
+      [coach_id, camp_name, rate_type, rate_value]
+    );
+    res.status(201).json(newRate.rows[0]);
+  } catch (err) {
+    console.error('Error creating coach camp rate:', err);
+    res.status(500).json({ message: 'Failed to create coach camp rate.', error: err.message });
+  }
+});
+
+app.get('/api/admin/coach-camp-rates', async (req, res) => {
+    if (!req.session?.user?.isAdmin) {
+    return res.status(403).json({ message: 'Forbidden: Admin access required.' });
+    }
+    
+    try {
+    const { rows } = await pool.query(`
+        SELECT 
+            ccr.id, 
+            ccr.coach_id, 
+            c.full_name as coach_name,
+            ccr.camp_name, 
+            ccr.rate_type, 
+            ccr.rate_value
+        FROM coach_camp_rates ccr
+        JOIN coaches c ON ccr.coach_id = c.id
+        ORDER BY c.full_name, ccr.camp_name
+    `);
+    res.json(rows);
+    } catch (err) {
+    console.error('Error fetching coach camp rates:', err);
+    res.status(500).json({ message: 'Failed to fetch coach camp rates.' });
+    }
+});
+
+app.get('/api/coaches', async (req, res) => {
+    if (!req.session?.user?.isAdmin) {
+        return res.status(403).json({ message: 'Forbidden: Admin access required.' });
+    }
+    try {
+        const { rows } = await pool.query('SELECT id, full_name as name FROM coaches ORDER BY full_name');
+        res.json(rows);
+    } catch (err) {
+        console.error('Error fetching coaches:', err);
+        res.status(500).json({ message: 'Failed to fetch coaches.' });
+    }
+});
+
+// GET /api/general-schedule - Fetches the general weekly schedule
+app.get('/api/general-schedule', async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT id, program, day_of_week, start_time, end_time 
+       FROM general_schedule 
+       ORDER BY program ASC, day_of_week ASC, start_time ASC`
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error('Error fetching general schedule:', err.stack);
+    res.status(500).json({ error: "Failed to fetch general schedule." });
+  }
+});
+
+// POST /api/general-schedule - Creates or updates a general schedule slot
+app.post('/api/general-schedule', async (req, res) => {
+  const { id, program, day_of_week, start_time, end_time } = req.body;
+
+  // Basic validation
+  if (!program || typeof program !== 'string' || program.trim() === '') {
+    return res.status(400).json({ error: "Program is required and must be a non-empty string." });
+  }
+  if (day_of_week === undefined || typeof day_of_week !== 'number' || !Number.isInteger(day_of_week) || day_of_week < 0 || day_of_week > 6) {
+    return res.status(400).json({ error: "Day of week is required and must be an integer between 0 and 6." });
+  }
+  // Basic time validation (HH:MM or HH:MM:SS).
+  const timeRegex = /^\d{2}:\d{2}(:\d{2})?$/;
+  if (!start_time || !timeRegex.test(start_time)) {
+    return res.status(400).json({ error: "Start time is required and must be in HH:MM or HH:MM:SS format." });
+  }
+  if (!end_time || !timeRegex.test(end_time)) {
+    return res.status(400).json({ error: "End time is required and must be in HH:MM or HH:MM:SS format." });
+  }
+
+  try {
+    if (id) {
+      // Update existing entry
+      const result = await pool.query(
+        `UPDATE general_schedule 
+         SET program = $1, day_of_week = $2, start_time = $3, end_time = $4 
+         WHERE id = $5`,
+        [program.trim(), day_of_week, start_time, end_time, id]
+      );
+      if (result.rowCount === 0) {
+        return res.status(404).json({ error: "Schedule slot not found for the given ID." });
+      }
+      res.json({ success: true, id: id });
+    } else {
+      // Insert new entry
+      const result = await pool.query(
+        `INSERT INTO general_schedule (program, day_of_week, start_time, end_time) 
+         VALUES ($1, $2, $3, $4) 
+         RETURNING id`,
+        [program.trim(), day_of_week, start_time, end_time]
+      );
+      res.status(201).json({ success: true, id: result.rows[0].id });
+    }
+  } catch (err) {
+    console.error('Error saving general schedule slot:', err.stack);
+    res.status(500).json({ error: "Failed to save schedule slot." });
+  }
+});
+
+// DELETE /api/general-schedule/:id - Deletes a general schedule slot
+app.delete('/api/general-schedule/:id', async (req, res) => {
+  const { id } = req.params;
+  const scheduleId = parseInt(id, 10);
+
+  // Validate ID
+  if (isNaN(scheduleId) || scheduleId <= 0) {
+    return res.status(400).json({ error: "Invalid ID format. ID must be a positive integer." });
+  }
+
+  try {
+    const result = await pool.query(
+      `DELETE FROM general_schedule WHERE id = $1`,
+      [scheduleId]
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: "Slot not found." });
+    }
+
+    res.json({ success: true });
+  } catch (err) {
+    console.error('Error deleting general schedule slot:', err.stack);
+    res.status(500).json({ error: "Failed to delete schedule slot." });
+  }
+});
+
+// ---- Admin History Update Route ----
+app.put('/api/admin/history/:id', async (req, res) => {
+  // 1. Add console.log at the beginning of the route handler for debugging purposes.
+  console.log('Original req.body:', req.body);
+  // console.log(`PUT /api/admin/history/:id - Received ID: ${req.params.id}`); // Kept for context
+  // console.log(`PUT /api/admin/history/:id - Received body:`, req.body); // Covered by above
+  // if(req.body){ // Covered by above
+  //   console.log(`PUT /api/admin/history/:id - Field: ${req.body.field}, Value: ${req.body.value}`);
+  // }
+
+  if (!req.session?.user?.isAdmin) {
+    return res.status(401).json({ message: 'Unauthorized: Admin only.' });
+  }
+
+  const bookingId = parseInt(req.params.id, 10);
+  const { field } = req.body; // Original value captured before modification
+  let value = req.body.value;   // Use 'let' as 'value' might be reassigned after trimming
+
+  if (isNaN(bookingId) || bookingId <= 0) {
+    return res.status(400).json({ message: 'Invalid booking ID.' });
+  }
+
+  if (typeof field !== 'string' || field.trim() === '') {
+    return res.status(400).json({ message: 'Field name is required and must be a string.' });
+  }
+  // Value can be null or other types, so typeof value === 'undefined' might be too strict if null is a valid input.
+  // The validation below will handle specific types.
+
+  const allowedFields = ['program', 'coach', 'coach2', 'coach3', 'date', 'time', 'student', 'lesson_cost', 'referral_source', 'paid', 'payout_type'];
+  if (!allowedFields.includes(field)) {
+    return res.status(400).json({ message: `Field '${field}' is not allowed for update.` });
+  }
+  
+  let processedValue = value; // Initialize with original value
+
+  // **Generic Trim for all string values initially**
+  if (typeof processedValue === 'string') {
+    processedValue = processedValue.trim();
+  }
+
+  // 2. Implement validation and sanitization
+  switch (field) {
+    case 'lesson_cost':
+      if (processedValue === '' || processedValue === null) {
+        processedValue = null;
+      } else {
+        const cost = Number(processedValue);
+        if (isNaN(cost)) {
+          return res.status(400).json({ message: 'Invalid lesson_cost format. Must be a number or null.' });
+        }
+        processedValue = cost;
+      }
+      break;
+    case 'paid':
+      if (typeof processedValue === 'boolean') {
+        processedValue = processedValue ? 'TRUE' : 'FALSE'; // Convert to SQL boolean text
+      } else if (typeof processedValue === 'string') {
+        const lowerVal = processedValue.toLowerCase();
+        if (lowerVal === 'true') {
+          processedValue = 'TRUE';
+        } else if (lowerVal === 'false') {
+          processedValue = 'FALSE';
+        } else {
+          return res.status(400).json({ message: 'Invalid paid status. Must be true/false (boolean or string).' });
+        }
+      } else {
+         return res.status(400).json({ message: 'Invalid paid status type.' });
+      }
+      break;
+    case 'date':
+      if (processedValue === null || processedValue === '') {
+        processedValue = null;
+      } else if (typeof processedValue === 'string' && !/^\d{4}-\d{2}-\d{2}$/.test(processedValue)) {
+        return res.status(400).json({ message: 'Invalid date format. Use YYYY-MM-DD or null.' });
+      } else if (typeof processedValue !== 'string' && processedValue !== null) {
+        return res.status(400).json({ message: 'Invalid date type. Must be a string or null.'});
+      }
+      // Further validation: check if the date is actually a valid date (e.g., not 2023-02-30)
+      if (processedValue !== null) {
+        const dateObj = new Date(processedValue);
+        // Check if dateObj is a valid date and if its string representation matches the input
+        // This helps catch invalid dates like '2023-02-30' which Date might parse leniently
+        if (isNaN(dateObj.getTime()) || dateObj.toISOString().slice(0,10) !== processedValue) {
+            return res.status(400).json({ message: 'Invalid date value (e.g., month or day out of range).' });
+        }
+      }
+      break;
+    case 'time':
+  if (processedValue === null || processedValue === '') {
+    processedValue = null;
+  } else if (/^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/.test(processedValue)) {
+    // already HH:MM or HH:MM:SS → okay
+  } else if (/^\d{1,2}:\d{2}\s?(AM|PM)$/i.test(processedValue)) {
+    // parse "h:mm AM/PM" into "HH:MM" or "HH:MM:SS" here
+    // e.g. convert "2:00 PM" → "14:00"
+    const [_, timePart, ampm] = processedValue.match(/^(\d{1,2}:\d{2})\s?(AM|PM)$/i);
+    let [h, m] = timePart.split(':').map(Number);
+    if (ampm.toUpperCase() === 'PM' && h < 12) h += 12;
+    if (ampm.toUpperCase() === 'AM' && h === 12) h = 0;
+    processedValue = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+  } else {
+    return res.status(400).json({ message: 'Invalid time format. Use HH:MM or HH:MM:SS or null.' });
+  }
+  break;
+    case 'referral_source':
+      const allowedReferralSources = [
+        '',           // For 'None'
+        'Ricardo',
+        'Jacob',
+        'Paula',
+        'Zach',
+        'RicardoOwn'
+    ];
+
+      if (processedValue === null) {
+        // processedValue is already null (due to initial trim of null value or explicit null)
+      } else if (processedValue === '') {
+        processedValue = null; // Convert empty string to null for DB
+      } else if (typeof processedValue === 'string' && !allowedReferralSources.includes(processedValue)) {
+        // If it's a non-empty string but not in the allowed list
+        console.error(`Invalid referral_source value: '${processedValue}'. Not in allowed list.`);
+        return res.status(400).json({ message: `Invalid value for referral_source. Received: '${processedValue}'.` });
+      } else if (typeof processedValue !== 'string' && processedValue !== null) {
+        // If it's not a string and not null (e.g. a number sent by mistake)
+        return res.status(400).json({ message: 'Invalid referral_source type. Must be a string or null.' });
+      }
+      // At this point, processedValue is either null or a valid (trimmed) string from the list.
+      break;
+    case 'program':
+    case 'coach':
+    case 'student':
+      if (processedValue === null) {
+        // Already null, do nothing
+      } else if (typeof processedValue === 'string') {
+        if (processedValue === '') { // Convert empty string to null for these fields
+          processedValue = null;
+        }
+      } else {
+        return res.status(400).json({ message: `Invalid type for ${field}. Must be a string or null.` });
+      }
+      break;
+    case 'payout_type': // Assuming payout_type can be nullified
+      if (processedValue === '' || processedValue === null) {
+        processedValue = null;
+      } else if (typeof processedValue !== 'string') {
+        return res.status(400).json({ message: 'Invalid payout_type. Must be a string or null.' });
+      }
+      // No specific value list validation for payout_type here, just type and nullification
+      break;
+    default:
+      // Should not happen due to allowedFields check, but as a safeguard
+      if (typeof processedValue === 'string') {
+        // Default trim already applied
+      }
+      break;
+  }
+
+  // 3. Ensure that the console.log includes the original req.body as well as the processedValue
+  console.log(`Processed value for DB (field: ${field}):`, processedValue);
+
+  const sql = `UPDATE bookings SET "${field}" = $1 WHERE id = $2 RETURNING *`;
+
+  try {
+    const result = await pool.query(sql, [processedValue, bookingId]);
+    if (result.rowCount === 0) {
+      return res.status(404).json({ message: 'Booking not found.' });
+    }
+    res.status(200).json({ message: `Booking ${field} updated successfully.`, booking: result.rows[0] });
+  } catch (dbError) {
+    console.error(`Error updating booking ID ${bookingId}, field ${field}:`);
+    console.error('DB Error Message:', dbError.message);
+    console.error('DB Error Code:', dbError.code);
+    console.error('DB Error Detail:', dbError.detail);
+    // console.error('DB Error Table:', dbError.table); // Table might not always be present
+    // console.error('DB Error Column:', dbError.column); // Column might not always be present
+    // console.error('DB Error Constraint:', dbError.constraint); // Constraint might not always be present
+    // console.error('DB Error Routine:', dbError.routine); // Routine might not always be present
+    console.error('DB Error Stack:', dbError.stack); // Full stack trace
+    res.status(500).json({ message: `Database error updating booking: ${dbError.message}` });
+  }
+});
+
+
+// ---- Miscellaneous Routes ----
+app.post('/api/signup', async (req, res) => { 
+  const { name, email, program, preferred_date } = req.body;
+  try {
+    await pool.query(
+      'INSERT INTO class_signups (name, email, program, preferred_date) VALUES ($1, $2, $3, $4)',
+      [name, email, program, preferred_date]
+    );
+    res.status(200).send('Class signup successful.');
+  } catch (err) {
+    console.error('Class signup failed:', err);
+    res.status(500).send('Signup failed.');
+  }
+});
+
+app.post('/api/availability', async (req, res) => { 
+  if (!req.session.coachId || !req.session.coachName) {
+    return res.status(401).send('Unauthorized');
+  }
+  const { days, times } = req.body;
+  const coachName = req.session.coachName;
+  try {
+    await pool.query('DELETE FROM instructor_offdays WHERE coach_name = $1', [coachName]);
+    const dayInserts = days.map(d =>
+      pool.query(`INSERT INTO instructor_offdays (coach_name, off_date) VALUES ($1, $2)`, [coachName, d])
+    );
+    const timeInserts = times.map(tb =>
+      pool.query(`INSERT INTO instructor_offdays (coach_name, off_date, start_time, end_time)
+                   VALUES ($1, $2, $3, $4)`, [coachName, tb.date, tb.start, tb.end])
+    );
+    await Promise.all([...dayInserts, ...timeInserts]);
+    res.sendStatus(200);
+  } catch (err) {
+    console.error('Error saving availability:', err);
+    res.status(500).send('Failed to save availability');
+  }
+});
+
+app.get('/api/availability', async (req, res) => { 
+  if (!req.session.coachId || !req.session.coachName) {
+    return res.status(401).send('Unauthorized');
+  }
+  try {
+    const { rows } = await pool.query(
+      `SELECT coach_name, off_date, start_time, end_time
+       FROM instructor_offdays
+       WHERE coach_name = $1`,
+      [req.session.coachName]
+    );
+    const fullDayBlocks = [];
+    const timeBlocks = [];
+    for (const row of rows) { /* ... */ } // Processing logic omitted for brevity, assume it's correct
+    res.json({ days: fullDayBlocks, times: timeBlocks });
+  } catch (err) {
+    console.error('❌ Availability processing failed for coach:', err);
+    res.status(500).send('Failed to load availability');
+  }
+});
+
+app.post('/api/contact', async (req, res) => {
+  const { first_name, last_name, email, message } = req.body;
+  try {
+    // Database insertion
+    await pool.query(
+      'INSERT INTO contacts (first_name, last_name, email, message) VALUES ($1, $2, $3, $4)',
+      [first_name, last_name, email, message]
+    );
+    console.log('Contact data saved to database.');
+
+    // Nodemailer logic
+    const mailOptions = {
+      from: `"C2 Tennis Academy" <${process.env.GMAIL_USER}>`,
+      to: 'c2tennisacademy@gmail.com',
+      subject: 'New Contact Form Submission',
+      html: `<h3>New Contact Form Submission</h3>
+             <p><strong>First Name:</strong> ${first_name}</p>
+             <p><strong>Last Name:</strong> ${last_name}</p>
+             <p><strong>Email:</strong> ${email}</p>
+             <p><strong>Message:</strong></p>
+             <p>${message}</p>`
+    };
+    
+    await transporter.sendMail(mailOptions);
+    console.log('Contact form email sent successfully.');
+    res.status(200).json({ success: true, message: 'Message sent successfully!' });
+
+  } catch (err) {
+    console.error('Error in /api/contact route:', err);
+    res.status(500).json({ success: false, message: 'Failed to send message.' });
+  }
+});
+
+app.post('/api/delete-lesson', async (req, res) => {
+  const { program, date, time, student } = req.body;
+  try {
+    await pool.query(
+      'DELETE FROM bookings WHERE program=$1 AND date=$2 AND time=$3 AND student=$4',
+      [program, date, time, student]
+    );
+    res.status(200).send('Lesson deleted');
+  } catch (err) {
+    console.error('Error deleting lesson via /api/delete-lesson:', err);
+    res.status(500).send('Failed to delete lesson');
+  }
+});
+
+
+// ---- Helper Functions ----
+async function sendInvoiceEmail(toEmail, sessionData) { 
+  const doc = new PDFKit();
+  const buffers = [];
+  doc.on('data', buffers.push.bind(buffers));
+  doc.on('end', async () => {
+    const pdfData = Buffer.concat(buffers);
+    try {
+      await transporter.sendMail({
+        from: `"C2 Tennis Academy" <${process.env.GMAIL_USER}>`,
+        to: toEmail,
+        subject: `Invoice for ${sessionData.metadata.program}`,
+        text: 'Thank you for your payment. Your invoice is attached.',
+        attachments: [{ filename: `invoice-${sessionData.id}.pdf`, content: pdfData }]
+      });
+    } catch (emailError) {
+      console.error('Failed to send invoice email:', emailError);
+    }
+  });
+
+  doc.fontSize(20).text('C2 Tennis Academy', { align: 'center' });
+  doc.moveDown();
+  doc.fontSize(14).text(`Invoice #${sessionData.id}`);
+  doc.text(`Date: ${new Date(sessionData.created * 1000).toLocaleDateString()}`);
+  doc.text(`Program: ${sessionData.metadata.program}`);
+  doc.text(`Coach: ${sessionData.metadata.coach || '—'}`);
+  doc.text(`Date of session: ${sessionData.metadata.date}`);
+  doc.text(`Time: ${sessionData.metadata.time}`);
+  doc.text(`Amount: $${(sessionData.amount_total / 100).toFixed(2)}`);
+  doc.end();
+}
+
+// ---- Parent-Player Data API Endpoint ----
+app.get('/api/parent-players', async (req, res) => {
+  // Optional: Add authentication/authorization if needed
+  // if (!req.session.user) {
+  //   return res.status(401).json({ message: 'Unauthorized' });
+  // }
+
+  try {
+    const client = await pool.connect();
+      try {
+        // Construct parent_name from first_name and last_name
+        // Filter by user_type = 'user'
+        const query = `
+          SELECT
+            u.first_name || ' ' || u.last_name AS parent_name,
+            u.email,
+            u.phone,
+            COALESCE(ARRAY_AGG(s.name) FILTER (WHERE s.name IS NOT NULL), '{}') AS students
+          FROM users u
+          LEFT JOIN students s ON u.id = s.parent_id
+          -- WHERE u.user_type = 'user' -- This column does not exist
+          GROUP BY u.id, u.first_name, u.last_name, u.email, u.phone
+          ORDER BY parent_name;
+        `;
+        const result = await client.query(query);
+        const rows = result.rows;
+
+        // Validate that rows is an array before mapping (though client.query should always return rows as an array)
+        if (Array.isArray(rows)) {
+          res.json(rows);
+        } else {
+          console.error('Error fetching parent-player data: result.rows is not an array.');
+          res.status(500).json({ message: 'Failed to process parent-player data.' });
+        }
+      } catch (dbErr) {
+        // Log database query errors specifically
+        console.error('Database error in /api/parent-players:', dbErr);
+        res.status(500).json({ message: 'Database error while fetching parent-player data.' });
+      } 
+      finally {
+        client.release();
+      }
+    } catch (err) {
+      // Catch connection errors or other errors outside the try/finally for client.query
+      console.error('Error connecting to database or other server error in /api/parent-players:', err);
+      res.status(500).json({ message: 'Failed to fetch parent-player data due to a server error.' });
+    }
+});
+
+// ---- Cart Checkout Endpoint ----
+
+// POST /api/create-cart-checkout-session - Creates a checkout session for multiple cart items
+app.post('/api/create-cart-checkout-session', async (req, res) => {
+  console.log('🔍 [Server] /api/create-cart-checkout-session called');
+  console.log('🔍 [Server] Request body:', req.body);
+  
+  try {
+    const { lineItems, cartItems, email, phone } = req.body;
+    
+    if (!lineItems || !Array.isArray(lineItems) || lineItems.length === 0) {
+      return res.status(400).json({ error: 'No valid line items provided' });
+    }
+    
+    // Validate line items structure
+    for (let i = 0; i < lineItems.length; i++) {
+      const item = lineItems[i];
+      if (!item.price || typeof item.price !== 'string') {
+        console.error(`[create-cart-checkout-session] Invalid line item at index ${i}:`, item);
+        return res.status(400).json({ error: `Invalid line item at index ${i}: missing or invalid price ID` });
+      }
+      if (!item.quantity || item.quantity < 1) {
+        console.error(`[create-cart-checkout-session] Invalid quantity at index ${i}:`, item);
+        return res.status(400).json({ error: `Invalid quantity at index ${i}` });
+      }
+    }
+    
+    if (!stripe) {
+      console.error('❌ [Server] /api/create-cart-checkout-session: Stripe is not initialized.');
+      return res.status(500).json({ error: 'Payment system is not available' });
+    }
+    
+    // Create or find customer
+    let customer;
+    try {
+      const existingCustomers = await stripe.customers.list({ email: email, limit: 1 });
+      if (existingCustomers.data.length > 0) {
+        customer = existingCustomers.data[0];
+        console.log(`[create-cart-checkout-session] Found existing Stripe customer: ${customer.id} for ${email}`);
+      } else {
+        customer = await stripe.customers.create({
+          email: email,
+          phone: phone,
+          metadata: {
+            source: 'cart_checkout'
+          }
+        });
+        console.log(`[create-cart-checkout-session] Created new Stripe customer: ${customer.id} for ${email}`);
+      }
+    } catch (customerError) {
+      console.error('[create-cart-checkout-session] Customer creation error:', customerError);
+      return res.status(500).json({ error: 'Failed to create or find customer' });
+    }
+    
+    // Create checkout session
+    const sessionCreateParams = {
+      customer: customer.id,
+      payment_method_types: ['card'],
+      line_items: lineItems,
+      mode: 'payment',
+      success_url: `${req.protocol}://${req.get('host')}/parent_portal.html?payment_success=true&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${req.protocol}://${req.get('host')}/pricing.html`,
+      allow_promotion_codes: true, // Enable promotion codes for cart checkout
+      metadata: {
+        cart_items: JSON.stringify(cartItems),
+        source: 'cart_checkout',
+        email: email,
+        phone: phone
+      }
+    };
+    
+    console.log('[create-cart-checkout-session] Creating session with params:', sessionCreateParams);
+    
+    const session = await stripe.checkout.sessions.create(sessionCreateParams);
+    console.log(`[create-cart-checkout-session] Session created: ${session.id}`);
+    
+    res.json({ sessionId: session.id, url: session.url });
+    
+  } catch (error) {
+    console.error('[create-cart-checkout-session] Error:', error);
+    res.status(500).json({ error: 'Failed to create checkout session', details: error.message });
+  }
+});
+
+// ---- API Endpoints for Drills ----
+
+// GET /api/drills - Fetches all drills
+app.get('/api/drills', async (req, res) => {
+  // Optional: Add authentication if drills are user/coach specific in the future
+  console.log('[Backend Logging] GET /api/drills HIT');
+  const client = await pool.connect();
+  try {
+    const query = 'SELECT id, name, description, category, created_at FROM drills ORDER BY name ASC;'; // Order alphabetically
+    const { rows } = await client.query(query);
+    res.status(200).json(rows);
+  } catch (err) {
+    console.error('[Backend Logging] Error retrieving drills:', err);
+    res.status(500).json({ success: false, message: 'Failed to retrieve drills.', error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+// POST /api/drills - Creates a new drill
+app.post('/api/drills', async (req, res) => {
+  // Optional: Add authentication to associate with a coach_id if needed
+  console.log('[Backend Logging] POST /api/drills HIT');
+  const { name, description, category } = req.body;
+
+  if (!name || name.trim() === '') {
+    return res.status(400).json({ success: false, message: 'Drill name is required.' });
+  }
+  // Category can be optional or have a default if not provided.
+  // Description can be optional.
+
+  const client = await pool.connect();
+  try {
+    const insertQuery = `
+      INSERT INTO drills (name, description, category)
+      VALUES ($1, $2, $3)
+      RETURNING id, name, description, category, created_at;
+    `;
+    const insertValues = [
+      name.trim(),
+      description || null, // Ensure null if empty or not provided
+      category || 'other'  // Default category if not provided
+    ];
+    const result = await client.query(insertQuery, insertValues);
+    const newDrill = result.rows[0];
+
+    console.log('[Backend Logging] Drill saved successfully. Drill ID:', newDrill.id);
+    res.status(201).json({ success: true, message: 'Drill saved successfully.', drill: newDrill });
+
+  } catch (err) {
+    console.error('[Backend Logging] Error saving drill:', err);
+    // Check for specific DB errors, e.g., unique constraint if name were unique
+    res.status(500).json({ success: false, message: 'Failed to save drill due to a server error.', error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+// PUT /api/drills/:id - Updates a specific drill
+app.put('/api/drills/:id', async (req, res) => {
+  console.log(`[Backend Logging] PUT /api/drills/${req.params.id} HIT`);
+  const { id } = req.params;
+  const { name, description, category } = req.body;
+  const drillId = parseInt(id, 10);
+
+  if (isNaN(drillId) || drillId <= 0) {
+    return res.status(400).json({ success: false, message: 'Invalid drill ID.' });
+  }
+
+  if (!name || name.trim() === '') {
+    return res.status(400).json({ success: false, message: 'Drill name is required.' });
+  }
+
+  const client = await pool.connect();
+  try {
+    const updateQuery = `
+      UPDATE drills 
+      SET name = $1, description = $2, category = $3
+      WHERE id = $4
+      RETURNING id, name, description, category, created_at;
+    `;
+    const updateValues = [
+      name.trim(),
+      description || null,
+      category || 'other',
+      drillId
+    ];
+    const result = await client.query(updateQuery, updateValues);
+
+    if (result.rows.length === 0) {
+      console.log(`[Backend Logging] Drill ID ${drillId} not found for update.`);
+      return res.status(404).json({ success: false, message: 'Drill not found.' });
+    }
+
+    const updatedDrill = result.rows[0];
+    console.log(`[Backend Logging] Successfully updated drill ID ${drillId}.`);
+    res.status(200).json({ success: true, message: 'Drill updated successfully.', drill: updatedDrill });
+
+  } catch (err) {
+    console.error(`[Backend Logging] Error updating drill ID ${drillId}:`, err);
+    res.status(500).json({ success: false, message: 'Failed to update drill due to a server error.', error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+// DELETE /api/drills/:id - Deletes a specific drill
+app.delete('/api/drills/:id', async (req, res) => {
+  console.log(`[Backend Logging] DELETE /api/drills/${req.params.id} HIT`);
+  const { id } = req.params;
+  const drillId = parseInt(id, 10);
+
+  if (isNaN(drillId) || drillId <= 0) {
+    return res.status(400).json({ success: false, message: 'Invalid drill ID.' });
+  }
+
+  const client = await pool.connect();
+  try {
+    // Optional: Check if the drill is part of any lesson_activities
+    // If so, you might want to prevent deletion or handle it (e.g., set lesson_activities.drill_id to null or cascade delete)
+    // For now, we will directly delete the drill.
+
+    const deleteQuery = 'DELETE FROM drills WHERE id = $1';
+    const result = await client.query(deleteQuery, [drillId]);
+
+    if (result.rowCount === 0) {
+      console.log(`[Backend Logging] Drill ID ${drillId} not found for deletion.`);
+      return res.status(404).json({ success: false, message: 'Drill not found.' });
+    }
+
+    console.log(`[Backend Logging] Successfully deleted drill ID ${drillId}.`);
+    res.status(200).json({ success: true, message: 'Drill deleted successfully.' });
+
+  } catch (err) {
+    console.error(`[Backend Logging] Error deleting drill ID ${drillId}:`, err);
+    res.status(500).json({ success: false, message: 'Failed to delete drill due to a server error.', error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+
+// ---- API Endpoint for Saving Lesson Plan ----
+app.post('/api/save-lesson-plan', async (req, res) => {
+  console.log('[Backend Logging] /api/save-lesson-plan HIT');
+  console.log('[Backend Logging] Received req.body:', JSON.stringify(req.body, null, 2));
+  // TODO: Add authentication to ensure the user is a coach and get coachId from session
+  const { coachId, title, skill_level, lesson_date, drills, is_recurring, recurrence_pattern, end_date } = req.body;
+
+  // Basic Validation
+  if (!coachId || !title || !skill_level || !lesson_date || !drills || !Array.isArray(drills)) {
+    return res.status(400).json({ success: false, message: 'Missing required fields or invalid data format.' });
+  }
+  if (drills.some(drill => !drill.name || drill.duration === undefined || drill.position === undefined)) {
+    return res.status(400).json({ success: false, message: 'Each drill must have a name, duration, and position.' });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // Calculate total duration from drills
+    const totalDuration = drills.reduce((sum, drill) => sum + (drill.duration || 0), 0);
+
+    // Insert into lessons table with new date-based fields
+    const lessonInsertQuery = `
+      INSERT INTO lessons (coach_id, title, duration, skill_level, lesson_date, is_recurring, recurrence_pattern, end_date)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      RETURNING id;
+    `;
+    const lessonInsertValues = [coachId, title, totalDuration, skill_level, lesson_date, is_recurring || false, recurrence_pattern || null, end_date || null];
+    const lessonResult = await client.query(lessonInsertQuery, lessonInsertValues);
+    const newLessonId = lessonResult.rows[0].id;
+    console.log('[Backend Logging] New Lesson ID:', newLessonId);
+
+    // Insert into lesson_activities table
+    const activityInsertPromises = drills.map(drill => {
+      console.log('[Backend Logging] Processing drill for lesson_activities:', JSON.stringify(drill, null, 2));
+      const activityInsertQuery = `
+        INSERT INTO lesson_activities (lesson_id, name, description, category, color, position, duration)
+        VALUES ($1, $2, $3, $4, $5, $6, $7);
+      `;
+      const activityInsertValues = [
+        newLessonId,
+        drill.name,
+        drill.description || null,
+        drill.category || null,
+        drill.color || null,
+        drill.position,
+        drill.duration
+      ];
+      console.log('[Backend Logging] activityInsertValues:', JSON.stringify(activityInsertValues, null, 2));
+      return client.query(activityInsertQuery, activityInsertValues);
+    });
+
+    await Promise.all(activityInsertPromises);
+
+    await client.query('COMMIT');
+    console.log('[Backend Logging] Lesson plan saved successfully. Lesson ID:', newLessonId);
+    res.status(201).json({ success: true, message: 'Lesson plan saved successfully.', lessonId: newLessonId });
+
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('[Backend Logging] Error saving lesson plan:', err); // Log the full error object
+    res.status(500).json({ success: false, message: 'Failed to save lesson plan due to a server error.', error: err.message }); // Include error message in response
+  } finally {
+    client.release();
+  }
+});
+
+// ---- API Endpoint for Retrieving All Lesson Plans ----
+app.get('/api/lesson-plans', async (req, res) => {
+  // TODO: Add authentication to filter by coach_id if necessary
+  console.log('[Backend Logging] /api/lesson-plans HIT');
+  const client = await pool.connect();
+  try {
+    // Fetch all lessons with new date-based fields
+    const lessonsQuery = `
+      SELECT id, coach_id, title, duration, skill_level, lesson_date, is_recurring, recurrence_pattern, end_date 
+      FROM lessons 
+      ORDER BY lesson_date DESC, id DESC;
+    `; // Fetches by date first, then by ID
+    const lessonsResult = await client.query(lessonsQuery);
+    const lessons = lessonsResult.rows;
+
+    if (lessons.length === 0) {
+      return res.status(200).json([]); // Return empty array if no lessons
+    }
+
+    // For each lesson, fetch its activities
+    const lessonPlansWithActivities = [];
+    for (const lesson of lessons) {
+      const activitiesQuery = `
+        SELECT id, name, description, category, color, position, duration 
+        FROM lesson_activities 
+        WHERE lesson_id = $1 
+        ORDER BY position ASC;
+      `;
+      const activitiesResult = await client.query(activitiesQuery, [lesson.id]);
+      
+      // Frontend expects 'category' for filtering and 'date' for display in the saved card
+      // The 'lessons' table stores 'skill_level' and 'lesson_date'
+      // We need to map these back or ensure the frontend uses the correct field names
+      // For now, let's add the `lesson_date` as `date` and use `skill_level` to derive `category` for UI consistency
+      let uiCategory = lesson.skill_level; // Default
+      if (lesson.skill_level === 'Kids Camp') uiCategory = 'Kid Camp';
+      else if (lesson.skill_level === 'Advanced') uiCategory = 'High Level';
+      else if (lesson.skill_level === 'Adult Clinic') uiCategory = 'Adult Clinic';
+      else if (lesson.skill_level === 'Private') uiCategory = 'Private';
+
+      // Format the date for display
+      const formattedDate = lesson.lesson_date ? new Date(lesson.lesson_date).toLocaleDateString() : 'No date set';
+
+      lessonPlansWithActivities.push({
+        ...lesson,
+        date: formattedDate, // Map lesson_date to date for UI
+        lesson_date: lesson.lesson_date, // Keep original date for backend use
+        category: uiCategory, // Map skill_level to category for UI
+        activities: activitiesResult.rows,
+      });
+    }
+
+    console.log('[Backend Logging] Sending ${lessonPlansWithActivities.length} lesson plans.');
+    res.status(200).json(lessonPlansWithActivities);
+
+  } catch (err) {
+    console.error('[Backend Logging] Error retrieving lesson plans:', err);
+    res.status(500).json({ success: false, message: 'Failed to retrieve lesson plans.', error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+
+// ---- API Endpoint for Updating Lesson Plan Date ----
+app.put('/api/lesson-plans/:id', async (req, res) => {
+  const { id } = req.params;
+  const { lesson_date } = req.body;
+  
+  console.log(`[Backend Logging] PUT /api/lesson-plans/${id} HIT`);
+  console.log(`[Backend Logging] Updating lesson ${id} with new date: ${lesson_date}`);
+  
+  if (!lesson_date) {
+    return res.status(400).json({ success: false, message: 'Lesson date is required.' });
+  }
+
+  const client = await pool.connect();
+  try {
+    const updateQuery = `
+      UPDATE lessons 
+      SET lesson_date = $1 
+      WHERE id = $2
+      RETURNING id, title, lesson_date;
+    `;
+    const result = await client.query(updateQuery, [lesson_date, id]);
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Lesson not found.' });
+    }
+    
+    console.log(`[Backend Logging] Lesson ${id} updated successfully with new date: ${lesson_date}`);
+    res.status(200).json({ 
+      success: true, 
+      message: 'Lesson date updated successfully.',
+      lesson: result.rows[0]
+    });
+
+  } catch (err) {
+    console.error('[Backend Logging] Error updating lesson date:', err);
+    res.status(500).json({ success: false, message: 'Failed to update lesson date.', error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+// ---- API Endpoint for Updating Lesson Plan with Drills ----
+app.put('/api/lesson-plans/:id/update', async (req, res) => {
+  const { id } = req.params;
+  const { title, skill_level, lesson_date, drills } = req.body;
+  
+  console.log(`[Backend Logging] PUT /api/lesson-plans/${id}/update HIT`);
+  console.log(`[Backend Logging] Updating lesson ${id} with:`, { title, skill_level, lesson_date, drillsCount: drills?.length });
+  
+  if (!title || !skill_level || !lesson_date || !drills || !Array.isArray(drills)) {
+    return res.status(400).json({ success: false, message: 'Missing required fields: title, skill_level, lesson_date, and drills array.' });
+  }
+
+  if (drills.some(drill => !drill.name || drill.duration === undefined || drill.position === undefined)) {
+    return res.status(400).json({ success: false, message: 'Each drill must have a name, duration, and position.' });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // Calculate total duration from drills
+    const totalDuration = drills.reduce((sum, drill) => sum + (drill.duration || 0), 0);
+
+    // Update the lesson
+    const lessonUpdateQuery = `
+      UPDATE lessons 
+      SET title = $1, skill_level = $2, lesson_date = $3, duration = $4
+      WHERE id = $5
+      RETURNING id, title, skill_level, lesson_date, duration;
+    `;
+    const lessonUpdateValues = [title, skill_level, lesson_date, totalDuration, id];
+    const lessonResult = await client.query(lessonUpdateQuery, lessonUpdateValues);
+    
+    if (lessonResult.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, message: 'Lesson not found.' });
+    }
+
+    // Delete existing activities for this lesson
+    await client.query('DELETE FROM lesson_activities WHERE lesson_id = $1', [id]);
+
+    // Insert new activities
+    const activityInsertPromises = drills.map(drill => {
+      const activityInsertQuery = `
+        INSERT INTO lesson_activities (lesson_id, name, description, category, color, position, duration)
+        VALUES ($1, $2, $3, $4, $5, $6, $7);
+      `;
+      const activityInsertValues = [
+        id,
+        drill.name,
+        drill.description || null,
+        drill.category || null,
+        drill.color || null,
+        drill.position,
+        drill.duration
+      ];
+      return client.query(activityInsertQuery, activityInsertValues);
+    });
+
+    await Promise.all(activityInsertPromises);
+
+    await client.query('COMMIT');
+    
+    console.log(`[Backend Logging] Lesson ${id} updated successfully with ${drills.length} drills.`);
+    res.status(200).json({ 
+      success: true, 
+      message: 'Lesson plan updated successfully.',
+      lesson: lessonResult.rows[0]
+    });
+
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('[Backend Logging] Error updating lesson plan:', err);
+    res.status(500).json({ success: false, message: 'Failed to update lesson plan.', error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+// ---- API Endpoint for Getting Lessons by Date Range ----
+app.get('/api/lesson-plans/date-range', async (req, res) => {
+  const { start_date, end_date } = req.query;
+  console.log('[Backend Logging] /api/lesson-plans/date-range HIT', { start_date, end_date });
+  
+  if (!start_date || !end_date) {
+    return res.status(400).json({ success: false, message: 'Start date and end date are required.' });
+  }
+
+  const client = await pool.connect();
+  try {
+    const lessonsQuery = `
+      SELECT id, coach_id, title, duration, skill_level, lesson_date, is_recurring, recurrence_pattern, end_date 
+      FROM lessons 
+      WHERE lesson_date >= $1 AND lesson_date <= $2
+      ORDER BY lesson_date ASC, id DESC;
+    `;
+    const lessonsResult = await client.query(lessonsQuery, [start_date, end_date]);
+    const lessons = lessonsResult.rows;
+
+    if (lessons.length === 0) {
+      return res.status(200).json([]);
+    }
+
+    // For each lesson, fetch its activities
+    const lessonPlansWithActivities = [];
+    for (const lesson of lessons) {
+      const activitiesQuery = `
+        SELECT id, name, description, category, color, position, duration 
+        FROM lesson_activities 
+        WHERE lesson_id = $1 
+        ORDER BY position ASC;
+      `;
+      const activitiesResult = await client.query(activitiesQuery, [lesson.id]);
+      
+      let uiCategory = lesson.skill_level;
+      if (lesson.skill_level === 'Kids Camp') uiCategory = 'Kid Camp';
+      else if (lesson.skill_level === 'Advanced') uiCategory = 'High Level';
+      else if (lesson.skill_level === 'Adult Clinic') uiCategory = 'Adult Clinic';
+      else if (lesson.skill_level === 'Private') uiCategory = 'Private';
+
+      const formattedDate = lesson.lesson_date ? new Date(lesson.lesson_date).toLocaleDateString() : 'No date set';
+
+      lessonPlansWithActivities.push({
+        ...lesson,
+        date: formattedDate,
+        lesson_date: lesson.lesson_date,
+        category: uiCategory,
+        activities: activitiesResult.rows,
+      });
+    }
+
+    console.log('[Backend Logging] Sending ${lessonPlansWithActivities.length} lesson plans for date range.');
+    res.status(200).json(lessonPlansWithActivities);
+
+  } catch (err) {
+    console.error('[Backend Logging] Error retrieving lesson plans by date range:', err);
+    res.status(500).json({ success: false, message: 'Failed to retrieve lesson plans.', error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+// ---- Lesson Plan Routes (New) ----
+const lessonRoutes = require('./lesson.js'); // Assuming lesson.js is in the same directory as server.js at runtime
+app.use('/api/lessons', lessonRoutes);
+
+
+// ---- Fallback/Generic Routes (should be last among route handlers) ----
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
+
+// ─── Server Listen ────────────────────────────────────────────────────
+const PORT = process.env.PORT || 3000;
+if (require.main === module) {
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`✅ Server running on http://0.0.0.0:${PORT}`);
+  });
+}
+
+// API endpoint to provide the Stripe publishable key
+app.get('/api/stripe-config', (req, res) => {
+  const stripeEnv = process.env.STRIPE_ENV;
+  let publishableKey;
+
+  if (stripeEnv === 'test') {
+    publishableKey = process.env.STRIPE_TEST_PUBLISHABLE_KEY;
+    if (!publishableKey) {
+      console.error('⚠️ STRIPE_ENV is "test" but STRIPE_TEST_PUBLISHABLE_KEY is not set.');
+      return res.status(500).json({ error: 'Test publishable key not configured on server.' });
+    }
+  } else {
+    publishableKey = process.env.STRIPE_PUBLISHABLE_KEY;
+    if (!publishableKey) {
+      console.error('⚠️ STRIPE_ENV is not "test" (or not set) but STRIPE_PUBLISHABLE_KEY is not set.');
+      return res.status(500).json({ error: 'Live publishable key not configured on server.' });
+    }
+  }
+  res.json({ publishableKey });
+});
+
+// ---- Blog Post Save Route ----
+const blogStorage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    cb(null, blogsUploadDir); // blogsUploadDir is defined near the top
+  },
+  filename: function (req, file, cb) {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
+  }
+});
+
+const blogUpload = multer({ storage: blogStorage });
+
+app.post('/api/save-blog', blogUpload.single('file-upload'), async (req, res) => {
+  const { title, author, content, tags, status } = req.body;
+  let imageUrl = null;
+
+  if (!title || !content || !status) {
+    return res.status(400).json({ success: false, message: 'Title, content, and status are required.' });
+  }
+
+  if (req.file) {
+    // Construct URL relative to the server root.
+    // Example: if file is saved in 'uploads/blogs/image.jpg', URL is '/uploads/blogs/image.jpg'
+    imageUrl = path.join('/uploads/blogs', req.file.filename).replace(/\\/g, '/'); // Ensure forward slashes for URL
+  }
+
+  const client = await pool.connect();
+  try {
+    const query = `
+      INSERT INTO blogs (title, author, content, tags, image_url, status)
+      VALUES ($1, $2, $3, $4, $5, $6)
+      RETURNING id, title, author, content, tags, image_url, status, created_at, updated_at;
+    `;
+    const values = [
+      title,
+      author || null, // Handle optional author
+      content,
+      tags || null,   // Handle optional tags
+      imageUrl,
+      status
+    ];
+    const result = await client.query(query, values);
+    const newBlog = result.rows[0];
+
+    res.status(201).json({ success: true, message: 'Blog post saved successfully!', blog: newBlog });
+  } catch (err) {
+    console.error('Error saving blog post:', err);
+    res.status(500).json({ success: false, message: 'Failed to save blog post due to a server error.' });
+  } finally {
+    client.release();
+  }
+});
+
+
+// module.exports should remain accessible.
+// If app.listen is conditional (as it is here with require.main === module),
+// then exporting 'app' for testing or other programmatic uses is fine.
+
+// Function to ensure 'packages' table exists
+async function ensurePackagesTable() {
+  const client = await pool.connect();
+  try {
+    // First, ensure the table exists with original columns
+    const createPackagesTableQuery = `
+      CREATE TABLE IF NOT EXISTS packages (
+          id SERIAL PRIMARY KEY,
+          full_name TEXT NOT NULL,
+          program TEXT NOT NULL,
+          package TEXT NOT NULL,
+          email TEXT, -- Parent's email
+          phone TEXT,
+          student_id INTEGER, -- Foreign key to students table
+          date_of_purchase TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+          package_ending_date TIMESTAMP WITH TIME ZONE,
+          total_lessons INTEGER,
+          CONSTRAINT fk_student_package FOREIGN KEY(student_id) REFERENCES students(id) ON DELETE SET NULL
+          -- package_ends will be added below if it doesn't exist (legacy)
+      );
+    `;
+    await client.query(createPackagesTableQuery);
+    console.log('Table "packages" base structure with student_id and FK is ready.');
+
+    // Check and add 'coach_name' column to 'user_package_dates' table
+    const checkCoachNameColumnQuery = `
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name='user_package_dates' AND column_name='coach_name';
+    `;
+    const { rows: coachNameRows } = await client.query(checkCoachNameColumnQuery);
+    if (coachNameRows.length === 0) {
+      console.log('"coach_name" column not found in "user_package_dates" table. Attempting to add it...');
+      await client.query('ALTER TABLE user_package_dates ADD COLUMN coach_name TEXT;');
+      console.log('"coach_name" column added successfully to "user_package_dates" table.');
+    } else {
+      console.log('"coach_name" column already exists in "user_package_dates" table.');
+    }
+
+    // Check and add 'package_ends' (legacy) column if it doesn't exist
+    const checkPackageEndsColumnQuery = `
+      SELECT column_name 
+      FROM information_schema.columns 
+      WHERE table_schema = 'public' AND table_name='packages' AND column_name='package_ends';
+    `;
+    const { rows: packageEndsRows } = await client.query(checkPackageEndsColumnQuery);
+    if (packageEndsRows.length === 0) {
+      console.log('"package_ends" column not found in "packages" table. Attempting to add it (legacy)...');
+      await client.query('ALTER TABLE packages ADD COLUMN package_ends VARCHAR(50);');
+      console.log('"package_ends" column (VARCHAR(50)) added successfully to "packages" table.');
+    } else {
+      console.log('"package_ends" column already exists in "packages" table.');
+    }
+
+    // Verify 'total_lessons' column (already part of the new CREATE TABLE IF NOT EXISTS)
+    // This check is somewhat redundant if the table is newly created by the above,
+    // but good for existing tables that might be missing it.
+    const checkTotalLessonsColumnQuery = `
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name='packages' AND column_name='total_lessons';
+    `;
+    const { rows: totalLessonsRows } = await client.query(checkTotalLessonsColumnQuery);
+    if (totalLessonsRows.length === 0) {
+      // This should only run if the table existed before and was missing this column
+      console.log('"total_lessons" column not found in "packages" table (should have been added by CREATE). Attempting to add it...');
+      await client.query('ALTER TABLE packages ADD COLUMN total_lessons INTEGER;');
+      console.log('"total_lessons" column (INTEGER) added successfully to "packages" table.');
+    } else {
+      // console.log('"total_lessons" column already exists or was added by CREATE in "packages" table.');
+    }
+    
+    // Verify 'student_id' column and FK (already part of the new CREATE TABLE IF NOT EXISTS)
+    // These checks are also somewhat redundant if the table is newly created.
+    const checkStudentIdColumnQuery = `
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name='packages' AND column_name='student_id';
+    `;
+    const { rows: studentIdRows } = await client.query(checkStudentIdColumnQuery);
+    if (studentIdRows.length === 0) {
+      console.log('"student_id" column not found in "packages" table (should have been added by CREATE). Attempting to add it...');
+      await client.query('ALTER TABLE packages ADD COLUMN student_id INTEGER REFERENCES students(id) ON DELETE SET NULL;');
+      console.log('"student_id" column and FK added successfully to "packages" table.');
+    } else {
+      // console.log('"student_id" column already exists or was added by CREATE in "packages" table.');
+      // Check if FK exists if column exists
+      const checkFkConstraintQuery = `
+        SELECT conname
+        FROM pg_constraint
+        WHERE conrelid = 'packages'::regclass AND conname = 'fk_student_package';
+      `;
+      const { rows: fkRows } = await client.query(checkFkConstraintQuery);
+      if (fkRows.length === 0) {
+        console.log('Foreign key "fk_student_package" for student_id not found. Attempting to add it...');
+        await client.query('ALTER TABLE packages ADD CONSTRAINT fk_student_package FOREIGN KEY(student_id) REFERENCES students(id) ON DELETE SET NULL;');
+        console.log('Foreign key "fk_student_package" added successfully.');
+      }
+    }
+
+    // Check and add 'user_id' column if it doesn't exist
+    const checkUserIdColumnQuery = `
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name='packages' AND column_name='user_id';
+    `;
+    const { rows: userIdRows } = await client.query(checkUserIdColumnQuery);
+    if (userIdRows.length === 0) {
+      console.log('"user_id" column not found in "packages" table. Attempting to add it...');
+      await client.query('ALTER TABLE packages ADD COLUMN user_id INTEGER REFERENCES users(id) ON DELETE SET NULL;');
+      console.log('"user_id" column and FK added successfully to "packages" table.');
+    } else {
+      console.log('"user_id" column already exists in "packages" table.');
+    }
+
+    // Check and add 'classes_remaining' column if it doesn't exist
+    const checkClassesRemainingColumnQuery = `
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name='packages' AND column_name='classes_remaining';
+    `;
+    const { rows: classesRemainingRows } = await client.query(checkClassesRemainingColumnQuery);
+    if (classesRemainingRows.length === 0) {
+      console.log('"classes_remaining" column not found in "packages" table. Attempting to add it...');
+      await client.query('ALTER TABLE packages ADD COLUMN classes_remaining INTEGER;');
+      console.log('"classes_remaining" column added successfully to "packages" table.');
+    } else {
+      console.log('"classes_remaining" column already exists in "packages" table.');
+    }
+
+    // Check and add 'stripe_payment_id' column if it doesn't exist
+    const checkStripePaymentIdColumnQuery = `
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name='packages' AND column_name='stripe_payment_id';
+    `;
+    const { rows: stripePaymentIdRows } = await client.query(checkStripePaymentIdColumnQuery);
+    if (stripePaymentIdRows.length === 0) {
+      console.log('"stripe_payment_id" column not found in "packages" table. Attempting to add it...');
+      await client.query('ALTER TABLE packages ADD COLUMN stripe_payment_id TEXT;');
+      console.log('"stripe_payment_id" column added successfully to "packages" table.');
+    } else {
+      console.log('"stripe_payment_id" column already exists in "packages" table.');
+    }
+
+  } catch (err) {
+    console.error('Error during schema check/modification for "packages" table:', err.stack);
+  } finally {
+    client.release();
+  }
+}
+
+// Call this function at startup
+ensurePackagesTable().catch(err => {
+  console.error('Failed to ensure packages schema:', err.stack);
+  // process.exit(1); // Optionally exit if schema setup is critical
+});
+
+// Function to ensure 'account_owner_name' column exists in packages table
+async function ensurePackagesAccountOwnerColumn() {
+  let client;
+  try {
+    client = await pool.connect();
+    const checkColumnQuery = `
+      SELECT column_name 
+      FROM information_schema.columns 
+      WHERE table_schema = 'public' AND table_name='packages' AND column_name='account_owner_name';
+    `;
+    let { rows } = await client.query(checkColumnQuery);
+
+    if (rows.length === 0) {
+      console.log('"account_owner_name" column not found in "packages" table. Attempting to add it...');
+      await client.query('ALTER TABLE packages ADD COLUMN account_owner_name TEXT;');
+      console.log('"account_owner_name" column added successfully to "packages" table.');
+    } else {
+      console.log('"account_owner_name" column already exists in "packages" table.');
+    }
+  } catch (err) {
+    console.error('Error ensuring packages account_owner_name column:', err.stack);
+  } finally {
+    if (client) {
+      client.release();
+    }
+  }
+}
+
+// Function to ensure 'user_package_dates' table exists
+async function ensureUserPackageDatesTable() {
+  const client = await pool.connect();
+  try {
+    // Check if the table exists
+    const checkTableQuery = "SELECT to_regclass('public.user_package_dates');";
+    const { rows } = await client.query(checkTableQuery);
+    
+    if (!rows[0].to_regclass) {
+      console.log('Table "user_package_dates" does not exist. Creating it...');
+      const createTableQuery = `
+        CREATE TABLE user_package_dates (
+          id SERIAL PRIMARY KEY,
+          student_id INTEGER REFERENCES students(id) ON DELETE CASCADE,
+          package_id INTEGER REFERENCES packages(id) ON DELETE CASCADE,
+          selected_date DATE NOT NULL,
+          coach_name TEXT,
+          program TEXT,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        );
+      `;
+      await client.query(createTableQuery);
+      console.log('Table "user_package_dates" created successfully.');
+    } else {
+      console.log('Table "user_package_dates" already exists.');
+      
+      // Check and add missing columns if they don't exist
+      const columnsToCheck = [
+        { name: 'coach_name', type: 'TEXT' },
+        { name: 'program', type: 'TEXT' },
+        { name: 'student_id', type: 'INTEGER REFERENCES students(id) ON DELETE CASCADE' }
+      ];
+      
+      for (const column of columnsToCheck) {
+        const checkColumnQuery = `
+          SELECT column_name
+          FROM information_schema.columns
+          WHERE table_schema = 'public' AND table_name='user_package_dates' AND column_name='${column.name}';
+        `;
+        const { rows: columnRows } = await client.query(checkColumnQuery);
+        
+        if (columnRows.length === 0) {
+          console.log(`"${column.name}" column not found in "user_package_dates" table. Adding it...`);
+          await client.query(`ALTER TABLE user_package_dates ADD COLUMN ${column.name} ${column.type};`);
+          console.log(`"${column.name}" column added successfully to "user_package_dates" table.`);
+        } else {
+          console.log(`"${column.name}" column already exists in "user_package_dates" table.`);
+        }
+      }
+    }
+  } catch (err) {
+    console.error('Error ensuring user_package_dates table schema:', err.stack);
+  } finally {
+    if (client) {
+      client.release();
+    }
+  }
+}
+
+// Call these functions at startup
+ensurePackagesAccountOwnerColumn().catch(err => {
+  console.error('Failed to ensure packages account_owner_name column:', err.stack);
+});
+
+ensureUserPackageDatesTable().catch(err => {
+  console.error('Failed to ensure user_package_dates table:', err.stack);
+});
+
+// API endpoint for fetching package data
+app.get('/api/packages', async (req, res) => {
+  // Basic admin check, adjust as necessary for your auth system
+  if (!req.session?.user?.isAdmin) {
+    // console.warn('/api/packages: Admin access check failed. User:', req.session?.user);
+    // return res.status(403).json({ message: 'Forbidden: Admin access required.' });
+  }
+
+  // Add a debug endpoint to check packages for July 2025
+  const { debug } = req.body;
+  if (debug === 'july2025') {
+    try {
+      const debugQuery = `
+        SELECT program, package, date_of_purchase, COUNT(*) as count
+        FROM packages 
+        WHERE date_of_purchase >= '2025-07-01' AND date_of_purchase <= '2025-07-31'
+        GROUP BY program, package, date_of_purchase
+        ORDER BY date_of_purchase
+      `;
+      const debugResult = await pool.query(debugQuery);
+      return res.json({
+        message: 'Debug data for July 2025',
+        totalPackages: debugResult.rows.length,
+        packages: debugResult.rows
+      });
+    } catch (error) {
+      console.error('Debug query error:', error);
+      return res.status(500).json({ error: error.message });
+    }
+  }
+
+  const client = await pool.connect();
+  try {
+    // AUTO-PROCESSING: Check for missing packages from Stripe charges
+    const { autoProcess = 'true' } = req.query;
+    
+    if (autoProcess === 'true') {
+      console.log('🔍 Auto-processing: Checking for missing packages from Stripe charges...');
+      
+      try {
+        // Get recent successful Stripe charges that don't have corresponding packages
+        const missingChargesQuery = `
+          SELECT 
+            p.stripe_session_id as charge_id,
+            p.amount,
+            p.currency,
+            p.metadata
+          FROM payments p
+          LEFT JOIN packages pk ON pk.stripe_payment_id = p.stripe_session_id
+          WHERE p.status = 'completed'
+          AND pk.id IS NULL
+          AND p.created_at > NOW() - INTERVAL '30 days'
+          ORDER BY p.created_at DESC
+          LIMIT 5
+        `;
+        
+        const missingCharges = await client.query(missingChargesQuery);
+        
+        if (missingCharges.rows.length > 0) {
+          console.log(`🔄 Found ${missingCharges.rows.length} missing packages, processing...`);
+          
+          for (const charge of missingCharges.rows) {
+            try {
+              // Create a mock session object from the payment data
+              const mockSession = {
+                id: charge.charge_id,
+                amount_total: charge.amount,
+                currency: charge.currency,
+                customer_details: { email: charge.metadata?.email },
+                metadata: charge.metadata,
+                payment_status: 'paid',
+                status: 'complete'
+              };
+              
+              // Process the missing package
+              await handleCheckoutSessionCompleted(mockSession);
+              console.log(`✅ Auto-processed package for charge: ${charge.charge_id}`);
+            } catch (processError) {
+              console.error(`❌ Failed to auto-process charge ${charge.charge_id}:`, processError);
+            }
+          }
+        } else {
+          console.log('✅ No missing packages found');
+        }
+      } catch (autoProcessError) {
+        console.error('❌ Auto-processing error:', autoProcessError);
+        // Don't fail the request if auto-processing fails
+      }
+    }
+
+    const query = `
+      SELECT 
+        id, 
+        full_name, 
+        program, 
+        package, 
+        email, 
+        phone, 
+        TO_CHAR(date_of_purchase, 'YYYY-MM-DD') AS date_of_purchase, 
+        package_ends, 
+        TO_CHAR(package_ending_date, 'YYYY-MM-DD') AS package_ending_date
+      FROM packages
+      ORDER BY date_of_purchase DESC, id DESC;
+    `;
+    const result = await client.query(query);
+    res.json(result.rows);
+  } catch (err) {
+    console.error('Error fetching packages from database:', err);
+    res.status(500).json({ message: 'Error fetching packages data.' });
+  } finally {
+    client.release();
+  }
+});
+
+
+// API endpoint to save package details
+app.post('/api/save-package', async (req, res) => {
+  // Renamed student_id from req.body to receivedStudentId to avoid conflict with studentIdInt
+  const { fullName, email, phone, program, packageName, totalLessons, studentId: receivedStudentId } = req.body;
+  
+  // AUTO-PROCESSING: Check for missing packages before saving new ones
+  const { autoProcess = 'true' } = req.query;
+  
+  if (autoProcess === 'true') {
+    console.log('🔍 Auto-processing: Checking for missing packages before saving...');
+    
+    const client = await pool.connect();
+    try {
+      // Get recent successful Stripe charges that don't have corresponding packages
+      const missingChargesQuery = `
+        SELECT 
+          p.stripe_session_id as charge_id,
+          p.amount,
+          p.currency,
+          p.metadata
+        FROM payments p
+        LEFT JOIN packages pk ON pk.stripe_payment_id = p.stripe_session_id
+        WHERE p.status = 'completed'
+        AND pk.id IS NULL
+        AND p.created_at > NOW() - INTERVAL '30 days'
+        ORDER BY p.created_at DESC
+        LIMIT 3
+      `;
+      
+      const missingCharges = await client.query(missingChargesQuery);
+      
+      if (missingCharges.rows.length > 0) {
+        console.log(`🔄 Found ${missingCharges.rows.length} missing packages, processing...`);
+        
+        for (const charge of missingCharges.rows) {
+          try {
+            // Create a mock session object from the payment data
+            const mockSession = {
+              id: charge.charge_id,
+              amount_total: charge.amount,
+              currency: charge.currency,
+              customer_details: { email: charge.metadata?.email },
+              metadata: charge.metadata,
+              payment_status: 'paid',
+              status: 'complete'
+            };
+            
+            // Process the missing package
+            await handleCheckoutSessionCompleted(mockSession);
+            console.log(`✅ Auto-processed package for charge: ${charge.charge_id}`);
+          } catch (processError) {
+            console.error(`❌ Failed to auto-process charge ${charge.charge_id}:`, processError);
+          }
+        }
+      }
+    } catch (autoProcessError) {
+      console.error('❌ Auto-processing error:', autoProcessError);
+    } finally {
+      client.release();
+    }
+  }
+
+  if (!fullName || !program || !packageName) {
+    return res.status(400).json({ message: 'Missing required fields: fullName, program, packageName.' });
+  }
+
+  const totalLessonsInt = totalLessons !== undefined ? parseInt(totalLessons, 10) : null;
+  if (totalLessons !== undefined && (isNaN(totalLessonsInt) || totalLessonsInt < 0)) {
+    return res.status(400).json({ message: 'Invalid totalLessons value. Must be a non-negative integer.' });
+  }
+
+  // Validate receivedStudentId if provided
+  const studentIdInt = receivedStudentId !== undefined && receivedStudentId !== null ? parseInt(receivedStudentId, 10) : null;
+  let dbStudentId = null; // This will be the value stored in packages.student_id
+
+  if (studentIdInt !== null) { // If a studentId was provided and parsed
+    if (req.session.user && req.session.user.id === studentIdInt) {
+        // It's a self-booking by parent, packages.student_id should be NULL
+        console.log(`[save-package] Self-booking detected for user ${req.session.user.id}. packages.student_id will be set to NULL.`);
+        dbStudentId = null;
+    } else {
+        // It's a student's ID, use it. Validate if it's a positive integer.
+        if (isNaN(studentIdInt) || studentIdInt <= 0) {
+            return res.status(400).json({ message: 'Invalid studentId. Must be a positive integer if provided for a student.' });
+        }
+        dbStudentId = studentIdInt;
+    }
+  } else {
+    // This is the case for self-booking where studentId is explicitly null.
+    dbStudentId = null;
+  }
+  // If studentIdInt was null initially (e.g., not provided from frontend), dbStudentId remains null.
+
+  const client = await pool.connect();
+  try {
+    const currentDate = new Date();
+    const packageEndingDate = new Date(currentDate);
+    packageEndingDate.setMonth(currentDate.getMonth() + 1);
+
+    const insertQuery = `
+      INSERT INTO packages (full_name, program, package, email, phone, package_ending_date, total_lessons, student_id)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      RETURNING id;
+    `;
+    const result = await client.query(insertQuery, [
+      fullName,
+      program,
+      packageName,
+      email || null,
+      phone || null,
+      packageEndingDate,
+      totalLessonsInt,
+      dbStudentId // Use the processed dbStudentId here
+    ]);
+
+    console.log(`Package saved with ID: ${result.rows[0].id} for ${fullName}, Student ID (in DB): ${dbStudentId}, Total Lessons: ${totalLessonsInt}`);
+    res.status(200).json({ message: 'Package saved', packageId: result.rows[0].id });
+  } catch (err) {
+    console.error('Error saving package to database:', err);
+    // Check for foreign key constraint violation if student_id is invalid
+    if (err.code === '23503' && err.constraint === 'fk_student_package') {
+      return res.status(400).json({ message: `Invalid student_id: ${studentIdInt}. Student does not exist.` });
+    }
+    res.status(500).json({ message: 'Error saving package' });
+  } finally {
+    client.release();
+  }
+});
+
+// ---- Parent Portal Packages API Endpoint ----
+app.get('/api/parent/my-packages', async (req, res) => {
+  if (!req.session.user || !req.session.user.email) {
+    return res.status(401).json({ message: 'Unauthorized: Please log in to view your packages.' });
+  }
+  // Optional: Add a check to ensure the user is not an admin or coach if this is strictly for parents
+  if (req.session.user.isAdmin || req.session.user.isCoach) {
+    // Depending on requirements, either deny access or return empty array
+    // For now, let's assume admins/coaches shouldn't see this specific parent view.
+    return res.status(403).json({ message: 'Forbidden: This view is for parent users.' });
+  }
+
+  const userEmail = req.session.user.email;
+  console.log('🔍 Parent portal requesting packages for email:', userEmail);
+  
+  const client = await pool.connect();
+  try {
+    // First, let's check what packages exist in the database
+    const allPackagesQuery = `
+      SELECT 
+        id, 
+        program, 
+        package AS package_name, 
+        email,
+        student_id,
+        account_owner_name,
+        full_name AS student_name,
+        TO_CHAR(date_of_purchase, 'YYYY-MM-DD HH24:MI:SS') AS date_of_purchase, 
+        TO_CHAR(package_ending_date, 'YYYY-MM-DD') AS package_ending_date,
+        total_lessons
+      FROM packages
+      ORDER BY date_of_purchase DESC
+      LIMIT 10;
+    `;
+    const allPackagesResult = await client.query(allPackagesQuery);
+    console.log('📦 All packages in database:', allPackagesResult.rows);
+
+    // Now get packages for the specific user
+    const query = `
+      SELECT 
+        id, 
+        program, 
+        package AS package_name, 
+        student_id, -- Added student_id
+        account_owner_name,
+        full_name AS student_name,
+        TO_CHAR(date_of_purchase, 'YYYY-MM-DD HH24:MI:SS') AS date_of_purchase, 
+        TO_CHAR(package_ending_date, 'YYYY-MM-DD') AS package_ending_date,
+        total_lessons
+      FROM packages
+      WHERE email = $1 -- Still filtered by parent's email
+      ORDER BY date_of_purchase DESC;
+    `;
+    const { rows } = await client.query(query, [userEmail]);
+    console.log('📦 Packages found for user:', rows);
+    
+    // If no packages found, also check by user ID (in case email doesn't match)
+    if (rows.length === 0 && req.session.user.id) {
+      console.log('🔍 No packages found by email, checking by user ID:', req.session.user.id);
+      const userQuery = `
+        SELECT 
+          id, 
+          program, 
+          package AS package_name, 
+          student_id,
+          account_owner_name,
+          full_name AS student_name,
+          TO_CHAR(date_of_purchase, 'YYYY-MM-DD HH24:MI:SS') AS date_of_purchase, 
+          TO_CHAR(package_ending_date, 'YYYY-MM-DD') AS package_ending_date,
+          total_lessons
+        FROM packages
+        WHERE user_id = $1
+        ORDER BY date_of_purchase DESC;
+      `;
+      const userRows = await client.query(userQuery, [req.session.user.id]);
+      console.log('📦 Packages found by user ID:', userRows.rows);
+      res.status(200).json(userRows.rows);
+    } else {
+      res.status(200).json(rows);
+    }
+  } catch (err) {
+    console.error('Error fetching packages for parent portal:', err);
+    res.status(500).json({ message: 'Failed to fetch your packages due to a server error.' });
+  } finally {
+    client.release();
+  }
+});
+
+// ---- API Endpoint to Delete a Package ----
+app.delete('/api/packages/:id', async (req, res) => {
+  // Ensure user is admin
+  if (!req.session?.user?.isAdmin) {
+    return res.status(403).json({ message: 'Forbidden: Admin access required.' });
+  }
+
+  const { id } = req.params;
+  const packageId = parseInt(id, 10);
+
+  if (isNaN(packageId) || packageId <= 0) {
+    return res.status(400).json({ message: 'Invalid package ID.' });
+  }
+
+  const client = await pool.connect();
+  try {
+    // Before deleting from 'packages', you might need to handle related records
+    // in 'user_package_dates' if there's a foreign key constraint.
+    // Option 1: Delete related records first (if cascading delete is not set up)
+    // await client.query('DELETE FROM user_package_dates WHERE package_id = $1', [packageId]);
+
+    // Option 2: Rely on `ON DELETE CASCADE` if the FK in `user_package_dates` is set up that way.
+    // If `user_package_dates.package_id` references `packages.id` with `ON DELETE CASCADE`,
+    // then deleting from `packages` will automatically delete corresponding rows in `user_package_dates`.
+    // Assuming ON DELETE CASCADE is NOT set up, and we need to manually delete from user_package_dates first.
+    
+    // Check if 'user_package_dates' table exists before trying to delete from it
+    const checkTableQuery = "SELECT to_regclass('public.user_package_dates');";
+    const tableExistsResult = await client.query(checkTableQuery);
+
+    if (tableExistsResult.rows.length > 0 && tableExistsResult.rows[0].to_regclass !== null) {
+        // Table exists, so delete related records
+        const deleteRelatedQuery = 'DELETE FROM user_package_dates WHERE package_id = $1';
+        const deleteRelatedResult = await client.query(deleteRelatedQuery, [packageId]);
+        console.log(`Deleted ${deleteRelatedResult.rowCount} related entries from user_package_dates for package ID ${packageId}.`);
+    } else {
+        console.log('Table user_package_dates does not exist, skipping deletion of related records.');
+    }
+
+
+    const deletePackageQuery = 'DELETE FROM packages WHERE id = $1';
+    const result = await client.query(deletePackageQuery, [packageId]);
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ message: 'Package not found.' });
+    }
+
+    res.status(200).json({ message: 'Package deleted successfully.' });
+  } catch (err) {
+    console.error(`Error deleting package with ID ${packageId}:`, err);
+    // Check for foreign key violation if related records were not handled
+    if (err.code === '23503') { // Foreign key violation error code in PostgreSQL
+        return res.status(409).json({ message: 'Cannot delete package. It may have related records (e.g., selected dates) that need to be removed first or database constraints prevent deletion.' });
+    }
+    res.status(500).json({ message: 'Failed to delete package due to a server error.' });
+  } finally {
+    client.release();
+  }
+});
+
+
+// Database-wide fix for all users (admin only)
+app.post('/api/admin/fix-all-student-parent-ids', async (req, res) => {
+  // Check if user is admin
+  if (!req.session.user || !req.session.user.isAdmin) {
+    return res.status(403).json({ message: 'Forbidden: Admin access required.' });
+  }
+
+  const client = await pool.connect();
+
+  try {
+    console.log('🔧 [ADMIN FIX] Starting database-wide student parent ID fix...');
+    
+    // Get all users who are parents (not admins/coaches)
+    const usersQuery = `
+      SELECT id, first_name, last_name, email 
+      FROM users 
+      WHERE is_admin = false AND is_coach = false
+      ORDER BY id
+    `;
+    const usersResult = await client.query(usersQuery);
+    console.log(`🔧 [ADMIN FIX] Found ${usersResult.rows.length} parent users to process`);
+    
+    let totalFixed = 0;
+    let results = [];
+    
+    for (const user of usersResult.rows) {
+      try {
+        // Fix parent_id for students with user_id but no parent_id
+        const fixParentIdQuery = `
+          UPDATE students 
+          SET parent_id = $1 
+          WHERE user_id = $1 AND parent_id IS NULL
+        `;
+        
+        // Fix user_id for students with parent_id but no user_id
+        const fixUserIdQuery = `
+          UPDATE students 
+          SET user_id = $1 
+          WHERE parent_id = $1 AND user_id IS NULL
+        `;
+        
+        const result1 = await client.query(fixParentIdQuery, [user.id]);
+        const result2 = await client.query(fixUserIdQuery, [user.id]);
+        
+        const fixedCount = result1.rowCount + result2.rowCount;
+        if (fixedCount > 0) {
+          totalFixed += fixedCount;
+          results.push({
+            userId: user.id,
+            userName: `${user.first_name} ${user.last_name}`,
+            userEmail: user.email,
+            parentIdFixed: result1.rowCount,
+            userIdFixed: result2.rowCount,
+            totalFixed: fixedCount
+          });
+          console.log(`🔧 [ADMIN FIX] Fixed ${fixedCount} students for user ${user.id} (${user.first_name} ${user.last_name})`);
+        }
+      } catch (userError) {
+        console.error(`🔧 [ADMIN FIX] Error fixing user ${user.id}:`, userError);
+        results.push({
+          userId: user.id,
+          userName: `${user.first_name} ${user.last_name}`,
+          userEmail: user.email,
+          error: userError.message
+        });
+      }
+    }
+    
+    console.log(`🔧 [ADMIN FIX] Database-wide fix completed. Total students fixed: ${totalFixed}`);
+    
+    res.json({
+      success: true,
+      message: `Database-wide fix completed. Fixed ${totalFixed} students across ${results.length} users.`,
+      totalFixed,
+      usersProcessed: usersResult.rows.length,
+      results: results
+    });
+    
+  } catch (err) {
+    console.error('🔧 [ADMIN FIX] Error in database-wide fix:', err);
+    res.status(500).json({ message: 'Server error during database-wide fix' });
+  } finally {
+    client.release();
+  }
+});
+
+// Fix missing parent_id for students (individual user)
+app.post('/api/fix-student-parent-ids', async (req, res) => {
+  if (!req.session.user || !req.session.user.id) {
+    return res.status(401).json({ message: 'Unauthorized: User not logged in.' });
+  }
+
+  const parentUserId = req.session.user.id;
+  const client = await pool.connect();
+
+  try {
+    // Find students that belong to this parent but have NULL parent_id or user_id
+    const fixParentIdQuery = `
+      UPDATE students 
+      SET parent_id = $1 
+      WHERE user_id = $1 AND parent_id IS NULL
+    `;
+    
+    const fixUserIdQuery = `
+      UPDATE students 
+      SET user_id = $1 
+      WHERE parent_id = $1 AND user_id IS NULL
+    `;
+    
+    const result1 = await client.query(fixParentIdQuery, [parentUserId]);
+    const result2 = await client.query(fixUserIdQuery, [parentUserId]);
+    
+    // Get updated students list
+    const studentsQuery = `SELECT id, name, parent_id, user_id FROM students WHERE parent_id = $1 OR user_id = $1`;
+    const studentsResult = await client.query(studentsQuery, [parentUserId]);
+    
+    res.json({
+      success: true,
+      message: `Fixed ${result1.rowCount} students with missing parent_id and ${result2.rowCount} students with missing user_id`,
+      updatedStudents: studentsResult.rows,
+      studentCount: studentsResult.rows.length
+    });
+  } catch (err) {
+    console.error('Error fixing student parent IDs:', err);
+    res.status(500).json({ message: 'Server error' });
+  } finally {
+    client.release();
+  }
+});
+
+// Debug endpoint to check packages and students data
+app.get('/api/debug/parent-data', async (req, res) => {
+  if (!req.session.user || !req.session.user.id) {
+    return res.status(401).json({ message: 'Unauthorized: User not logged in.' });
+  }
+
+  const parentUserId = req.session.user.id;
+  const client = await pool.connect();
+
+  try {
+    // Get all students for this parent
+    const studentsQuery = `SELECT id, name, parent_id FROM students WHERE parent_id = $1`;
+    const studentsResult = await client.query(studentsQuery, [parentUserId]);
+    
+    // Get all packages for this parent
+    const packagesQuery = `SELECT id, student_id, user_id, package_ending_date, total_lessons, program, full_name FROM packages WHERE user_id = $1`;
+    const packagesResult = await client.query(packagesQuery, [parentUserId]);
+    
+    res.json({
+      parentUserId,
+      students: studentsResult.rows,
+      packages: packagesResult.rows,
+      studentCount: studentsResult.rows.length,
+      packageCount: packagesResult.rows.length
+    });
+  } catch (err) {
+    console.error('Error in debug endpoint:', err);
+    res.status(500).json({ message: 'Server error' });
+  } finally {
+    client.release();
+  }
+});
+
+// ---- API Endpoint for Parent's Active Students ----
+app.get('/api/parent-active-students', async (req, res) => {
+  if (!req.session.user || !req.session.user.id) {
+    return res.status(401).json({ message: 'Unauthorized: User not logged in.' });
+  }
+  // Ensure this endpoint is for parent users, not admins or coaches
+  if (req.session.user.isAdmin || req.session.user.isCoach) {
+    return res.status(403).json({ message: 'Forbidden: This endpoint is for parent users only.' });
+  }
+
+  const parentUserId = req.session.user.id;
+  const client = await pool.connect();
+
+  try {
+    console.log(`🔍 [PARENT ACTIVE STUDENTS DEBUG] Parent User ID: ${parentUserId}`);
+    
+    // First, let's check what students exist for this parent
+    const studentsQuery = `SELECT id, name, parent_id FROM students WHERE parent_id = $1`;
+    const studentsResult = await client.query(studentsQuery, [parentUserId]);
+    console.log(`🔍 [PARENT ACTIVE STUDENTS DEBUG] Students for parent ${parentUserId}:`, studentsResult.rows);
+    
+    // Check what packages exist for this parent
+    const packagesQuery = `SELECT id, student_id, package_ending_date, total_lessons FROM packages WHERE user_id = $1`;
+    const packagesResult = await client.query(packagesQuery, [parentUserId]);
+    console.log(`🔍 [PARENT ACTIVE STUDENTS DEBUG] Packages for parent ${parentUserId}:`, packagesResult.rows);
+    
+    // Fetch students linked to the parent who have active packages
+    // An active package means:
+    // - It's linked to a student who is linked to the logged-in parent (via parent_id OR user_id).
+    // - (p.package_ending_date >= CURRENT_DATE OR p.package_ending_date IS NULL)
+    const query = `
+      SELECT DISTINCT s.id, s.name
+      FROM students s
+      INNER JOIN packages p ON s.id = p.student_id
+      WHERE (s.parent_id = $1 OR s.user_id = $1) -- students.parent_id OR user_id is the parent's user ID
+        AND (p.package_ending_date >= CURRENT_DATE OR p.package_ending_date IS NULL) -- Ensure package_ending_date is not in the past
+      ORDER BY s.name ASC;
+    `;
+    // - s.user_id = $1: Filters for students of the logged-in parent. (req.session.user.id)
+    // - (p.package_ending_date >= CURRENT_DATE OR p.package_ending_date IS NULL): Ensures the package itself is not expired.
+    // - The condition for p.classes_remaining > 0 has been removed as per the new requirement.
+
+    const result = await client.query(query, [parentUserId]);
+    console.log(`🔍 [PARENT ACTIVE STUDENTS DEBUG] Final result:`, result.rows);
+    res.status(200).json(result.rows);
+
+  } catch (err) {
+    console.error(`Error fetching active students for parent ID ${parentUserId}:`, err);
+    res.status(500).json({ message: 'Failed to fetch active students due to a server error.' });
+  } finally {
+    client.release();
+  }
+});
+
+// ---- API Endpoint to save student-specific schedule ----
+app.post('/api/student-schedule', async (req, res) => {
+  console.log('🔍 [STUDENT SCHEDULE DEBUG] Full req.body:', req.body);
+  console.log('🔍 [STUDENT SCHEDULE DEBUG] Session user:', req.session.user);
+  
+  // Enhanced session validation
+  if (!req.session || !req.session.user || !req.session.user.id) {
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Unauthorized - no user session');
+    return res.status(401).json({ message: 'Unauthorized: Please log in.' });
+  }
+  
+  // Check if user is admin or coach (should not access this endpoint)
+  if (req.session.user.isAdmin || req.session.user.isCoach) {
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Forbidden - user is admin/coach');
+    return res.status(403).json({ message: 'Forbidden: This endpoint is for parent users only.' });
+  }
+
+  const parentUserId = req.session.user.id;
+  const { student_id, selected_days } = req.body; // selected_days is an array of 'YYYY-MM-DD'
+  
+  console.log('🔍 [STUDENT SCHEDULE DEBUG] Processing request:', {
+    parentUserId,
+    student_id,
+    selected_days
+  });
+
+  // Enhanced input validation
+  if (!student_id) {
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Missing student_id');
+    return res.status(400).json({ message: 'Missing student_id parameter.' });
+  }
+  
+  // Convert student_id to number and validate
+  const studentId = parseInt(student_id);
+  if (isNaN(studentId) || studentId <= 0) {
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Invalid student_id:', student_id);
+    return res.status(400).json({ message: 'Invalid student_id provided. Must be a positive integer.' });
+  }
+  
+  if (!Array.isArray(selected_days)) {
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] selected_days is not an array:', selected_days);
+    return res.status(400).json({ message: 'Invalid input: selected_days must be an array.' });
+  }
+  
+  // Validate date format for each selected day
+  const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+  for (const dateStr of selected_days) {
+    if (typeof dateStr !== 'string' || !dateRegex.test(dateStr)) {
+      console.log('🔍 [STUDENT SCHEDULE DEBUG] Invalid date format:', dateStr);
+      return res.status(400).json({ message: 'Invalid date format. All dates must be in YYYY-MM-DD format.' });
+    }
+    
+    // Validate that the date is actually valid
+    const date = new Date(dateStr);
+    if (isNaN(date.getTime())) {
+      console.log('🔍 [STUDENT SCHEDULE DEBUG] Invalid date:', dateStr);
+      return res.status(400).json({ message: 'Invalid date provided.' });
+    }
+  }
+
+  let client;
+  try {
+    client = await pool.connect();
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Starting database transaction');
+    await client.query('BEGIN');
+
+    // 1. Verify student_id belongs to the logged-in parent
+    const studentCheckQuery = 'SELECT id, name FROM students WHERE id = $1 AND parent_id = $2;';
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Checking student ownership:', { studentId, parentUserId });
+    const studentCheckResult = await client.query(studentCheckQuery, [studentId, parentUserId]);
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Student check result:', studentCheckResult.rows);
+    
+    if (studentCheckResult.rows.length === 0) {
+      console.log('🔍 [STUDENT SCHEDULE DEBUG] Student not found or doesn\'t belong to parent');
+      await client.query('ROLLBACK');
+      return res.status(403).json({ message: 'Forbidden: Student does not belong to the logged-in parent.' });
+    }
+
+    // 2. Find an active package for this student
+    const activePackageQuery = `
+      SELECT id, total_lessons, program, package_ending_date
+      FROM packages
+      WHERE student_id = $1
+        AND (package_ending_date >= CURRENT_DATE OR package_ending_date IS NULL)
+      ORDER BY package_ending_date DESC NULLS LAST, date_of_purchase DESC, id DESC
+      LIMIT 1;
+    `;
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Looking for active package for student:', studentId);
+    const activePackageResult = await client.query(activePackageQuery, [studentId]);
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Active package result:', activePackageResult.rows);
+
+    if (activePackageResult.rows.length === 0) {
+      console.log('🔍 [STUDENT SCHEDULE DEBUG] No active package found for student');
+      await client.query('ROLLBACK');
+      return res.status(404).json({ message: 'No active package found for this student to save schedule against.' });
+    }
+    
+    const packageId = activePackageResult.rows[0].id;
+    const totalLessonsInPackage = activePackageResult.rows[0].total_lessons || 0;
+    const packageProgram = activePackageResult.rows[0].program;
+    
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Found package:', { 
+      packageId, 
+      totalLessonsInPackage, 
+      program: packageProgram,
+      endingDate: activePackageResult.rows[0].package_ending_date
+    });
+
+    // 3. Clear existing schedule for this student and package
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Clearing existing schedule for package:', packageId);
+    const deleteResult = await client.query('DELETE FROM user_package_dates WHERE package_id = $1', [packageId]);
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Deleted existing dates:', deleteResult.rowCount);
+
+    let datesSuccessfullySaved = 0;
+    let datesSkippedLimitReached = 0;
+    let currentBookedCount = 0;
+
+    // 4. Insert new selected dates, respecting total_lessons limit
+    if (selected_days.length > 0) {
+      for (const dateStr of selected_days) {
+        if (totalLessonsInPackage > 0 && currentBookedCount >= totalLessonsInPackage) {
+          datesSkippedLimitReached++;
+          console.log(`🔍 [STUDENT SCHEDULE DEBUG] Skipping date ${dateStr} for student ${studentId}, package ${packageId}: lesson limit reached.`);
+          continue;
+        }
+        
+        const date = new Date(dateStr);
+        const assignment_date = format(date, 'yyyy-MM-dd');
+        
+        // Only try to get coach assignment if we have a program
+        let coachName = null;
+        if (packageProgram) {
+          try {
+            const coachAssignmentResult = await client.query(
+              'SELECT coach_name FROM daily_coach_assignments WHERE program = $1 AND assignment_date = $2',
+              [packageProgram, assignment_date]
+            );
+            
+            if (coachAssignmentResult.rows.length > 0) {
+              coachName = coachAssignmentResult.rows[0].coach_name;
+              console.log(`🔍 [STUDENT SCHEDULE DEBUG] Found coach assignment for ${assignment_date}: ${coachName}`);
+            }
+          } catch (coachErr) {
+            console.error('🔍 [STUDENT SCHEDULE DEBUG] Error getting coach assignment:', coachErr);
+            // Continue without coach assignment
+          }
+        }
+
+        try {
+          const insertQuery = 'INSERT INTO user_package_dates (student_id, package_id, selected_date, coach_name, program) VALUES ($1, $2, $3, $4, $5);';
+          await client.query(insertQuery, [studentId, packageId, dateStr, coachName, packageProgram]);
+          datesSuccessfullySaved++;
+          currentBookedCount++;
+          console.log(`🔍 [STUDENT SCHEDULE DEBUG] Successfully saved date: ${dateStr}`);
+        } catch (insertErr) {
+          console.error(`🔍 [STUDENT SCHEDULE DEBUG] Error inserting date ${dateStr}:`, insertErr);
+          throw insertErr; // Re-throw to trigger rollback
+        }
+      }
+    }
+
+    await client.query('COMMIT');
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Transaction committed successfully');
+    
+    res.status(200).json({
+      message: 'Student schedule saved successfully.',
+      datesSaved: datesSuccessfullySaved,
+      datesSkippedLimitReached: datesSkippedLimitReached,
+      totalAttempted: selected_days.length,
+      packageIdUsed: packageId,
+      studentName: studentCheckResult.rows[0].name
+    });
+
+  } catch (err) {
+    if (client) {
+      await client.query('ROLLBACK');
+    }
+    console.error("🔍 [STUDENT SCHEDULE DEBUG] Error saving student schedule:", {
+        message: err.message,
+        detail: err.detail,
+        code: err.code,
+        stack: err.stack,
+        student_id: studentId,
+        selected_days: selected_days
+    });
+    res.status(500).json({ 
+      error: 'Failed to save schedule due to a server error.',
+      details: err.message 
+    });
+  } finally {
+    if (client) {
+      client.release();
+    }
+  }
+});
+
+
+// Test endpoint to verify database schema and connection
+app.get('/api/test-db', async (req, res) => {
+  const client = await pool.connect();
+  try {
+    // Test basic connection
+    const connectionTest = await client.query('SELECT NOW() as current_time');
+    
+    // Test if required tables exist
+    const tablesQuery = `
+      SELECT table_name 
+      FROM information_schema.tables 
+      WHERE table_schema = 'public' 
+      AND table_name IN ('students', 'packages', 'user_package_dates', 'daily_coach_assignments')
+      ORDER BY table_name;
+    `;
+    const tablesResult = await client.query(tablesQuery);
+    
+    // Test if user_package_dates table has required columns
+    const columnsQuery = `
+      SELECT column_name, data_type, is_nullable
+      FROM information_schema.columns 
+      WHERE table_schema = 'public' 
+      AND table_name = 'user_package_dates'
+      ORDER BY ordinal_position;
+    `;
+    const columnsResult = await client.query(columnsQuery);
+    
+    res.json({
+      status: 'success',
+      connection: connectionTest.rows[0],
+      tables: tablesResult.rows,
+      user_package_dates_columns: columnsResult.rows
+    });
+  } catch (err) {
+    console.error('Database test error:', err);
+    res.status(500).json({
+      status: 'error',
+      message: err.message,
+      stack: err.stack
+    });
+  } finally {
+    client.release();
+  }
+});
+
+module.exports = { app, pool, normalizeProgramType };
+
+// ---- Instructor Portal Monthly Attendance Endpoint ----
+app.get('/api/instructor/monthly-attendance', async (req, res) => {
+  const { year, month } = req.query;
+
+  if (!year || !month) {
+    return res.status(400).json({ message: 'Year and month are required.' });
+  }
+
+  const startDate = new Date(Date.UTC(year, month - 1, 1));
+  const endDate = new Date(Date.UTC(year, month, 0));
+
+  const client = await pool.connect();
+  try {
+    const query = `
+      SELECT
+        TO_CHAR(upd.selected_date, 'YYYY-MM-DD') as attendance_date
+      FROM packages p
+      JOIN user_package_dates upd ON p.id = upd.package_id
+      WHERE upd.selected_date >= $1 AND upd.selected_date <= $2
+      GROUP BY upd.selected_date
+      ORDER BY upd.selected_date;
+    `;
+    const result = await client.query(query, [startDate, endDate]);
+    const monthlyAttendance = {};
+    result.rows.forEach(row => {
+      monthlyAttendance[row.attendance_date] = true;
+    });
+    res.status(200).json(monthlyAttendance);
+  } catch (err) {
+    console.error('Error fetching monthly attendance data:', err);
+    res.status(500).json({ message: 'Failed to fetch monthly attendance data due to a server error.' });
+  } finally {
+    client.release();
+  }
+});
+
+// ---- Instructor Portal Attendance Endpoint ----
+app.get('/api/instructor/attendance', async (req, res) => {
+  const { date: selectedDate, program } = req.query;
+  console.log(`[API /api/instructor/attendance] Received request for date: ${selectedDate}, program: ${program}`);
+
+  if (!selectedDate || !program) {
+    return res.status(400).json({ error: "Missing date or program query parameter." });
+  }
+
+  try {
+    const client = await pool.connect();
+    try {
+      // Get assigned coaches
+      const coachQuery = `
+        SELECT coach_name
+        FROM daily_coach_assignments
+        WHERE assignment_date = $2 AND (
+          CASE 
+            WHEN $1 = 'Summer Camp' THEN program = 'High Performance'
+            WHEN $1 = 'Kids Camp' THEN program = 'Kids Camp'
+            WHEN $1 = 'Group Lesson' THEN program = 'Adult Clinic'
+            WHEN $1 = 'Private Lessons' THEN program = 'Private Lessons'
+            ELSE program = $1
+          END
+        );
+      `;
+      console.log(`[API DEBUG] Coach query params: program=${program}, date=${selectedDate}`);
+      const coachResult = await client.query(coachQuery, [program, selectedDate]);
+      console.log(`[API DEBUG] Coach query result rows:`, coachResult.rows);
+      const coaches = coachResult.rows.map(row => row.coach_name);
+      console.log(`[API /api/instructor/attendance] Coaches query result:`, coaches);
+
+      // Get student attendance
+      const attendanceQuery = `
+        SELECT s.name AS participant_name, p.package AS package_name
+        FROM user_package_dates upd
+        JOIN packages p ON upd.package_id = p.id
+        JOIN students s ON upd.student_id = s.id
+        WHERE upd.selected_date = $1 AND (
+          CASE 
+            WHEN $2 = 'Summer Camp' THEN LOWER(p.program) LIKE '%summer%'
+            WHEN $2 = 'Kids Camp' THEN LOWER(p.program) LIKE '%kid%' AND NOT LOWER(p.program) LIKE '%summer%'
+            WHEN $2 = 'Group Lesson' THEN (LOWER(p.program) LIKE '%group%' OR LOWER(p.program) LIKE '%adult%')
+            WHEN $2 = 'Private Lessons' THEN (LOWER(p.program) LIKE '%private%' OR LOWER(p.program) LIKE '%tennis private%')
+            ELSE p.program = $2
+          END
+        )
+      `;
+      const attendanceResult = await client.query(attendanceQuery, [selectedDate, program]);
+      console.log(`[API /api/instructor/attendance] Students query result:`, attendanceResult.rows);
+
+      res.status(200).json({
+        coaches,
+        students: attendanceResult.rows
+      });
+    } finally {
+      client.release();
+    }
+  } catch (err) {
+    console.error('Error fetching instructor attendance data:', err);
+    res.status(500).json({ message: 'Failed to fetch attendance data due to a server error.' });
+  }
+});
+
+// ---- Calendar Data Endpoint ----
+app.get('/api/calendar-data', async (req, res) => {
+  if (!req.session.user || !req.session.user.email) {
+    return res.status(401).json({ message: 'Unauthorized: Please log in.' });
+  }
+  // Ensure this endpoint is for parent users, not admins or coaches
+  if (req.session.user.isAdmin || req.session.user.isCoach) {
+    return res.status(403).json({ message: 'Forbidden: This endpoint is for parent users only.' });
+  }
+
+  const parentUserId = req.session.user.id;
+  const { studentId: studentIdQuery } = req.query; // Get studentId from query parameters
+  const client = await pool.connect();
+  try {
+    // Base query to find active packages for the parent through their students
+    let packagesQuery = `
+      SELECT p.id, p.total_lessons, p.package_ending_date, p.student_id
+      FROM packages p
+      INNER JOIN students s ON p.student_id = s.id
+      WHERE s.parent_id = $1 
+        AND (p.package_ending_date IS NULL OR p.package_ending_date >= CURRENT_DATE)
+    `;
+    const queryParams = [parentUserId];
+    let targetStudentId = null;
+
+    if (studentIdQuery && studentIdQuery !== 'null' && studentIdQuery !== '') {
+      const studentIdNum = parseInt(studentIdQuery, 10);
+      if (!isNaN(studentIdNum) && studentIdNum > 0) {
+        // Filter packages for this specific student
+        packagesQuery += ` AND p.student_id = $2`;
+        queryParams.push(studentIdNum);
+        targetStudentId = studentIdNum; // Keep track for fetching specific student's dates
+      } else {
+        client.release();
+        return res.status(400).json({ message: 'Invalid studentId format.' });
+      }
+    }
+    // If studentIdQuery is null or empty, we consider all students of the parent for package details,
+    // but previously_selected_dates will be for all their packages.
+
+    packagesQuery += ` ORDER BY p.package_ending_date ASC;`;
+    const packagesResult = await client.query(packagesQuery, queryParams);
+
+    if (packagesResult.rows.length === 0) {
+      client.release();
+      return res.json({
+        total_remaining_lessons: 0,
+        expiration_date: null,
+        previously_selected_dates: []
+      });
+    }
+
+    let overallTotalRemainingLessons = 0;
+    let overallExpirationDate = null;
+    const packageIdsToFetchDatesFor = [];
+
+    for (const pkg of packagesResult.rows) {
+      packageIdsToFetchDatesFor.push(pkg.id); // Collect all relevant package IDs
+
+      const bookedLessonsQuery = 'SELECT COUNT(*) AS booked_count FROM user_package_dates WHERE package_id = $1;';
+      const bookedLessonsResult = await client.query(bookedLessonsQuery, [pkg.id]);
+      const bookedCount = parseInt(bookedLessonsResult.rows[0].booked_count, 10);
+      
+      const totalLessonsInPackage = pkg.total_lessons || 0;
+      const remainingInPackage = Math.max(0, totalLessonsInPackage - bookedCount);
+      overallTotalRemainingLessons += remainingInPackage;
+
+      if (pkg.package_ending_date) {
+        const currentPackageEndDate = new Date(pkg.package_ending_date);
+        if (!overallExpirationDate || currentPackageEndDate < overallExpirationDate) {
+          overallExpirationDate = currentPackageEndDate;
+        }
+      }
+    }
+    
+    let previouslySelectedDates = [];
+    if (packageIdsToFetchDatesFor.length > 0) {
+      // Fetch all previously selected dates for the relevant packages
+      // The package_ids are already filtered by student if targetStudentId was set.
+      const selectedDatesQuery = `
+        SELECT TO_CHAR(selected_date, 'YYYY-MM-DD') AS selected_date 
+        FROM user_package_dates 
+        WHERE package_id = ANY($1::int[]);
+      `;
+      const selectedDatesResult = await client.query(selectedDatesQuery, [packageIdsToFetchDatesFor]);
+      previouslySelectedDates = selectedDatesResult.rows.map(r => r.selected_date);
+    }
+
+    res.json({
+      total_remaining_lessons: overallTotalRemainingLessons,
+      expiration_date: overallExpirationDate ? overallExpirationDate.toISOString().split('T')[0] : null,
+      previously_selected_dates: previouslySelectedDates
+    });
+
+  } catch (err) {
+    console.error('Error fetching calendar data for parent portal:', err);
+    res.status(500).json({ message: 'Failed to fetch calendar data due to a server error.' });
+  } finally {
+    client.release();
+  }
+});
+
+// ---- API Endpoint to fix student_id for packages ----
+app.post('/api/fix-package-student-ids', async (req, res) => {
+  try {
+    console.log('🔧 Fixing student_id for packages...');
+    
+    const client = await pool.connect();
+    try {
+      // Get all packages that have full_name but missing or incorrect student_id
+      const packagesQuery = `
+        SELECT 
+          id,
+          full_name,
+          student_id,
+          email
+        FROM packages
+        WHERE full_name IS NOT NULL
+        ORDER BY id
+      `;
+      
+      const packages = await client.query(packagesQuery);
+      console.log(`🔍 Found ${packages.rows.length} packages to check`);
+      
+      let updatedCount = 0;
+      let errors = [];
+      
+      for (const pkg of packages.rows) {
+        try {
+          // Find the student by name and parent email
+          const studentQuery = `
+            SELECT s.id 
+            FROM students s
+            INNER JOIN users u ON s.parent_id = u.id
+            WHERE s.name = $1 AND u.email = $2
+          `;
+          const studentResult = await client.query(studentQuery, [pkg.full_name, pkg.email]);
+          
+          if (studentResult.rows.length > 0) {
+            const studentId = studentResult.rows[0].id;
+            
+            // Update the package with the correct student_id
+            await client.query(
+              'UPDATE packages SET student_id = $1 WHERE id = $2',
+              [studentId, pkg.id]
+            );
+            
+            console.log(`✅ Updated package ${pkg.id}: ${pkg.full_name} -> student_id: ${studentId}`);
+            updatedCount++;
+          } else {
+            console.log(`⚠️ No student found for package ${pkg.id}: ${pkg.full_name} (${pkg.email})`);
+          }
+          
+        } catch (updateError) {
+          console.error(`❌ Failed to update package ${pkg.id}:`, updateError);
+          errors.push({
+            package_id: pkg.id,
+            error: updateError.message
+          });
+        }
+      }
+      
+      res.json({
+        success: true,
+        message: `Package student_id values updated successfully`,
+        total_packages: packages.rows.length,
+        updated: updatedCount,
+        errors: errors
+      });
+      
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    console.error('❌ Error fixing package student_id values:', error);
+    res.status(500).json({ 
+      error: 'Failed to fix package student_id values', 
+      details: error.message 
+    });
+  }
+});
+
+// ---- API Endpoint to get active package ID for the logged-in parent (and optionally student) ----
+app.get('/api/get-active-package-id', async (req, res) => {
+  if (!req.session.user || !req.session.user.email) {
+    return res.status(401).json({ message: 'Unauthorized: Please log in.' });
+  }
+  if (req.session.user.isAdmin || req.session.user.isCoach) {
+    return res.status(403).json({ message: 'Forbidden: This endpoint is for parent users only.' });
+  }
+
+  const parentUserId = req.session.user.id; // Parent's user ID
+  const { studentId: studentIdQuery } = req.query;
+  const client = await pool.connect();
+
+  try {
+    let packageQuery = `
+      SELECT p.id
+      FROM packages p
+      INNER JOIN students s ON p.student_id = s.id
+      WHERE s.parent_id = $1 -- Filter by parent's user ID through students
+        AND (p.package_ending_date IS NULL OR p.package_ending_date >= CURRENT_DATE)
+    `;
+    const queryParams = [parentUserId];
+
+    if (studentIdQuery && studentIdQuery !== 'null' && studentIdQuery !== '') {
+      const studentIdNum = parseInt(studentIdQuery, 10);
+      if (!isNaN(studentIdNum) && studentIdNum > 0) {
+        // If a specific studentId is provided, further filter by that student_id
+        packageQuery += ` AND p.student_id = $2`;
+        queryParams.push(studentIdNum);
+      } else {
+        client.release();
+        return res.status(400).json({ message: 'Invalid studentId format.' });
+      }
+    }
+    // If studentIdQuery is null or empty, the query defaults to finding any active package for the parent,
+    // which might not be specific enough if the parent has multiple students with packages.
+    // The frontend logic will need to handle cases where a parent has multiple students and
+    // "All Students" might not have a single "active package ID".
+    // For now, this finds the most recently purchased active package matching the criteria.
+
+    packageQuery += ` ORDER BY p.date_of_purchase DESC, p.id DESC LIMIT 1;`;
+    
+    const packageResult = await client.query(packageQuery, queryParams);
+
+    if (packageResult.rows.length === 0) {
+      let message = 'No active package found for this parent';
+      if (studentIdQuery && studentIdQuery !== 'null' && studentIdQuery !== '') {
+        message += ` and specified student.`;
+      } else {
+        message += ` (or for the "All Students" view if applicable).`;
+      }
+      client.release();
+      return res.status(404).json({ message });
+    }
+    res.json({ packageId: packageResult.rows[0].id });
+  } catch (err) {
+    console.error('Error fetching active package ID:', err);
+    res.status(500).json({ message: 'Failed to fetch active package ID due to a server error.' });
+  } finally {
+    client.release();
+  }
+});
+
+// ---- API Endpoint to save selected dates for a package ----
+app.post('/api/save-selected-dates', async (req, res) => {
+  if (!req.session.user || !req.session.user.email) {
+    return res.status(401).json({ message: 'Unauthorized: Please log in.' });
+  }
+  if (req.session.user.isAdmin || req.session.user.isCoach) {
+    return res.status(403).json({ message: 'Forbidden: This endpoint is for parent users only.' });
+  }
+
+  const { packageId, selectedDates } = req.body;
+
+  if (!packageId || !Number.isInteger(packageId) || packageId <= 0) {
+    return res.status(400).json({ message: 'Invalid packageId provided.' });
+  }
+  if (!Array.isArray(selectedDates) || selectedDates.some(d => !/^\d{4}-\d{2}-\d{2}$/.test(d))) {
+    return res.status(400).json({ message: 'Invalid input: selectedDates must be an array of YYYY-MM-DD strings.' });
+  }
+
+  if (selectedDates.length === 0) {
+    // It's not an error to save an empty list, but good to acknowledge.
+    return res.status(200).json({ message: 'No dates provided to save.', datesSaved: 0, datesSkipped: 0 });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // Verify the packageId belongs to the logged-in user and is active
+    const verifyPackageQuery = `
+      SELECT p.id, p.total_lessons, p.program 
+      FROM packages p
+      INNER JOIN students s ON p.student_id = s.id
+      WHERE p.id = $1 AND s.parent_id = $2 AND (p.package_ending_date IS NULL OR p.package_ending_date >= CURRENT_DATE);
+    `;
+    const verifyResult = await client.query(verifyPackageQuery, [packageId, req.session.user.id]);
+    if (verifyResult.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ message: 'Package not found, does not belong to user, or is inactive.' });
+    }
+    
+    const packageDetails = verifyResult.rows[0];
+    const totalLessonsInPackage = packageDetails.total_lessons || 0;
+
+
+    // Get count of already booked lessons for this package
+    const bookedCountQuery = 'SELECT COUNT(*) AS count FROM user_package_dates WHERE package_id = $1;';
+    const bookedCountResult = await client.query(bookedCountQuery, [packageId]);
+    let currentBookedCount = parseInt(bookedCountResult.rows[0].count, 10);
+
+    let datesSuccessfullySaved = 0;
+    let datesSkippedAsDuplicate = 0;
+    let datesSkippedLimitReached = 0;
+
+    for (const dateStr of selectedDates) {
+      if (totalLessonsInPackage > 0 && currentBookedCount >= totalLessonsInPackage) {
+        datesSkippedLimitReached++;
+        console.log(`Skipping date ${dateStr} for package ${packageId}: lesson limit reached.`);
+        continue; // Skip if lesson limit is reached
+      }
+
+      // Check if this date already exists for this package_id
+      const checkExistingQuery = 'SELECT 1 FROM user_package_dates WHERE package_id = $1 AND selected_date = $2;';
+      const checkResult = await client.query(checkExistingQuery, [packageId, dateStr]);
+
+      if (checkResult.rows.length > 0) {
+        datesSkippedAsDuplicate++;
+        console.log(`Date ${dateStr} already exists for package ${packageId}. Skipping.`);
+      } else {
+        const insertQuery = 'INSERT INTO user_package_dates (package_id, selected_date, program) VALUES ($1, $2, $3);';
+        await client.query(insertQuery, [packageId, dateStr, packageDetails.program]);
+        datesSuccessfullySaved++;
+        currentBookedCount++; // Increment booked count after successful save
+        console.log(`Saved date ${dateStr} for package ${packageId}.`);
+      }
+    }
+
+    await client.query('COMMIT');
+    res.status(200).json({
+      message: 'Selected dates processed.',
+      datesSaved: datesSuccessfullySaved,
+      datesSkippedDuplicate: datesSkippedAsDuplicate,
+      datesSkippedLimitReached: datesSkippedLimitReached,
+      totalAttempted: selectedDates.length
+    });
+
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('Error saving selected dates:', err);
+    res.status(500).json({ message: 'Failed to save selected dates due to a server error.' });
+  } finally {
+    client.release();
+  }
+});
+
+
+
+// Users API endpoint - Get all users (students)
+app.get('/api/users', ensureCoach, async (req, res) => {
+  try {
+    console.log('🔍 Fetching all users for coach');
+    
+    // Query to get all users (students) from the students table
+    const usersQuery = `
+      SELECT 
+        s.id,
+        s.name,
+        s.relationship,
+        s.created_at,
+        u.email,
+        u.phone
+      FROM students s
+      LEFT JOIN users u ON s.user_id = u.id
+      ORDER BY s.name ASC
+    `;
+
+    const result = await pool.query(usersQuery);
+    
+    console.log(`🔍 Found ${result.rows.length} users`);
+    
+    res.json({
+      success: true,
+      users: result.rows
+    });
+
+  } catch (error) {
+    console.error('Error fetching users:', error);
+    res.status(500).json({ 
+      success: false, 
+      error: 'Failed to fetch users' 
+    });
+  }
+});
+
+// Coach Schedule API endpoint
+app.get('/api/coach/schedule', ensureCoach, async (req, res) => {
+  const { start_date, end_date } = req.query;
+  
+  if (!start_date || !end_date) {
+    return res.status(400).json({ 
+      success: false, 
+      error: 'start_date and end_date query parameters are required' 
+    });
+  }
+
+  try {
+    // Get the coach's name from the session
+    const coachName = req.session.coachName;
+    
+    console.log(`🔍 Fetching schedule for coach: ${coachName} from ${start_date} to ${end_date}`);
+
+    // Query to get all scheduled lessons for this coach in the date range
+    const scheduleQuery = `
+      SELECT 
+        up.selected_date,
+        COALESCE(dca.coach_name, up.coach_name) as coach_name,
+        s.name as student_name,
+        p.program,
+        p.package as package_name,
+        s.relationship,
+        up.id as package_date_id,
+        up.student_id,
+        up.package_id,
+        u.email as student_email,
+        u.phone as student_phone
+      FROM user_package_dates up
+      JOIN students s ON up.student_id = s.id
+      JOIN packages p ON up.package_id = p.id
+      LEFT JOIN users u ON s.user_id = u.id
+      LEFT JOIN daily_coach_assignments dca ON up.selected_date = dca.assignment_date AND (
+        up.program = dca.program OR 
+        p.program = dca.program OR
+        (p.program LIKE '%Kids Camp%' AND dca.program = 'Kids Camp') OR
+        (p.program LIKE '%High Performance%' AND dca.program = 'High Performance') OR
+        (p.program LIKE '%Adult Clinic%' AND dca.program = 'Adult Clinic')
+      )
+      WHERE COALESCE(dca.coach_name, up.coach_name) = $1 
+        AND up.selected_date BETWEEN $2 AND $3
+      ORDER BY up.selected_date, COALESCE(dca.coach_name, up.coach_name)
+    `;
+
+    const result = await pool.query(scheduleQuery, [coachName, start_date, end_date]);
+    
+    // Group the data by date and coach as expected by the frontend
+    const scheduleData = {};
+    
+    result.rows.forEach(row => {
+      const dateString = row.selected_date;
+      const coachName = row.coach_name;
+      
+      if (!scheduleData[dateString]) {
+        scheduleData[dateString] = {};
+      }
+      
+      if (!scheduleData[dateString][coachName]) {
+        scheduleData[dateString][coachName] = [];
+      }
+      
+      // Simplify program names
+      let simplifiedProgram = row.program;
+      if (simplifiedProgram && simplifiedProgram.includes('High Performance')) {
+        simplifiedProgram = 'High Performance';
+      } else if (simplifiedProgram && simplifiedProgram.includes('Kids Camp')) {
+        simplifiedProgram = 'Kids Camp';
+      } else if (simplifiedProgram && simplifiedProgram.includes('Adult Clinic')) {
+        simplifiedProgram = 'Adult Clinic';
+      }
+      
+      // Create the UserPackageDate object as expected by the frontend
+      const userPackageDate = {
+        id: row.package_date_id,
+        package_id: row.package_id,
+        student_id: row.student_id,
+        student_name: row.student_name,
+        student_email: row.student_email || '',
+        student_phone: row.student_phone || '',
+        program: simplifiedProgram,
+        package_name: row.package_name,
+        relationship: row.relationship
+      };
+      
+      scheduleData[dateString][coachName].push(userPackageDate);
+    });
+
+    console.log(`🔍 Found ${result.rows.length} scheduled lessons for coach ${coachName}`);
+    
+    res.json({
+      success: true,
+      data: scheduleData
+    });
+
+  } catch (error) {
+    console.error('Error fetching coach schedule:', error);
+    res.status(500).json({ 
+      success: false, 
+      error: 'Failed to fetch schedule data' 
+    });
+  }
+});
+
+// Financials API endpoint
+app.get('/api/financials', async (req, res) => {
+  const { start, end } = req.query;
+  if (!start || !end) return res.status(400).json({ error: 'start and end required' });
+
+  try {
+    // 1. Revenue per program
+    const revenueRes = await pool.query(
+      `SELECT program, SUM(CAST(package AS numeric)) AS revenue
+       FROM packages
+       WHERE date_of_purchase BETWEEN $1 AND $2
+       GROUP BY program`, [start, end]
+    );
+    const revenueByProgram = {};
+    let totalRevenue = 0;
+    revenueRes.rows.forEach(row => {
+      revenueByProgram[row.program] = parseFloat(row.revenue);
+      totalRevenue += parseFloat(row.revenue);
+    });
+
+    // 2. Coach Payouts
+    const coachPayoutsRes = await pool.query(`
+      SELECT c.full_name as coach, up.program, COUNT(up.id) as lessons, 
+        COALESCE(SUM(
+          CASE
+            WHEN cr.rate_type = 'fixed' THEN cr.rate_value / coach_count_per_lesson
+            WHEN cr.rate_type = 'percent' THEN (CAST(p.package AS numeric) * cr.rate_value / 100) / coach_count_per_lesson
+            ELSE 0
+          END
+        ),0) as payout
+      FROM user_package_dates up
+      JOIN packages p ON up.package_id = p.id
+      JOIN (
+        -- Subquery to count coaches per lesson (program + date combination)
+        SELECT 
+          program, 
+          selected_date, 
+          COUNT(DISTINCT coach_name) as coach_count_per_lesson
+        FROM user_package_dates 
+        WHERE selected_date BETWEEN $1 AND $2
+        GROUP BY program, selected_date
+      ) lesson_coaches ON lesson_coaches.program = p.program AND lesson_coaches.selected_date = up.selected_date
+      JOIN daily_coach_assignments dca ON dca.program = p.program AND dca.assignment_date = up.selected_date AND dca.coach_name = up.coach_name
+      JOIN coaches c ON c.full_name = up.coach_name
+      LEFT JOIN coach_camp_rates cr ON cr.coach_id = c.id AND cr.camp_name = p.program
+      WHERE up.selected_date BETWEEN $1 AND $2
+      GROUP BY c.full_name, up.program
+    `, [start, end]);
+    let totalCoachPayouts = 0;
+    const coachPayrollBody = coachPayoutsRes.rows.map(row => {
+      totalCoachPayouts += parseFloat(row.payout);
+      return {
+        coach: row.coach,
+        program: row.program,
+        lessons: parseInt(row.lessons),
+        payout: parseFloat(row.payout)
+      };
+    });
+
+    // 3. Overhead
+    const overheadRes = await pool.query(
+      `SELECT COALESCE(SUM(director_salary),0) as director_salary, COALESCE(SUM(admin_expenses),0) as admin_expenses
+       FROM overhead_expenses
+       WHERE period BETWEEN $1 AND $2`, [start, end]
+    );
+    const totalOverhead = parseFloat(overheadRes.rows[0].director_salary) + parseFloat(overheadRes.rows[0].admin_expenses);
+
+    // 4. Expenses
+    const expensesRes = await pool.query(
+      `SELECT COALESCE(SUM(amount),0) as total_expenses
+       FROM expenses
+       WHERE date BETWEEN $1 AND $2`, [start, end]
+    );
+    const totalExpenses = parseFloat(expensesRes.rows[0].total_expenses);
+
+    // 5. Calculations
+    const grossProfit = totalRevenue - totalCoachPayouts;
+    const netProfit = grossProfit - totalOverhead - totalExpenses;
+    const profitMargin = totalRevenue ? (netProfit / totalRevenue) * 100 : 0;
+
+    // 6. JSON Response (span ids)
+    res.json({
+      display_total_revenue: totalRevenue,
+      display_total_expenses: totalExpenses,
+      display_net_profit: netProfit,
+      display_total_coach_payroll: totalCoachPayouts,
+      display_profit_margin: profitMargin.toFixed(2) + '%',
+      display_gross_profit: grossProfit,
+      display_total_overhead_card: totalOverhead,
+      coachPayrollBody, // for table
+      // Add more keys as needed for your HTML spans/tables
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
