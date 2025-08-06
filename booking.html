@@ -1131,18 +1131,8 @@
         console.log(`Target Stripe URL: ${targetStripeUrl}, Is Monthly: ${isMonthlyPlan}`);
         // console.log("Payload for Stripe session (will become metadata):", stripePayload); // Redundant with earlier log
 
-        // Fetch the publishable key from the server
-        const stripeConfigRes = await fetch('/api/stripe-config');
-        if (!stripeConfigRes.ok) {
-          const errData = await stripeConfigRes.json();
-          throw new Error(errData.error || 'Could not fetch Stripe configuration.');
-        }
-        const stripeConfig = await stripeConfigRes.json();
-        const stripePublishableKey = stripeConfig.publishableKey;
-
-        if (!stripePublishableKey) {
-          throw new Error('Stripe publishable key not found in server configuration.');
-        }
+        // Skip Stripe configuration fetch since we're using direct URL redirects
+        // The server-side checkout endpoints handle Stripe initialization internally
 
         const stripeBackendRes = await fetch(targetStripeUrl, {
           method: 'POST',

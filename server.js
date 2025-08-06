@@ -8226,7 +8226,7 @@ async function handleCartPurchase(req, res, cartItems) {
       }
     }
     
-    // Create payment intent for the total amount
+    // Create checkout session for the cart purchase
     // We'll use the first item's price ID as a fallback, but the amount will be the total
     const priceId = firstItem.stripePriceId;
     console.log('🚨 [Server] DEBUG: Using price ID from first item:', priceId);
@@ -8235,12 +8235,19 @@ async function handleCartPurchase(req, res, cartItems) {
     const priceDetails = await stripe.prices.retrieve(priceId);
     console.log('🚨 [Server] DEBUG: Retrieved price details for validation');
     
-    // Create payment intent with total amount including processing fees
-    const paymentIntentParams = {
-      amount: Math.round(totalAmount * 100), // Convert to cents and round
-      currency: 'usd',
-      customer: customer.id,
+    // Create checkout session with total amount including processing fees
+    const sessionCreateParams = {
       payment_method_types: ['card'],
+      customer: customer.id,
+      line_items: [
+        {
+          price: priceId,
+          quantity: 1,
+        },
+      ],
+      // Use relative paths for success and cancel URLs
+      success_url: `${req.protocol}://${req.get('host')}/parent_portal.html?payment_success=true&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${req.protocol}://${req.get('host')}/cancel.html`,
       metadata: {
         studentName: studentName,
         program: 'Cart Purchase',
@@ -8257,20 +8264,21 @@ async function handleCartPurchase(req, res, cartItems) {
         cartItemsCount: cartItems.length.toString(),
         cartItems: JSON.stringify(cartItems)
       },
+      allow_promotion_codes: true, // Enable promotion codes for cart checkout
     };
     
-    console.log('🚨 [Server] DEBUG: Creating payment intent for cart total:', totalAmount);
-    console.log('🚨 [Server] DEBUG: Payment intent params:', JSON.stringify(paymentIntentParams, null, 2));
+    console.log('🚨 [Server] DEBUG: Creating checkout session for cart total:', totalAmount);
+    console.log('🚨 [Server] DEBUG: Session params:', JSON.stringify(sessionCreateParams, null, 2));
     
-    const paymentIntent = await stripe.paymentIntents.create(paymentIntentParams);
+    const session = await stripe.checkout.sessions.create(sessionCreateParams);
     
-    console.log('✅ [Server] Cart payment intent created:', paymentIntent.id);
+    console.log('✅ [Server] Cart checkout session created:', session.id);
     console.log('✅ [Server] Cart payment amount:', totalAmount);
     console.log('✅ [Server] Cart items processed:', cartItems.length);
     
     res.json({ 
-      paymentIntentId: paymentIntent.id,
-      clientSecret: paymentIntent.client_secret 
+      url: session.url,
+      sessionId: session.id 
     });
     
   } catch (error) {
@@ -10024,6 +10032,7 @@ app.post('/api/create-cart-checkout-session', async (req, res) => {
       mode: 'payment',
       success_url: `${req.protocol}://${req.get('host')}/parent_portal.html?payment_success=true&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${req.protocol}://${req.get('host')}/pricing.html`,
+      allow_promotion_codes: true, // Enable promotion codes for cart checkout
       metadata: {
         cart_items: JSON.stringify(cartItems),
         source: 'cart_checkout',
