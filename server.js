@@ -1614,9 +1614,16 @@ const PRICE_IDS = {
 function mapPriceIdToProgram(priceId) {
   if (!priceId) return null;
   
-  const mappedProgram = Object.entries(PRICE_IDS).find(([name, id]) => id === priceId);
-  if (mappedProgram) {
-    return mappedProgram[0]; // Return the program name
+  // Find all matching programs for this price ID
+  const matchingPrograms = Object.entries(PRICE_IDS).filter(([name, id]) => id === priceId);
+  
+  if (matchingPrograms.length > 0) {
+    // Return the most specific program name (the one with the most descriptive name)
+    // Sort by length in descending order to get the most specific name first
+    const sortedPrograms = matchingPrograms.sort(([a], [b]) => b.length - a.length);
+    const selectedProgram = sortedPrograms[0][0];
+    console.log(`🎯 [Price ID Mapping] Price ID: ${priceId} → Selected program: "${selectedProgram}" (from ${matchingPrograms.length} options: ${matchingPrograms.map(([name]) => name).join(', ')})`);
+    return selectedProgram; // Return the most specific program name
   }
   
   // If not found in PRICE_IDS, try to infer from the price ID itself
@@ -1693,6 +1700,7 @@ function calculateTotalLessonsFromProgram(programName) {
   }
   
   console.log(`📊 [Lesson Calculation] Program: "${programName}" → ${totalLessons} lessons`);
+  console.log(`📊 [Lesson Calculation] Debug - Program lowercase: "${program}", Total lessons: ${totalLessons}`);
   return totalLessons;
 }
 
@@ -5090,7 +5098,9 @@ app.post('/api/test-create-package', async (req, res) => {
       }
 
       // Determine total lessons based on program name
+      console.log(`🔍 [Test Package Creation Debug] Program: "${program}"`);
       let totalLessons = calculateTotalLessonsFromProgram(program);
+      console.log(`🔍 [Test Package Creation Debug] Calculated total lessons: ${totalLessons}`);
 
       // Set package ending date
       let packageEndingDate = null;
@@ -5210,8 +5220,16 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
     let finalProgram = program;
     let finalPackageDescription = metadataPackageDescription || metadataPackageName || program;
     
+    console.log(`🔍 [Package Creation Debug] Initial program from metadata: "${program}"`);
+    console.log(`🔍 [Package Creation Debug] Initial package description: "${finalPackageDescription}"`);
+    
     if (productInfo) {
       console.log('🔍 Using product information from line items for package creation');
+      console.log(`🔍 [Package Creation Debug] Product info:`, {
+        priceId: productInfo.priceId,
+        description: productInfo.description,
+        itemMetadata: productInfo.itemMetadata
+      });
       
       // If we have product info but no program from metadata, try to derive it
       if (!finalProgram && productInfo.priceId) {
@@ -5228,6 +5246,9 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
         console.log(`📝 Using line item description: ${finalPackageDescription}`);
       }
     }
+    
+    console.log(`🔍 [Package Creation Debug] Final program after processing: "${finalProgram}"`);
+    console.log(`🔍 [Package Creation Debug] Final package description: "${finalPackageDescription}"`);
 
     if (!finalProgram) {
       console.error('❌ Package creation failed: Missing program', {
@@ -5352,10 +5373,13 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
     }
 
     // Determine total lessons from metadata or fallback
+    console.log(`🔍 [Package Creation Debug] Final program: "${finalProgram}"`);
     let totalLessons = calculateTotalLessonsFromProgram(finalProgram);
+    console.log(`🔍 [Package Creation Debug] Calculated total lessons: ${totalLessons}`);
 
     // Set classes_remaining equal to total_lessons at creation
     let classesRemaining = totalLessons;
+    console.log(`🔍 [Package Creation Debug] Classes remaining set to: ${classesRemaining}`);
 
     // Set package_ending_date to 1 month from now
     let packageEndingDate = null;
@@ -5397,7 +5421,9 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
       email: customerEmail, // Account owner email
       program: finalProgram,
       package: finalPackageDescription,
-      account_owner_name: accountOwnerName
+      account_owner_name: accountOwnerName,
+      total_lessons: totalLessons,
+      classes_remaining: classesRemaining
     });
 
     const newPackageResult = await client.query(packageInsertQuery, packageValues);
@@ -5415,6 +5441,7 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
       totalLessons,
       classesRemaining: classesRemaining
     });
+    console.log(`🎯 [Package Creation Summary] Program: "${finalProgram}" → Total Lessons: ${totalLessons} → Classes Remaining: ${classesRemaining}`);
     
     return { 
       success: true, 
