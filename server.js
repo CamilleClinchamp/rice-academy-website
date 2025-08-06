@@ -8096,7 +8096,7 @@ app.post('/api/create-checkout-session', async (req, res) => {
         promoCodeAttempted: promoCode || "None",
         // Additional client-provided metadata
         packageName: req.body.packageName || '',
-        programName: req.body.programName || '',
+        programName: req.body.program || '', // Use program instead of programName
         attendeeName: req.body.attendeeName || '',
         lessonCount: req.body.lessonCount || lessonCount,
         pricePerDay: req.body.pricePerDay || ''
