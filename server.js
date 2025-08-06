@@ -1537,6 +1537,7 @@ const PRICE_IDS = {
   // One-time Price IDs
   "Private": "price_1RhcHFRwmEclK3zKxIzrZlwb",
   "Kids Daily Rate": "price_1RgIGhRwmEclK3zKHUoEg54B",
+  "Kids Camp - Day Pass": "price_1RgIGhRwmEclK3zKHUoEg54B", // Same as Kids Daily Rate
   "Adult Clinic": "price_1RgIGVRwmEclK3zKtNJavcXJ",
   "Single Day Drop-in": "price_1RgIFyRwmEclK3zKUiCAwiDI",
 
