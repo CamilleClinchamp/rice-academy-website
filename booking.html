@@ -910,13 +910,13 @@
       // Calculate totalLessons
       let totalLessons = 0;
       if (program === "High Performance") {
-        if (packageName === "2 classes/week") totalLessons = 2;
-        else if (packageName === "4 classes/week") totalLessons = 4;
-        else if (packageName === "5 classes/week") totalLessons = 5;
-        else if (packageName === "Single day") totalLessons = 1;
+        if (packageName === "2 classes/week" || packageName === "2 Classes / Week") totalLessons = 2;
+        else if (packageName === "4 classes/week" || packageName === "4 Classes / Week") totalLessons = 4;
+        else if (packageName === "5 classes/week" || packageName === "5 Classes / Week") totalLessons = 5;
+        else if (packageName === "Single day" || packageName === "Single Day Drop-in") totalLessons = 1;
       } else if (program === "Kids Camp") {
-        if (packageName === "3 classes/week") totalLessons = 3;
-        else if (packageName === "Single day") totalLessons = 1;
+        if (packageName === "3 classes/week" || packageName === "3 Classes / Week") totalLessons = 3;
+        else if (packageName === "Single day" || packageName === "Kids Daily Rate") totalLessons = 1;
       } else if (program === "Adult Clinic") {
         totalLessons = 1;
       } else if (program === "Private") {
@@ -1001,13 +1001,13 @@
       // Calculate totalLessons
       let totalLessons = 0;
       if (program === "High Performance") {
-        if (packageName === "2 classes/week") totalLessons = 2;
-        else if (packageName === "4 classes/week") totalLessons = 4;
-        else if (packageName === "5 classes/week") totalLessons = 5;
-        else if (packageName === "Single day") totalLessons = 1;
+        if (packageName === "2 classes/week" || packageName === "2 Classes / Week") totalLessons = 2;
+        else if (packageName === "4 classes/week" || packageName === "4 Classes / Week") totalLessons = 4;
+        else if (packageName === "5 classes/week" || packageName === "5 Classes / Week") totalLessons = 5;
+        else if (packageName === "Single day" || packageName === "Single Day Drop-in") totalLessons = 1;
       } else if (program === "Kids Camp") {
-        if (packageName === "3 classes/week") totalLessons = 3;
-        else if (packageName === "Single day") totalLessons = 1;
+        if (packageName === "3 classes/week" || packageName === "3 Classes / Week") totalLessons = 3;
+        else if (packageName === "Single day" || packageName === "Kids Daily Rate") totalLessons = 1;
       } else if (program === "Adult Clinic") {
         totalLessons = 1;
       } else if (program === "Private") {
