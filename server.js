@@ -1052,10 +1052,64 @@ async function handleCheckoutSessionCompleted(session) {
       console.log('⚠️ Continuing with metadata-based program detection...');
     }
 
-    // Check if this is a bulk purchase
-    const isBulkPurchase = session.metadata?.bulkPurchase === 'true';
+    // Check if this is a cart purchase
+    const isCartPurchase = session.metadata?.source === 'cart_checkout';
     
-    if (isBulkPurchase) {
+    if (isCartPurchase) {
+      console.log('🛒 Processing cart purchase...');
+      
+      // Parse cart items from metadata
+      let cartItems = [];
+      try {
+        if (session.metadata?.cart_items) {
+          cartItems = JSON.parse(session.metadata.cart_items);
+          console.log(`📦 Processing ${cartItems.length} items from cart purchase`);
+        }
+      } catch (parseError) {
+        console.error('❌ Error parsing cart items:', parseError);
+        cartItems = [];
+      }
+      
+      // Process each item in the cart purchase
+      for (let i = 0; i < cartItems.length; i++) {
+        const item = cartItems[i];
+        console.log(`📦 Processing cart item ${i + 1}/${cartItems.length}:`, item);
+        
+        // Create package for each cart item
+        const packageResult = await createPackageFromStripeSession(session, client, {
+          ...productInfo,
+          // Override with item-specific data
+          description: item.packageName || item.program,
+          amountTotal: item.planPrice * 100, // Convert to cents
+          quantity: 1,
+          // Add item-specific metadata
+          itemMetadata: {
+            ...session.metadata,
+            studentName: item.studentName,
+            program: item.program,
+            packageDescription: item.packageName,
+            packagePrice: item.planPrice,
+            packageDuration: item.totalLessons || 1,
+            totalLessons: item.totalLessons || 1,
+            packageId: item.id,
+            packageName: item.packageName,
+            programName: item.program,
+            attendeeName: item.studentName,
+            lessonCount: item.totalLessons || 1,
+            pricePerDay: item.planPrice,
+            stripePriceId: item.stripePriceId,
+            quantity: 1,
+            totalPrice: item.planPrice,
+          }
+        });
+        
+        if (packageResult.success) {
+          console.log(`📦 Cart package ${i + 1} created with ID: ${packageResult.packageId}`);
+        } else {
+          console.warn(`⚠️ Cart package ${i + 1} creation failed: ${packageResult.error}`);
+        }
+      }
+    } else if (session.metadata?.bulkPurchase === 'true') {
       console.log('🛒 Processing bulk purchase...');
       
       // Parse items from metadata
@@ -5105,6 +5159,9 @@ app.post('/api/test-create-package', async (req, res) => {
 // ---- Standalone Package Creation Function ----
 async function createPackageFromStripeSession(session, client, productInfo = null) {
   try {
+    // Check if we have item-specific metadata (for cart purchases)
+    const itemMetadata = productInfo?.itemMetadata;
+    
     // Extract metadata from Stripe session with proper validation
     const {
       studentName,
@@ -5125,7 +5182,7 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
       packageDescription: metadataPackageDescription,
       packageDuration: metadataPackageDuration,
       totalLessons: metadataTotalLessons
-    } = session.metadata || {};
+    } = itemMetadata || session.metadata || {};
 
     // Determine the primary email for user lookup
     const customerEmail = session.customer_details?.email || metadataEmail;
@@ -5182,10 +5239,21 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
     }
 
     // Check if package already exists for this session (idempotency)
-    const existingPackageResult = await client.query(
-      'SELECT id FROM packages WHERE stripe_payment_id = $1',
-      [session.id]
-    );
+    // For cart purchases, we need to check if this specific item was already processed
+    let existingPackageResult;
+    if (itemMetadata && itemMetadata.packageId) {
+      // For cart items, check if this specific package was already created
+      existingPackageResult = await client.query(
+        'SELECT id FROM packages WHERE stripe_payment_id = $1 AND package = $2 AND full_name = $3',
+        [session.id, itemMetadata.packageName || itemMetadata.program, itemMetadata.studentName]
+      );
+    } else {
+      // For single purchases, check if any package exists for this session
+      existingPackageResult = await client.query(
+        'SELECT id FROM packages WHERE stripe_payment_id = $1',
+        [session.id]
+      );
+    }
 
     if (existingPackageResult.rows.length > 0) {
       console.log(`ℹ️ Package already exists for session ${session.id}. Skipping duplicate insert.`);
