@@ -7111,6 +7111,38 @@ app.post('/api/chat/conversations/:conversationId/members', async (req, res) => 
   }
 });
 
+// Remove member from conversation
+app.delete('/api/chat/conversations/:conversationId/members/:memberId', async (req, res) => {
+  const { conversationId, memberId } = req.params;
+  
+  try {
+    const client = await pool.connect();
+    
+    // Check if member exists
+    const existingMember = await client.query(
+      'SELECT 1 FROM conversation_members WHERE conversation_id = $1 AND user_id = $2',
+      [conversationId, memberId]
+    );
+    
+    if (existingMember.rows.length === 0) {
+      client.release();
+      return res.status(404).json({ error: 'Member not found in this conversation' });
+    }
+    
+    // Remove member
+    await client.query(
+      'DELETE FROM conversation_members WHERE conversation_id = $1 AND user_id = $2',
+      [conversationId, memberId]
+    );
+    
+    client.release();
+    res.json({ success: true, message: 'Member removed successfully' });
+  } catch (err) {
+    console.error('Error removing member:', err);
+    res.status(500).json({ error: 'Failed to remove member' });
+  }
+});
+
 // Chat health check endpoint
 app.get('/api/chat/health', async (req, res) => {
   console.log(`🔍 [CHAT DEBUG] GET /api/chat/health - Health check requested`);
@@ -10608,8 +10640,8 @@ app.get('/api/lesson-plans/date-range', async (req, res) => {
 });
 
 // ---- Lesson Plan Routes (New) ----
-const lessonRoutes = require('./lesson.js'); // Assuming lesson.js is in the same directory as server.js at runtime
-app.use('/api/lessons', lessonRoutes);
+// const lessonRoutes = require('./lesson.js'); // Assuming lesson.js is in the same directory as server.js at runtime
+// app.use('/api/lessons', lessonRoutes);
 
 
 // ---- Fallback/Generic Routes (should be last among route handlers) ----
