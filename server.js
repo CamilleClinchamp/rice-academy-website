@@ -7668,14 +7668,16 @@ app.post('/api/admin/lessons', async (req, res) => {
         }
 
         const insertQuery = `
-          INSERT INTO bookings (program, coach, date, time, student, lesson_cost, paid)
-          VALUES ($1, $2, $3, $4, $5, $6, $7)
+          INSERT INTO bookings (program, coach, coach2, coach3, date, time, student, lesson_cost, paid)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
           RETURNING id
         `;
         
         const result = await client.query(insertQuery, [
           program,
           coachName || null,
+          coachName2 || null,
+          coachName3 || null,
           date,
           time,
           student.name,
