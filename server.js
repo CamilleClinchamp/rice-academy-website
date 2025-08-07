@@ -828,6 +828,26 @@ const sessionStore = new pgSession({
   pool: pool, // Pass the pool instance
   tableName: 'user_sessions',
   createTableIfMissing: true,
+  // Add additional configuration for better session handling
+  ttl: 86400, // 24 hours in seconds
+  pruneSessionInterval: 60, // Check for expired sessions every 60 seconds
+  // Ensure proper error handling
+  onError: (err) => {
+    console.error('🔍 Session store error:', err);
+  }
+});
+
+// Test the session store connection
+sessionStore.on('connect', () => {
+  console.log('✅ Session store connected successfully');
+});
+
+sessionStore.on('disconnect', () => {
+  console.log('⚠️ Session store disconnected');
+});
+
+sessionStore.on('error', (err) => {
+  console.error('❌ Session store error:', err);
 });
 
 // ---- Stripe Webhook ----
@@ -1544,7 +1564,10 @@ app.use(session({
     domain: process.env.COOKIE_DOMAIN || undefined
   },
   // Add rolling sessions to extend cookie lifetime on each request
-  rolling: true
+  rolling: true,
+  // Add additional configuration for better session handling
+  unset: 'destroy', // Destroy session when unset
+  proxy: true // Trust proxy for secure cookies
 }));
 
 // Add session debugging middleware
@@ -1563,6 +1586,12 @@ app.use((req, res, next) => {
     console.log('🔍 Restoring coach session from user data');
     req.session.coachId = req.session.user.id.toString();
     req.session.coachName = req.session.user.full_name;
+  }
+  
+  // Additional debugging for session store
+  if (req.sessionStore) {
+    console.log('🔍 Session store type:', req.sessionStore.constructor.name);
+    console.log('🔍 Session store connected:', !!req.sessionStore.client);
   }
   
   next();
@@ -12713,9 +12742,31 @@ app.get('/api/debug/session', (req, res) => {
   
   console.log('🔍 Session info:', sessionInfo);
   
+  // Check session store
+  const sessionStore = req.sessionStore;
+  console.log('🔍 Session store available:', !!sessionStore);
+  
+  let sessionStoreInfo = { available: false };
+  if (sessionStore) {
+    sessionStore.all((err, sessions) => {
+      if (err) {
+        console.error('🔍 Error getting all sessions:', err);
+        sessionStoreInfo = { available: true, error: err.message };
+      } else {
+        console.log('🔍 Total sessions in store:', sessions.length);
+        sessionStoreInfo = { 
+          available: true, 
+          totalSessions: sessions.length,
+          sessionIds: Object.keys(sessions)
+        };
+      }
+    });
+  }
+  
   res.json({
     success: true,
     sessionInfo,
+    sessionStoreInfo,
     message: 'Session debug information'
   });
 });
@@ -12813,6 +12864,71 @@ app.get('/api/debug/restore-coach-session', (req, res) => {
     res.status(400).json({ 
       error: 'No valid user session found',
       sessionData: req.session 
+    });
+  }
+});
+
+// Temporary endpoint to create a test coach
+app.post('/api/debug/create-coach', async (req, res) => {
+  console.log('🔍 ===== CREATING TEST COACH =====');
+  
+  try {
+    const client = await pool.connect();
+    
+    // Check if coach already exists
+    const checkCoachQuery = 'SELECT * FROM coaches WHERE username = $1';
+    const existingCoach = await client.query(checkCoachQuery, ['coach1']);
+    
+    if (existingCoach.rows.length > 0) {
+      console.log('✅ Test coach already exists');
+      res.json({
+        success: true,
+        message: 'Test coach already exists',
+        coach: {
+          username: existingCoach.rows[0].username,
+          full_name: existingCoach.rows[0].full_name
+        }
+      });
+      client.release();
+      return;
+    }
+    
+    // Create test coach
+    const password = 'password123';
+    const passwordHash = await bcrypt.hash(password, 10);
+    
+    const insertCoachQuery = `
+      INSERT INTO coaches (username, password_hash, full_name, phone, email)
+      VALUES ($1, $2, $3, $4, $5)
+      RETURNING id, username, full_name
+    `;
+    
+    const result = await client.query(insertCoachQuery, [
+      'coach1',
+      passwordHash,
+      'Coach Ricardo',
+      '+1 (682) 702-2027',
+      'ricardo@c2tennis.com'
+    ]);
+    
+    console.log('✅ Test coach created:', result.rows[0]);
+    
+    res.json({
+      success: true,
+      message: 'Test coach created successfully',
+      coach: {
+        username: 'coach1',
+        password: 'password123',
+        full_name: 'Coach Ricardo'
+      }
+    });
+    
+    client.release();
+  } catch (error) {
+    console.error('❌ Error creating test coach:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
     });
   }
 });
