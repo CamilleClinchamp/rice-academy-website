@@ -877,6 +877,14 @@ const sessionStore = new pgSession({
   // Ensure proper error handling
   onError: (err) => {
     console.error('🔍 Session store error:', err);
+  },
+  // Add connection timeout and retry settings
+  conObject: {
+    ...pool.options,
+    connectionTimeoutMillis: 10000,
+    idleTimeoutMillis: 30000,
+    max: 20,
+    min: 4
   }
 });
 
@@ -910,9 +918,27 @@ function attemptSessionStoreReconnection() {
   
   // Try to reinitialize the session store
   try {
-    // This is a simplified reconnection attempt
-    // In a production environment, you might want to restart the entire server
-    console.log('🔄 Session store reconnection attempt completed');
+    // Test the database connection first
+    pool.query("SELECT 1")
+      .then(() => {
+        console.log('✅ Database connection is alive during reconnection attempt');
+        
+        // Try to access the session table
+        return pool.query("SELECT COUNT(*) FROM user_sessions");
+      })
+      .then(() => {
+        console.log('✅ Session table is accessible during reconnection attempt');
+        console.log('🔄 Session store reconnection attempt completed');
+        
+        // Reset the reconnection attempts counter on success
+        sessionStoreReconnectAttempts = 0;
+      })
+      .catch((err) => {
+        console.error('❌ Session store reconnection failed:', err.message);
+        
+        // Schedule another attempt
+        setTimeout(attemptSessionStoreReconnection, 5000); // 5 seconds
+      });
   } catch (err) {
     console.error('❌ Session store reconnection failed:', err.message);
     
@@ -948,6 +974,30 @@ sessionStore.on('disconnect', () => {
       try {
         await client.query("SELECT 1");
         console.log("✅ Pool client is working, but session store client is not available");
+        
+        // Try to manually create the session table if it doesn't exist
+        try {
+          await client.query(`
+            CREATE TABLE IF NOT EXISTS user_sessions (
+              sid VARCHAR NOT NULL COLLATE "default",
+              sess JSON NOT NULL,
+              expire TIMESTAMP(6) NOT NULL
+            )
+            WITH (OIDS=FALSE);
+          `);
+          
+          await client.query(`
+            ALTER TABLE user_sessions ADD CONSTRAINT session_pkey PRIMARY KEY (sid) NOT DEFERRABLE INITIALLY IMMEDIATE;
+          `);
+          
+          await client.query(`
+            CREATE INDEX IF NOT EXISTS IDX_session_expire ON user_sessions (expire);
+          `);
+          
+          console.log("✅ Session table created/verified successfully");
+        } catch (tableErr) {
+          console.warn("⚠️ Could not create session table:", tableErr.message);
+        }
       } finally {
         client.release();
       }
@@ -959,6 +1009,14 @@ sessionStore.on('disconnect', () => {
       console.log("✅ Session table is accessible");
     } catch (tableErr) {
       console.warn("⚠️ Session table not accessible:", tableErr.message);
+    }
+    
+    // Test coaches table access
+    try {
+      const coachesResult = await pool.query("SELECT COUNT(*) FROM coaches");
+      console.log("✅ Coaches table is accessible with", coachesResult.rows[0].count, "coaches");
+    } catch (coachesErr) {
+      console.warn("⚠️ Coaches table not accessible:", coachesErr.message);
     }
     
   } catch (err) {
@@ -13349,6 +13407,66 @@ app.get('/api/debug/session-state', (req, res) => {
   };
   
   res.json(sessionState);
+});
+
+// Debug endpoint to test session store connectivity
+app.get('/api/debug/session-store-test', async (req, res) => {
+  try {
+    console.log('🔍 Testing session store connectivity...');
+    
+    // Test database connection
+    const dbTest = await pool.query("SELECT 1");
+    console.log('✅ Database connection test:', dbTest.rows[0]);
+    
+    // Test session table
+    const sessionTableTest = await pool.query("SELECT COUNT(*) FROM user_sessions");
+    console.log('✅ Session table test:', sessionTableTest.rows[0]);
+    
+    // Test coaches table
+    const coachesTest = await pool.query("SELECT COUNT(*) FROM coaches");
+    console.log('✅ Coaches table test:', coachesTest.rows[0]);
+    
+    // Test session store client
+    let sessionStoreTest = null;
+    if (sessionStore.client) {
+      try {
+        sessionStoreTest = await sessionStore.client.query("SELECT 1");
+        console.log('✅ Session store client test:', sessionStoreTest.rows[0]);
+      } catch (err) {
+        console.log('❌ Session store client test failed:', err.message);
+      }
+    } else {
+      console.log('❌ Session store client not available');
+    }
+    
+    res.json({
+      success: true,
+      database: {
+        connected: true,
+        test: dbTest.rows[0]
+      },
+      sessionTable: {
+        accessible: true,
+        count: sessionTableTest.rows[0].count
+      },
+      coachesTable: {
+        accessible: true,
+        count: coachesTest.rows[0].count
+      },
+      sessionStore: {
+        clientAvailable: !!sessionStore.client,
+        test: sessionStoreTest ? sessionStoreTest.rows[0] : null
+      }
+    });
+    
+  } catch (error) {
+    console.error('❌ Session store test failed:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message,
+      stack: error.stack
+    });
+  }
 });
 
 // Simple session test endpoint (no middleware)
