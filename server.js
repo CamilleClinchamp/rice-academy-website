@@ -866,7 +866,7 @@ ensureCartsTable().catch(err => {
   // process.exit(1); // Optionally exit if schema setup is critical
 });
 
-// Session Store Initialization (using connect-pg-simple)
+// Enhanced Session Store Initialization with better connection management
 const sessionStore = new pgSession({
   pool: pool, // Pass the pool instance
   tableName: 'user_sessions',
@@ -883,18 +883,46 @@ const sessionStore = new pgSession({
       attemptSessionStoreReconnection();
     }, 2000);
   },
-  // Improved connection settings
+  // Improved connection settings with better stability
   conObject: {
     ...pool.options,
-    connectionTimeoutMillis: 15000, // Increased timeout
-    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 20000, // Increased timeout
+    idleTimeoutMillis: 60000, // Increased idle timeout
     max: 20,
     min: 4,
-    // Add keep-alive settings
+    // Enhanced keep-alive settings
     keepAlive: true,
-    keepAliveInitialDelayMillis: 10000
+    keepAliveInitialDelayMillis: 5000,
+    // Add connection retry settings
+    retryDelay: 1000,
+    maxRetries: 3
   }
 });
+
+// Initialize session store connection immediately
+(async () => {
+  try {
+    console.log('🔧 Initializing session store connection...');
+    
+    // Test the session store connection
+    await new Promise((resolve, reject) => {
+      sessionStore.get('init-test', (err, session) => {
+        if (err) {
+          console.error('❌ Session store initialization failed:', err);
+          reject(err);
+        } else {
+          console.log('✅ Session store initialization successful');
+          resolve();
+        }
+      });
+    });
+    
+    console.log('✅ Session store is ready for use');
+  } catch (error) {
+    console.error('❌ Session store initialization error:', error);
+    // Don't exit, let the reconnection mechanism handle it
+  }
+})();
 
 // Enhanced session store event handlers
 sessionStore.on('connect', () => {
@@ -974,21 +1002,29 @@ function attemptSessionStoreReconnection() {
   }
 }
 
-// Periodic session store health check
+// Enhanced periodic session store health check
 setInterval(() => {
   if (!sessionStore.client) {
     console.warn('⚠️ Periodic health check: Session store client not available');
     attemptSessionStoreReconnection();
   } else {
-    // Test session store functionality
+    // Test session store functionality with timeout
+    const healthCheckTimeout = setTimeout(() => {
+      console.warn('⚠️ Periodic health check: Session store operation timed out');
+      attemptSessionStoreReconnection();
+    }, 5000); // 5 second timeout
+    
     sessionStore.get('health-check', (err, session) => {
+      clearTimeout(healthCheckTimeout);
       if (err) {
         console.warn('⚠️ Periodic health check: Session store error:', err.message);
         attemptSessionStoreReconnection();
+      } else {
+        console.log('✅ Periodic health check: Session store is healthy');
       }
     });
   }
-}, 60000); // Check every minute
+}, 30000); // Check every 30 seconds for better responsiveness
 
 // PostgreSQL and Session Store Health Check
 (async () => {
