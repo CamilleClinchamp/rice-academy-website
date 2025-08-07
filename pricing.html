@@ -292,8 +292,9 @@
       const plans = {
         adult: [
           {
-            title: "High Performance - 2/wk (Weekly)",
+            title: "High Performance",
             displayName: "2 Classes / Week",
+            packageName: "2 Classes / Week",
             price: "$70",
             period: "Per Week",
             features: ["2 Classes / Week", "$35 / Class"],
@@ -301,8 +302,9 @@
              image: "images/IMG_1172.PNG"
           },
           {
-            title: "High Performance - 4/wk (Weekly)",
+            title: "High Performance",
             displayName: "4 Classes / Week",
+            packageName: "4 Classes / Week",
             price: "$136",
             period: "Per Week",
             features: ["4 Classes / Week", "$34 / Class"],
@@ -310,8 +312,9 @@
             image: "images/IMG_1174.PNG"
           },
           {
-            title: "High Performance - 5/wk (Weekly)",
+            title: "High Performance",
             displayName: "5 Classes / Week",
+            packageName: "5 Classes / Week",
             price: "$150",
             period: "Per Week",
             features: ["5 Classes / Week", "$30 / Class"],
@@ -319,8 +322,9 @@
             image: "images/IMG_361425DDCD9F-1.jpeg"
           },
           {
-            title: "High Performance - Day Pass",
+            title: "High Performance",
             displayName: "Single Day Drop-in",
+            packageName: "Single Day Drop-in",
             price: "$40",
             period: "Per Class",
             features: ["1 Class", "$40 / Class"],
@@ -330,8 +334,9 @@
         ],
         kids: [
           {
-            title: "Kids Camp - Weekly (3/wk)",
+            title: "Kids Camp",
             displayName: "Kids Weekly Plan",
+            packageName: "Kids Weekly Plan",
             price: "$90",
             period: "Per Week",
             features: ["3 Classes / Week", "$30 / Class"],
@@ -339,8 +344,9 @@
             image: "images/IMG_2793 2.jpeg"
           },
           {
-            title: "Kids Camp - Day Pass",
+            title: "Kids Camp",
             displayName: "Kids Daily Rate",
+            packageName: "Kids Daily Rate",
             price: "$35",
             period: "Per Class",
             features: ["Flexible attendance", "$35 / Class"],
@@ -350,8 +356,9 @@
         ],
         clinic: [
           {
-            title: "Adult Clinic - Day Pass",
+            title: "Adult Clinic",
             displayName: "Adult Clinic",
+            packageName: "Adult Clinic",
             price: "$25",
             period: "Per Day",
             features: ["1 Class", "$25 / Day"],
@@ -361,8 +368,9 @@
         ],
         private: [
           {
-            title: "Private Lesson",
+            title: "Private",
             displayName: "Private Lesson",
+            packageName: "Private",
             price: "$80",
             period: "Per Hour",
             features: ["1-on-1 Coaching", "Personalized Drills", "Flexible Scheduling"],
@@ -408,7 +416,7 @@
                     ${plan.features.map(f => `<li>${f}</li>`).join('')}
                     <li class="text-xs italic text-gray-500 mt-2">+ 2.9% + 30 ct card fee applies</li>
                 </ul>
-                <button class="bg-${colorClass}-600 text-white px-8 py-4 rounded-full hover:bg-${colorClass}-700 transition-colors text-xl font-semibold w-full" data-program-title="${plan.title}">
+                <button class="bg-${colorClass}-600 text-white px-8 py-4 rounded-full hover:bg-${colorClass}-700 transition-colors text-xl font-semibold w-full" data-program-title="${plan.title}" data-package-name="${plan.packageName}">
                     Add to Cart
                 </button>
                 </div>
@@ -891,36 +899,21 @@
             if (!cardElement) throw new Error("Could not find plan card details.");
 
             const programTitle = purchaseButton.dataset.programTitle; // This is plan.title
+            const packageName = purchaseButton.dataset.packageName; // This is plan.packageName
             if (!programTitle) throw new Error("Could not extract program title from the button's data attribute.");
+            if (!packageName) throw new Error("Could not extract package name from the button's data attribute.");
 
-            // Extract program and packageName
-            const packageName = programTitle;
+            // Extract program name from title
             let programName;
 
             if (programTitle.toLowerCase().includes("high performance")) {
-                if (programTitle.toLowerCase().includes("5 classes") || programTitle.toLowerCase().includes("5/wk")) {
-                    programName = "High Performance - 5 Classes / Week";
-                } else if (programTitle.toLowerCase().includes("4 classes") || programTitle.toLowerCase().includes("4/wk")) {
-                    programName = "High Performance - 4 Classes / Week";
-                } else if (programTitle.toLowerCase().includes("2 classes") || programTitle.toLowerCase().includes("2/wk")) {
-                    programName = "High Performance - 2 Classes / Week";
-                } else if (programTitle.toLowerCase().includes("day pass") || programTitle.toLowerCase().includes("single day")) {
-                    programName = "High Performance - Day Pass";
-                } else {
-                    programName = "High Performance";
-                }
+                programName = "High Performance";
             } else if (programTitle.toLowerCase().includes("kids camp")) {
-                if (programTitle.toLowerCase().includes("weekly") || programTitle.toLowerCase().includes("3/wk")) {
-                    programName = "Kids Camp - Weekly (3/wk)";
-                } else if (programTitle.toLowerCase().includes("day pass") || programTitle.toLowerCase().includes("single day")) {
-                    programName = "Kids Camp - Day Pass";
-                } else {
-                    programName = "Kids Camp";
-                }
+                programName = "Kids Camp";
             } else if (programTitle.toLowerCase().includes("adult clinic")) {
-                programName = "Adult Clinic - Day Pass";
+                programName = "Adult Clinic";
             } else if (programTitle.toLowerCase().includes("private")) {
-                programName = "Private Lesson";
+                programName = "Private";
             } else {
                 console.error("Could not determine program type from title:", programTitle);
                 throw new Error("Invalid program type.");
@@ -946,19 +939,19 @@
               totalPrice: planPrice
             });
 
-            // Determine totalLessons
+            // Determine totalLessons based on package name
             let totalLessons = 0;
-            if (programName.includes("High Performance")) {
-                if (programName.includes("5 Classes") || programName.includes("5/wk") || programName.includes("5 per week")) totalLessons = 5;
-                else if (programName.includes("4 Classes") || programName.includes("4/wk") || programName.includes("4 per week")) totalLessons = 4;
-                else if (programName.includes("2 Classes") || programName.includes("2/wk") || programName.includes("2 per week")) totalLessons = 2;
-                else if (programName.includes("Day Pass") || programName.includes("Single day")) totalLessons = 1;
-            } else if (programName.includes("Kids Camp")) {
-                if (programName.includes("Weekly") || programName.includes("3/wk") || programName.includes("3 per week")) totalLessons = 3;
-                else if (programName.includes("Day Pass") || programName.includes("Single day")) totalLessons = 1;
-            } else if (programName.includes("Adult Clinic")) {
+            if (programName === "High Performance") {
+                if (packageName === "5 Classes / Week") totalLessons = 5;
+                else if (packageName === "4 Classes / Week") totalLessons = 4;
+                else if (packageName === "2 Classes / Week") totalLessons = 2;
+                else if (packageName === "Single Day Drop-in") totalLessons = 1;
+            } else if (programName === "Kids Camp") {
+                if (packageName === "Kids Weekly Plan") totalLessons = 3;
+                else if (packageName === "Kids Daily Rate") totalLessons = 1;
+            } else if (programName === "Adult Clinic") {
                 totalLessons = 1;
-            } else if (programName.includes("Private")) {
+            } else if (programName === "Private") {
                 totalLessons = 1;
             }
 
