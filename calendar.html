@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tennis Academy Calendar</title>
+  
+  <!-- FullCalendar CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="calendar.css">
+</head>
+<body class="calendar-container">
+
+
+  <!-- Main Content -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="calendar-header">
+      <h1 class="text-3xl font-bold text-gray-900 mb-2">Tennis Academy Calendar</h1>
+      <p class="text-gray-600">Manage and view all tennis classes and events</p>
+    </div>
+
+    <!-- Calendar Container -->
+    <div class="calendar-content">
+      <div id="calendar"></div>
+    </div>
+  </div>
+
+
+
+  <!-- Event Details Modal -->
+  <div id="eventModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Class Details</h2>
+        <button onclick="closeEventModal()" class="modal-close-btn">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div id="eventDetails"></div>
+      </div>
+      <div class="modal-footer">
+        <button onclick="closeEventModal()" class="btn btn-secondary">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+          Close
+        </button>
+        <button onclick="editSelectedEvent()" class="btn btn-primary">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+            <path d="m18.5 2.5 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+          </svg>
+          Edit
+        </button>
+        <button onclick="deleteSelectedEvent()" class="btn btn-danger">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3,6 5,6 21,6"></polyline>
+            <path d="m19,6v14a2,2 0 0,1 -2,2H7a2,2 0 0,1 -2,-2V6m3,0V4a2,2 0 0,1 2,-2h4a2,2 0 0,1 2,2v2"></path>
+            <line x1="10" y1="11" x2="10" y2="17"></line>
+            <line x1="14" y1="11" x2="14" y2="17"></line>
+          </svg>
+          Delete
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create/Edit Class Modal -->
+  <div id="createClassModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modalTitle">Create New Class</h2>
+        <button onclick="closeCreateClassModal()" class="modal-close-btn">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <form id="classForm" class="modal-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label required">Class Type</label>
+            <select id="classType" class="form-select" required>
+              <option value="">Select class type</option>
+              <option value="Private Lessons">Private Lessons</option>
+              <option value="High Performance">High Performance</option>
+              <option value="Adult Clinics">Adult Clinics</option>
+              <option value="Red Ball">Red Ball</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label required">Coach</label>
+            <select id="coachId" class="form-select" required>
+              <option value="">Select coach</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label required">Date</label>
+            <input type="date" id="classDate" class="form-input" required>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label required">Start Time</label>
+            <div class="time-picker-container">
+              <select id="startHour" class="time-select" required>
+                <option value="">Hour</option>
+                <option value="00">12 AM</option>
+                <option value="01">1 AM</option>
+                <option value="02">2 AM</option>
+                <option value="03">3 AM</option>
+                <option value="04">4 AM</option>
+                <option value="05">5 AM</option>
+                <option value="06">6 AM</option>
+                <option value="07">7 AM</option>
+                <option value="08">8 AM</option>
+                <option value="09">9 AM</option>
+                <option value="10">10 AM</option>
+                <option value="11">11 AM</option>
+                <option value="12">12 PM</option>
+                <option value="13">1 PM</option>
+                <option value="14">2 PM</option>
+                <option value="15">3 PM</option>
+                <option value="16">4 PM</option>
+                <option value="17">5 PM</option>
+                <option value="18">6 PM</option>
+                <option value="19">7 PM</option>
+                <option value="20">8 PM</option>
+                <option value="21">9 PM</option>
+                <option value="22">10 PM</option>
+                <option value="23">11 PM</option>
+              </select>
+              <span class="time-separator">:</span>
+              <select id="startMinute" class="time-select" required>
+                <option value="">Min</option>
+                <option value="00">00</option>
+                <option value="15">15</option>
+                <option value="30">30</option>
+                <option value="45">45</option>
+              </select>
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label required">End Time</label>
+            <div class="time-picker-container">
+              <select id="endHour" class="time-select" required>
+                <option value="">Hour</option>
+                <option value="00">12 AM</option>
+                <option value="01">1 AM</option>
+                <option value="02">2 AM</option>
+                <option value="03">3 AM</option>
+                <option value="04">4 AM</option>
+                <option value="05">5 AM</option>
+                <option value="06">6 AM</option>
+                <option value="07">7 AM</option>
+                <option value="08">8 AM</option>
+                <option value="09">9 AM</option>
+                <option value="10">10 AM</option>
+                <option value="11">11 AM</option>
+                <option value="12">12 PM</option>
+                <option value="13">1 PM</option>
+                <option value="14">2 PM</option>
+                <option value="15">3 PM</option>
+                <option value="16">4 PM</option>
+                <option value="17">5 PM</option>
+                <option value="18">6 PM</option>
+                <option value="19">7 PM</option>
+                <option value="20">8 PM</option>
+                <option value="21">9 PM</option>
+                <option value="22">10 PM</option>
+                <option value="23">11 PM</option>
+              </select>
+              <span class="time-separator">:</span>
+              <select id="endMinute" class="time-select" required>
+                <option value="">Min</option>
+                <option value="00">00</option>
+                <option value="15">15</option>
+                <option value="30">30</option>
+                <option value="45">45</option>
+              </select>
+            </div>
+          </div>
+          
+          <div class="form-group form-grid-full">
+            <label class="form-label">Students (optional)</label>
+            <input type="text" id="students" class="form-input" placeholder="Enter student names separated by commas">
+          </div>
+          
+          <div class="form-group form-grid-full">
+            <label class="form-label">Notes (optional)</label>
+            <textarea id="notes" class="form-textarea" rows="4" placeholder="Additional notes about the class"></textarea>
+          </div>
+        </div>
+      </form>
+      <div class="modal-footer">
+        <button type="button" onclick="closeCreateClassModal()" class="btn btn-secondary">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+          Cancel
+        </button>
+        <button type="submit" form="classForm" class="btn btn-success">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 6L9 17l-5-5"></path>
+          </svg>
+          Save Class
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FullCalendar JS -->
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
+  
+  <!-- Custom JavaScript -->
+  <script>
+    // Global variables
+    let calendar;
+    let coaches = [];
+    let selectedEvent = null;
+    let isEditMode = false;
+
+    // Initialize the application
+    document.addEventListener('DOMContentLoaded', function() {
+      initializeCalendar();
+      loadCoaches();
+      loadClasses();
+    });
+
+    // Initialize FullCalendar
+    function initializeCalendar() {
+      const calendarEl = document.getElementById('calendar');
+      
+      calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        headerToolbar: {
+          left: 'prev,next today',
+          center: 'title',
+          right: ''
+        },
+        height: 'auto',
+        selectable: true,
+        selectMirror: true,
+        dayMaxEvents: true,
+        weekends: true,
+        events: [],
+        eventClick: function(info) {
+          showEventDetails(info.event);
+        },
+        dateClick: function(info) {
+          openCreateClassModal(info.dateStr);
+        },
+        eventDidMount: function(info) {
+          // Add tooltip
+          const event = info.event;
+          const tooltip = `${event.title}\nCoach: ${event.extendedProps.coachName || 'TBD'}`;
+          info.el.title = tooltip;
+        }
+      });
+      
+      calendar.render();
+    }
+
+    // Load coaches from API
+    async function loadCoaches() {
+      try {
+        const response = await fetch('/api/coaches');
+        if (response.ok) {
+          coaches = await response.json();
+          populateCoachDropdown();
+        } else {
+          console.error('Failed to load coaches');
+          // Fallback coaches for demo
+          coaches = [
+            { id: 1, name: 'Coach John', email: 'john@tennis.com', phone: '555-0101' },
+            { id: 2, name: 'Coach Sarah', email: 'sarah@tennis.com', phone: '555-0102' },
+            { id: 3, name: 'Coach Mike', email: 'mike@tennis.com', phone: '555-0103' }
+          ];
+          populateCoachDropdown();
+        }
+      } catch (error) {
+        console.error('Error loading coaches:', error);
+        // Fallback coaches for demo
+        coaches = [
+          { id: 1, name: 'Coach John', email: 'john@tennis.com', phone: '555-0101' },
+          { id: 2, name: 'Coach Sarah', email: 'sarah@tennis.com', phone: '555-0102' },
+          { id: 3, name: 'Coach Mike', email: 'mike@tennis.com', phone: '555-0103' }
+        ];
+        populateCoachDropdown();
+      }
+    }
+
+    // Populate coach dropdown
+    function populateCoachDropdown() {
+      const coachSelect = document.getElementById('coachId');
+      coachSelect.innerHTML = '<option value="">Select coach</option>';
+      
+      coaches.forEach(coach => {
+        const option = document.createElement('option');
+        option.value = coach.id;
+        option.textContent = coach.name;
+        coachSelect.appendChild(option);
+      });
+    }
+
+    // Load classes from API
+    async function loadClasses() {
+      try {
+        const response = await fetch('/api/classes');
+        if (response.ok) {
+          const classes = await response.json();
+          displayClasses(classes);
+        } else {
+          console.error('Failed to load classes');
+          // Demo data
+          displayClasses(getDemoClasses());
+        }
+      } catch (error) {
+        console.error('Error loading classes:', error);
+        // Demo data
+        displayClasses(getDemoClasses());
+      }
+    }
+
+    // Display classes in calendar
+    function displayClasses(classes) {
+      const events = classes.map(cls => ({
+        id: cls.id,
+        title: cls.type,
+        start: `${cls.date}T${cls.start_time}`,
+        end: `${cls.date}T${cls.end_time}`,
+        className: getEventClassName(cls.type),
+        extendedProps: {
+          coachId: cls.coach_id,
+          coachName: getCoachName(cls.coach_id),
+          students: cls.students,
+          notes: cls.notes
+        }
+      }));
+      
+      calendar.removeAllEvents();
+      calendar.addEventSource(events);
+    }
+
+    // Get event CSS class based on type
+    function getEventClassName(type) {
+      switch (type) {
+        case 'High Performance':
+          return 'event-high-performance';
+        case 'Private Lessons':
+          return 'event-private-lesson';
+        case 'Adult Clinics':
+          return 'event-adult-clinic';
+        case 'Red Ball':
+          return 'event-red-ball';
+        default:
+          return '';
+      }
+    }
+
+    // Get coach name by ID
+    function getCoachName(coachId) {
+      const coach = coaches.find(c => c.id === coachId);
+      return coach ? coach.name : 'TBD';
+    }
+
+    // Demo classes for testing
+    function getDemoClasses() {
+      const today = new Date();
+      const tomorrow = new Date(today);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      
+      return [
+        {
+          id: 1,
+          type: 'High Performance',
+          date: today.toISOString().split('T')[0],
+          start_time: '17:00',
+          end_time: '19:00',
+          coach_id: 1,
+          students: 'Alex, Emma, Jake',
+          notes: 'Advanced training session'
+        },
+        {
+          id: 2,
+          type: 'Private Lessons',
+          date: today.toISOString().split('T')[0],
+          start_time: '14:00',
+          end_time: '15:00',
+          coach_id: 2,
+          students: 'Sarah Johnson',
+          notes: 'Beginner lesson'
+        },
+        {
+          id: 3,
+          type: 'Adult Clinics',
+          date: tomorrow.toISOString().split('T')[0],
+          start_time: '18:00',
+          end_time: '19:30',
+          coach_id: 3,
+          students: 'Adult group',
+          notes: 'Intermediate clinic'
+        },
+        {
+          id: 4,
+          type: 'Red Ball',
+          date: tomorrow.toISOString().split('T')[0],
+          start_time: '16:00',
+          end_time: '17:00',
+          coach_id: 1,
+          students: 'Kids group',
+          notes: 'Junior development'
+        }
+      ];
+    }
+
+    // Show event details modal
+    function showEventDetails(event) {
+      selectedEvent = event;
+      const modal = document.getElementById('eventModal');
+      const details = document.getElementById('eventDetails');
+      
+      const coachName = event.extendedProps.coachName || 'TBD';
+      const students = event.extendedProps.students || 'No students assigned';
+      const notes = event.extendedProps.notes || 'No notes';
+      const eventDate = new Date(event.start).toLocaleDateString('en-US', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+      
+      details.innerHTML = `
+        <div class="event-details-container">
+          <div class="event-main-info">
+            <div class="event-type-badge ${getEventClassName(event.title)}">
+              ${event.title}
+            </div>
+            <div class="event-date">${eventDate}</div>
+            <div class="event-time-range">
+              ${formatTime(event.start)} - ${formatTime(event.end)}
+            </div>
+          </div>
+          
+          <div class="event-details-grid">
+            <div class="detail-item">
+              <div class="detail-label">
+                Coach
+              </div>
+              <div class="detail-value">${coachName}</div>
+            </div>
+            
+            <div class="detail-item">
+              <div class="detail-label">
+                Students
+              </div>
+              <div class="detail-value">${students}</div>
+            </div>
+            
+            <div class="detail-item detail-item-full">
+              <div class="detail-label">
+                Notes
+              </div>
+              <div class="detail-value">${notes}</div>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      modal.style.display = 'block';
+    }
+
+    // Format time for display
+    function formatTime(date) {
+      return new Date(date).toLocaleTimeString('en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true
+      });
+    }
+
+    // Open create class modal
+    function openCreateClassModal(date = null) {
+      isEditMode = false;
+      document.getElementById('modalTitle').textContent = 'Create New Class';
+      document.getElementById('classForm').reset();
+      
+      if (date) {
+        document.getElementById('classDate').value = date;
+      } else {
+        document.getElementById('classDate').value = new Date().toISOString().split('T')[0];
+      }
+      
+      document.getElementById('createClassModal').style.display = 'block';
+    }
+
+    // Close create class modal
+    function closeCreateClassModal() {
+      document.getElementById('createClassModal').style.display = 'none';
+      selectedEvent = null;
+      isEditMode = false;
+    }
+
+    // Close event modal
+    function closeEventModal() {
+      document.getElementById('eventModal').style.display = 'none';
+      selectedEvent = null;
+    }
+
+    // Edit selected event
+    function editSelectedEvent() {
+      if (!selectedEvent) return;
+      
+      isEditMode = true;
+      document.getElementById('modalTitle').textContent = 'Edit Class';
+      
+      // Populate form with event data
+      document.getElementById('classType').value = selectedEvent.title;
+      document.getElementById('coachId').value = selectedEvent.extendedProps.coachId || '';
+      document.getElementById('classDate').value = selectedEvent.start.toISOString().split('T')[0];
+      
+      // Set time picker values
+      const startTime = selectedEvent.start.toTimeString().slice(0, 5);
+      const endTime = selectedEvent.end.toTimeString().slice(0, 5);
+      
+      const [startHour, startMinute] = startTime.split(':');
+      const [endHour, endMinute] = endTime.split(':');
+      
+      document.getElementById('startHour').value = startHour;
+      document.getElementById('startMinute').value = startMinute;
+      document.getElementById('endHour').value = endHour;
+      document.getElementById('endMinute').value = endMinute;
+      
+      document.getElementById('students').value = selectedEvent.extendedProps.students || '';
+      document.getElementById('notes').value = selectedEvent.extendedProps.notes || '';
+      
+      closeEventModal();
+      document.getElementById('createClassModal').style.display = 'block';
+    }
+
+    // Delete selected event
+    async function deleteSelectedEvent() {
+      if (!selectedEvent) return;
+      
+      if (confirm('Are you sure you want to delete this class?')) {
+        try {
+          const response = await fetch(`/api/classes/${selectedEvent.id}`, {
+            method: 'DELETE'
+          });
+          
+          if (response.ok) {
+            selectedEvent.remove();
+            closeEventModal();
+            showNotification('Class deleted successfully', 'success');
+          } else {
+            throw new Error('Failed to delete class');
+          }
+        } catch (error) {
+          console.error('Error deleting class:', error);
+          showNotification('Failed to delete class', 'error');
+        }
+      }
+    }
+
+    // Handle form submission
+    document.getElementById('classForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      
+      // Get time values from new time picker
+      const startHour = document.getElementById('startHour').value;
+      const startMinute = document.getElementById('startMinute').value;
+      const endHour = document.getElementById('endHour').value;
+      const endMinute = document.getElementById('endMinute').value;
+      
+      const startTime = startHour && startMinute ? `${startHour}:${startMinute}` : '';
+      const endTime = endHour && endMinute ? `${endHour}:${endMinute}` : '';
+      
+      const formData = {
+        type: document.getElementById('classType').value,
+        date: document.getElementById('classDate').value,
+        start_time: startTime,
+        end_time: endTime,
+        coach_id: parseInt(document.getElementById('coachId').value),
+        students: document.getElementById('students').value,
+        notes: document.getElementById('notes').value
+      };
+      
+      try {
+        const url = isEditMode ? `/api/classes/${selectedEvent.id}` : '/api/classes';
+        const method = isEditMode ? 'PUT' : 'POST';
+        
+        const response = await fetch(url, {
+          method: method,
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(formData)
+        });
+        
+        if (response.ok) {
+          const result = await response.json();
+          closeCreateClassModal();
+          loadClasses(); // Reload all classes
+          showNotification(
+            isEditMode ? 'Class updated successfully' : 'Class created successfully',
+            'success'
+          );
+        } else {
+          throw new Error('Failed to save class');
+        }
+      } catch (error) {
+        console.error('Error saving class:', error);
+        showNotification('Failed to save class', 'error');
+      }
+    });
+
+    // Show notification
+    function showNotification(message, type = 'info') {
+      // Create notification element
+      const notification = document.createElement('div');
+      notification.className = `fixed top-4 right-4 p-4 rounded-lg shadow-lg z-50 ${
+        type === 'success' ? 'bg-green-500 text-white' :
+        type === 'error' ? 'bg-red-500 text-white' :
+        'bg-blue-500 text-white'
+      }`;
+      notification.textContent = message;
+      
+      document.body.appendChild(notification);
+      
+      // Remove after 3 seconds
+      setTimeout(() => {
+        notification.remove();
+      }, 3000);
+    }
+
+    // Close modals when clicking outside
+    window.onclick = function(event) {
+      const eventModal = document.getElementById('eventModal');
+      const createModal = document.getElementById('createClassModal');
+      
+      if (event.target === eventModal) {
+        closeEventModal();
+      }
+      if (event.target === createModal) {
+        closeCreateClassModal();
+      }
+    }
+  </script>
+</body>
+</html> 
