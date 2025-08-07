@@ -1572,6 +1572,12 @@ app.use((err, req, res, next) => {
 
 // Middleware to ensure the user is a logged-in coach
 const ensureCoach = (req, res, next) => {
+    console.log('🔍 ===== ENSURE COACH MIDDLEWARE DEBUG =====');
+    console.log('🔍 Request headers:', req.headers);
+    console.log('🔍 Full session object:', req.session);
+    console.log('🔍 Session ID:', req.sessionID);
+    console.log('🔍 Session cookie:', req.headers.cookie);
+    
     // Check for traditional coach session (coachId and coachName)
     if (req.session && req.session.coachId && req.session.coachName) {
         console.log(`🔍 Coach session found: ID=${req.session.coachId}, Name=${req.session.coachName}`);
@@ -1591,7 +1597,8 @@ const ensureCoach = (req, res, next) => {
             hasCoachId: req.session?.coachId,
             hasCoachName: req.session?.coachName,
             hasUser: !!req.session?.user,
-            userIsCoach: req.session?.user?.isCoach
+            userIsCoach: req.session?.user?.isCoach,
+            sessionKeys: req.session ? Object.keys(req.session) : []
         });
         res.status(401).json({ message: 'Unauthorized: Coach access required. Please log in.' });
     }
@@ -3802,6 +3809,8 @@ app.post('/api/coach/login', async (req, res) => {
       coachName: req.session.coachName,
       userIsCoach: req.session.user.isCoach
     });
+    console.log(`🔍 Full session object after login:`, req.session);
+    console.log(`🔍 Session ID after login:`, req.sessionID);
     
     res.status(200).json({
       success: true,
@@ -12664,6 +12673,23 @@ app.get('/api/debug/test-ensure-coach', ensureCoach, (req, res) => {
     message: 'ensureCoach middleware passed successfully',
     coachId: req.session.coachId,
     coachName: req.session.coachName
+  });
+});
+
+// Simple session test endpoint (no middleware)
+app.get('/api/debug/session-test', (req, res) => {
+  console.log('🔍 ===== SESSION TEST ENDPOINT =====');
+  console.log('🔍 Request headers:', req.headers);
+  console.log('🔍 Session object:', req.session);
+  console.log('🔍 Session ID:', req.sessionID);
+  
+  res.json({
+    success: true,
+    hasSession: !!req.session,
+    sessionKeys: req.session ? Object.keys(req.session) : [],
+    sessionData: req.session,
+    sessionID: req.sessionID,
+    cookies: req.headers.cookie
   });
 });
 
