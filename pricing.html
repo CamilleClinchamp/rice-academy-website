@@ -511,8 +511,10 @@
       
       function removeFromCart(index) {
         if (index >= 0 && index < cart.length) {
+          console.log(`🗑️ [Cart] Removing item at index ${index}:`, cart[index]);
           cart.splice(index, 1);
           localStorage.setItem('riceAcademyCart', JSON.stringify(cart));
+          console.log(`🗑️ [Cart] Cart after removal:`, cart);
           updateCartUI();
           renderCartItems(); // Re-render to update the display
         }
@@ -572,6 +574,31 @@
         
         if (cart.length === 0) {
           cartItemsContainer.innerHTML = '<p class="text-gray-500 text-center py-8">Your cart is empty</p>';
+          // Clear fee breakdown and total when cart is empty
+          const cartTotal = document.getElementById('cart-total');
+          if (cartTotal) {
+            cartTotal.textContent = '$0.00';
+          }
+          
+          const feeBreakdown = document.getElementById('fee-breakdown');
+          if (feeBreakdown) {
+            feeBreakdown.innerHTML = `
+              <div class="text-sm text-gray-600">
+                <div class="flex justify-between">
+                  <span>Subtotal:</span>
+                  <span>$0.00</span>
+                </div>
+                <div class="flex justify-between">
+                  <span>Processing fee (2.9% + $0.30):</span>
+                  <span>$0.00</span>
+                </div>
+                <div class="flex justify-between font-semibold">
+                  <span>Total:</span>
+                  <span>$0.00</span>
+                </div>
+              </div>
+            `;
+          }
           return;
         }
         
@@ -598,6 +625,7 @@
         const subtotal = cart.reduce((sum, item) => sum + parseFloat(item.planPrice || 0), 0);
         const stripeFee = (subtotal * 0.029) + 0.30;
         const total = subtotal + stripeFee;
+        console.log(`💰 [Cart] Fee calculation - Subtotal: $${subtotal.toFixed(2)}, Fee: $${stripeFee.toFixed(2)}, Total: $${total.toFixed(2)}`);
         const cartTotal = document.getElementById('cart-total');
         if (cartTotal) {
           cartTotal.textContent = `$${total.toFixed(2)}`;

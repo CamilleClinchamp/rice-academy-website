@@ -939,9 +939,26 @@
       addToCartBtn.textContent = "Added to Cart!";
       addToCartBtn.disabled = true;
       
+      // Reset form to first step after adding to cart
       setTimeout(() => {
         addToCartBtn.textContent = originalText;
         addToCartBtn.disabled = false;
+        
+        // Show reset notification
+        const notification = document.createElement('div');
+        notification.className = 'fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+        notification.textContent = 'Form reset to start new booking!';
+        document.body.appendChild(notification);
+        
+        setTimeout(() => {
+          notification.remove();
+        }, 3000);
+        
+        // Reset form to first step
+        resetBookingForm();
+        
+        // Scroll to top of the page for better UX
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       }, 2000);
     });
 
@@ -1509,8 +1526,10 @@
     
     function removeFromCart(index) {
       if (index >= 0 && index < cart.length) {
+        console.log(`🗑️ [Cart] Removing item at index ${index}:`, cart[index]);
         cart.splice(index, 1);
         localStorage.setItem('riceAcademyCart', JSON.stringify(cart));
+        console.log(`🗑️ [Cart] Cart after removal:`, cart);
         updateCartUI();
         renderCartItems(); // Re-render to update the display
       }
@@ -1521,6 +1540,16 @@
       localStorage.setItem('riceAcademyCart', JSON.stringify(cart));
       updateCartUI();
       renderCartItems();
+      
+      // Show notification that cart was cleared
+      const notification = document.createElement('div');
+      notification.className = 'fixed top-4 right-4 bg-blue-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+      notification.textContent = 'Cart cleared!';
+      document.body.appendChild(notification);
+      
+      setTimeout(() => {
+        notification.remove();
+      }, 3000);
     }
     
     function updateCartUI() {
@@ -1584,6 +1613,31 @@
       
       if (cart.length === 0) {
         cartItemsContainer.innerHTML = '<p class="text-gray-500 text-center py-8">Your cart is empty</p>';
+        // Clear fee breakdown and total when cart is empty
+        const cartTotal = document.getElementById('cart-total');
+        if (cartTotal) {
+          cartTotal.textContent = '$0.00';
+        }
+        
+        const feeBreakdown = document.getElementById('fee-breakdown');
+        if (feeBreakdown) {
+          feeBreakdown.innerHTML = `
+            <div class="text-sm text-gray-600">
+              <div class="flex justify-between">
+                <span>Subtotal:</span>
+                <span>$0.00</span>
+              </div>
+              <div class="flex justify-between">
+                <span>Processing fee (2.9% + $0.30):</span>
+                <span>$0.00</span>
+              </div>
+              <div class="flex justify-between font-semibold">
+                <span>Total:</span>
+                <span>$0.00</span>
+              </div>
+            </div>
+          `;
+        }
         return;
       }
       
@@ -1610,6 +1664,7 @@
         const subtotal = cart.reduce((sum, item) => sum + parseFloat(item.planPrice || 0), 0);
         const stripeFee = (subtotal * 0.029) + 0.30;
         const total = subtotal + stripeFee;
+        console.log(`💰 [Cart] Fee calculation - Subtotal: $${subtotal.toFixed(2)}, Fee: $${stripeFee.toFixed(2)}, Total: $${total.toFixed(2)}`);
         const cartTotal = document.getElementById('cart-total');
         if (cartTotal) {
           cartTotal.textContent = `$${total.toFixed(2)}`;
@@ -1775,6 +1830,76 @@
           console.log('🔍 [DEBUG] getStripePriceAmount result:', result);
           return result;
         }
+
+    // Function to reset the booking form to the first step
+    function resetBookingForm() {
+      console.log('🔄 [Form Reset] Resetting booking form to first step');
+      
+      // Reset state
+      state = {
+        name: '',
+        email: '',
+        phone: '',
+        classType: '',
+        selectedOption: '',
+        packagePrice: 0,
+        selectedStudentId: null,
+        selectedStudentSource: null,
+        studentsList: [],
+        currentUser: null
+      };
+      
+      // Clear form inputs
+      const nameInput = document.getElementById('name');
+      const emailInput = document.getElementById('email');
+      const phoneInput = document.getElementById('phone');
+      
+      if (nameInput) nameInput.value = '';
+      if (emailInput) emailInput.value = '';
+      if (phoneInput) phoneInput.value = '';
+      
+      // Reset step indicators
+      const stepIndicators = document.querySelectorAll('.step-indicator');
+      stepIndicators.forEach((indicator, index) => {
+        if (index === 0) {
+          indicator.classList.add('bg-blue-600', 'text-white');
+          indicator.classList.remove('bg-gray-200', 'text-gray-600');
+        } else {
+          indicator.classList.remove('bg-blue-600', 'text-white');
+          indicator.classList.add('bg-gray-200', 'text-gray-600');
+        }
+      });
+      
+      // Show first step, hide others
+      const steps = document.querySelectorAll('.step');
+      steps.forEach((step, index) => {
+        if (index === 0) {
+          step.classList.remove('hidden');
+        } else {
+          step.classList.add('hidden');
+        }
+      });
+      
+      // Reset class type buttons
+      const classTypeButtons = document.querySelectorAll('[data-class]');
+      classTypeButtons.forEach(button => {
+        button.classList.remove('bg-blue-600', 'text-white');
+        button.classList.add('bg-gray-200', 'text-gray-700');
+      });
+      
+      // Reset option buttons
+      const optionButtons = document.querySelectorAll('.option-btn');
+      optionButtons.forEach(button => {
+        button.classList.remove('bg-blue-600', 'text-white');
+        button.classList.add('bg-gray-200', 'text-gray-700');
+      });
+      
+      // Clear any error messages
+      const errorMessages = document.querySelectorAll('.error-message');
+      errorMessages.forEach(msg => msg.remove());
+      
+      console.log('🔄 [Form Reset] Booking form reset complete');
+    }
 
     // Initialize cart UI when page loads
     document.addEventListener('DOMContentLoaded', () => {
