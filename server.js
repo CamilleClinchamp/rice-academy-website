@@ -823,6 +823,49 @@ fixStudentsTableConstraints().catch(err => {
   }
 })();
 
+// Function to ensure 'carts' table exists
+async function ensureCartsTable() {
+  let client;
+  try {
+    client = await pool.connect();
+    const createCartsTableQuery = `
+      CREATE TABLE IF NOT EXISTS carts (
+          id SERIAL PRIMARY KEY,
+          cart_id TEXT UNIQUE NOT NULL,
+          user_email TEXT,
+          cart_data JSONB NOT NULL,
+          summary TEXT,
+          total_amount NUMERIC(10, 2),
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+          expires_at TIMESTAMP WITH TIME ZONE DEFAULT (CURRENT_TIMESTAMP + INTERVAL '24 hours')
+      );
+    `;
+    await client.query(createCartsTableQuery);
+    console.log('Table "carts" is ready (created if it did not exist).');
+
+    // Create index on cart_id for faster lookups
+    await client.query('CREATE INDEX IF NOT EXISTS idx_carts_cart_id ON carts(cart_id);');
+    console.log('Index "idx_carts_cart_id" is ready.');
+
+    // Create index on expires_at for cleanup
+    await client.query('CREATE INDEX IF NOT EXISTS idx_carts_expires_at ON carts(expires_at);');
+    console.log('Index "idx_carts_expires_at" is ready.');
+
+  } catch (err) {
+    console.error('Error creating "carts" table:', err.stack);
+  } finally {
+    if (client) {
+      client.release();
+    }
+  }
+}
+
+// Call this function at startup
+ensureCartsTable().catch(err => {
+  console.error('Failed to ensure carts schema:', err.stack);
+  // process.exit(1); // Optionally exit if schema setup is critical
+});
+
 // Session Store Initialization (using connect-pg-simple)
 const sessionStore = new pgSession({
   pool: pool, // Pass the pool instance
@@ -1078,16 +1121,33 @@ async function handleCheckoutSessionCompleted(session) {
     if (isCartPurchase) {
       console.log('🛒 Processing cart purchase...');
       
-      // Parse cart items from metadata
+      // Retrieve cart data from database using cart_id
       let cartItems = [];
-      try {
-        if (session.metadata?.cart_items) {
-          cartItems = JSON.parse(session.metadata.cart_items);
-          console.log(`📦 Processing ${cartItems.length} items from cart purchase`);
+      let cartData = null;
+      
+      if (session.metadata?.cart_id) {
+        try {
+          cartData = await getCartData(session.metadata.cart_id);
+          if (cartData) {
+            cartItems = cartData.cartItems;
+            console.log(`📦 Retrieved ${cartItems.length} items from cart database for cart_id: ${session.metadata.cart_id}`);
+          } else {
+            console.warn(`⚠️ Cart data not found for cart_id: ${session.metadata.cart_id}`);
+          }
+        } catch (cartError) {
+          console.error('❌ Error retrieving cart data:', cartError);
         }
-      } catch (parseError) {
-        console.error('❌ Error parsing cart items:', parseError);
-        cartItems = [];
+      }
+      
+      // Fallback to metadata cart_items if database retrieval failed
+      if (cartItems.length === 0 && session.metadata?.cart_items) {
+        try {
+          cartItems = JSON.parse(session.metadata.cart_items);
+          console.log(`📦 Fallback: Processing ${cartItems.length} items from metadata cart_items`);
+        } catch (parseError) {
+          console.error('❌ Error parsing cart items from metadata:', parseError);
+          cartItems = [];
+        }
       }
       
       // Process each item in the cart purchase
@@ -1791,6 +1851,163 @@ function calculateTotalLessonsFromProgram(programName) {
   return totalLessons;
 }
 
+// Helper function to generate a unique cart ID
+function generateCartId() {
+  return 'cart_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+}
+
+// Helper function to generate a short summary for cart metadata
+function generateCartSummary(cartItems, userEmail) {
+  if (!cartItems || cartItems.length === 0) {
+    return 'Empty cart';
+  }
+
+  // Group items by student name and program type
+  const studentPrograms = {};
+  
+  cartItems.forEach(item => {
+    const studentName = item.studentName || item.attendee || 'Unknown';
+    const program = item.program || item.packageName || 'Unknown';
+    
+    if (!studentPrograms[studentName]) {
+      studentPrograms[studentName] = {};
+    }
+    
+    if (!studentPrograms[studentName][program]) {
+      studentPrograms[studentName][program] = 0;
+    }
+    
+    studentPrograms[studentName][program] += item.quantity || 1;
+  });
+
+  // Create summary string
+  const summaryParts = [];
+  
+  Object.entries(studentPrograms).forEach(([studentName, programs]) => {
+    const programParts = [];
+    Object.entries(programs).forEach(([program, quantity]) => {
+      if (quantity === 1) {
+        programParts.push(program);
+      } else {
+        programParts.push(`${quantity}x ${program}`);
+      }
+    });
+    summaryParts.push(`${studentName}: ${programParts.join(', ')}`);
+  });
+
+  const summary = summaryParts.join('; ');
+  
+  // Ensure summary is under 400 characters (leaving room for other metadata)
+  if (summary.length > 400) {
+    return summary.substring(0, 397) + '...';
+  }
+  
+  return summary;
+}
+
+// Helper function to save cart data to database
+async function saveCartData(cartId, userEmail, cartItems, summary, totalAmount) {
+  let client;
+  try {
+    client = await pool.connect();
+    
+    const insertQuery = `
+      INSERT INTO carts (cart_id, user_email, cart_data, summary, total_amount)
+      VALUES ($1, $2, $3, $4, $5)
+      ON CONFLICT (cart_id) DO UPDATE SET
+        cart_data = EXCLUDED.cart_data,
+        summary = EXCLUDED.summary,
+        total_amount = EXCLUDED.total_amount,
+        expires_at = CURRENT_TIMESTAMP + INTERVAL '24 hours'
+      RETURNING id
+    `;
+    
+    const result = await client.query(insertQuery, [
+      cartId,
+      userEmail,
+      JSON.stringify(cartItems),
+      summary,
+      totalAmount
+    ]);
+    
+    console.log(`✅ Cart data saved with ID: ${result.rows[0].id}`);
+    return result.rows[0].id;
+  } catch (error) {
+    console.error('❌ Error saving cart data:', error);
+    throw error;
+  } finally {
+    if (client) {
+      client.release();
+    }
+  }
+}
+
+// Helper function to retrieve cart data from database
+async function getCartData(cartId) {
+  let client;
+  try {
+    client = await pool.connect();
+    
+    const selectQuery = `
+      SELECT cart_data, user_email, summary, total_amount
+      FROM carts
+      WHERE cart_id = $1 AND expires_at > CURRENT_TIMESTAMP
+    `;
+    
+    const result = await client.query(selectQuery, [cartId]);
+    
+    if (result.rows.length === 0) {
+      console.warn(`⚠️ Cart data not found or expired for cart_id: ${cartId}`);
+      return null;
+    }
+    
+    const cartData = result.rows[0];
+    console.log(`✅ Cart data retrieved for cart_id: ${cartId}`);
+    
+    return {
+      cartItems: JSON.parse(cartData.cart_data),
+      userEmail: cartData.user_email,
+      summary: cartData.summary,
+      totalAmount: cartData.total_amount
+    };
+  } catch (error) {
+    console.error('❌ Error retrieving cart data:', error);
+    throw error;
+  } finally {
+    if (client) {
+      client.release();
+    }
+  }
+}
+
+// Helper function to cleanup expired carts
+async function cleanupExpiredCarts() {
+  let client;
+  try {
+    client = await pool.connect();
+    
+    const deleteQuery = `
+      DELETE FROM carts 
+      WHERE expires_at < CURRENT_TIMESTAMP
+    `;
+    
+    const result = await client.query(deleteQuery);
+    
+    if (result.rowCount > 0) {
+      console.log(`🧹 Cleaned up ${result.rowCount} expired carts`);
+    }
+  } catch (error) {
+    console.error('❌ Error cleaning up expired carts:', error);
+  } finally {
+    if (client) {
+      client.release();
+    }
+  }
+}
+
+// Schedule cleanup of expired carts every hour
+setInterval(cleanupExpiredCarts, 60 * 60 * 1000); // Run every hour
+
 let stripe;
 const stripeEnv = process.env.STRIPE_ENV;
 let secretKey;
@@ -2227,6 +2444,40 @@ app.get('/api/debug/payments', async (req, res) => {
   } catch (error) {
     console.error('❌ Error fetching payments:', error);
     res.status(500).json({ error: 'Failed to fetch payments', details: error.message });
+  }
+});
+
+// Debug endpoint to check carts table
+app.get('/api/debug/carts', async (req, res) => {
+  try {
+    const client = await pool.connect();
+    try {
+      const query = `
+        SELECT 
+          id,
+          cart_id,
+          user_email,
+          summary,
+          total_amount,
+          created_at,
+          expires_at
+        FROM carts
+        ORDER BY created_at DESC
+        LIMIT 10
+      `;
+      
+      const result = await client.query(query);
+      res.json({
+        success: true,
+        carts: result.rows,
+        count: result.rows.length
+      });
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    console.error('❌ Error fetching carts:', error);
+    res.status(500).json({ error: 'Failed to fetch carts', details: error.message });
   }
 });
 
@@ -8430,6 +8681,16 @@ async function handleCartPurchase(req, res, cartItems) {
     console.log('🚨 [Server] DEBUG: Processing fee (2.9% + $0.30):', processingFee.toFixed(2));
     console.log('🚨 [Server] DEBUG: Total cart amount with fees:', totalAmount.toFixed(2));
     
+    // Generate cart ID and save cart data to database
+    const cartId = generateCartId();
+    const summary = generateCartSummary(cartItems, email);
+    
+    console.log('🛒 [Server] Generated cart ID:', cartId);
+    console.log('🛒 [Server] Generated summary:', summary);
+    
+    // Save cart data to database
+    await saveCartData(cartId, email, cartItems, summary, totalAmount);
+    
     // Create or retrieve customer
     let customer;
     if (req.session?.user?.stripe_customer_id) {
@@ -8477,6 +8738,9 @@ async function handleCartPurchase(req, res, cartItems) {
       success_url: `${req.protocol}://${req.get('host')}/parent_portal.html?payment_success=true&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${req.protocol}://${req.get('host')}/cancel.html`,
       metadata: {
+        cart_id: cartId,
+        user_email: email,
+        summary: summary,
         studentName: studentName,
         program: 'Cart Purchase',
         packageDescription: `Cart Purchase with ${cartItems.length} items`,
@@ -8485,12 +8749,11 @@ async function handleCartPurchase(req, res, cartItems) {
         processingFee: processingFee.toFixed(2),
         packageDuration: cartItems.reduce((sum, item) => sum + (item.days || 1), 0).toString(),
         totalLessons: cartItems.reduce((sum, item) => sum + (item.days || 1), 0).toString(),
-        email: email,
         phone: phone || '',
         stripePriceId: priceId,
         isCartPurchase: 'true',
         cartItemsCount: cartItems.length.toString(),
-        cartItems: JSON.stringify(cartItems)
+        source: 'cart_checkout'
       },
       allow_promotion_codes: true, // Enable promotion codes for cart checkout
     };
@@ -10262,7 +10525,14 @@ app.post('/api/create-cart-checkout-session', async (req, res) => {
       cancel_url: `${req.protocol}://${req.get('host')}/pricing.html`,
       allow_promotion_codes: true, // Enable promotion codes for cart checkout
       metadata: {
-        cart_items: JSON.stringify(cartItems),
+        cart_items: JSON.stringify(cartItems).length > 400 ? 
+          JSON.stringify(cartItems.map(item => ({
+            p: item.program,
+            n: item.packageName,
+            pr: item.planPrice,
+            t: item.totalLessons,
+            s: item.studentName
+          }))) : JSON.stringify(cartItems),
         source: 'cart_checkout',
         email: email,
         phone: phone
