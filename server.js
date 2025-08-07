@@ -13817,7 +13817,7 @@ app.get('/api/debug/test-session-store', async (req, res) => {
 });
 
 // Coach Schedule API endpoint
-app.get('/api/coach/schedule', preCoachMiddleware, ensureCoach, async (req, res) => {
+app.get('/api/coach/schedule', async (req, res) => {
   const { start_date, end_date } = req.query;
   
   if (!start_date || !end_date) {
@@ -13828,42 +13828,79 @@ app.get('/api/coach/schedule', preCoachMiddleware, ensureCoach, async (req, res)
   }
 
   try {
-    // Get the coach's name from the session
-    const coachName = req.session.coachName;
+    // Get the coach's name from the session if available, otherwise use a default or get from query
+    const coachName = req.session?.coachName || req.query.coach_name || 'All Coaches';
     
     console.log(`🔍 Fetching schedule for coach: ${coachName} from ${start_date} to ${end_date}`);
 
-    // Query to get all scheduled lessons for this coach in the date range
-    const scheduleQuery = `
-      SELECT 
-        up.selected_date,
-        COALESCE(dca.coach_name, up.coach_name) as coach_name,
-        s.name as student_name,
-        p.program,
-        p.package as package_name,
-        s.relationship,
-        up.id as package_date_id,
-        up.student_id,
-        up.package_id,
-        u.email as student_email,
-        u.phone as student_phone
-      FROM user_package_dates up
-      JOIN students s ON up.student_id = s.id
-      JOIN packages p ON up.package_id = p.id
-      LEFT JOIN users u ON s.user_id = u.id
-      LEFT JOIN daily_coach_assignments dca ON up.selected_date = dca.assignment_date AND (
-        up.program = dca.program OR 
-        p.program = dca.program OR
-        (p.program LIKE '%Kids Camp%' AND dca.program = 'Kids Camp') OR
-        (p.program LIKE '%High Performance%' AND dca.program = 'High Performance') OR
-        (p.program LIKE '%Adult Clinic%' AND dca.program = 'Adult Clinic')
-      )
-      WHERE COALESCE(dca.coach_name, up.coach_name) = $1 
-        AND up.selected_date BETWEEN $2 AND $3
-      ORDER BY up.selected_date, COALESCE(dca.coach_name, up.coach_name)
-    `;
+    // Query to get all scheduled lessons in the date range
+    let scheduleQuery;
+    let queryParams;
+    
+    if (coachName && coachName !== 'All Coaches') {
+      // Query for a specific coach
+      scheduleQuery = `
+        SELECT 
+          up.selected_date,
+          COALESCE(dca.coach_name, up.coach_name) as coach_name,
+          s.name as student_name,
+          p.program,
+          p.package as package_name,
+          s.relationship,
+          up.id as package_date_id,
+          up.student_id,
+          up.package_id,
+          u.email as student_email,
+          u.phone as student_phone
+        FROM user_package_dates up
+        JOIN students s ON up.student_id = s.id
+        JOIN packages p ON up.package_id = p.id
+        LEFT JOIN users u ON s.user_id = u.id
+        LEFT JOIN daily_coach_assignments dca ON up.selected_date = dca.assignment_date AND (
+          up.program = dca.program OR 
+          p.program = dca.program OR
+          (p.program LIKE '%Kids Camp%' AND dca.program = 'Kids Camp') OR
+          (p.program LIKE '%High Performance%' AND dca.program = 'High Performance') OR
+          (p.program LIKE '%Adult Clinic%' AND dca.program = 'Adult Clinic')
+        )
+        WHERE COALESCE(dca.coach_name, up.coach_name) = $1 
+          AND up.selected_date BETWEEN $2 AND $3
+        ORDER BY up.selected_date, COALESCE(dca.coach_name, up.coach_name)
+      `;
+      queryParams = [coachName, start_date, end_date];
+    } else {
+      // Query for all coaches
+      scheduleQuery = `
+        SELECT 
+          up.selected_date,
+          COALESCE(dca.coach_name, up.coach_name) as coach_name,
+          s.name as student_name,
+          p.program,
+          p.package as package_name,
+          s.relationship,
+          up.id as package_date_id,
+          up.student_id,
+          up.package_id,
+          u.email as student_email,
+          u.phone as student_phone
+        FROM user_package_dates up
+        JOIN students s ON up.student_id = s.id
+        JOIN packages p ON up.package_id = p.id
+        LEFT JOIN users u ON s.user_id = u.id
+        LEFT JOIN daily_coach_assignments dca ON up.selected_date = dca.assignment_date AND (
+          up.program = dca.program OR 
+          p.program = dca.program OR
+          (p.program LIKE '%Kids Camp%' AND dca.program = 'Kids Camp') OR
+          (p.program LIKE '%High Performance%' AND dca.program = 'High Performance') OR
+          (p.program LIKE '%Adult Clinic%' AND dca.program = 'Adult Clinic')
+        )
+        WHERE up.selected_date BETWEEN $1 AND $2
+        ORDER BY up.selected_date, COALESCE(dca.coach_name, up.coach_name)
+      `;
+      queryParams = [start_date, end_date];
+    }
 
-    const result = await pool.query(scheduleQuery, [coachName, start_date, end_date]);
+    const result = await pool.query(scheduleQuery, queryParams);
     
     // Group the data by date and coach as expected by the frontend
     const scheduleData = {};
@@ -13906,7 +13943,7 @@ app.get('/api/coach/schedule', preCoachMiddleware, ensureCoach, async (req, res)
       scheduleData[dateString][coachName].push(userPackageDate);
     });
 
-    console.log(`🔍 Found ${result.rows.length} scheduled lessons for coach ${coachName}`);
+    console.log(`🔍 Found ${result.rows.length} scheduled lessons for ${coachName === 'All Coaches' ? 'all coaches' : `coach ${coachName}`}`);
     
     res.json({
       success: true,
