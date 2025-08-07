@@ -3797,6 +3797,11 @@ app.post('/api/coach/login', async (req, res) => {
     };
     
     console.log(`✅ Coach login successful: ${coach.full_name} (ID: ${coach.id})`);
+    console.log(`🔍 Session data set:`, {
+      coachId: req.session.coachId,
+      coachName: req.session.coachName,
+      userIsCoach: req.session.user.isCoach
+    });
     
     res.status(200).json({
       success: true,
@@ -5817,22 +5822,7 @@ app.post('/api/login', async (req, res) => {
   }
 });
 
-app.post('/api/coach/login', async (req, res) => {
-  const { username, password } = req.body;
-  try {
-    const { rows } = await pool.query('SELECT id, full_name, password_hash FROM coaches WHERE username = $1', [username]);
-    if (!rows.length || !(await bcrypt.compare(password, rows[0].password_hash))) {
-      return res.status(401).send('Invalid coach credentials.');
-    }
-    req.session.coachId = rows[0].id;
-    req.session.coachName = rows[0].full_name;
-    console.log('✅ Coach logged in:', rows[0].full_name);
-    res.json({ fullName: rows[0].full_name });
-  } catch (err) {
-    console.error('Server error during coach login.', err);
-    res.status(500).send('Server error during coach login.');
-  }
-});
+// Removed duplicate coach login endpoint - using the main one above
 
 app.post('/api/logout', (req, res) => {
   req.session.destroy((err) => { 
@@ -12652,7 +12642,10 @@ app.get('/api/debug/session', (req, res) => {
       full_name: req.session.user.full_name,
       isCoach: req.session.user.isCoach,
       isAdmin: req.session.user.isAdmin
-    } : null
+    } : null,
+    // Check if session would pass ensureCoach middleware
+    wouldPassEnsureCoach: !!(req.session?.coachId && req.session?.coachName) || 
+                          !!(req.session?.user && req.session?.user.isCoach)
   };
   
   console.log('🔍 Session info:', sessionInfo);
@@ -12661,6 +12654,16 @@ app.get('/api/debug/session', (req, res) => {
     success: true,
     sessionInfo,
     message: 'Session debug information'
+  });
+});
+
+// Test endpoint to check if ensureCoach middleware would pass
+app.get('/api/debug/test-ensure-coach', ensureCoach, (req, res) => {
+  res.json({
+    success: true,
+    message: 'ensureCoach middleware passed successfully',
+    coachId: req.session.coachId,
+    coachName: req.session.coachName
   });
 });
 
