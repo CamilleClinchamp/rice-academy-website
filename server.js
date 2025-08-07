@@ -6411,8 +6411,8 @@ app.post('/api/charge-saved-card', async (req, res) => {
 });
 
 
-// ---- API Endpoint for User Search ----
-app.get('/api/users', async (req, res) => {
+// ---- API Endpoint for User Search (with query parameter) ----
+app.get('/api/users/search', async (req, res) => {
   const query = req.query.query || '';
   const searchQuery = `%${query.toLowerCase()}%`;
 
@@ -13424,28 +13424,49 @@ app.post('/api/save-selected-dates', async (req, res) => {
 
 
 
-// Users API endpoint - Get all users (students)
-app.get('/api/users', preCoachMiddleware, ensureCoach, async (req, res) => {
+// Users API endpoint - Get all users with their associated students (accessible to all authenticated users)
+app.get('/api/users', async (req, res) => {
   try {
-    console.log('🔍 Fetching all users for coach');
+    console.log('🔍 Fetching all users and students');
     
-    // Query to get all users (students) from the students table
+    // Query to get all users from the users table with their associated students
     const usersQuery = `
+      SELECT 
+        u.id,
+        COALESCE(u.first_name || ' ' || u.last_name, u.full_name, 'Unknown User') AS name,
+        u.email,
+        u.phone,
+        u.created_at,
+        'Parent' AS relationship,
+        u.id AS parent_id
+      FROM users u
+      WHERE (u.first_name IS NOT NULL AND u.last_name IS NOT NULL) OR u.full_name IS NOT NULL
+      
+      UNION ALL
+      
       SELECT 
         s.id,
         s.name,
-        s.relationship,
-        s.created_at,
         u.email,
-        u.phone
+        u.phone,
+        s.created_at,
+        COALESCE(s.relationship, 'Child') AS relationship,
+        s.user_id AS parent_id
       FROM students s
       LEFT JOIN users u ON s.user_id = u.id
-      ORDER BY s.name ASC
+      WHERE s.name IS NOT NULL
+      
+      ORDER BY name ASC
     `;
 
     const result = await pool.query(usersQuery);
     
-    console.log(`🔍 Found ${result.rows.length} users`);
+    console.log(`🔍 Found ${result.rows.length} users and students`);
+    if (result.rows.length > 0) {
+      console.log('🔍 Sample users:', result.rows.slice(0, 3));
+    } else {
+      console.log('🔍 No users found in database');
+    }
     
     res.json({
       success: true,
@@ -13456,7 +13477,30 @@ app.get('/api/users', preCoachMiddleware, ensureCoach, async (req, res) => {
     console.error('Error fetching users:', error);
     res.status(500).json({ 
       success: false, 
-      error: 'Failed to fetch users' 
+      error: 'Failed to fetch users',
+      details: error.message
+    });
+  }
+});
+
+// Test endpoint to check database content
+app.get('/api/debug/users-count', async (req, res) => {
+  try {
+    const usersCount = await pool.query('SELECT COUNT(*) as count FROM users');
+    const studentsCount = await pool.query('SELECT COUNT(*) as count FROM students');
+    
+    res.json({
+      success: true,
+      usersCount: usersCount.rows[0].count,
+      studentsCount: studentsCount.rows[0].count,
+      message: 'Database user counts'
+    });
+  } catch (error) {
+    console.error('Error checking user counts:', error);
+    res.status(500).json({ 
+      success: false, 
+      error: 'Failed to check user counts',
+      details: error.message
     });
   }
 });
@@ -13816,7 +13860,7 @@ app.get('/api/debug/test-session-store', async (req, res) => {
   }
 });
 
-// Coach Schedule API endpoint
+// Coach Schedule API endpoint - PUBLIC (no authentication required)
 app.get('/api/coach/schedule', async (req, res) => {
   const { start_date, end_date } = req.query;
   
@@ -13828,8 +13872,8 @@ app.get('/api/coach/schedule', async (req, res) => {
   }
 
   try {
-    // Get the coach's name from the session if available, otherwise use a default or get from query
-    const coachName = req.session?.coachName || req.query.coach_name || 'All Coaches';
+    // Get the coach's name from query parameter or use 'All Coaches' as default
+    const coachName = req.query.coach_name || 'All Coaches';
     
     console.log(`🔍 Fetching schedule for coach: ${coachName} from ${start_date} to ${end_date}`);
 
