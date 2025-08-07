@@ -11945,7 +11945,7 @@ app.get('/api/instructor/attendance', async (req, res) => {
   }
 });
 
-// ---- Calendar Data Endpoint ----
+// ---- Enhanced Calendar Data Endpoint ----
 app.get('/api/calendar-data', async (req, res) => {
   if (!req.session.user || !req.session.user.email) {
     return res.status(401).json({ message: 'Unauthorized: Please log in.' });
@@ -11993,7 +11993,10 @@ app.get('/api/calendar-data', async (req, res) => {
       return res.json({
         total_remaining_lessons: 0,
         expiration_date: null,
-        previously_selected_dates: []
+        previously_selected_dates: [],
+        user_package_dates: [],
+        user_contact_info: null,
+        students_info: []
       });
     }
 
@@ -12021,6 +12024,8 @@ app.get('/api/calendar-data', async (req, res) => {
     }
     
     let previouslySelectedDates = [];
+    let userPackageDates = [];
+    
     if (packageIdsToFetchDatesFor.length > 0) {
       // Fetch all previously selected dates for the relevant packages
       // The package_ids are already filtered by student if targetStudentId was set.
@@ -12031,17 +12036,222 @@ app.get('/api/calendar-data', async (req, res) => {
       `;
       const selectedDatesResult = await client.query(selectedDatesQuery, [packageIdsToFetchDatesFor]);
       previouslySelectedDates = selectedDatesResult.rows.map(r => r.selected_date);
+      
+      // Fetch detailed user package dates with all information
+      const detailedDatesQuery = `
+        SELECT 
+          upd.id,
+          upd.package_id,
+          TO_CHAR(upd.selected_date, 'YYYY-MM-DD') AS selected_date,
+          upd.coach_name,
+          upd.student_id,
+          upd.program,
+          upd.created_at,
+          s.name AS student_name,
+          s.relationship,
+          p.total_lessons,
+          p.package_ending_date
+        FROM user_package_dates upd
+        LEFT JOIN students s ON upd.student_id = s.id
+        LEFT JOIN packages p ON upd.package_id = p.id
+        WHERE upd.package_id = ANY($1::int[])
+        ORDER BY upd.selected_date ASC;
+      `;
+      const detailedDatesResult = await client.query(detailedDatesQuery, [packageIdsToFetchDatesFor]);
+      userPackageDates = detailedDatesResult.rows;
     }
+
+    // Fetch user contact information
+    const userContactQuery = `
+      SELECT email, phone, first_name, last_name, full_name
+      FROM users 
+      WHERE id = $1;
+    `;
+    const userContactResult = await client.query(userContactQuery, [parentUserId]);
+    const userContactInfo = userContactResult.rows[0] || null;
+
+    // Fetch students information for attendees
+    const studentsQuery = `
+      SELECT 
+        s.id,
+        s.name,
+        s.relationship,
+        s.parent_id,
+        u.email AS parent_email,
+        u.phone AS parent_phone,
+        u.first_name AS parent_first_name,
+        u.last_name AS parent_last_name
+      FROM students s
+      LEFT JOIN users u ON s.parent_id = u.id
+      WHERE s.parent_id = $1;
+    `;
+    const studentsResult = await client.query(studentsQuery, [parentUserId]);
+    const studentsInfo = studentsResult.rows;
 
     res.json({
       total_remaining_lessons: overallTotalRemainingLessons,
       expiration_date: overallExpirationDate ? overallExpirationDate.toISOString().split('T')[0] : null,
-      previously_selected_dates: previouslySelectedDates
+      previously_selected_dates: previouslySelectedDates,
+      user_package_dates: userPackageDates,
+      user_contact_info: userContactInfo,
+      students_info: studentsInfo
     });
 
   } catch (err) {
     console.error('Error fetching calendar data for parent portal:', err);
     res.status(500).json({ message: 'Failed to fetch calendar data due to a server error.' });
+  } finally {
+    client.release();
+  }
+});
+
+// ---- User Package Dates Endpoint ----
+app.get('/api/user-package-dates', async (req, res) => {
+  if (!req.session.user || !req.session.user.email) {
+    return res.status(401).json({ message: 'Unauthorized: Please log in.' });
+  }
+
+  const userId = req.session.user.id;
+  const { packageId, studentId, date } = req.query; // Optional filters
+  const client = await pool.connect();
+  
+  try {
+    let query = `
+      SELECT 
+        upd.id,
+        upd.package_id,
+        TO_CHAR(upd.selected_date, 'YYYY-MM-DD') AS selected_date,
+        upd.coach_name,
+        upd.student_id,
+        upd.program,
+        upd.created_at,
+        s.name AS student_name,
+        s.relationship,
+        p.total_lessons,
+        p.package_ending_date,
+        u.email AS user_email,
+        u.phone AS user_phone,
+        u.first_name AS user_first_name,
+        u.last_name AS user_last_name,
+        u.full_name AS user_full_name
+      FROM user_package_dates upd
+      LEFT JOIN students s ON upd.student_id = s.id
+      LEFT JOIN packages p ON upd.package_id = p.id
+      LEFT JOIN users u ON s.parent_id = u.id
+      WHERE 1=1
+    `;
+    
+    const queryParams = [];
+    let paramCount = 0;
+
+    // Add filters based on query parameters
+    if (packageId) {
+      paramCount++;
+      query += ` AND upd.package_id = $${paramCount}`;
+      queryParams.push(packageId);
+    }
+
+    if (studentId) {
+      paramCount++;
+      query += ` AND upd.student_id = $${paramCount}`;
+      queryParams.push(studentId);
+    }
+
+    if (date) {
+      paramCount++;
+      query += ` AND upd.selected_date = $${paramCount}::date`;
+      queryParams.push(date);
+    }
+
+    // If user is not admin/coach, filter by their students
+    if (!req.session.user.isAdmin && !req.session.user.isCoach) {
+      paramCount++;
+      query += ` AND s.parent_id = $${paramCount}`;
+      queryParams.push(userId);
+    }
+
+    query += ` ORDER BY upd.selected_date DESC, upd.created_at DESC`;
+
+    const result = await client.query(query, queryParams);
+    
+    res.json({
+      success: true,
+      data: result.rows,
+      total_count: result.rows.length
+    });
+
+  } catch (err) {
+    console.error('Error fetching user package dates:', err);
+    res.status(500).json({ 
+      success: false,
+      message: 'Failed to fetch user package dates due to a server error.' 
+    });
+  } finally {
+    client.release();
+  }
+});
+
+// ---- User Contact and Students Info Endpoint ----
+app.get('/api/user-contact-students', async (req, res) => {
+  if (!req.session.user || !req.session.user.email) {
+    return res.status(401).json({ message: 'Unauthorized: Please log in.' });
+  }
+
+  const userId = req.session.user.id;
+  const client = await pool.connect();
+  
+  try {
+    // Fetch user contact information
+    const userContactQuery = `
+      SELECT 
+        id,
+        email, 
+        phone, 
+        first_name, 
+        last_name, 
+        full_name,
+        username,
+        created_at
+      FROM users 
+      WHERE id = $1;
+    `;
+    const userContactResult = await client.query(userContactQuery, [userId]);
+    const userContactInfo = userContactResult.rows[0] || null;
+
+    // Fetch students information for attendees
+    const studentsQuery = `
+      SELECT 
+        s.id,
+        s.name,
+        s.relationship,
+        s.parent_id,
+        s.user_id,
+        u.email AS parent_email,
+        u.phone AS parent_phone,
+        u.first_name AS parent_first_name,
+        u.last_name AS parent_last_name,
+        u.full_name AS parent_full_name
+      FROM students s
+      LEFT JOIN users u ON s.parent_id = u.id
+      WHERE s.parent_id = $1
+      ORDER BY s.name ASC;
+    `;
+    const studentsResult = await client.query(studentsQuery, [userId]);
+    const studentsInfo = studentsResult.rows;
+
+    res.json({
+      success: true,
+      user_contact_info: userContactInfo,
+      students_info: studentsInfo,
+      total_students: studentsInfo.length
+    });
+
+  } catch (err) {
+    console.error('Error fetching user contact and students info:', err);
+    res.status(500).json({ 
+      success: false,
+      message: 'Failed to fetch user contact and students info due to a server error.' 
+    });
   } finally {
     client.release();
   }
