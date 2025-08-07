@@ -708,6 +708,26 @@ async function ensureStudentsTable() {
       console.log('Column check/modification not needed or failed:', columnErr.message);
     }
     
+    // Check if 'created_at' column exists and add it if missing
+    try {
+      const checkCreatedAtColumnQuery = `
+        SELECT column_name 
+        FROM information_schema.columns 
+        WHERE table_schema = 'public' AND table_name='students' AND column_name='created_at';
+      `;
+      const { rows } = await client.query(checkCreatedAtColumnQuery);
+      
+      if (rows.length === 0) {
+        console.log('"created_at" column not found in "students" table. Adding column...');
+        await client.query('ALTER TABLE students ADD COLUMN created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;');
+        console.log('"created_at" column added successfully to "students" table.');
+      } else {
+        console.log('"created_at" column already exists in "students" table.');
+      }
+    } catch (columnErr) {
+      console.log('Created_at column check/modification not needed or failed:', columnErr.message);
+    }
+    
     // Check if the relationship check constraint exists and update it if needed
     try {
       // Drop the existing constraint if it exists
@@ -13517,7 +13537,6 @@ app.get('/api/users', async (req, res) => {
         COALESCE(u.first_name || ' ' || u.last_name, u.full_name, 'Unknown User') AS name,
         u.email,
         u.phone,
-        u.created_at,
         'Parent' AS relationship,
         u.id AS parent_id
       FROM users u
@@ -13530,7 +13549,6 @@ app.get('/api/users', async (req, res) => {
         s.name,
         u.email,
         u.phone,
-        s.created_at,
         COALESCE(s.relationship, 'Child') AS relationship,
         s.user_id AS parent_id
       FROM students s
