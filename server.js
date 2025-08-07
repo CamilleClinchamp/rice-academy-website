@@ -866,7 +866,10 @@ ensureCartsTable().catch(err => {
   // process.exit(1); // Optionally exit if schema setup is critical
 });
 
-// Enhanced Session Store Initialization with better connection management
+// Enhanced Session Store Initialization with persistent connection management
+let sessionStoreReady = false;
+let sessionStoreClient = null;
+
 const sessionStore = new pgSession({
   pool: pool, // Pass the pool instance
   tableName: 'user_sessions',
@@ -877,6 +880,8 @@ const sessionStore = new pgSession({
   // Enhanced error handling
   onError: (err) => {
     console.error('🔍 Session store error:', err);
+    sessionStoreReady = false;
+    sessionStoreClient = null;
     // Attempt to reconnect on error
     setTimeout(() => {
       console.log('🔄 Attempting session store reconnection after error...');
@@ -904,6 +909,10 @@ const sessionStore = new pgSession({
   try {
     console.log('🔧 Initializing session store connection...');
     
+    // Get a client from the pool and keep it alive
+    sessionStoreClient = await pool.connect();
+    console.log('✅ Session store client acquired');
+    
     // Test the session store connection
     await new Promise((resolve, reject) => {
       sessionStore.get('init-test', (err, session) => {
@@ -912,6 +921,7 @@ const sessionStore = new pgSession({
           reject(err);
         } else {
           console.log('✅ Session store initialization successful');
+          sessionStoreReady = true;
           resolve();
         }
       });
@@ -920,19 +930,24 @@ const sessionStore = new pgSession({
     console.log('✅ Session store is ready for use');
   } catch (error) {
     console.error('❌ Session store initialization error:', error);
+    sessionStoreReady = false;
+    sessionStoreClient = null;
     // Don't exit, let the reconnection mechanism handle it
   }
 })();
 
-// Enhanced session store event handlers
+// Enhanced session store event handlers with connection state management
 sessionStore.on('connect', () => {
   console.log('✅ Session store connected successfully');
+  sessionStoreReady = true;
   sessionStoreReconnectAttempts = 0; // Reset counter on successful connection
 });
 
 sessionStore.on('disconnect', () => {
   console.log('⚠️ Session store disconnected');
   console.log('⚠️ This will cause session data to be lost. Users will need to re-login.');
+  sessionStoreReady = false;
+  sessionStoreClient = null;
   // Immediately attempt reconnection
   setTimeout(attemptSessionStoreReconnection, 1000);
 });
@@ -940,6 +955,8 @@ sessionStore.on('disconnect', () => {
 sessionStore.on('error', (err) => {
   console.error('❌ Session store error:', err);
   console.error('❌ This may cause session data loss. Check your database connection.');
+  sessionStoreReady = false;
+  sessionStoreClient = null;
   // Attempt reconnection on error
   setTimeout(attemptSessionStoreReconnection, 2000);
 });
@@ -948,7 +965,7 @@ sessionStore.on('error', (err) => {
 let sessionStoreReconnectAttempts = 0;
 const maxReconnectAttempts = 10; // Increased max attempts
 
-function attemptSessionStoreReconnection() {
+async function attemptSessionStoreReconnection() {
   if (sessionStoreReconnectAttempts >= maxReconnectAttempts) {
     console.error('❌ Max session store reconnection attempts reached. Manual intervention required.');
     return;
@@ -960,41 +977,40 @@ function attemptSessionStoreReconnection() {
   // Enhanced reconnection logic
   try {
     // Test the database connection first
-    pool.query("SELECT 1")
-      .then(() => {
-        console.log('✅ Database connection is alive during reconnection attempt');
-        
-        // Try to access the session table
-        return pool.query("SELECT COUNT(*) FROM user_sessions");
-      })
-      .then(() => {
-        console.log('✅ Session table is accessible during reconnection attempt');
-        
-        // Test session store functionality
-        return new Promise((resolve, reject) => {
-          sessionStore.get('test-session-id', (err, session) => {
-            if (err) {
-              console.warn('⚠️ Session store get test failed:', err.message);
-            } else {
-              console.log('✅ Session store get operation working');
-            }
-            resolve();
-          });
-        });
-      })
-      .then(() => {
-        console.log('🔄 Session store reconnection attempt completed successfully');
-        sessionStoreReconnectAttempts = 0; // Reset counter on success
-      })
-      .catch((err) => {
-        console.error('❌ Session store reconnection failed:', err.message);
-        
-        // Schedule another attempt with exponential backoff
-        const delay = Math.min(5000 * Math.pow(2, sessionStoreReconnectAttempts - 1), 30000);
-        setTimeout(attemptSessionStoreReconnection, delay);
+    await pool.query("SELECT 1");
+    console.log('✅ Database connection is alive during reconnection attempt');
+    
+    // Try to access the session table
+    await pool.query("SELECT COUNT(*) FROM user_sessions");
+    console.log('✅ Session table is accessible during reconnection attempt');
+    
+    // Get a new client from the pool
+    if (sessionStoreClient) {
+      sessionStoreClient.release();
+    }
+    sessionStoreClient = await pool.connect();
+    console.log('✅ Session store client reacquired');
+    
+    // Test session store functionality
+    await new Promise((resolve, reject) => {
+      sessionStore.get('test-session-id', (err, session) => {
+        if (err) {
+          console.warn('⚠️ Session store get test failed:', err.message);
+          reject(err);
+        } else {
+          console.log('✅ Session store get operation working');
+          resolve();
+        }
       });
+    });
+    
+    console.log('🔄 Session store reconnection attempt completed successfully');
+    sessionStoreReady = true;
+    sessionStoreReconnectAttempts = 0; // Reset counter on success
   } catch (err) {
     console.error('❌ Session store reconnection failed:', err.message);
+    sessionStoreReady = false;
+    sessionStoreClient = null;
     
     // Schedule another attempt with exponential backoff
     const delay = Math.min(5000 * Math.pow(2, sessionStoreReconnectAttempts - 1), 30000);
@@ -1004,8 +1020,8 @@ function attemptSessionStoreReconnection() {
 
 // Enhanced periodic session store health check
 setInterval(() => {
-  if (!sessionStore.client) {
-    console.warn('⚠️ Periodic health check: Session store client not available');
+  if (!sessionStoreReady || !sessionStoreClient) {
+    console.warn('⚠️ Periodic health check: Session store not ready or client not available');
     attemptSessionStoreReconnection();
   } else {
     // Test session store functionality with timeout
@@ -1876,9 +1892,13 @@ app.use((req, res, next) => {
     console.log('🔍 Session store client:', req.sessionStore.client ? 'Available' : 'Not available');
   }
   
-  // Log session store health
-  if (!sessionStore.client) {
-    console.warn('⚠️ Session store client not available in middleware');
+  // Log session store health with new state tracking
+  if (!sessionStoreReady || !sessionStoreClient) {
+    console.warn('⚠️ Session store not ready or client not available in middleware');
+    console.warn('⚠️ Session store ready:', sessionStoreReady);
+    console.warn('⚠️ Session store client:', sessionStoreClient ? 'Available' : 'Not available');
+  } else {
+    console.log('✅ Session store is healthy in middleware');
   }
   
   next();
