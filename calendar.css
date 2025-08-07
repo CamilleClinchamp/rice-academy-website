@@ -632,6 +632,59 @@
   margin: 0 0.25rem;
 }
 
+/* Coach selection styles */
+.coach-selection-container {
+  border: 2px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 1rem;
+  background: white;
+  transition: all 0.3s ease;
+}
+
+.coach-selection-container:hover {
+  border-color: #d1d5db;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.coach-selection-container:focus-within {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+}
+
+.coach-checkboxes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.75rem;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.coach-checkbox-item {
+  display: flex;
+  align-items: center;
+  padding: 0.5rem;
+  border-radius: 8px;
+  transition: background-color 0.2s ease;
+}
+
+.coach-checkbox-item:hover {
+  background-color: #f3f4f6;
+}
+
+.coach-checkbox-item input[type="checkbox"] {
+  margin-right: 0.5rem;
+  width: 16px;
+  height: 16px;
+  accent-color: #3b82f6;
+}
+
+.coach-checkbox-item label {
+  font-size: 0.875rem;
+  color: #374151;
+  cursor: pointer;
+  flex: 1;
+}
+
 /* Time picker responsive design */
 @media (max-width: 768px) {
   .time-picker-container {
@@ -647,6 +700,10 @@
   
   .time-separator {
     display: none;
+  }
+  
+  .coach-checkboxes {
+    grid-template-columns: 1fr;
   }
 }
 

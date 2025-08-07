@@ -11935,6 +11935,51 @@ ensureUserPackageDatesTable().catch(err => {
   console.error('Failed to ensure user_package_dates table:', err.stack);
 });
 
+// Ensure classes table exists
+async function ensureClassesTable() {
+  const client = await pool.connect();
+  try {
+    const checkTableQuery = `
+      SELECT EXISTS (
+        SELECT FROM information_schema.tables 
+        WHERE table_schema = 'public' AND table_name = 'classes'
+      );
+    `;
+    const { rows } = await client.query(checkTableQuery);
+    
+    if (!rows[0].exists) {
+      const createTableQuery = `
+        CREATE TABLE classes (
+          id SERIAL PRIMARY KEY,
+          type VARCHAR(50) NOT NULL,
+          date DATE NOT NULL,
+          start_time TIME NOT NULL,
+          end_time TIME NOT NULL,
+          coach_ids TEXT,
+          students TEXT,
+          notes TEXT,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        );
+      `;
+      await client.query(createTableQuery);
+      console.log('Table "classes" created successfully.');
+    } else {
+      console.log('Table "classes" already exists.');
+    }
+  } catch (err) {
+    console.error('Error ensuring classes table schema:', err.stack);
+  } finally {
+    if (client) {
+      client.release();
+    }
+  }
+}
+
+ensureClassesTable().catch(err => {
+  console.error('Failed to ensure classes table:', err.stack);
+});
+
 // API endpoint for fetching package data
 app.get('/api/packages', async (req, res) => {
   // Basic admin check, adjust as necessary for your auth system
@@ -14097,6 +14142,122 @@ app.get('/api/coach/schedule', async (req, res) => {
       success: false, 
       error: 'Failed to fetch schedule data' 
     });
+  }
+});
+
+// Classes API endpoints
+app.get('/api/classes', async (req, res) => {
+  try {
+    const client = await pool.connect();
+    const query = `
+      SELECT c.*
+      FROM classes c
+      ORDER BY c.date, c.start_time
+    `;
+    const result = await client.query(query);
+    
+    // Process coach names from coach_ids
+    const processedRows = result.rows.map(row => {
+      let coachNames = [];
+      if (row.coach_ids) {
+        try {
+          const coachIds = JSON.parse(row.coach_ids);
+          // For now, we'll just show the coach IDs
+          // In a full implementation, you'd join with users table
+          coachNames = coachIds.map(id => `Coach ${id}`).join(', ');
+        } catch (e) {
+          coachNames = 'Invalid coach data';
+        }
+      }
+      return {
+        ...row,
+        coach_name: coachNames || 'No coach assigned'
+      };
+    });
+    
+    client.release();
+    res.json(processedRows);
+  } catch (err) {
+    console.error('Error fetching classes:', err);
+    res.status(500).json({ error: 'Failed to fetch classes' });
+  }
+});
+
+app.post('/api/classes', async (req, res) => {
+  try {
+    const { type, date, start_time, end_time, coach_ids, students, notes } = req.body;
+    
+    if (!type || !date || !start_time || !end_time) {
+      return res.status(400).json({ error: 'Missing required fields' });
+    }
+    
+    const client = await pool.connect();
+    const query = `
+      INSERT INTO classes (type, date, start_time, end_time, coach_ids, students, notes)
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
+      RETURNING *
+    `;
+    const coachIdsJson = coach_ids ? JSON.stringify(coach_ids) : null;
+    const values = [type, date, start_time, end_time, coachIdsJson, students || null, notes || null];
+    const result = await client.query(query, values);
+    client.release();
+    
+    res.status(201).json(result.rows[0]);
+  } catch (err) {
+    console.error('Error creating class:', err);
+    res.status(500).json({ error: 'Failed to create class' });
+  }
+});
+
+app.put('/api/classes/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { type, date, start_time, end_time, coach_ids, students, notes } = req.body;
+    
+    if (!type || !date || !start_time || !end_time) {
+      return res.status(400).json({ error: 'Missing required fields' });
+    }
+    
+    const client = await pool.connect();
+    const query = `
+      UPDATE classes 
+      SET type = $1, date = $2, start_time = $3, end_time = $4, coach_ids = $5, students = $6, notes = $7, updated_at = CURRENT_TIMESTAMP
+      WHERE id = $8
+      RETURNING *
+    `;
+    const coachIdsJson = coach_ids ? JSON.stringify(coach_ids) : null;
+    const values = [type, date, start_time, end_time, coachIdsJson, students || null, notes || null, id];
+    const result = await client.query(query, values);
+    client.release();
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Class not found' });
+    }
+    
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error('Error updating class:', err);
+    res.status(500).json({ error: 'Failed to update class' });
+  }
+});
+
+app.delete('/api/classes/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    const client = await pool.connect();
+    const query = 'DELETE FROM classes WHERE id = $1 RETURNING *';
+    const result = await client.query(query, [id]);
+    client.release();
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Class not found' });
+    }
+    
+    res.json({ message: 'Class deleted successfully' });
+  } catch (err) {
+    console.error('Error deleting class:', err);
+    res.status(500).json({ error: 'Failed to delete class' });
   }
 });
 
