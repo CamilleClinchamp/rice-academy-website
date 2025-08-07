@@ -939,26 +939,22 @@
       addToCartBtn.textContent = "Added to Cart!";
       addToCartBtn.disabled = true;
       
-      // Reset form to first step after adding to cart
+      // Redirect to first page after adding to cart
       setTimeout(() => {
         addToCartBtn.textContent = originalText;
         addToCartBtn.disabled = false;
         
-        // Show reset notification
+        // Show redirect notification
         const notification = document.createElement('div');
         notification.className = 'fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
-        notification.textContent = 'Form reset to start new booking!';
+        notification.textContent = 'Item added to cart! Redirecting to booking page...';
         document.body.appendChild(notification);
         
         setTimeout(() => {
           notification.remove();
-        }, 3000);
-        
-        // Reset form to first step
-        resetBookingForm();
-        
-        // Scroll to top of the page for better UX
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+          // Redirect to the first page of booking.html
+          window.location.href = 'booking.html';
+        }, 1500);
       }, 2000);
     });
 
