@@ -3812,17 +3812,26 @@ app.post('/api/coach/login', async (req, res) => {
     console.log(`🔍 Full session object after login:`, req.session);
     console.log(`🔍 Session ID after login:`, req.sessionID);
     
-    res.status(200).json({
-      success: true,
-      message: 'Coach login successful',
-      coach: {
-        id: coach.id,
-        firstName: coach.full_name.split(' ')[0] || coach.full_name,
-        lastName: coach.full_name.split(' ').slice(1).join(' ') || '',
-        fullName: coach.full_name,
-        username: coach.username,
-        phone: coach.phone,
-        isCoach: true
+    // Force save the session to ensure it's persisted
+    req.session.save((err) => {
+      if (err) {
+        console.error('🔍 Error saving session:', err);
+        res.status(500).json({ message: 'Server error during login' });
+      } else {
+        console.log('🔍 Session saved successfully');
+        res.status(200).json({
+          success: true,
+          message: 'Coach login successful',
+          coach: {
+            id: coach.id,
+            firstName: coach.full_name.split(' ')[0] || coach.full_name,
+            lastName: coach.full_name.split(' ').slice(1).join(' ') || '',
+            fullName: coach.full_name,
+            username: coach.username,
+            phone: coach.phone,
+            isCoach: true
+          }
+        });
       }
     });
     
@@ -12690,6 +12699,42 @@ app.get('/api/debug/session-test', (req, res) => {
     sessionData: req.session,
     sessionID: req.sessionID,
     cookies: req.headers.cookie
+  });
+});
+
+// Test endpoint to manually create a coach session
+app.get('/api/debug/create-coach-session', (req, res) => {
+  console.log('🔍 ===== CREATING TEST COACH SESSION =====');
+  
+  // Set up a test coach session
+  req.session.coachId = '4';
+  req.session.coachName = 'Ricardo Carvajalino';
+  req.session.user = {
+    id: 4,
+    full_name: 'Ricardo Carvajalino',
+    username: 'carvajal6715',
+    phone: '+16827022027',
+    isCoach: true,
+    isAdmin: false
+  };
+  
+  console.log('🔍 Test session created:', req.session);
+  console.log('🔍 Session ID:', req.sessionID);
+  
+  // Force save the session
+  req.session.save((err) => {
+    if (err) {
+      console.error('🔍 Error saving test session:', err);
+      res.status(500).json({ error: 'Failed to save session' });
+    } else {
+      console.log('🔍 Test session saved successfully');
+      res.json({
+        success: true,
+        message: 'Test coach session created',
+        sessionID: req.sessionID,
+        sessionData: req.session
+      });
+    }
   });
 });
 
