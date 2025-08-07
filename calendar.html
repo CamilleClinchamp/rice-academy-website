@@ -113,6 +113,19 @@
           <div class="form-group">
             <label class="form-label required">Date</label>
             <input type="date" id="classDate" class="form-input" required>
+            <div class="mt-2">
+              <label class="flex items-center">
+                <input type="checkbox" id="multiDayEvent" class="mr-2 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                <span class="text-sm text-gray-600">Create this event for multiple days</span>
+              </label>
+            </div>
+          </div>
+          
+          <div class="form-group" id="multiDayOptions" style="display: none;">
+            <label class="form-label">Select Additional Days</label>
+            <div class="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto p-3 border border-gray-200 rounded-lg">
+              <!-- Days will be populated dynamically -->
+            </div>
           </div>
           
           <div class="form-group">
@@ -242,6 +255,17 @@
       initializeCalendar();
       loadCoaches();
       loadClasses();
+      
+      // Add multi-day event listener
+      document.getElementById('multiDayEvent').addEventListener('change', function() {
+        const multiDayOptions = document.getElementById('multiDayOptions');
+        if (this.checked) {
+          populateMultiDayOptions();
+          multiDayOptions.style.display = 'block';
+        } else {
+          multiDayOptions.style.display = 'none';
+        }
+      });
     });
 
     // Initialize FullCalendar
@@ -261,6 +285,11 @@
         dayMaxEvents: true,
         weekends: true,
         events: [],
+        select: function(info) {
+          // Store selected dates for multi-day event creation
+          window.selectedDates = info.startStr;
+          openCreateClassModal(info.startStr);
+        },
         eventClick: function(info) {
           showEventDetails(info.event);
         },
@@ -508,6 +537,10 @@
         document.getElementById('classDate').value = new Date().toISOString().split('T')[0];
       }
       
+      // Reset multi-day options
+      document.getElementById('multiDayOptions').style.display = 'none';
+      document.getElementById('multiDayEvent').checked = false;
+      
       document.getElementById('createClassModal').style.display = 'block';
     }
 
@@ -606,24 +639,48 @@
         const url = isEditMode ? `/api/classes/${selectedEvent.id}` : '/api/classes';
         const method = isEditMode ? 'PUT' : 'POST';
         
-        const response = await fetch(url, {
-          method: method,
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify(formData)
-        });
+        // Check if multi-day event is enabled
+        const isMultiDay = document.getElementById('multiDayEvent').checked;
+        const additionalDays = isMultiDay ? getSelectedAdditionalDays() : [];
         
-        if (response.ok) {
-          const result = await response.json();
+        if (isMultiDay && additionalDays.length === 0) {
+          showNotification('Please select at least one additional day', 'error');
+          return;
+        }
+        
+        // Create events for all selected days
+        const allDays = [formData.date, ...additionalDays];
+        let successCount = 0;
+        
+        for (const day of allDays) {
+          const eventData = {
+            ...formData,
+            date: day
+          };
+          
+          const response = await fetch(url, {
+            method: method,
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(eventData)
+          });
+          
+          if (response.ok) {
+            successCount++;
+          }
+        }
+        
+        if (successCount === allDays.length) {
           closeCreateClassModal();
           loadClasses(); // Reload all classes
           showNotification(
-            isEditMode ? 'Class updated successfully' : 'Class created successfully',
+            isEditMode ? 'Class updated successfully' : 
+            `Class created successfully for ${allDays.length} day${allDays.length > 1 ? 's' : ''}`,
             'success'
           );
         } else {
-          throw new Error('Failed to save class');
+          throw new Error('Failed to save some classes');
         }
       } catch (error) {
         console.error('Error saving class:', error);
@@ -631,6 +688,37 @@
       }
     });
 
+    // Populate multi-day options
+    function populateMultiDayOptions() {
+      const container = document.querySelector('#multiDayOptions .grid');
+      const startDate = new Date(document.getElementById('classDate').value);
+      container.innerHTML = '';
+      
+      // Generate options for the next 30 days
+      for (let i = 1; i <= 30; i++) {
+        const date = new Date(startDate);
+        date.setDate(date.getDate() + i);
+        
+        const dateStr = date.toISOString().split('T')[0];
+        const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
+        const monthDay = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        
+        const checkbox = document.createElement('div');
+        checkbox.className = 'flex items-center';
+        checkbox.innerHTML = `
+          <input type="checkbox" id="day_${dateStr}" value="${dateStr}" class="mr-2 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+          <label for="day_${dateStr}" class="text-sm text-gray-700 cursor-pointer">${dayName}, ${monthDay}</label>
+        `;
+        container.appendChild(checkbox);
+      }
+    }
+    
+    // Get selected additional days
+    function getSelectedAdditionalDays() {
+      const checkboxes = document.querySelectorAll('#multiDayOptions input[type="checkbox"]:checked');
+      return Array.from(checkboxes).map(cb => cb.value);
+    }
+    
     // Show notification
     function showNotification(message, type = 'info') {
       // Create notification element
