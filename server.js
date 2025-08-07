@@ -13536,7 +13536,6 @@ app.get('/api/users', async (req, res) => {
         u.id,
         COALESCE(u.first_name || ' ' || u.last_name, u.full_name, 'Unknown User') AS name,
         u.email,
-        u.phone,
         'Parent' AS relationship,
         u.id AS parent_id
       FROM users u
@@ -13545,10 +13544,9 @@ app.get('/api/users', async (req, res) => {
       UNION ALL
       
       SELECT 
-        s.id,
+        s.id + 1000000,
         s.name,
         u.email,
-        u.phone,
         COALESCE(s.relationship, 'Child') AS relationship,
         s.user_id AS parent_id
       FROM students s
