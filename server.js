@@ -866,6 +866,87 @@ ensureCartsTable().catch(err => {
   // process.exit(1); // Optionally exit if schema setup is critical
 });
 
+// Function to ensure 'users' table exists
+async function ensureUsersTable() {
+  let client;
+  try {
+    client = await pool.connect();
+    const createUsersTableQuery = `
+      CREATE TABLE IF NOT EXISTS users (
+          id SERIAL PRIMARY KEY,
+          first_name TEXT,
+          last_name TEXT,
+          full_name TEXT,
+          email TEXT UNIQUE,
+          phone TEXT,
+          username TEXT UNIQUE,
+          password_hash TEXT,
+          is_admin BOOLEAN DEFAULT FALSE,
+          is_coach BOOLEAN DEFAULT FALSE,
+          stripe_customer_id TEXT,
+          stripe_payment_method_id TEXT,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+    `;
+    await client.query(createUsersTableQuery);
+    console.log('Table "users" is ready (created if it did not exist).');
+    
+    // Check if 'stripe_customer_id' column exists and add it if missing
+    try {
+      const checkStripeCustomerColumnQuery = `
+        SELECT column_name 
+        FROM information_schema.columns 
+        WHERE table_schema = 'public' AND table_name='users' AND column_name='stripe_customer_id';
+      `;
+      const { rows } = await client.query(checkStripeCustomerColumnQuery);
+      
+      if (rows.length === 0) {
+        console.log('"stripe_customer_id" column not found in "users" table. Adding column...');
+        await client.query('ALTER TABLE users ADD COLUMN stripe_customer_id TEXT;');
+        console.log('"stripe_customer_id" column added successfully to "users" table.');
+      } else {
+        console.log('"stripe_customer_id" column already exists in "users" table.');
+      }
+    } catch (columnErr) {
+      console.log('Column check/modification not needed or failed:', columnErr.message);
+    }
+    
+    // Check if 'stripe_payment_method_id' column exists and add it if missing
+    try {
+      const checkStripePaymentMethodColumnQuery = `
+        SELECT column_name 
+        FROM information_schema.columns 
+        WHERE table_schema = 'public' AND table_name='users' AND column_name='stripe_payment_method_id';
+      `;
+      const { rows } = await client.query(checkStripePaymentMethodColumnQuery);
+      
+      if (rows.length === 0) {
+        console.log('"stripe_payment_method_id" column not found in "users" table. Adding column...');
+        await client.query('ALTER TABLE users ADD COLUMN stripe_payment_method_id TEXT;');
+        console.log('"stripe_payment_method_id" column added successfully to "users" table.');
+      } else {
+        console.log('"stripe_payment_method_id" column already exists in "users" table.');
+      }
+    } catch (columnErr) {
+      console.log('Column check/modification not needed or failed:', columnErr.message);
+    }
+    
+  } catch (err) {
+    console.error('Error creating "users" table:', err.stack);
+  } finally {
+    if (client) {
+      client.release();
+    }
+  }
+}
+
+// Call this function at startup
+ensureUsersTable().catch(err => {
+  console.error('Failed to ensure users schema:', err.stack);
+  // process.exit(1); // Optionally exit if schema setup is critical
+});
+
 // Enhanced Session Store Initialization with persistent connection management
 let sessionStoreReady = false;
 let sessionStoreClient = null;
