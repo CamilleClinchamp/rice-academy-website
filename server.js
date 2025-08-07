@@ -1532,7 +1532,7 @@ app.options('*', cors()); // Handle pre-flight requests for all routes
 app.use(session({
   store: sessionStore, // Use the pg-backed store
   secret: process.env.SESSION_SECRET || 'test-secret', // Provide a default for testing
-  resave: false,
+  resave: true, // Changed to true to ensure sessions are saved
   saveUninitialized: false,
   cookie: {
     httpOnly: true,
@@ -1541,6 +1541,16 @@ app.use(session({
     maxAge: 86400000 // 24 hours
   }
 }));
+
+// Add session debugging middleware
+app.use((req, res, next) => {
+  console.log('🔍 ===== SESSION MIDDLEWARE DEBUG =====');
+  console.log('🔍 Session ID:', req.sessionID);
+  console.log('🔍 Session exists:', !!req.session);
+  console.log('🔍 Session keys:', req.session ? Object.keys(req.session) : []);
+  console.log('🔍 Session store:', !!req.sessionStore);
+  next();
+});
 
 // Other Global Middleware
 // HTTPS Redirect (should be placed before routes and static serving if possible)
@@ -3813,12 +3823,24 @@ app.post('/api/coach/login', async (req, res) => {
     console.log(`🔍 Session ID after login:`, req.sessionID);
     
     // Force save the session to ensure it's persisted
+    console.log('🔍 About to save session with data:', req.session);
     req.session.save((err) => {
       if (err) {
         console.error('🔍 Error saving session:', err);
         res.status(500).json({ message: 'Server error during login' });
       } else {
         console.log('🔍 Session saved successfully');
+        console.log('🔍 Session ID after save:', req.sessionID);
+        
+        // Verify the session was saved by trying to reload it
+        req.session.reload((reloadErr) => {
+          if (reloadErr) {
+            console.error('🔍 Error reloading session:', reloadErr);
+          } else {
+            console.log('🔍 Session reloaded successfully:', req.session);
+          }
+        });
+        
         res.status(200).json({
           success: true,
           message: 'Coach login successful',
@@ -12736,6 +12758,50 @@ app.get('/api/debug/create-coach-session', (req, res) => {
       });
     }
   });
+});
+
+// Test endpoint to check session store directly
+app.get('/api/debug/test-session-store', async (req, res) => {
+  console.log('🔍 ===== TESTING SESSION STORE =====');
+  
+  try {
+    // Test if we can access the session store
+    const sessionStore = req.sessionStore;
+    console.log('🔍 Session store available:', !!sessionStore);
+    
+    if (sessionStore) {
+      // Try to get all sessions
+      const allSessions = await new Promise((resolve, reject) => {
+        sessionStore.all((err, sessions) => {
+          if (err) {
+            console.error('🔍 Error getting all sessions:', err);
+            reject(err);
+          } else {
+            console.log('🔍 All sessions:', sessions);
+            resolve(sessions);
+          }
+        });
+      });
+      
+      res.json({
+        success: true,
+        sessionStoreAvailable: true,
+        totalSessions: Object.keys(allSessions).length,
+        sessions: allSessions
+      });
+    } else {
+      res.json({
+        success: false,
+        sessionStoreAvailable: false
+      });
+    }
+  } catch (error) {
+    console.error('🔍 Error testing session store:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
 });
 
 // Coach Schedule API endpoint
