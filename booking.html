@@ -1734,10 +1734,23 @@
            }
          };
          
+         // Extract base program name from specific program name
+         let baseProgram = program;
+         if (program.includes('High Performance')) {
+           baseProgram = 'High Performance';
+         } else if (program.includes('Kids Camp')) {
+           baseProgram = 'Kids Camp';
+         } else if (program.includes('Adult Clinic')) {
+           baseProgram = 'Adult Clinic';
+         } else if (program.includes('Private')) {
+           baseProgram = 'Private';
+         }
+         
          console.log('🔍 [DEBUG] getPriceId called with:', { program, packageName });
+         console.log('🔍 [DEBUG] Base program extracted:', baseProgram);
          console.log('🔍 [DEBUG] Available programs:', Object.keys(priceMap));
-         console.log('🔍 [DEBUG] Available packages for', program + ':', priceMap[program] ? Object.keys(priceMap[program]) : 'Program not found');
-         const result = priceMap[program]?.[packageName] || null;
+         console.log('🔍 [DEBUG] Available packages for', baseProgram + ':', priceMap[baseProgram] ? Object.keys(priceMap[baseProgram]) : 'Program not found');
+         const result = priceMap[baseProgram]?.[packageName] || null;
          console.log('🔍 [DEBUG] getPriceId result:', result);
          return result;
        }

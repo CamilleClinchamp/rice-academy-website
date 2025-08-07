@@ -722,10 +722,23 @@
           }
         };
         
+        // Extract base program name from specific program name
+        let baseProgram = program;
+        if (program.includes('High Performance')) {
+          baseProgram = 'High Performance';
+        } else if (program.includes('Kids Camp')) {
+          baseProgram = 'Kids Camp';
+        } else if (program.includes('Adult Clinic')) {
+          baseProgram = 'Adult Clinic';
+        } else if (program.includes('Private')) {
+          baseProgram = 'Private';
+        }
+        
         console.log('🔍 [DEBUG] getPriceId called with:', { program, packageName });
+        console.log('🔍 [DEBUG] Base program extracted:', baseProgram);
         console.log('🔍 [DEBUG] Available programs:', Object.keys(priceMap));
-        console.log('🔍 [DEBUG] Available packages for', program + ':', priceMap[program] ? Object.keys(priceMap[program]) : 'Program not found');
-        const result = priceMap[program]?.[packageName] || null;
+        console.log('🔍 [DEBUG] Available packages for', baseProgram + ':', priceMap[baseProgram] ? Object.keys(priceMap[baseProgram]) : 'Program not found');
+        const result = priceMap[baseProgram]?.[packageName] || null;
         console.log('🔍 [DEBUG] getPriceId result:', result);
         return result;
       }
@@ -856,11 +869,31 @@
             const packageName = programTitle;
             let programName;
 
-            if (programTitle.toLowerCase().includes("high performance")) programName = "High Performance";
-            else if (programTitle.toLowerCase().includes("kids camp")) programName = "Kids Camp";
-            else if (programTitle.toLowerCase().includes("adult clinic")) programName = "Adult Clinic";
-            else if (programTitle.toLowerCase().includes("private")) programName = "Private";
-            else {
+            if (programTitle.toLowerCase().includes("high performance")) {
+                if (programTitle.toLowerCase().includes("5 classes") || programTitle.toLowerCase().includes("5/wk")) {
+                    programName = "High Performance - 5 Classes / Week";
+                } else if (programTitle.toLowerCase().includes("4 classes") || programTitle.toLowerCase().includes("4/wk")) {
+                    programName = "High Performance - 4 Classes / Week";
+                } else if (programTitle.toLowerCase().includes("2 classes") || programTitle.toLowerCase().includes("2/wk")) {
+                    programName = "High Performance - 2 Classes / Week";
+                } else if (programTitle.toLowerCase().includes("day pass") || programTitle.toLowerCase().includes("single day")) {
+                    programName = "High Performance - Day Pass";
+                } else {
+                    programName = "High Performance";
+                }
+            } else if (programTitle.toLowerCase().includes("kids camp")) {
+                if (programTitle.toLowerCase().includes("weekly") || programTitle.toLowerCase().includes("3/wk")) {
+                    programName = "Kids Camp - Weekly (3/wk)";
+                } else if (programTitle.toLowerCase().includes("day pass") || programTitle.toLowerCase().includes("single day")) {
+                    programName = "Kids Camp - Day Pass";
+                } else {
+                    programName = "Kids Camp";
+                }
+            } else if (programTitle.toLowerCase().includes("adult clinic")) {
+                programName = "Adult Clinic - Day Pass";
+            } else if (programTitle.toLowerCase().includes("private")) {
+                programName = "Private Lesson";
+            } else {
                 console.error("Could not determine program type from title:", programTitle);
                 throw new Error("Invalid program type.");
             }
@@ -868,6 +901,7 @@
             // Get the price ID for this program/package combination
             console.log('🔍 [DEBUG] Program name:', programName);
             console.log('🔍 [DEBUG] Package name:', packageName);
+            console.log('🔍 [DEBUG] Program title from button:', programTitle);
             const priceId = getPriceId(programName, packageName);
             console.log('🔍 [DEBUG] Price ID:', priceId);
             const basePriceInCents = getStripePriceAmount(priceId);
@@ -886,17 +920,17 @@
 
             // Determine totalLessons
             let totalLessons = 0;
-            if (programName === "High Performance") {
-                if (packageName.includes("2 classes/week") || packageName.includes("2/wk")) totalLessons = 8;
-                else if (packageName.includes("4 classes/week") || packageName.includes("4/wk")) totalLessons = 16;
-                else if (packageName.includes("5 classes/week") || packageName.includes("5/wk")) totalLessons = 20;
-                else if (packageName.includes("Day Pass") || packageName.includes("Single Day")) totalLessons = 1;
-            } else if (programName === "Kids Camp") {
-                if (packageName.includes("3 classes/week") || packageName.includes("Monthly (3/wk)")) totalLessons = 12;
-                else if (packageName.includes("Day Pass") || packageName.includes("Single Day")) totalLessons = 1;
-            } else if (programName === "Adult Clinic") {
+            if (programName.includes("High Performance")) {
+                if (programName.includes("5 Classes") || programName.includes("5/wk") || programName.includes("5 per week")) totalLessons = 5;
+                else if (programName.includes("4 Classes") || programName.includes("4/wk") || programName.includes("4 per week")) totalLessons = 4;
+                else if (programName.includes("2 Classes") || programName.includes("2/wk") || programName.includes("2 per week")) totalLessons = 2;
+                else if (programName.includes("Day Pass") || programName.includes("Single day")) totalLessons = 1;
+            } else if (programName.includes("Kids Camp")) {
+                if (programName.includes("Weekly") || programName.includes("3/wk") || programName.includes("3 per week")) totalLessons = 3;
+                else if (programName.includes("Day Pass") || programName.includes("Single day")) totalLessons = 1;
+            } else if (programName.includes("Adult Clinic")) {
                 totalLessons = 1;
-            } else if (programName === "Private") {
+            } else if (programName.includes("Private")) {
                 totalLessons = 1;
             }
 
