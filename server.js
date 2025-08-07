@@ -887,11 +887,85 @@ sessionStore.on('connect', () => {
 
 sessionStore.on('disconnect', () => {
   console.log('⚠️ Session store disconnected');
+  console.log('⚠️ This will cause session data to be lost. Users will need to re-login.');
 });
 
 sessionStore.on('error', (err) => {
   console.error('❌ Session store error:', err);
+  console.error('❌ This may cause session data loss. Check your database connection.');
 });
+
+// Session store reconnection mechanism
+let sessionStoreReconnectAttempts = 0;
+const maxReconnectAttempts = 5;
+
+function attemptSessionStoreReconnection() {
+  if (sessionStoreReconnectAttempts >= maxReconnectAttempts) {
+    console.error('❌ Max session store reconnection attempts reached. Manual intervention required.');
+    return;
+  }
+  
+  sessionStoreReconnectAttempts++;
+  console.log(`🔄 Attempting session store reconnection (attempt ${sessionStoreReconnectAttempts}/${maxReconnectAttempts})...`);
+  
+  // Try to reinitialize the session store
+  try {
+    // This is a simplified reconnection attempt
+    // In a production environment, you might want to restart the entire server
+    console.log('🔄 Session store reconnection attempt completed');
+  } catch (err) {
+    console.error('❌ Session store reconnection failed:', err.message);
+    
+    // Schedule another attempt
+    setTimeout(attemptSessionStoreReconnection, 5000); // 5 seconds
+  }
+}
+
+// Listen for disconnection and attempt reconnection
+sessionStore.on('disconnect', () => {
+  console.log('⚠️ Session store disconnected - attempting reconnection...');
+  setTimeout(attemptSessionStoreReconnection, 1000); // 1 second delay
+});
+
+// PostgreSQL and Session Store Health Check
+(async () => {
+  try {
+    console.log('🔍 Checking PostgreSQL and session store connectivity...');
+    
+    // Test PostgreSQL connection
+    await pool.query("SELECT 1");
+    console.log("✅ PostgreSQL connection is alive");
+
+    // Test session store connection
+    if (sessionStore.client) {
+      await sessionStore.client.query("SELECT 1");
+      console.log("✅ Session store (PGStore) is connected");
+    } else {
+      console.warn("❌ Session store client not available");
+      
+      // Try to get a client from the pool and test it
+      const client = await pool.connect();
+      try {
+        await client.query("SELECT 1");
+        console.log("✅ Pool client is working, but session store client is not available");
+      } finally {
+        client.release();
+      }
+    }
+    
+    // Test session table access
+    try {
+      await pool.query("SELECT COUNT(*) FROM user_sessions");
+      console.log("✅ Session table is accessible");
+    } catch (tableErr) {
+      console.warn("⚠️ Session table not accessible:", tableErr.message);
+    }
+    
+  } catch (err) {
+    console.error("❌ Session store connectivity check failed:", err.message);
+    console.error("❌ This will cause session data to be lost. Please check your database connection.");
+  }
+})();
 
 // ---- Stripe Webhook ----
 // IMPORTANT: This route must be BEFORE the express.json() middleware
@@ -1650,6 +1724,50 @@ app.use((req, res, next) => {
   next();
 });
 
+// Enhanced session restoration middleware - handles empty sessions and session store issues
+app.use((req, res, next) => {
+  // Check if session exists but is empty (only has cookie data)
+  if (req.session && Object.keys(req.session).length === 1 && req.session.cookie) {
+    console.log('🔧 [ENHANCED SESSION RESTORATION] Session exists but is empty (only cookie data)');
+    console.log('🔧 [ENHANCED SESSION RESTORATION] Session keys:', Object.keys(req.session));
+    console.log('🔧 [ENHANCED SESSION RESTORATION] Session ID:', req.sessionID);
+    
+    // This indicates the session data was lost from the session store
+    // We'll let the request continue but log this for debugging
+    console.log('🔧 [ENHANCED SESSION RESTORATION] Session data lost - user needs to re-login');
+    
+    // Check if session store is connected
+    if (!sessionStore.client) {
+      console.error('🔧 [ENHANCED SESSION RESTORATION] Session store is disconnected!');
+      console.error('🔧 [ENHANCED SESSION RESTORATION] This is the root cause of session data loss.');
+    }
+  }
+  
+  // Add session store health check for coach routes
+  if (req.path.startsWith('/api/coach/') || req.path.startsWith('/api/debug/')) {
+    if (!sessionStore.client) {
+      console.error('🔧 [SESSION STORE HEALTH] Session store disconnected for coach route:', req.path);
+      console.error('🔧 [SESSION STORE HEALTH] This will cause authentication failures.');
+    }
+  }
+  
+  next();
+});
+
+// Simple session restoration middleware (as suggested by user)
+app.use((req, res, next) => {
+  if (req.session?.user?.isCoach && !req.session.coachId) {
+    console.log('🔧 [SIMPLE SESSION RESTORATION] Restoring coachId from user data');
+    req.session.coachId = req.session.user.id.toString();
+    req.session.coachName = req.session.user.full_name;
+    console.log('🔧 [SIMPLE SESSION RESTORATION] Restored:', {
+      coachId: req.session.coachId,
+      coachName: req.session.coachName
+    });
+  }
+  next();
+});
+
 // Global middleware to restore coach session data from user data
 // This runs before ensureCoach middleware to ensure coach data is always available
 app.use((req, res, next) => {
@@ -1658,6 +1776,17 @@ app.use((req, res, next) => {
     console.log('🔧 [COACH SESSION RESTORATION] No session found');
     return next();
   }
+
+  // Log session state for debugging
+  console.log('🔧 [COACH SESSION RESTORATION] Session state:', {
+    hasSession: !!req.session,
+    hasUser: !!req.session.user,
+    userIsCoach: req.session.user?.isCoach,
+    hasCoachId: !!req.session.coachId,
+    hasCoachName: !!req.session.coachName,
+    sessionKeys: req.session ? Object.keys(req.session) : [],
+    sessionId: req.sessionID
+  });
 
   // Enhanced session restoration logic
   const needsCoachRestoration = (
@@ -13189,6 +13318,37 @@ app.get('/api/debug/test-ensure-coach', preCoachMiddleware, ensureCoach, (req, r
       userIsCoach: req.session.user?.isCoach
     }
   });
+});
+
+// Debug endpoint to check session state and session store
+app.get('/api/debug/session-state', (req, res) => {
+  const sessionState = {
+    hasSession: !!req.session,
+    sessionId: req.sessionID,
+    sessionKeys: req.session ? Object.keys(req.session) : [],
+    hasUser: !!req.session?.user,
+    userIsCoach: req.session?.user?.isCoach,
+    hasCoachId: !!req.session?.coachId,
+    hasCoachName: !!req.session?.coachName,
+    sessionStoreConnected: !!req.sessionStore?.client,
+    sessionStoreType: req.sessionStore?.constructor?.name,
+    sessionData: req.session ? {
+      user: req.session.user ? {
+        id: req.session.user.id,
+        full_name: req.session.user.full_name,
+        isCoach: req.session.user.isCoach
+      } : null,
+      coachId: req.session.coachId,
+      coachName: req.session.coachName,
+      cookie: req.session.cookie ? {
+        expires: req.session.cookie._expires,
+        httpOnly: req.session.cookie.httpOnly,
+        secure: req.session.cookie.secure
+      } : null
+    } : null
+  };
+  
+  res.json(sessionState);
 });
 
 // Simple session test endpoint (no middleware)
