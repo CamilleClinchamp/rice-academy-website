@@ -871,41 +871,54 @@ const sessionStore = new pgSession({
   pool: pool, // Pass the pool instance
   tableName: 'user_sessions',
   createTableIfMissing: true,
-  // Add additional configuration for better session handling
+  // Improved configuration for better session handling
   ttl: 86400, // 24 hours in seconds
   pruneSessionInterval: 60, // Check for expired sessions every 60 seconds
-  // Ensure proper error handling
+  // Enhanced error handling
   onError: (err) => {
     console.error('🔍 Session store error:', err);
+    // Attempt to reconnect on error
+    setTimeout(() => {
+      console.log('🔄 Attempting session store reconnection after error...');
+      attemptSessionStoreReconnection();
+    }, 2000);
   },
-  // Add connection timeout and retry settings
+  // Improved connection settings
   conObject: {
     ...pool.options,
-    connectionTimeoutMillis: 10000,
+    connectionTimeoutMillis: 15000, // Increased timeout
     idleTimeoutMillis: 30000,
     max: 20,
-    min: 4
+    min: 4,
+    // Add keep-alive settings
+    keepAlive: true,
+    keepAliveInitialDelayMillis: 10000
   }
 });
 
-// Test the session store connection
+// Enhanced session store event handlers
 sessionStore.on('connect', () => {
   console.log('✅ Session store connected successfully');
+  sessionStoreReconnectAttempts = 0; // Reset counter on successful connection
 });
 
 sessionStore.on('disconnect', () => {
   console.log('⚠️ Session store disconnected');
   console.log('⚠️ This will cause session data to be lost. Users will need to re-login.');
+  // Immediately attempt reconnection
+  setTimeout(attemptSessionStoreReconnection, 1000);
 });
 
 sessionStore.on('error', (err) => {
   console.error('❌ Session store error:', err);
   console.error('❌ This may cause session data loss. Check your database connection.');
+  // Attempt reconnection on error
+  setTimeout(attemptSessionStoreReconnection, 2000);
 });
 
-// Session store reconnection mechanism
+// Enhanced session store reconnection mechanism
 let sessionStoreReconnectAttempts = 0;
-const maxReconnectAttempts = 5;
+const maxReconnectAttempts = 10; // Increased max attempts
 
 function attemptSessionStoreReconnection() {
   if (sessionStoreReconnectAttempts >= maxReconnectAttempts) {
@@ -916,7 +929,7 @@ function attemptSessionStoreReconnection() {
   sessionStoreReconnectAttempts++;
   console.log(`🔄 Attempting session store reconnection (attempt ${sessionStoreReconnectAttempts}/${maxReconnectAttempts})...`);
   
-  // Try to reinitialize the session store
+  // Enhanced reconnection logic
   try {
     // Test the database connection first
     pool.query("SELECT 1")
@@ -928,30 +941,54 @@ function attemptSessionStoreReconnection() {
       })
       .then(() => {
         console.log('✅ Session table is accessible during reconnection attempt');
-        console.log('🔄 Session store reconnection attempt completed');
         
-        // Reset the reconnection attempts counter on success
-        sessionStoreReconnectAttempts = 0;
+        // Test session store functionality
+        return new Promise((resolve, reject) => {
+          sessionStore.get('test-session-id', (err, session) => {
+            if (err) {
+              console.warn('⚠️ Session store get test failed:', err.message);
+            } else {
+              console.log('✅ Session store get operation working');
+            }
+            resolve();
+          });
+        });
+      })
+      .then(() => {
+        console.log('🔄 Session store reconnection attempt completed successfully');
+        sessionStoreReconnectAttempts = 0; // Reset counter on success
       })
       .catch((err) => {
         console.error('❌ Session store reconnection failed:', err.message);
         
-        // Schedule another attempt
-        setTimeout(attemptSessionStoreReconnection, 5000); // 5 seconds
+        // Schedule another attempt with exponential backoff
+        const delay = Math.min(5000 * Math.pow(2, sessionStoreReconnectAttempts - 1), 30000);
+        setTimeout(attemptSessionStoreReconnection, delay);
       });
   } catch (err) {
     console.error('❌ Session store reconnection failed:', err.message);
     
-    // Schedule another attempt
-    setTimeout(attemptSessionStoreReconnection, 5000); // 5 seconds
+    // Schedule another attempt with exponential backoff
+    const delay = Math.min(5000 * Math.pow(2, sessionStoreReconnectAttempts - 1), 30000);
+    setTimeout(attemptSessionStoreReconnection, delay);
   }
 }
 
-// Listen for disconnection and attempt reconnection
-sessionStore.on('disconnect', () => {
-  console.log('⚠️ Session store disconnected - attempting reconnection...');
-  setTimeout(attemptSessionStoreReconnection, 1000); // 1 second delay
-});
+// Periodic session store health check
+setInterval(() => {
+  if (!sessionStore.client) {
+    console.warn('⚠️ Periodic health check: Session store client not available');
+    attemptSessionStoreReconnection();
+  } else {
+    // Test session store functionality
+    sessionStore.get('health-check', (err, session) => {
+      if (err) {
+        console.warn('⚠️ Periodic health check: Session store error:', err.message);
+        attemptSessionStoreReconnection();
+      }
+    });
+  }
+}, 60000); // Check every minute
 
 // PostgreSQL and Session Store Health Check
 (async () => {
@@ -1720,49 +1757,71 @@ app.post('/api/webhook', express.raw({ type: 'application/json' }), async (req, 
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// CORS setup
+// Enhanced CORS setup for React Native development
 app.use(cors({
-  origin: [
-    'http://localhost:3000',                    // React front-end (dev)
-    'http://localhost:8080',                    // Admin portal (dev)
-    'https://rice-academy-website-1.onrender.com', // Deployed site
-    'https://www.c2tennisacademy.com',          // Added current site origin
-    // React Native development
-    'http://localhost:19006',                   // Expo development
-    'exp://localhost:19000',                    // Expo Go
-    'http://192.168.1.108:19006',              // Local network (your actual IP)
-    'http://192.168.1.108:3000',               // Local backend (your actual IP)
-  ],
+  origin: function (origin, callback) {
+    // Allow requests with no origin (like mobile apps or Postman)
+    if (!origin) return callback(null, true);
+    
+    const allowedOrigins = [
+      'http://localhost:3000',                    // React front-end (dev)
+      'http://localhost:8080',                    // Admin portal (dev)
+      'https://rice-academy-website-1.onrender.com', // Deployed site
+      'https://www.c2tennisacademy.com',          // Added current site origin
+      // React Native development
+      'http://localhost:19006',                   // Expo development
+      'exp://localhost:19000',                    // Expo Go
+      'http://192.168.1.108:19006',              // Local network (your actual IP)
+      'http://192.168.1.108:3000',               // Local backend (your actual IP)
+      // Additional React Native origins
+      'exp://192.168.1.108:19000',               // Expo Go on local network
+      'http://localhost:19000',                   // Expo Go localhost
+      'exp://localhost:19006',                    // Expo development
+      'http://localhost:19006',                   // Expo development
+      'exp://192.168.1.108:19006',               // Expo development on local network
+    ];
+    
+    if (allowedOrigins.indexOf(origin) !== -1) {
+      callback(null, true);
+    } else {
+      console.log('🔍 CORS: Blocked origin:', origin);
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Cookie'],
   exposedHeaders: ['Set-Cookie'], // Important for session cookies
+  optionsSuccessStatus: 200 // Some legacy browsers (IE11, various SmartTVs) choke on 204
 }));
 app.options('*', cors()); // Handle pre-flight requests for all routes
 
-// Session Middleware
+// Enhanced Session Middleware for cross-domain compatibility
 app.use(session({
   store: sessionStore, // Use the pg-backed store
   secret: process.env.SESSION_SECRET || 'test-secret', // Provide a default for testing
-  resave: true, // Changed to true to ensure sessions are saved
+  resave: true, // Ensure sessions are saved
   saveUninitialized: false,
   name: 'connect.sid', // Explicitly set cookie name
   cookie: {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production' && process.env.FORCE_HTTPS !== 'false',
-    sameSite: 'Lax',
+    sameSite: process.env.NODE_ENV === 'production' ? 'Lax' : 'None', // Allow cross-site in development
     maxAge: 86400000, // 24 hours
     path: '/',
-    domain: process.env.COOKIE_DOMAIN || undefined
+    domain: process.env.COOKIE_DOMAIN || undefined,
+    // Additional cookie settings for better compatibility
+    expires: new Date(Date.now() + 86400000) // Explicit expiration
   },
-  // Add rolling sessions to extend cookie lifetime on each request
-  rolling: true,
-  // Add additional configuration for better session handling
+  // Enhanced session configuration
+  rolling: true, // Extend cookie lifetime on each request
   unset: 'destroy', // Destroy session when unset
-  proxy: true // Trust proxy for secure cookies
+  proxy: true, // Trust proxy for secure cookies
+  // Add session store error handling
+  store: sessionStore
 }));
 
-// Add session debugging middleware
+// Enhanced session debugging middleware
 app.use((req, res, next) => {
   console.log('🔍 ===== SESSION MIDDLEWARE DEBUG =====');
   console.log('🔍 Session ID:', req.sessionID);
@@ -1770,13 +1829,20 @@ app.use((req, res, next) => {
   console.log('🔍 Session keys:', req.session ? Object.keys(req.session) : []);
   console.log('🔍 Session store:', !!req.sessionStore);
   console.log('🔍 Cookie header:', req.headers.cookie);
+  console.log('🔍 Origin:', req.headers.origin);
   console.log('🔍 NODE_ENV:', process.env.NODE_ENV);
   console.log('🔍 FORCE_HTTPS:', process.env.FORCE_HTTPS);
   
-  // Additional debugging for session store
+  // Enhanced debugging for session store
   if (req.sessionStore) {
     console.log('🔍 Session store type:', req.sessionStore.constructor.name);
     console.log('🔍 Session store connected:', !!req.sessionStore.client);
+    console.log('🔍 Session store client:', req.sessionStore.client ? 'Available' : 'Not available');
+  }
+  
+  // Log session store health
+  if (!sessionStore.client) {
+    console.warn('⚠️ Session store client not available in middleware');
   }
   
   next();
@@ -1810,6 +1876,35 @@ app.use((req, res, next) => {
   }
   
   next();
+});
+
+// Session health check endpoint
+app.get('/api/session/health', (req, res) => {
+  const health = {
+    timestamp: new Date().toISOString(),
+    sessionStore: {
+      connected: !!sessionStore.client,
+      clientAvailable: !!sessionStore.client,
+      type: sessionStore.constructor.name
+    },
+    session: {
+      exists: !!req.session,
+      id: req.sessionID,
+      keys: req.session ? Object.keys(req.session) : [],
+      cookie: req.session ? !!req.session.cookie : false
+    },
+    database: {
+      poolConnected: !!pool.totalCount,
+      poolIdle: pool.idleCount,
+      poolTotal: pool.totalCount
+    },
+    environment: {
+      nodeEnv: process.env.NODE_ENV,
+      forceHttps: process.env.FORCE_HTTPS
+    }
+  };
+  
+  res.json(health);
 });
 
 // Simple session restoration middleware (as suggested by user)
