@@ -1534,12 +1534,17 @@ app.use(session({
   secret: process.env.SESSION_SECRET || 'test-secret', // Provide a default for testing
   resave: true, // Changed to true to ensure sessions are saved
   saveUninitialized: false,
+  name: 'connect.sid', // Explicitly set cookie name
   cookie: {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'Lax', // Consider 'None' if cross-site and secure: true
-    maxAge: 86400000 // 24 hours
-  }
+    secure: process.env.NODE_ENV === 'production' && process.env.FORCE_HTTPS !== 'false',
+    sameSite: 'Lax',
+    maxAge: 86400000, // 24 hours
+    path: '/',
+    domain: process.env.COOKIE_DOMAIN || undefined
+  },
+  // Add rolling sessions to extend cookie lifetime on each request
+  rolling: true
 }));
 
 // Add session debugging middleware
@@ -1549,6 +1554,17 @@ app.use((req, res, next) => {
   console.log('🔍 Session exists:', !!req.session);
   console.log('🔍 Session keys:', req.session ? Object.keys(req.session) : []);
   console.log('🔍 Session store:', !!req.sessionStore);
+  console.log('🔍 Cookie header:', req.headers.cookie);
+  console.log('🔍 NODE_ENV:', process.env.NODE_ENV);
+  console.log('🔍 FORCE_HTTPS:', process.env.FORCE_HTTPS);
+  
+  // If we have a session but no coach data, try to restore from user data
+  if (req.session && !req.session.coachId && req.session.user && req.session.user.isCoach) {
+    console.log('🔍 Restoring coach session from user data');
+    req.session.coachId = req.session.user.id.toString();
+    req.session.coachName = req.session.user.full_name;
+  }
+  
   next();
 });
 
@@ -1587,6 +1603,13 @@ const ensureCoach = (req, res, next) => {
     console.log('🔍 Full session object:', req.session);
     console.log('🔍 Session ID:', req.sessionID);
     console.log('🔍 Session cookie:', req.headers.cookie);
+    
+    // Try to restore coach session from user data if needed
+    if (req.session && !req.session.coachId && req.session.user && req.session.user.isCoach) {
+        console.log('🔍 Restoring coach session from user data in ensureCoach');
+        req.session.coachId = req.session.user.id.toString();
+        req.session.coachName = req.session.user.full_name;
+    }
     
     // Check for traditional coach session (coachId and coachName)
     if (req.session && req.session.coachId && req.session.coachName) {
@@ -12754,10 +12777,44 @@ app.get('/api/debug/create-coach-session', (req, res) => {
         success: true,
         message: 'Test coach session created',
         sessionID: req.sessionID,
-        sessionData: req.session
+        sessionData: req.session,
+        cookie: req.headers.cookie
       });
     }
   });
+});
+
+// Test endpoint to restore coach session from user data
+app.get('/api/debug/restore-coach-session', (req, res) => {
+  console.log('🔍 ===== RESTORING COACH SESSION =====');
+  console.log('🔍 Current session:', req.session);
+  
+  if (req.session && req.session.user && req.session.user.isCoach) {
+    req.session.coachId = req.session.user.id.toString();
+    req.session.coachName = req.session.user.full_name;
+    
+    console.log('🔍 Session restored:', req.session);
+    
+    req.session.save((err) => {
+      if (err) {
+        console.error('🔍 Error saving restored session:', err);
+        res.status(500).json({ error: 'Failed to save session' });
+      } else {
+        console.log('🔍 Restored session saved successfully');
+        res.json({
+          success: true,
+          message: 'Coach session restored',
+          sessionID: req.sessionID,
+          sessionData: req.session
+        });
+      }
+    });
+  } else {
+    res.status(400).json({ 
+      error: 'No valid user session found',
+      sessionData: req.session 
+    });
+  }
 });
 
 // Test endpoint to check session store directly
