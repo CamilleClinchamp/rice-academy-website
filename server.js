@@ -1572,9 +1572,27 @@ app.use((err, req, res, next) => {
 
 // Middleware to ensure the user is a logged-in coach
 const ensureCoach = (req, res, next) => {
+    // Check for traditional coach session (coachId and coachName)
     if (req.session && req.session.coachId && req.session.coachName) {
+        console.log(`🔍 Coach session found: ID=${req.session.coachId}, Name=${req.session.coachName}`);
         next();
-    } else {
+    } 
+    // Check for user session with isCoach flag
+    else if (req.session && req.session.user && req.session.user.isCoach) {
+        console.log(`🔍 Coach user session found: ID=${req.session.user.id}, Name=${req.session.user.full_name}`);
+        // Set coachId and coachName for compatibility
+        req.session.coachId = req.session.user.id.toString();
+        req.session.coachName = req.session.user.full_name;
+        next();
+    } 
+    else {
+        console.log(`🔍 No valid coach session found. Session data:`, {
+            hasSession: !!req.session,
+            hasCoachId: req.session?.coachId,
+            hasCoachName: req.session?.coachName,
+            hasUser: !!req.session?.user,
+            userIsCoach: req.session?.user?.isCoach
+        });
         res.status(401).json({ message: 'Unauthorized: Coach access required. Please log in.' });
     }
 };
@@ -12616,6 +12634,34 @@ app.get('/api/users', ensureCoach, async (req, res) => {
       error: 'Failed to fetch users' 
     });
   }
+});
+
+// Debug endpoint to check session status
+app.get('/api/debug/session', (req, res) => {
+  console.log('🔍 Debug session endpoint called');
+  console.log('🔍 Full session data:', req.session);
+  
+  const sessionInfo = {
+    hasSession: !!req.session,
+    sessionKeys: req.session ? Object.keys(req.session) : [],
+    coachId: req.session?.coachId,
+    coachName: req.session?.coachName,
+    hasUser: !!req.session?.user,
+    userData: req.session?.user ? {
+      id: req.session.user.id,
+      full_name: req.session.user.full_name,
+      isCoach: req.session.user.isCoach,
+      isAdmin: req.session.user.isAdmin
+    } : null
+  };
+  
+  console.log('🔍 Session info:', sessionInfo);
+  
+  res.json({
+    success: true,
+    sessionInfo,
+    message: 'Session debug information'
+  });
 });
 
 // Coach Schedule API endpoint
