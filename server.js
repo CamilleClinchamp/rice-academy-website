@@ -1576,14 +1576,12 @@ const ensureCoach = (req, res, next) => {
     console.log('🔍 [ensureCoach] coachId:', req.session?.coachId);
     console.log('🔍 [ensureCoach] coachName:', req.session?.coachName);
     
-    // Temporary bypass for development - allow access without session
     if (req.session && req.session.coachId && req.session.coachName) {
         console.log('✅ [ensureCoach] Coach authentication successful');
         next();
     } else {
-        console.log('⚠️ [ensureCoach] No session found, but allowing access for development');
-        // For development, allow access without session
-        next();
+        console.log('❌ [ensureCoach] Coach authentication failed');
+        res.status(401).json({ message: 'Unauthorized: Coach access required. Please log in.' });
     }
 };
 
