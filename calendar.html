@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tennis Academy Calendar</title>
+      <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Tennis Academy Calendar</title>
   
   <!-- FullCalendar CSS -->
   <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css" rel="stylesheet">
@@ -291,6 +291,15 @@
         dayMaxEvents: true,
         weekends: true,
         events: [],
+        // Mobile optimizations
+        dayCellDidMount: function(arg) {
+          // Improve touch targets on mobile
+          if (window.innerWidth <= 768) {
+            arg.el.style.minHeight = '60px';
+          }
+        },
+        // Better mobile event display
+        eventDisplay: window.innerWidth <= 768 ? 'block' : 'auto',
         select: function(info) {
           // Store selected dates for multi-day event creation
           window.selectedDates = info.startStr;
@@ -372,9 +381,13 @@
     // Load classes from API
     async function loadClasses() {
       try {
+        console.log('Loading classes from API...');
         const response = await fetch('/api/classes');
+        console.log('API response status:', response.status);
+        
         if (response.ok) {
           const classes = await response.json();
+          console.log('Received classes from API:', classes);
           displayClasses(classes);
         } else {
           console.error('Failed to load classes');
@@ -388,20 +401,27 @@
 
     // Display classes in calendar
     function displayClasses(classes) {
-      const events = classes.map(cls => ({
-        id: cls.id,
-        title: cls.type,
-        start: `${cls.date}T${cls.start_time}`,
-        end: `${cls.date}T${cls.end_time}`,
-        className: getEventClassName(cls.type),
-        extendedProps: {
-          coachIds: cls.coach_ids,
-          coachName: getCoachNames(cls.coach_ids),
-          students: cls.students,
-          notes: cls.notes
-        }
-      }));
+      console.log('Displaying classes:', classes);
       
+      const events = classes.map(cls => {
+        const event = {
+          id: cls.id,
+          title: cls.type,
+          start: `${cls.date}T${cls.start_time}`,
+          end: `${cls.date}T${cls.end_time}`,
+          className: getEventClassName(cls.type),
+          extendedProps: {
+            coachIds: cls.coach_ids,
+            coachName: getCoachNames(cls.coach_ids),
+            students: cls.students,
+            notes: cls.notes
+          }
+        };
+        console.log('Created event:', event);
+        return event;
+      });
+      
+      console.log('All events to add:', events);
       calendar.removeAllEvents();
       calendar.addEventSource(events);
     }
