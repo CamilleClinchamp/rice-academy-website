@@ -200,17 +200,30 @@
     const password = document.getElementById('password').value.trim(); // In newlogin.html, the password input is id="password"
     const payload = { username, password };
     try {
+      console.log('[LOGIN] Attempting coach login...', { username });
       let response = await fetch('/api/coach/login', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify(payload)
       });
-      if (response.ok) { window.location.href = '/instructor_portal.html';return; }
+      console.log('[LOGIN] /api/coach/login status:', response.status);
+      if (response.ok) { console.log('[LOGIN] Coach login OK → redirect'); window.location.href = '/instructor_portal.html';return; }
       
       // If coach login fails or is not applicable, try regular user login
+      console.log('[LOGIN] Attempting user login...', { username });
       response = await fetch('/api/login', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify(payload)
       });
+       console.log('[LOGIN] /api/login status:', response.status);
        if (response.ok) {
         const data = await response.json();
+         console.log('[LOGIN] /api/login response:', data);
+         // Immediately probe session to ensure cookie persisted
+         try {
+           const checkRes = await fetch('/api/check-session', { credentials: 'include' });
+           const checkJson = await checkRes.json().catch(()=>({}));
+           console.log('[LOGIN] /api/check-session after login:', checkRes.status, checkJson);
+         } catch (probeErr) {
+           console.warn('[LOGIN] Session probe failed:', probeErr);
+         }
         if (data.isAdmin) { window.location.href = 'admin.html'; }
         // The original script had a data.isCoach check here. 
         // It's generally redundant because the /api/coach/login endpoint should handle successful coach logins.

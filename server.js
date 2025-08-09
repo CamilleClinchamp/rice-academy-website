@@ -1959,7 +1959,9 @@ app.use(session({
   cookie: {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production' && process.env.FORCE_HTTPS !== 'false',
-    sameSite: process.env.NODE_ENV === 'production' ? 'Lax' : 'None', // Allow cross-site in development
+    // IMPORTANT: SameSite=None must be Secure or the cookie will be rejected by modern browsers.
+    // For local development over http, use Lax to allow the cookie.
+    sameSite: 'Lax',
     maxAge: 86400000, // 24 hours
     path: '/',
     domain: process.env.COOKIE_DOMAIN || undefined,
@@ -6736,8 +6738,24 @@ app.post('/api/login', async (req, res) => {
       isAdmin,
       isCoach: false 
     };
-    console.log('🔍 Login response data:', responseData);
-    res.status(200).json(responseData);
+    console.log('🔍 [/api/login] Setting session.user and saving session. Response preview:', responseData);
+    // Force save session before sending response to avoid race conditions
+    req.session.save(async (err) => {
+      if (err) {
+        console.error('❌ [/api/login] Error saving session:', err);
+        return res.status(500).json({ message: 'Login succeeded but failed to persist session.' });
+      }
+      try {
+        // Verify session persistence immediately
+        const check = await new Promise((resolve) => {
+          req.session.reload((reloadErr) => resolve(!reloadErr));
+        });
+        console.log('✅ [/api/login] Session saved. Reload check:', check, 'SessionID:', req.sessionID, 'Keys:', Object.keys(req.session || {}));
+      } catch (e) {
+        console.warn('⚠️ [/api/login] Session reload check failed:', e?.message);
+      }
+      res.status(200).json(responseData);
+    });
   } catch (err) {
     console.error(err);
     res.status(500).send('Login error.');
