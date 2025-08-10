@@ -71,6 +71,15 @@
         box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.7);
       }
     }
+    
+    /* Hide scrollbar for package cards */
+    .scrollbar-hide {
+      -ms-overflow-style: none;  /* Internet Explorer 10+ */
+      scrollbar-width: none;  /* Firefox */
+    }
+    .scrollbar-hide::-webkit-scrollbar {
+      display: none;  /* Safari and Chrome */
+    }
   </style>
 </head>
 <body class="min-h-screen bg-gray-100 flex">
@@ -182,6 +191,25 @@
     let currentActiveStudentId = null; // ID of the currently selected student filter, null for "All" or default
 
     let activePackagesCount = 0; // Variable to store the count, might need to be student-specific
+    
+    // Sample blog posts data
+    const blogPosts = [
+      {
+        title: "Tennis Tips for Beginners",
+        summary: "Essential techniques and strategies for new tennis players.",
+        date: "2024-01-15"
+      },
+      {
+        title: "Improving Your Serve",
+        summary: "Master the fundamentals of a powerful and accurate serve.",
+        date: "2024-01-10"
+      },
+      {
+        title: "Mental Game in Tennis",
+        summary: "How to stay focused and confident during matches.",
+        date: "2024-01-05"
+      }
+    ];
 
 
 
@@ -463,9 +491,9 @@
             <div id="studentFilterButtonsContainer" class="mb-4">
               <!-- Buttons will be injected here by renderPage -->
             </div>
-            ${userPackagesData && userPackagesData.length > 0 ? `
-
             
+
+
             <!-- NEW Tennis Class Scheduler Start (based on standalone example) -->
             <div class="bg-white p-6 rounded-lg shadow-md mb-6">
                 <!-- Header from standalone (adjusted for context) -->
@@ -589,7 +617,12 @@
 
         
         // Initialize or re-initialize calendar data, filtered by currentActiveStudentId
-        await initializeCalendarData(currentActiveStudentId); 
+        await initializeCalendarData(currentActiveStudentId);
+        
+        // Populate package cards for dashboard if they exist
+        if (userPackagesData && userPackagesData.length > 0) {
+          populateDashboardPackageCards();
+        } 
 
         // Setup event listeners for the calendar controls (moved from the deleted second renderPage)
         const prevMonthButton = document.getElementById('prev-month');
@@ -739,41 +772,114 @@
           <div class="space-y-6">
             <h2 class="text-2xl font-bold">My Packages ${currentStudentName ? `for ${currentStudentName}` : '(All Students)'}</h2>
             
-
-            
-            <!-- Student Filter Buttons for Packages Page -->
-            <div id="studentFilterButtonsContainerPackagesPage" class="mb-4 flex flex-wrap items-center">
-              <!-- Buttons will be injected here -->
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-              ${studentFilteredPackages.length > 0 ? studentFilteredPackages.map(pkg => {
-                const purchaseDate = new Date(pkg.date_of_purchase);
-                // Placeholder for remaining lessons - this should ideally come from studentSchedulesState or a more accurate backend calculation per student
-                let remainingLessons = pkg.total_lessons || 0; // Default to total if no specific calculation
-                if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId] && pkg.id === studentSchedulesState[currentActiveStudentId].activePackageId) {
-                    remainingLessons = studentSchedulesState[currentActiveStudentId].remainingLessons;
-                } else if (currentActiveStudentId === null) { // Generic calculation for "All Students" view
-                    const weeksPassed = Math.floor((new Date() - purchaseDate) / (1000 * 60 * 60 * 24 * 7));
-                    remainingLessons = Math.max(0, (pkg.total_lessons || 0) - (weeksPassed * 4)); // Example placeholder
-                }
-
-                const expiryDate = pkg.package_ending_date ? new Date(pkg.package_ending_date).toLocaleDateString() : 'N/A';
-                const studentNameForPackage = pkg.student_name || activeParentStudents.find(s => s.id === pkg.student_id)?.name || 'N/A (or Parent)';
-
-                return `
-                <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
-                  <h3 class="text-lg font-semibold mb-2">${pkg.program || 'N/A'} (${pkg.package_name || 'Unnamed Package'})</h3>
-                  <p class="text-sm text-gray-600 mb-1">For: ${studentNameForPackage}</p>
-                  <div class="space-y-2">
-                    <p>Total Lessons: <strong>${pkg.total_lessons || 0}</strong></p>
-                    <p>Remaining: <strong>${remainingLessons}</strong></p>
-                    <p class="text-sm text-gray-500">Purchased: ${purchaseDate.toLocaleDateString()}</p>
-                    <p class="text-sm text-gray-500">Expires: ${expiryDate}</p>
+            <!-- Package Selection Section -->
+            <div class="bg-white p-6 rounded-lg shadow-md">
+              <div class="mb-4">
+                <h3 class="text-lg font-bold text-gray-900">Select Package</h3>
+                <p class="text-sm text-gray-600">Choose which person's package to use</p>
+              </div>
+              
+              <!-- Horizontal Scrollable Package Cards -->
+              <div class="flex overflow-x-auto gap-4 pb-4 scrollbar-hide" style="scrollbar-width: none; -ms-overflow-style: none;">
+                ${studentFilteredPackages.length > 0 ? studentFilteredPackages.map((pkg, index) => {
+                  const purchaseDate = new Date(pkg.date_of_purchase);
+                  let remainingLessons = pkg.total_lessons || 0;
+                  if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId] && pkg.id === studentSchedulesState[currentActiveStudentId].activePackageId) {
+                      remainingLessons = studentSchedulesState[currentActiveStudentId].remainingLessons;
+                  } else if (currentActiveStudentId === null) {
+                      const weeksPassed = Math.floor((new Date() - purchaseDate) / (1000 * 60 * 60 * 24 * 7));
+                      remainingLessons = Math.max(0, (pkg.total_lessons || 0) - (weeksPassed * 4));
+                  }
+                  
+                  const studentNameForPackage = pkg.student_name || activeParentStudents.find(s => s.id === pkg.student_id)?.name || 'N/A';
+                  const isSelected = index === 0; // Default to first package as selected
+                  const creditsColor = remainingLessons > 0 ? 'text-green-600' : 'text-red-600';
+                  
+                  return `
+                    <div class="package-card flex-shrink-0 w-64 p-4 rounded-lg border-2 cursor-pointer transition-all duration-200 ${
+                      isSelected 
+                        ? 'border-blue-500 bg-blue-50 shadow-md' 
+                        : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm'
+                    }" onclick="selectPackage(${pkg.id}, ${index})">
+                      <div class="flex items-center mb-3">
+                        <svg class="w-5 h-5 mr-2 ${isSelected ? 'text-blue-600' : 'text-gray-500'}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                        </svg>
+                        <span class="font-semibold ${isSelected ? 'text-blue-900' : 'text-gray-900'}">${pkg.program || 'N/A'}</span>
+                      </div>
+                      <div class="mb-2">
+                        <p class="text-sm ${isSelected ? 'text-blue-700' : 'text-gray-600'}">${pkg.package_name || 'Unnamed Package'}</p>
+                        <p class="text-xs ${isSelected ? 'text-blue-600' : 'text-gray-500'}">${studentNameForPackage}</p>
+                      </div>
+                      <div class="text-right">
+                        <p class="text-sm font-medium ${isSelected ? 'text-blue-800' : creditsColor}">
+                          ${remainingLessons} credits left
+                        </p>
+                      </div>
+                    </div>
+                  `;
+                }).join('') : `
+                  <div class="flex-shrink-0 w-64 p-4 rounded-lg border-2 border-gray-200 bg-gray-50">
+                    <p class="text-gray-500 text-center">No packages available</p>
                   </div>
+                `}
+              </div>
+            </div>
+            
+            <!-- Selected Package Details Section -->
+            ${studentFilteredPackages.length > 0 ? (() => {
+              const selectedPkg = studentFilteredPackages[0]; // Default to first package
+              const purchaseDate = new Date(selectedPkg.date_of_purchase);
+              let remainingLessons = selectedPkg.total_lessons || 0;
+              if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId] && selectedPkg.id === studentSchedulesState[currentActiveStudentId].activePackageId) {
+                  remainingLessons = studentSchedulesState[currentActiveStudentId].remainingLessons;
+              } else if (currentActiveStudentId === null) {
+                  const weeksPassed = Math.floor((new Date() - purchaseDate) / (1000 * 60 * 60 * 24 * 7));
+                  remainingLessons = Math.max(0, (selectedPkg.total_lessons || 0) - (weeksPassed * 4));
+              }
+              
+              const usedLessons = (selectedPkg.total_lessons || 0) - remainingLessons;
+              const expiryDate = selectedPkg.package_ending_date ? new Date(selectedPkg.package_ending_date) : null;
+              const studentNameForPackage = selectedPkg.student_name || activeParentStudents.find(s => s.id === selectedPkg.student_id)?.name || 'N/A';
+              
+              return `
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                  <div class="flex items-center mb-4">
+                    <svg class="w-6 h-6 mr-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+                    </svg>
+                    <h3 class="text-xl font-bold text-gray-900">${selectedPkg.program || 'N/A'} for ${studentNameForPackage}</h3>
+                  </div>
+                  
+                  <!-- Credits Info -->
+                  <div class="grid grid-cols-3 gap-4 mb-4">
+                    <div class="text-center">
+                      <p class="text-sm text-gray-600">Total Credits</p>
+                      <p class="text-2xl font-bold text-gray-900">${selectedPkg.total_lessons || 0}</p>
+                    </div>
+                    <div class="text-center">
+                      <p class="text-sm text-gray-600">Used</p>
+                      <p class="text-2xl font-bold text-gray-900">${usedLessons}</p>
+                    </div>
+                    <div class="text-center">
+                      <p class="text-sm text-gray-600">Remaining</p>
+                      <p class="text-2xl font-bold text-green-600">${remainingLessons}</p>
+                    </div>
+                  </div>
+                  
+                  <!-- Expiration Date -->
+                  ${expiryDate ? `
+                    <div class="text-center">
+                      <p class="text-sm text-gray-500">Expires: ${expiryDate.toLocaleDateString()}</p>
+                    </div>
+                  ` : ''}
                 </div>
               `;
-              }).join('') : `<p class="text-gray-600">No packages found ${currentStudentName ? `for ${currentStudentName}` : 'for the current filter'}.</p>`}
-            </div>
+            })() : `
+              <div class="bg-white p-6 rounded-lg shadow-md">
+                <p class="text-gray-600 text-center">No packages found ${currentStudentName ? `for ${currentStudentName}` : 'for the current filter'}.</p>
+              </div>
+            `}
           </div>`;
         pageContent.innerHTML = html;
 
@@ -1641,6 +1747,190 @@
       setTimeout(triggerPulsateOnce, 100); // slight delay to ensure DOM is ready
     }
     // If you have tab switching logic, call triggerPulsateOnce() when switching to dashboard
+
+    // Package selection functionality
+    let selectedPackageIndex = 0; // Track which package is selected
+    
+    function selectPackage(packageId, index) {
+      selectedPackageIndex = index;
+      
+      // Update all package cards to remove selected state
+      const packageCards = document.querySelectorAll('.package-card');
+      packageCards.forEach(card => {
+        card.classList.remove('border-blue-500', 'bg-blue-50', 'shadow-md');
+        card.classList.add('border-gray-200', 'bg-white');
+        
+        // Update text colors
+        const icon = card.querySelector('svg');
+        const title = card.querySelector('span.font-semibold');
+        const subtitle = card.querySelector('p.text-sm');
+        const owner = card.querySelector('p.text-xs');
+        const credits = card.querySelector('p.text-sm.font-medium');
+        
+        if (icon) icon.classList.remove('text-blue-600');
+        if (icon) icon.classList.add('text-gray-500');
+        if (title) title.classList.remove('text-blue-900');
+        if (title) title.classList.add('text-gray-900');
+        if (subtitle) subtitle.classList.remove('text-blue-700');
+        if (subtitle) subtitle.classList.add('text-gray-600');
+        if (owner) owner.classList.remove('text-blue-600');
+        if (owner) owner.classList.add('text-gray-500');
+        if (credits) credits.classList.remove('text-blue-800');
+        if (credits) {
+          const remainingLessons = parseInt(credits.textContent);
+          credits.classList.remove('text-blue-800');
+          credits.classList.add(remainingLessons > 0 ? 'text-green-600' : 'text-red-600');
+        }
+      });
+      
+      // Update the clicked card to selected state
+      const selectedCard = packageCards[index];
+      if (selectedCard) {
+        selectedCard.classList.remove('border-gray-200', 'bg-white');
+        selectedCard.classList.add('border-blue-500', 'bg-blue-50', 'shadow-md');
+        
+        // Update text colors for selected card
+        const icon = selectedCard.querySelector('svg');
+        const title = selectedCard.querySelector('span.font-semibold');
+        const subtitle = selectedCard.querySelector('p.text-sm');
+        const owner = selectedCard.querySelector('p.text-xs');
+        const credits = selectedCard.querySelector('p.text-sm.font-medium');
+        
+        if (icon) {
+          icon.classList.remove('text-gray-500');
+          icon.classList.add('text-blue-600');
+        }
+        if (title) {
+          title.classList.remove('text-gray-900');
+          title.classList.add('text-blue-900');
+        }
+        if (subtitle) {
+          subtitle.classList.remove('text-gray-600');
+          subtitle.classList.add('text-blue-700');
+        }
+        if (owner) {
+          owner.classList.remove('text-gray-500');
+          owner.classList.add('text-blue-600');
+        }
+        if (credits) {
+          credits.classList.remove('text-green-600', 'text-red-600');
+          credits.classList.add('text-blue-800');
+        }
+      }
+      
+      // Update the package details section
+      updatePackageDetails(packageId, index);
+    }
+    
+    function updatePackageDetails(packageId, index) {
+      // Get the filtered packages for the current view
+      const studentFilteredPackages = userPackagesData.filter(pkg => {
+        if (currentActiveStudentId === null) return true;
+        return pkg.student_id === currentActiveStudentId;
+      });
+      
+      if (index >= studentFilteredPackages.length) return;
+      
+      const selectedPkg = studentFilteredPackages[index];
+      const purchaseDate = new Date(selectedPkg.date_of_purchase);
+      let remainingLessons = selectedPkg.total_lessons || 0;
+      
+      if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId] && selectedPkg.id === studentSchedulesState[currentActiveStudentId].activePackageId) {
+        remainingLessons = studentSchedulesState[currentActiveStudentId].remainingLessons;
+      } else if (currentActiveStudentId === null) {
+        const weeksPassed = Math.floor((new Date() - purchaseDate) / (1000 * 60 * 60 * 24 * 7));
+        remainingLessons = Math.max(0, (selectedPkg.total_lessons || 0) - (weeksPassed * 4));
+      }
+      
+      const usedLessons = (selectedPkg.total_lessons || 0) - remainingLessons;
+      const expiryDate = selectedPkg.package_ending_date ? new Date(selectedPkg.package_ending_date) : null;
+      const studentNameForPackage = selectedPkg.student_name || activeParentStudents.find(s => s.id === selectedPkg.student_id)?.name || 'N/A';
+      
+      // Find the package details section and update it
+      const detailsSection = document.querySelector('.bg-white.p-6.rounded-lg.shadow-md:not(:has(.package-card))');
+      if (detailsSection) {
+        detailsSection.innerHTML = `
+          <div class="flex items-center mb-4">
+            <svg class="w-6 h-6 mr-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+            </svg>
+            <h3 class="text-xl font-bold text-gray-900">${selectedPkg.program || 'N/A'} for ${studentNameForPackage}</h3>
+          </div>
+          
+          <!-- Credits Info -->
+          <div class="grid grid-cols-3 gap-4 mb-4">
+            <div class="text-center">
+              <p class="text-sm text-gray-600">Total Credits</p>
+              <p class="text-2xl font-bold text-gray-900">${selectedPkg.total_lessons || 0}</p>
+            </div>
+            <div class="text-center">
+              <p class="text-sm text-gray-600">Used</p>
+              <p class="text-2xl font-bold text-gray-900">${usedLessons}</p>
+            </div>
+            <div class="text-center">
+              <p class="text-sm text-gray-600">Remaining</p>
+              <p class="text-2xl font-bold text-green-600">${remainingLessons}</p>
+            </div>
+          </div>
+          
+          <!-- Expiration Date -->
+          ${expiryDate ? `
+            <div class="text-center">
+              <p class="text-sm text-gray-500">Expires: ${expiryDate.toLocaleDateString()}</p>
+            </div>
+          ` : ''}
+        `;
+      }
+    }
+    
+    function populateDashboardPackageCards() {
+      const container = document.getElementById('dashboard-package-cards');
+      if (!container) return;
+      
+      const dashboardFilteredPackages = userPackagesData.filter(pkg => {
+        if (currentActiveStudentId === null) return true;
+        return pkg.student_id === currentActiveStudentId;
+      });
+      
+      container.innerHTML = dashboardFilteredPackages.map((pkg, index) => {
+        const purchaseDate = new Date(pkg.date_of_purchase);
+        let remainingLessons = pkg.total_lessons || 0;
+        if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId] && pkg.id === studentSchedulesState[currentActiveStudentId].activePackageId) {
+            remainingLessons = studentSchedulesState[currentActiveStudentId].remainingLessons;
+        } else if (currentActiveStudentId === null) {
+            const weeksPassed = Math.floor((new Date() - purchaseDate) / (1000 * 60 * 60 * 24 * 7));
+            remainingLessons = Math.max(0, (pkg.total_lessons || 0) - (weeksPassed * 4));
+        }
+        
+        const studentNameForPackage = pkg.student_name || activeParentStudents.find(s => s.id === pkg.student_id)?.name || 'N/A';
+        const isSelected = index === 0;
+        const creditsColor = remainingLessons > 0 ? 'text-green-600' : 'text-red-600';
+        
+        return `
+          <div class="package-card flex-shrink-0 w-64 p-4 rounded-lg border-2 cursor-pointer transition-all duration-200 ${
+            isSelected 
+              ? 'border-blue-500 bg-blue-50 shadow-md' 
+              : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm'
+          }" onclick="selectPackage(${pkg.id}, ${index})">
+            <div class="flex items-center mb-3">
+              <svg class="w-5 h-5 mr-2 ${isSelected ? 'text-blue-600' : 'text-gray-500'}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+              </svg>
+              <span class="font-semibold ${isSelected ? 'text-blue-900' : 'text-gray-900'}">${pkg.program || 'N/A'}</span>
+            </div>
+            <div class="mb-2">
+              <p class="text-sm ${isSelected ? 'text-blue-700' : 'text-gray-600'}">${pkg.package_name || 'Unnamed Package'}</p>
+              <p class="text-xs ${isSelected ? 'text-blue-600' : 'text-gray-500'}">${studentNameForPackage}</p>
+            </div>
+            <div class="text-right">
+              <p class="text-sm font-medium ${isSelected ? 'text-blue-800' : creditsColor}">
+                ${remainingLessons} credits left
+              </p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
 
   </script>
 
