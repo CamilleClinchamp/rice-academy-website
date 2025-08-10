@@ -22,24 +22,29 @@ if (!fs.existsSync(blogsUploadDir)) {
   fs.mkdirSync(blogsUploadDir, { recursive: true });
 }
 
-// PostgreSQL Pool Initialization
-const pool = new Pool({
-  host:     process.env.DB_HOST || 'localhost',
-  port:    +(process.env.DB_PORT || 5432),
-  database: process.env.DB_NAME || 'c2tennis',
-  user:     process.env.DB_USER || 'ricardocarvajalino',
-  password: process.env.DB_PASSWORD || '',
-  ssl:      process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
-  // Prevents client from sitting idle in the pool forever.
-  // AWS RDS pgBouncer has a 20 second timeout for idle connections.
-  // Set this to something less than that to prevent errors.
-  idleTimeoutMillis: 15000, 
-  // Prevents a client from being returned to the pool after it has been used too many times.
-  // Helps prevent memory leaks or other issues that might arise from long-lived clients.
-  maxUses: 7500,
-  keepAlive: true,
-  connectionTimeoutMillis: 10000,
-});
+// PostgreSQL Pool Initialization - One source of truth for DB config
+const pool = new Pool(
+  process.env.DATABASE_URL ? {
+    connectionString: process.env.DATABASE_URL,
+    ssl: { rejectUnauthorized: false } // Render Postgres requires SSL
+  } : {
+    host:     process.env.DB_HOST || 'localhost',
+    port:    +(process.env.DB_PORT || 5432),
+    database: process.env.DB_NAME || 'c2tennis',
+    user:     process.env.DB_USER || 'ricardocarvajalino',
+    password: process.env.DB_PASSWORD || '',
+    ssl:      process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
+    // Prevents client from sitting idle in the pool forever.
+    // AWS RDS pgBouncer has a 20 second timeout for idle connections.
+    // Set this to something less than that to prevent errors.
+    idleTimeoutMillis: 15000, 
+    // Prevents a client from being returned to the pool after it has been used too many times.
+    // Helps prevent memory leaks or other issues that might arise from long-lived clients.
+    maxUses: 7500,
+    keepAlive: true,
+    connectionTimeoutMillis: 10000,
+  }
+);
 
 // PostgreSQL Pool Error Handler
 pool.on('error', (err, client) => {
@@ -55,22 +60,20 @@ pool.on('connect', (client) => {
 });
 
 // Test database connection on startup
-pool.connect()
-  .then(client => {
-    console.log('✅ Database connection successful');
-    client.release();
-  })
-  .catch(err => {
-    console.error('❌ Database connection failed:', err.message);
-    console.log('💡 Make sure your database is running and environment variables are set correctly');
-    console.log('💡 Required environment variables: DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD');
-    console.log('💡 For local development, you can use:');
-    console.log('   DB_HOST=localhost');
-    console.log('   DB_PORT=5432');
-    console.log('   DB_NAME=c2tennis');
-    console.log('   DB_USER=ricardocarvajalino');
-    console.log('   DB_PASSWORD=your_password');
-  });
+pool.query('SELECT 1').then(() => {
+  console.log('✅ Database connection successful');
+}).catch(err => {
+  console.error('❌ Database connection failed:', err.message);
+  console.log('💡 Make sure your database is running and environment variables are set correctly');
+  console.log('💡 Required environment variables: DATABASE_URL (preferred) or DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD');
+  console.log('💡 For Render deployment, use DATABASE_URL from your PostgreSQL service');
+  console.log('💡 For local development, you can use:');
+  console.log('   DB_HOST=localhost');
+  console.log('   DB_PORT=5432');
+  console.log('   DB_NAME=c2tennis');
+  console.log('   DB_USER=ricardocarvajalino');
+  console.log('   DB_PASSWORD=your_password');
+});
 
 // Function to check and add 'period' column to 'expenses' table
 async function ensureExpensesSchema() {
@@ -972,7 +975,7 @@ let sessionStoreReady = false;
 let sessionStoreClient = null;
 
 const sessionStore = new pgSession({
-  pool: pool, // Pass the pool instance
+  pool: pool, // Use the same pool instance with SSL
   tableName: 'user_sessions',
   createTableIfMissing: true,
   // Improved configuration for better session handling
@@ -988,20 +991,6 @@ const sessionStore = new pgSession({
       console.log('🔄 Attempting session store reconnection after error...');
       attemptSessionStoreReconnection();
     }, 2000);
-  },
-  // Improved connection settings with better stability
-  conObject: {
-    ...pool.options,
-    connectionTimeoutMillis: 30000, // Increased timeout further
-    idleTimeoutMillis: 120000, // Increased idle timeout to 2 minutes
-    max: 20,
-    min: 4,
-    // Enhanced keep-alive settings
-    keepAlive: true,
-    keepAliveInitialDelayMillis: 5000,
-    // Add connection retry settings
-    retryDelay: 1000,
-    maxRetries: 5 // Increased retry attempts
   }
 });
 
@@ -1010,11 +999,7 @@ const sessionStore = new pgSession({
   try {
     console.log('🔧 Initializing session store connection...');
     
-    // Get a client from the pool and keep it alive
-    sessionStoreClient = await pool.connect();
-    console.log('✅ Session store client acquired');
-    
-    // Test the session store connection
+    // Test the session store connection without keeping a separate client
     await new Promise((resolve, reject) => {
       sessionStore.get('init-test', (err, session) => {
         if (err) {
@@ -1023,6 +1008,7 @@ const sessionStore = new pgSession({
         } else {
           console.log('✅ Session store initialization successful');
           sessionStoreReady = true;
+          sessionStoreClient = true; // Mark as available
           resolve();
         }
       });
@@ -1951,27 +1937,17 @@ app.options('*', cors()); // Handle pre-flight requests for all routes
 
 // Enhanced Session Middleware for cross-domain compatibility
 app.use(session({
-  store: sessionStore, // Use the pg-backed store
-  secret: process.env.SESSION_SECRET || 'test-secret', // Provide a default for testing
-  resave: false, // Changed to false to prevent unnecessary saves
+  store: sessionStore, // Use the pg-backed store with same pool
+  secret: process.env.SESSION_SECRET, // Make sure this is set
+  resave: false,
   saveUninitialized: false,
-  name: 'connect.sid', // Explicitly set cookie name
+  name: 'sid',
   cookie: {
+    secure: true, // You're on HTTPS
+    sameSite: 'none',
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production' && process.env.FORCE_HTTPS !== 'false',
-    // IMPORTANT: SameSite=None must be Secure or the cookie will be rejected by modern browsers.
-    // For local development over http, use Lax to allow the cookie.
-    sameSite: process.env.NODE_ENV === 'production' ? 'None' : 'Lax',
-    maxAge: 86400000, // 24 hours
-    path: '/',
-    domain: process.env.COOKIE_DOMAIN || undefined,
-    // Additional cookie settings for better compatibility
-    expires: new Date(Date.now() + 86400000) // Explicit expiration
-  },
-  // Enhanced session configuration
-  rolling: true, // Extend cookie lifetime on each request
-  unset: 'destroy', // Destroy session when unset
-  proxy: true, // Trust proxy for secure cookies
+    maxAge: 1000 * 60 * 60 * 24 * 30 // 30 days
+  }
 }));
 
 // Enhanced session debugging middleware
@@ -1998,10 +1974,9 @@ app.use((req, res, next) => {
   }
   
   // Log session store health with new state tracking
-  if (!sessionStoreReady || !sessionStoreClient) {
-    console.warn('⚠️ Session store not ready or client not available in middleware');
+  if (!sessionStoreReady) {
+    console.warn('⚠️ Session store not ready in middleware');
     console.warn('⚠️ Session store ready:', sessionStoreReady);
-    console.warn('⚠️ Session store client:', sessionStoreClient ? 'Available' : 'Not available');
   } else {
     console.log('✅ Session store is healthy in middleware');
   }
@@ -2035,11 +2010,10 @@ app.use((req, res, next) => {
     }
     
     // Attempt to restore session from store if possible
-    if (sessionStoreReady && sessionStoreClient && req.sessionID) {
+    if (sessionStoreReady && req.sessionID) {
       console.log('🔧 [ENHANCED SESSION RESTORATION] Attempting to restore session from store...');
       console.log('🔧 [ENHANCED SESSION RESTORATION] Session ID:', req.sessionID);
       console.log('🔧 [ENHANCED SESSION RESTORATION] Session store ready:', sessionStoreReady);
-      console.log('🔧 [ENHANCED SESSION RESTORATION] Session store client:', sessionStoreClient ? 'Available' : 'Not available');
       
       sessionStore.get(req.sessionID, (err, storedSession) => {
         if (err) {
@@ -2079,7 +2053,6 @@ app.use((req, res, next) => {
     } else {
       console.log('🔧 [ENHANCED SESSION RESTORATION] Cannot restore session - conditions not met:');
       console.log('🔧 [ENHANCED SESSION RESTORATION] - Session store ready:', sessionStoreReady);
-      console.log('🔧 [ENHANCED SESSION RESTORATION] - Session store client:', sessionStoreClient ? 'Available' : 'Not available');
       console.log('🔧 [ENHANCED SESSION RESTORATION] - Session ID:', req.sessionID);
     }
   }
@@ -6907,14 +6880,14 @@ app.post('/api/register', async (req, res) => {
 
 app.post('/api/login', async (req, res) => {
   console.log('🔍 ===== LOGIN ENDPOINT DEBUG =====');
-  console.log('🔍 Login attempt for username:', username);
   console.log('🔍 Session store ready:', sessionStoreReady);
   console.log('🔍 Session store client:', sessionStoreClient ? 'Available' : 'Not available');
   console.log('🔍 Request headers:', req.headers);
   console.log('🔍 Request origin:', req.headers.origin);
   console.log('🔍 Request user-agent:', req.headers['user-agent']);
   
-  const { username, password } = req.body;
+  const { username, password } = req.body || {};
+  console.log('🔍 Login attempt for username:', username);
   if (!username || !password) {
     console.error('❌ Login failed: Missing credentials');
     return res.status(400).send('Missing credentials.');
@@ -7285,10 +7258,9 @@ app.get('/api/check-session', (req, res) => {
   console.log('🔍 User-Agent:', req.headers['user-agent']);
   
   // Check session store health
-  if (!sessionStoreReady || !sessionStoreClient) {
+  if (!sessionStoreReady) {
     console.error('❌ Session store not ready in check-session endpoint');
     console.error('❌ Session store ready:', sessionStoreReady);
-    console.error('❌ Session store client:', sessionStoreClient ? 'Available' : 'Not available');
   }
   
   // Check for coach session first (prioritize coaches)
@@ -7325,8 +7297,7 @@ app.get('/api/check-session', (req, res) => {
   res.status(401).json({ 
     loggedIn: false,
     error: 'No valid session found',
-    sessionStoreReady: sessionStoreReady,
-    sessionStoreClient: !!sessionStoreClient
+    sessionStoreReady: sessionStoreReady
   });
 });
 
