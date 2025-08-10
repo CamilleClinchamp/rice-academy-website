@@ -176,9 +176,9 @@
 
     const sidebar = document.getElementById('sidebar');
     const pageContent = document.getElementById('pageContent');
-    const greetingElement = document.querySelector('header span.hidden.md\\:inline');
+    const greetingElement = document.querySelector('header span');
     // const welcomeMessageElement = document.querySelector('main#pageContent h2.text-2xl.font-bold'); // Welcome message is now dynamic within renderPage
-    const sidebarCloseButton = document.getElementById('sidebarCloseButton'); 
+    const sidebarCloseButton = document.getElementById('sidebarCloseButton');
 
 
     let activePage = 'dashboard';
@@ -576,8 +576,7 @@
                  <p class="text-xs text-gray-500 px-6 pb-6 text-right">Class schedules are updated in real-time for coaches and staff.</p>
             </div>
             <!-- NEW Tennis Class Scheduler End -->
-            ` : ''}
-
+            </div>
           </div>`;
         pageContent.innerHTML = html;
         const dynamicWelcomeMessageElement = pageContent.querySelector('h2.text-2xl.font-bold');
