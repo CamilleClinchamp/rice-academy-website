@@ -1,4 +1,4 @@
-const fetch = require('node-fetch');
+// Use built-in fetch (available in Node.js 18+)
 
 async function testSession() {
   const baseUrl = 'http://localhost:3000'; // Adjust this to your server URL

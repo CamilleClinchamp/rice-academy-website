@@ -26,8 +26,8 @@ if (!fs.existsSync(blogsUploadDir)) {
 const pool = new Pool({
   host:     process.env.DB_HOST || 'localhost',
   port:    +(process.env.DB_PORT || 5432),
-  database: process.env.DB_NAME || 'rice_academy',
-  user:     process.env.DB_USER || 'postgres',
+  database: process.env.DB_NAME || 'c2tennis',
+  user:     process.env.DB_USER || 'ricardocarvajalino',
   password: process.env.DB_PASSWORD || '',
   ssl:      process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
   // Prevents client from sitting idle in the pool forever.
@@ -67,8 +67,8 @@ pool.connect()
     console.log('💡 For local development, you can use:');
     console.log('   DB_HOST=localhost');
     console.log('   DB_PORT=5432');
-    console.log('   DB_NAME=rice_academy');
-    console.log('   DB_USER=postgres');
+    console.log('   DB_NAME=c2tennis');
+    console.log('   DB_USER=ricardocarvajalino');
     console.log('   DB_PASSWORD=your_password');
   });
 
