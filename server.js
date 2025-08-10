@@ -992,8 +992,8 @@ const sessionStore = new pgSession({
   // Improved connection settings with better stability
   conObject: {
     ...pool.options,
-    connectionTimeoutMillis: 20000, // Increased timeout
-    idleTimeoutMillis: 60000, // Increased idle timeout
+    connectionTimeoutMillis: 30000, // Increased timeout further
+    idleTimeoutMillis: 120000, // Increased idle timeout to 2 minutes
     max: 20,
     min: 4,
     // Enhanced keep-alive settings
@@ -1001,7 +1001,7 @@ const sessionStore = new pgSession({
     keepAliveInitialDelayMillis: 5000,
     // Add connection retry settings
     retryDelay: 1000,
-    maxRetries: 3
+    maxRetries: 5 // Increased retry attempts
   }
 });
 
@@ -1953,7 +1953,7 @@ app.options('*', cors()); // Handle pre-flight requests for all routes
 app.use(session({
   store: sessionStore, // Use the pg-backed store
   secret: process.env.SESSION_SECRET || 'test-secret', // Provide a default for testing
-  resave: true, // Ensure sessions are saved
+  resave: false, // Changed to false to prevent unnecessary saves
   saveUninitialized: false,
   name: 'connect.sid', // Explicitly set cookie name
   cookie: {
@@ -1961,7 +1961,7 @@ app.use(session({
     secure: process.env.NODE_ENV === 'production' && process.env.FORCE_HTTPS !== 'false',
     // IMPORTANT: SameSite=None must be Secure or the cookie will be rejected by modern browsers.
     // For local development over http, use Lax to allow the cookie.
-    sameSite: 'Lax',
+    sameSite: process.env.NODE_ENV === 'production' ? 'None' : 'Lax',
     maxAge: 86400000, // 24 hours
     path: '/',
     domain: process.env.COOKIE_DOMAIN || undefined,
@@ -1972,21 +1972,23 @@ app.use(session({
   rolling: true, // Extend cookie lifetime on each request
   unset: 'destroy', // Destroy session when unset
   proxy: true, // Trust proxy for secure cookies
-  // Add session store error handling
-  store: sessionStore
 }));
 
 // Enhanced session debugging middleware
 app.use((req, res, next) => {
   console.log('🔍 ===== SESSION MIDDLEWARE DEBUG =====');
+  console.log('🔍 Request URL:', req.url);
+  console.log('🔍 Request Method:', req.method);
   console.log('🔍 Session ID:', req.sessionID);
   console.log('🔍 Session exists:', !!req.session);
   console.log('🔍 Session keys:', req.session ? Object.keys(req.session) : []);
   console.log('🔍 Session store:', !!req.sessionStore);
   console.log('🔍 Cookie header:', req.headers.cookie);
   console.log('🔍 Origin:', req.headers.origin);
+  console.log('🔍 User-Agent:', req.headers['user-agent']);
   console.log('🔍 NODE_ENV:', process.env.NODE_ENV);
   console.log('🔍 FORCE_HTTPS:', process.env.FORCE_HTTPS);
+  console.log('🔍 Timestamp:', new Date().toISOString());
   
   // Enhanced debugging for session store
   if (req.sessionStore) {
@@ -2003,6 +2005,13 @@ app.use((req, res, next) => {
   } else {
     console.log('✅ Session store is healthy in middleware');
   }
+  
+  // Add request timing
+  const startTime = Date.now();
+  res.on('finish', () => {
+    const duration = Date.now() - startTime;
+    console.log(`🔍 Request completed in ${duration}ms - ${req.method} ${req.url} - Status: ${res.statusCode}`);
+  });
   
   next();
 });
@@ -2024,6 +2033,28 @@ app.use((req, res, next) => {
       console.error('🔧 [ENHANCED SESSION RESTORATION] Session store is disconnected!');
       console.error('🔧 [ENHANCED SESSION RESTORATION] This is the root cause of session data loss.');
     }
+    
+    // Attempt to restore session from store if possible
+    if (sessionStoreReady && sessionStoreClient && req.sessionID) {
+      sessionStore.get(req.sessionID, (err, storedSession) => {
+        if (err) {
+          console.error('🔧 [ENHANCED SESSION RESTORATION] Error retrieving session from store:', err);
+        } else if (storedSession) {
+          console.log('🔧 [ENHANCED SESSION RESTORATION] Found session in store, attempting restoration');
+          // Restore session data
+          Object.assign(req.session, storedSession);
+          req.session.save((saveErr) => {
+            if (saveErr) {
+              console.error('🔧 [ENHANCED SESSION RESTORATION] Error saving restored session:', saveErr);
+            } else {
+              console.log('🔧 [ENHANCED SESSION RESTORATION] Session restored successfully');
+            }
+          });
+        } else {
+          console.log('🔧 [ENHANCED SESSION RESTORATION] No session found in store for ID:', req.sessionID);
+        }
+      });
+    }
   }
   
   // Add session store health check for coach routes
@@ -2044,26 +2075,157 @@ app.get('/api/session/health', (req, res) => {
     sessionStore: {
       connected: !!sessionStore.client,
       clientAvailable: !!sessionStore.client,
+      ready: sessionStoreReady,
       type: sessionStore.constructor.name
     },
     session: {
-      exists: !!req.session,
       id: req.sessionID,
-      keys: req.session ? Object.keys(req.session) : [],
-      cookie: req.session ? !!req.session.cookie : false
-    },
-    database: {
-      poolConnected: !!pool.totalCount,
-      poolIdle: pool.idleCount,
-      poolTotal: pool.totalCount
+      exists: !!req.session,
+      keys: req.session ? Object.keys(req.session) : []
     },
     environment: {
       nodeEnv: process.env.NODE_ENV,
-      forceHttps: process.env.FORCE_HTTPS
+      forceHttps: process.env.FORCE_HTTPS,
+      cookieDomain: process.env.COOKIE_DOMAIN
+    },
+    cookies: {
+      header: req.headers.cookie,
+      parsed: req.cookies
     }
   };
   
   res.json(health);
+});
+
+// Session debugging endpoint
+app.get('/api/session/debug', (req, res) => {
+  console.log('🔍 ===== SESSION DEBUG ENDPOINT =====');
+  console.log('🔍 Request headers:', req.headers);
+  console.log('🔍 Session ID:', req.sessionID);
+  console.log('🔍 Session exists:', !!req.session);
+  console.log('🔍 Session keys:', req.session ? Object.keys(req.session) : []);
+  console.log('🔍 Session store ready:', sessionStoreReady);
+  console.log('🔍 Session store client:', sessionStoreClient ? 'Available' : 'Not available');
+  
+  // Enhanced debugging information
+  const debugInfo = {
+    session: {
+      id: req.sessionID,
+      exists: !!req.session,
+      keys: req.session ? Object.keys(req.session) : [],
+      data: req.session || null,
+      cookie: req.session?.cookie || null
+    },
+    sessionStore: {
+      ready: sessionStoreReady,
+      client: !!sessionStoreClient,
+      type: sessionStore.constructor.name,
+      connected: !!sessionStore.client
+    },
+    database: {
+      poolConnected: !!pool.totalCount,
+      poolIdle: pool.idleCount,
+      poolTotal: pool.totalCount,
+      poolWaiting: pool.waitingCount
+    },
+    environment: {
+      nodeEnv: process.env.NODE_ENV,
+      forceHttps: process.env.FORCE_HTTPS,
+      cookieDomain: process.env.COOKIE_DOMAIN,
+      sessionSecret: process.env.SESSION_SECRET ? 'Set' : 'Not set'
+    },
+    request: {
+      headers: req.headers,
+      url: req.url,
+      method: req.method,
+      ip: req.ip,
+      userAgent: req.headers['user-agent']
+    },
+    timestamp: new Date().toISOString()
+  };
+  
+  res.json(debugInfo);
+});
+
+// Enhanced debugging endpoint for session store operations
+app.get('/api/session/debug/store', async (req, res) => {
+  console.log('🔍 ===== SESSION STORE DEBUG ENDPOINT =====');
+  
+  try {
+    const debugInfo = {
+      sessionStore: {
+        ready: sessionStoreReady,
+        client: !!sessionStoreClient,
+        type: sessionStore.constructor.name,
+        connected: !!sessionStore.client
+      },
+      database: {
+        poolConnected: !!pool.totalCount,
+        poolIdle: pool.idleCount,
+        poolTotal: pool.totalCount,
+        poolWaiting: pool.waitingCount
+      },
+      testOperations: {}
+    };
+    
+    // Test session store operations
+    if (sessionStoreReady && sessionStoreClient) {
+      // Test session creation
+      const testSessionId = 'debug-test-' + Date.now();
+      const testSessionData = { test: true, timestamp: new Date().toISOString() };
+      
+      await new Promise((resolve, reject) => {
+        sessionStore.set(testSessionId, testSessionData, (err) => {
+          if (err) {
+            console.error('❌ Session store set test failed:', err);
+            debugInfo.testOperations.set = { success: false, error: err.message };
+          } else {
+            console.log('✅ Session store set test successful');
+            debugInfo.testOperations.set = { success: true };
+          }
+          resolve();
+        });
+      });
+      
+      // Test session retrieval
+      await new Promise((resolve, reject) => {
+        sessionStore.get(testSessionId, (err, session) => {
+          if (err) {
+            console.error('❌ Session store get test failed:', err);
+            debugInfo.testOperations.get = { success: false, error: err.message };
+          } else if (session) {
+            console.log('✅ Session store get test successful');
+            debugInfo.testOperations.get = { success: true, data: session };
+          } else {
+            console.error('❌ Session store get test failed: No session found');
+            debugInfo.testOperations.get = { success: false, error: 'No session found' };
+          }
+          resolve();
+        });
+      });
+      
+      // Test session deletion
+      await new Promise((resolve, reject) => {
+        sessionStore.destroy(testSessionId, (err) => {
+          if (err) {
+            console.error('❌ Session store destroy test failed:', err);
+            debugInfo.testOperations.destroy = { success: false, error: err.message };
+          } else {
+            console.log('✅ Session store destroy test successful');
+            debugInfo.testOperations.destroy = { success: true };
+          }
+          resolve();
+        });
+      });
+    } else {
+      debugInfo.testOperations = { error: 'Session store not ready' };
+    }
+    
+    res.json(debugInfo);
+  } catch (error) {
+    console.error('❌ Session store debug endpoint error:', error);
+    res.status(500).json({ error: error.message, stack: error.stack });
+  }
 });
 
 // Simple session restoration middleware (as suggested by user)
@@ -3128,7 +3290,7 @@ app.post('/api/process-specific-charge', async (req, res) => {
       console.log('🔍 Created mock session:', mockSession);
       
       // Process the package
-      await handleCheckoutSessionCompleted(mockSession);
+      const result = await handleCheckoutSessionCompleted(mockSession);
       
       res.json({
         success: true,
@@ -6712,14 +6874,43 @@ app.post('/api/register', async (req, res) => {
 });
 
 app.post('/api/login', async (req, res) => {
+  console.log('🔍 ===== LOGIN ENDPOINT DEBUG =====');
+  console.log('🔍 Login attempt for username:', username);
+  console.log('🔍 Session store ready:', sessionStoreReady);
+  console.log('🔍 Session store client:', sessionStoreClient ? 'Available' : 'Not available');
+  console.log('🔍 Request headers:', req.headers);
+  console.log('🔍 Request origin:', req.headers.origin);
+  console.log('🔍 Request user-agent:', req.headers['user-agent']);
+  
   const { username, password } = req.body;
-  if (!username || !password) return res.status(400).send('Missing credentials.');
-  try {
-    const { rows } = await pool.query('SELECT * FROM users WHERE username = $1 OR email = $1', [username]);
-    if (!rows.length || !(await bcrypt.compare(password, rows[0].password_hash))) {
-      return res.status(401).send('Invalid credentials.');
-    }
+  if (!username || !password) {
+    console.error('❌ Login failed: Missing credentials');
+    return res.status(400).send('Missing credentials.');
+  }
+  
+      try {
+      console.log('🔍 Executing database query for user:', username);
+      const { rows } = await pool.query('SELECT * FROM users WHERE username = $1 OR email = $1', [username]);
+      console.log('🔍 Database query result:', rows.length > 0 ? 'User found' : 'User not found');
+      
+      if (!rows.length) {
+        console.error('❌ Login failed: User not found');
+        return res.status(401).send('Invalid credentials.');
+      }
+      
+      const passwordMatch = await bcrypt.compare(password, rows[0].password_hash);
+      console.log('🔍 Password comparison result:', passwordMatch);
+      
+      if (!passwordMatch) {
+        console.error('❌ Login failed: Invalid password');
+        return res.status(401).send('Invalid credentials.');
+      }
+      
+      console.log('✅ Login credentials validated successfully');
     const isAdmin = rows[0].is_admin === true || rows[0].is_admin === 1;
+    console.log('🔍 User admin status:', isAdmin);
+    console.log('🔍 Creating session user object...');
+    
     req.session.user = {
       id: rows[0].id,
       email: rows[0].email,
@@ -6729,6 +6920,15 @@ app.post('/api/login', async (req, res) => {
       lastName: rows[0].last_name,
       phone: rows[0].phone
     };
+    
+    console.log('🔍 Session user object created:', {
+      id: req.session.user.id,
+      email: req.session.user.email,
+      username: req.session.user.username,
+      isAdmin: req.session.user.isAdmin,
+      firstName: req.session.user.firstName
+    });
+    
     const responseData = { 
       id: rows[0].id,
       firstName: rows[0].first_name,
@@ -6738,22 +6938,70 @@ app.post('/api/login', async (req, res) => {
       isAdmin,
       isCoach: false 
     };
+    
     console.log('🔍 [/api/login] Setting session.user and saving session. Response preview:', responseData);
+    console.log('🔍 Session ID before save:', req.sessionID);
+    console.log('🔍 Session keys before save:', Object.keys(req.session));
+    console.log('🔍 [/api/login] Session store ready:', sessionStoreReady);
+    console.log('🔍 [/api/login] Session store client:', sessionStoreClient ? 'Available' : 'Not available');
+    
     // Force save session before sending response to avoid race conditions
+    console.log('🔍 [/api/login] Starting session save...');
     req.session.save(async (err) => {
       if (err) {
         console.error('❌ [/api/login] Error saving session:', err);
+        console.error('❌ [/api/login] Error details:', {
+          message: err.message,
+          stack: err.stack,
+          code: err.code
+        });
         return res.status(500).json({ message: 'Login succeeded but failed to persist session.' });
       }
+      
+      console.log('✅ [/api/login] Session save completed successfully');
+      console.log('🔍 [/api/login] Session ID after save:', req.sessionID);
+      console.log('🔍 [/api/login] Session keys after save:', Object.keys(req.session || {}));
+      
       try {
         // Verify session persistence immediately
+        console.log('🔍 [/api/login] Verifying session persistence...');
         const check = await new Promise((resolve) => {
-          req.session.reload((reloadErr) => resolve(!reloadErr));
+          req.session.reload((reloadErr) => {
+            if (reloadErr) {
+              console.error('❌ [/api/login] Session reload failed:', reloadErr);
+              resolve(false);
+            } else {
+              console.log('✅ [/api/login] Session reload successful');
+              resolve(true);
+            }
+          });
         });
+        
         console.log('✅ [/api/login] Session saved. Reload check:', check, 'SessionID:', req.sessionID, 'Keys:', Object.keys(req.session || {}));
+        
+        // Additional verification - check if session exists in store
+        if (sessionStoreReady && sessionStoreClient) {
+          console.log('🔍 [/api/login] Verifying session in store...');
+          sessionStore.get(req.sessionID, (storeErr, storedSession) => {
+            if (storeErr) {
+              console.error('❌ [/api/login] Session store verification failed:', storeErr);
+            } else if (!storedSession) {
+              console.error('❌ [/api/login] Session not found in store after save!');
+              console.error('❌ [/api/login] This indicates a serious session store issue');
+            } else {
+              console.log('✅ [/api/login] Session verified in store');
+              console.log('🔍 [/api/login] Stored session keys:', Object.keys(storedSession));
+            }
+          });
+        } else {
+          console.warn('⚠️ [/api/login] Cannot verify session in store - store not ready');
+        }
       } catch (e) {
         console.warn('⚠️ [/api/login] Session reload check failed:', e?.message);
+        console.warn('⚠️ [/api/login] Error stack:', e?.stack);
       }
+      
+      console.log('✅ [/api/login] Sending successful login response');
       res.status(200).json(responseData);
     });
   } catch (err) {
@@ -6996,6 +7244,21 @@ app.get('/logout', (req, res) => {
 });
 
 app.get('/api/check-session', (req, res) => {
+  console.log('🔍 ===== CHECK SESSION ENDPOINT =====');
+  console.log('🔍 Session ID:', req.sessionID);
+  console.log('🔍 Session exists:', !!req.session);
+  console.log('🔍 Session keys:', req.session ? Object.keys(req.session) : []);
+  console.log('🔍 Cookie header:', req.headers.cookie);
+  console.log('🔍 Origin:', req.headers.origin);
+  console.log('🔍 User-Agent:', req.headers['user-agent']);
+  
+  // Check session store health
+  if (!sessionStoreReady || !sessionStoreClient) {
+    console.error('❌ Session store not ready in check-session endpoint');
+    console.error('❌ Session store ready:', sessionStoreReady);
+    console.error('❌ Session store client:', sessionStoreClient ? 'Available' : 'Not available');
+  }
+  
   // Check for coach session first (prioritize coaches)
   if (req.session.coachId) {
     console.log('🔍 Check session: Coach session found - ID:', req.session.coachId, 'Name:', req.session.coachName);
@@ -7011,7 +7274,7 @@ app.get('/api/check-session', (req, res) => {
     });
   } else if (req.session.user) { // Check for general user session
     const user = req.session.user;
-    console.log('🔍 Check session: User session found - ID:', user.id, 'Name:', user.full_name);
+    console.log('🔍 Check session: User session found - ID:', user.id, 'Name:', user.firstName);
     // Return more user details for general users
     return res.json({
       loggedIn: true,
@@ -7026,7 +7289,13 @@ app.get('/api/check-session', (req, res) => {
   }
   // If neither user nor coach session exists
   console.log('🔍 Check session: No session found');
-  res.status(401).json({ loggedIn: false });
+  console.log('🔍 Session store health check failed - this may be the root cause');
+  res.status(401).json({ 
+    loggedIn: false,
+    error: 'No valid session found',
+    sessionStoreReady: sessionStoreReady,
+    sessionStoreClient: !!sessionStoreClient
+  });
 });
 
 // ---- API Endpoint for Logged-in User Info ----

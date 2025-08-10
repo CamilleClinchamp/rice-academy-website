@@ -234,9 +234,28 @@
       let userName = 'Parent'; // Default name
       try {
         // Fetch session data
-        const sessionResponse = await fetch('/api/check-session');
+        console.log('🔍 [PARENT PORTAL] Fetching session data...');
+        console.log('🔍 [PARENT PORTAL] Request URL:', '/api/check-session');
+        console.log('🔍 [PARENT PORTAL] Request credentials:', 'include');
+        
+        const sessionResponse = await fetch('/api/check-session', {
+          credentials: 'include',
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json'
+          }
+        });
+        
+        console.log('🔍 [PARENT PORTAL] Session response status:', sessionResponse.status);
+        console.log('🔍 [PARENT PORTAL] Session response ok:', sessionResponse.ok);
+        console.log('🔍 [PARENT PORTAL] Session response headers:', Object.fromEntries(sessionResponse.headers.entries()));
+        
         if (sessionResponse.ok) {
           const userData = await sessionResponse.json();
+          console.log('🔍 [PARENT PORTAL] Session data received:', userData);
+          console.log('🔍 [PARENT PORTAL] User logged in:', userData.loggedIn);
+          console.log('🔍 [PARENT PORTAL] User data keys:', Object.keys(userData));
+          
           if (userData.loggedIn) {
             if (userData.firstName) {
               userName = userData.firstName;
@@ -322,7 +341,26 @@
             // Potentially redirect to login: window.location.href = 'login.html';
           }
         } else { // Failed to fetch session
-          console.warn('Failed to fetch session data.');
+          console.warn('❌ [PARENT PORTAL] Failed to fetch session data.');
+          console.warn('❌ [PARENT PORTAL] Response status:', sessionResponse.status);
+          console.warn('❌ [PARENT PORTAL] Response status text:', sessionResponse.statusText);
+          
+          const errorData = await sessionResponse.json().catch(() => ({}));
+          console.error('❌ [PARENT PORTAL] Session error details:', errorData);
+          console.error('❌ [PARENT PORTAL] Full error response:', {
+            status: sessionResponse.status,
+            statusText: sessionResponse.statusText,
+            headers: Object.fromEntries(sessionResponse.headers.entries()),
+            body: errorData
+          });
+          
+          // If session store is not ready, show a helpful message
+          if (errorData.sessionStoreReady === false) {
+            console.error('❌ [PARENT PORTAL] Session store is not ready - this is a server-side issue');
+            console.error('❌ [PARENT PORTAL] Session store client available:', errorData.sessionStoreClient);
+            // Optionally redirect to login or show a message
+            // window.location.href = 'login.html';
+          }
         }
 
         // Fetch general packages data - common to both blocks
@@ -336,6 +374,43 @@
 
       } catch (error) {
         console.error('Error during initial data loading:', error);
+        
+        // If it's a session-related error, try to recover
+        if (error.message.includes('Failed to fetch') || error.message.includes('401')) {
+          console.log('🔄 [PARENT PORTAL] Attempting session recovery...');
+          console.log('🔄 [PARENT PORTAL] Error message:', error.message);
+          console.log('🔄 [PARENT PORTAL] Error stack:', error.stack);
+          
+          setTimeout(async () => {
+            try {
+              console.log('🔄 [PARENT PORTAL] Retrying session check...');
+              const retryResponse = await fetch('/api/check-session', {
+                credentials: 'include',
+                headers: {
+                  'Accept': 'application/json',
+                  'Content-Type': 'application/json'
+                }
+              });
+              
+              console.log('🔄 [PARENT PORTAL] Retry response status:', retryResponse.status);
+              console.log('🔄 [PARENT PORTAL] Retry response ok:', retryResponse.ok);
+              
+              if (retryResponse.ok) {
+                const retryData = await retryResponse.json();
+                console.log('✅ [PARENT PORTAL] Session recovery successful:', retryData);
+                console.log('🔄 [PARENT PORTAL] Reloading page...');
+                window.location.reload(); // Reload the page to reinitialize
+              } else {
+                const retryErrorData = await retryResponse.json().catch(() => ({}));
+                console.error('❌ [PARENT PORTAL] Session recovery failed:', retryErrorData);
+                console.error('❌ [PARENT PORTAL] Retry response status:', retryResponse.status);
+              }
+            } catch (retryError) {
+              console.error('❌ [PARENT PORTAL] Session recovery error:', retryError);
+              console.error('❌ [PARENT PORTAL] Retry error stack:', retryError.stack);
+            }
+          }, 2000); // Wait 2 seconds before retry
+        }
       }
       renderPage(); // Call renderPage
 
