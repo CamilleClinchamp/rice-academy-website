@@ -46,11 +46,25 @@ Users were experiencing login issues where they would appear to log in successfu
 3. Try logging in and check if the session persists
 4. Monitor server logs for any session-related errors
 
+### Visual Debug Dashboard
+Visit `http://localhost:3000/debug.html` for a comprehensive visual debugging dashboard that includes:
+- Real-time session health monitoring
+- Session store operation testing
+- Current session status
+- Environment configuration
+- Live debug logs
+- Export functionality for troubleshooting
+
 ### Automated Testing
 Run the test script to verify session endpoints:
 ```bash
 node test_session.js
 ```
+
+### Debug Endpoints
+- `/api/session/health` - Overall session health status
+- `/api/session/debug` - Detailed session debugging information
+- `/api/session/debug/store` - Session store operation testing
 
 ## Monitoring
 

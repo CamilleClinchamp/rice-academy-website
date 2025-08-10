@@ -2036,24 +2036,51 @@ app.use((req, res, next) => {
     
     // Attempt to restore session from store if possible
     if (sessionStoreReady && sessionStoreClient && req.sessionID) {
+      console.log('🔧 [ENHANCED SESSION RESTORATION] Attempting to restore session from store...');
+      console.log('🔧 [ENHANCED SESSION RESTORATION] Session ID:', req.sessionID);
+      console.log('🔧 [ENHANCED SESSION RESTORATION] Session store ready:', sessionStoreReady);
+      console.log('🔧 [ENHANCED SESSION RESTORATION] Session store client:', sessionStoreClient ? 'Available' : 'Not available');
+      
       sessionStore.get(req.sessionID, (err, storedSession) => {
         if (err) {
           console.error('🔧 [ENHANCED SESSION RESTORATION] Error retrieving session from store:', err);
+          console.error('🔧 [ENHANCED SESSION RESTORATION] Error details:', {
+            message: err.message,
+            stack: err.stack,
+            code: err.code
+          });
         } else if (storedSession) {
           console.log('🔧 [ENHANCED SESSION RESTORATION] Found session in store, attempting restoration');
+          console.log('🔧 [ENHANCED SESSION RESTORATION] Stored session keys:', Object.keys(storedSession));
+          console.log('🔧 [ENHANCED SESSION RESTORATION] Current session keys before restoration:', Object.keys(req.session));
+          
           // Restore session data
           Object.assign(req.session, storedSession);
+          console.log('🔧 [ENHANCED SESSION RESTORATION] Session data merged, saving...');
+          
           req.session.save((saveErr) => {
             if (saveErr) {
               console.error('🔧 [ENHANCED SESSION RESTORATION] Error saving restored session:', saveErr);
+              console.error('🔧 [ENHANCED SESSION RESTORATION] Save error details:', {
+                message: saveErr.message,
+                stack: saveErr.stack,
+                code: saveErr.code
+              });
             } else {
               console.log('🔧 [ENHANCED SESSION RESTORATION] Session restored successfully');
+              console.log('🔧 [ENHANCED SESSION RESTORATION] Session keys after restoration:', Object.keys(req.session));
             }
           });
         } else {
           console.log('🔧 [ENHANCED SESSION RESTORATION] No session found in store for ID:', req.sessionID);
+          console.log('🔧 [ENHANCED SESSION RESTORATION] This may indicate the session was never saved or has expired');
         }
       });
+    } else {
+      console.log('🔧 [ENHANCED SESSION RESTORATION] Cannot restore session - conditions not met:');
+      console.log('🔧 [ENHANCED SESSION RESTORATION] - Session store ready:', sessionStoreReady);
+      console.log('🔧 [ENHANCED SESSION RESTORATION] - Session store client:', sessionStoreClient ? 'Available' : 'Not available');
+      console.log('🔧 [ENHANCED SESSION RESTORATION] - Session ID:', req.sessionID);
     }
   }
   
@@ -2095,6 +2122,11 @@ app.get('/api/session/health', (req, res) => {
   };
   
   res.json(health);
+});
+
+// Serve debug dashboard
+app.get('/debug.html', (req, res) => {
+  res.sendFile(path.join(__dirname, 'debug.html'));
 });
 
 // Session debugging endpoint
