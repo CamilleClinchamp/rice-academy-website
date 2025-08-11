@@ -2290,18 +2290,15 @@
       console.log('🔍 [updatePackageDetails] index:', index);
       console.log('🔍 [updatePackageDetails] studentFilteredPackages.length:', studentFilteredPackages.length);
       
-      // If no index provided, use the first package
-      if (index === undefined || index === null) {
-        index = 0;
-        console.log('🔍 [updatePackageDetails] No index provided, using first package (index 0)');
+      // Find the package by ID if index is not reliable
+      let selectedPkg;
+      if (packageId && (index === undefined || index === null || index >= studentFilteredPackages.length)) {
+        selectedPkg = studentFilteredPackages.find(pkg => pkg.id === packageId);
+        console.log('🔍 [updatePackageDetails] Found package by ID:', selectedPkg);
+      } else {
+        selectedPkg = studentFilteredPackages[index];
+        console.log('🔍 [updatePackageDetails] Using package by index:', selectedPkg);
       }
-      
-      if (index >= studentFilteredPackages.length) {
-        console.log('🔍 [updatePackageDetails] Index out of bounds, returning');
-        return;
-      }
-      
-      const selectedPkg = studentFilteredPackages[index];
       console.log('🔍 [updatePackageDetails] selectedPkg:', selectedPkg);
       if (!selectedPkg || !selectedPkg.date_of_purchase) {
         console.warn('Selected package or date_of_purchase is undefined:', selectedPkg);
