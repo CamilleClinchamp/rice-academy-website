@@ -491,11 +491,11 @@
                     }
                   });
 
-                  // Automatically set currentActiveStudentId to the first student ID
-                  if (activeParentStudents.length > 0) {
-                    currentActiveStudentId = activeParentStudents[0].id;
-                    console.log(`DOMContentLoaded: currentActiveStudentId automatically set to ${currentActiveStudentId}`);
-                  }
+                  // Keep currentActiveStudentId as null to show all packages including parent's own package
+                  // if (activeParentStudents.length > 0) {
+                  //   currentActiveStudentId = activeParentStudents[0].id;
+                  //   console.log(`DOMContentLoaded: currentActiveStudentId automatically set to ${currentActiveStudentId}`);
+                  // }
                 } else {
                   console.warn('Failed to fetch active parent students:', activeStudentsResponse.statusText);
                   activeParentStudents = [];
@@ -673,6 +673,7 @@
             <!-- Package Selection Cards -->
             <div class="mb-6">
               <h3 class="text-lg font-bold text-gray-900 mb-4">Select Package for Scheduling</h3>
+              <p class="text-sm text-gray-600 mb-2">Showing all packages (yours and your children's)</p>
               <div class="horizontal-scroll-container border border-gray-200 rounded-lg bg-gray-50 p-4">
                 <div id="studentFilterButtonsContainer" class="horizontal-scroll-content">
                   <!-- Package cards will be injected here by renderPage -->
@@ -1029,11 +1030,11 @@
         console.log('🔍 [PACKAGES TAB DEBUG] Student schedules state:', studentSchedulesState);
         
         // Filter packages displayed on "My Packages" page based on currentActiveStudentId
-        // Ensure currentActiveStudentId is set to first student if not set
-        if (currentActiveStudentId === null && activeParentStudents.length > 0) {
-          currentActiveStudentId = activeParentStudents[0].id;
-          console.log('🔍 [PACKAGES TAB DEBUG] Set currentActiveStudentId to first student:', currentActiveStudentId);
-        }
+        // Keep currentActiveStudentId as null to show all packages including parent's own package
+        // if (currentActiveStudentId === null && activeParentStudents.length > 0) {
+        //   currentActiveStudentId = activeParentStudents[0].id;
+        //   console.log('🔍 [PACKAGES TAB DEBUG] Set currentActiveStudentId to first student:', currentActiveStudentId);
+        // }
         
         const studentFilteredPackages = userPackagesData.filter(pkg => {
             if (currentActiveStudentId === null) return true; // Show all if "Parent Overview" or no specific student selected
