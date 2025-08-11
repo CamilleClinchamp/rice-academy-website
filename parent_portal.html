@@ -883,6 +883,10 @@
           if (dashboardFilteredPackages.length > 0) {
             let packageCardsHTML = '';
             dashboardFilteredPackages.forEach((pkg, index) => {
+              if (!pkg.date_of_purchase) {
+                console.warn('Package date_of_purchase is undefined:', pkg);
+                return;
+              }
               const purchaseDate = new Date(pkg.date_of_purchase);
               let remainingLessons = pkg.total_lessons || 0;
               if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId] && pkg.id === studentSchedulesState[currentActiveStudentId].activePackageId) {
@@ -1120,6 +1124,10 @@
               <div class="horizontal-scroll-container">
                 <div class="horizontal-scroll-content">
                 ${studentFilteredPackages.length > 0 ? studentFilteredPackages.map((pkg, index) => {
+                  if (!pkg.date_of_purchase) {
+                    console.warn('Package date_of_purchase is undefined:', pkg);
+                    return '';
+                  }
                   const purchaseDate = new Date(pkg.date_of_purchase);
                   let remainingLessons = pkg.total_lessons || 0;
                   if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId] && pkg.id === studentSchedulesState[currentActiveStudentId].activePackageId) {
@@ -1168,6 +1176,10 @@
             <!-- Selected Package Details Section -->
             ${studentFilteredPackages.length > 0 ? (() => {
               const selectedPkg = studentFilteredPackages[0]; // Default to first package
+              if (!selectedPkg.date_of_purchase) {
+                console.warn('Selected package date_of_purchase is undefined:', selectedPkg);
+                return '<div class="bg-white p-6 rounded-lg shadow-md"><p class="text-gray-500">Package details unavailable</p></div>';
+              }
               const purchaseDate = new Date(selectedPkg.date_of_purchase);
               let remainingLessons = selectedPkg.total_lessons || 0;
               if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId] && selectedPkg.id === studentSchedulesState[currentActiveStudentId].activePackageId) {
@@ -1654,6 +1666,11 @@
       
       const selectedPackage = userPackagesData.find(pkg => pkg.id === selectedPackageId);
       if (!selectedPackage) return;
+      
+      if (!selectedPackage.date_of_purchase) {
+        console.warn('Selected package date_of_purchase is undefined:', selectedPackage);
+        return;
+      }
       
       const purchaseDate = new Date(selectedPackage.date_of_purchase);
       let remainingLessons = selectedPackage.total_lessons || 0;
@@ -2212,6 +2229,7 @@
     let selectedPackageIndex = 0; // Track which package is selected
     
     function selectPackage(packageId, index) {
+      console.log('🔍 [selectPackage] packageId:', packageId, 'index:', index);
       selectedPackageIndex = index;
       
       // Update all package cards to remove selected state
@@ -2289,9 +2307,19 @@
         return pkg.student_id === currentActiveStudentId;
       });
       
+      console.log('🔍 [updatePackageDetails] studentFilteredPackages:', studentFilteredPackages);
+      console.log('🔍 [updatePackageDetails] index:', index);
+      console.log('🔍 [updatePackageDetails] studentFilteredPackages.length:', studentFilteredPackages.length);
+      
       if (index >= studentFilteredPackages.length) return;
       
       const selectedPkg = studentFilteredPackages[index];
+      console.log('🔍 [updatePackageDetails] selectedPkg:', selectedPkg);
+      if (!selectedPkg || !selectedPkg.date_of_purchase) {
+        console.warn('Selected package or date_of_purchase is undefined:', selectedPkg);
+        return;
+      }
+      
       const purchaseDate = new Date(selectedPkg.date_of_purchase);
       let remainingLessons = selectedPkg.total_lessons || 0;
       
@@ -2353,6 +2381,10 @@
       });
       
       container.innerHTML = dashboardFilteredPackages.map((pkg, index) => {
+        if (!pkg.date_of_purchase) {
+          console.warn('Package date_of_purchase is undefined:', pkg);
+          return '';
+        }
         const purchaseDate = new Date(pkg.date_of_purchase);
         let remainingLessons = pkg.total_lessons || 0;
         if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId] && pkg.id === studentSchedulesState[currentActiveStudentId].activePackageId) {
