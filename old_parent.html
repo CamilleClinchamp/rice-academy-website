@@ -1,0 +1,2658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>C2 Tennis Academy - UPDATED TEST VERSION</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com "></script>
+  <style>
+    /* Optional: Smooth transitions */
+    .transition-transform {
+      transition-property: transform;
+      transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+      transition-duration: 300ms;
+    }
+    .ease-in-out {
+      transition-timing-function: ease-in-out;
+    }
+    .hover\:shadow-lg:hover {
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    }
+    .duration-300 {
+      transition-duration: 300ms;
+    }
+    .date-saved {
+      background-color: #718096; /* Tailwind gray-600 for a bit darker shade */
+      color: #ffffff;
+      cursor: not-allowed;
+      font-weight: normal; /* Normal weight to avoid being too distracting */
+      opacity: 0.85; /* Slightly more opaque than 0.7 */
+    }
+    .date-saved:hover {
+      background-color: #718096; /* Keep same background on hover */
+      color: #ffffff; /* Keep same text color on hover */
+      transform: none; /* Prevent any hover scale/transform effects */
+      box-shadow: none; /* Prevent any hover shadow effects */
+    }
+    .shiny-btn {
+      position: relative;
+      overflow: hidden;
+    }
+    .shiny-btn::before {
+      content: '';
+      position: absolute;
+      top: 0; left: -75%;
+      width: 50%; height: 100%;
+      background: linear-gradient(120deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.8) 50%, rgba(255,255,255,0.2) 100%);
+      transform: skewX(-20deg);
+      animation: shine 2s infinite;
+    }
+    @keyframes shine {
+      0% { left: -75%; }
+      100% { left: 125%; }
+    }
+    .pulsate-btn {
+      animation: pulsate 1.2s 1;
+      box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.7);
+      transition: box-shadow 0.3s;
+    }
+    @keyframes pulsate {
+      0% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.7);
+      }
+      50% {
+        transform: scale(1.06);
+        box-shadow: 0 0 16px 8px rgba(37, 99, 235, 0.15);
+      }
+      100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.7);
+      }
+    }
+    
+    /* Hide scrollbar for package cards */
+    .scrollbar-hide {
+      -ms-overflow-style: none;  /* Internet Explorer 10+ */
+      scrollbar-width: none;  /* Firefox */
+    }
+    .scrollbar-hide::-webkit-scrollbar {
+      display: none;  /* Safari and Chrome */
+    }
+    
+    /* Package cards container styling */
+    .package-cards-container {
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none; /* Firefox */
+      -ms-overflow-style: none; /* IE and Edge */
+    }
+    
+    .package-cards-container::-webkit-scrollbar {
+      display: none; /* Chrome, Safari, Opera */
+    }
+    
+    /* Ensure package cards don't extend beyond screen */
+    .package-card {
+      min-width: 288px; /* w-72 = 18rem = 288px */
+      max-width: 288px;
+      flex-shrink: 0;
+      scroll-snap-align: start;
+    }
+    
+    /* Container constraints to prevent page overflow */
+    .package-cards-wrapper {
+      width: 100%;
+      max-width: 100%;
+      overflow: hidden;
+    }
+    
+    /* Ensure main content doesn't overflow */
+    main#pageContent {
+      max-width: 100vw;
+      overflow-x: hidden;
+    }
+    
+    /* Ensure the dashboard content is constrained */
+    .space-y-6 {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+    
+    /* Enhanced horizontal scrolling container */
+    .horizontal-scroll-container {
+      width: 100%;
+      max-width: 100%;
+      overflow: hidden;
+      position: relative;
+    }
+    
+    .horizontal-scroll-content {
+      display: flex;
+      gap: 1rem;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none; /* Firefox */
+      -ms-overflow-style: none; /* IE and Edge */
+      padding: 0.5rem 0;
+    }
+    
+    .horizontal-scroll-content::-webkit-scrollbar {
+      display: none; /* Chrome, Safari, Opera */
+    }
+    
+    /* Enhanced package card styling */
+    .package-card {
+      min-width: 288px; /* w-72 = 18rem = 288px */
+      max-width: 288px;
+      flex-shrink: 0;
+      scroll-snap-align: start;
+      transition: all 0.2s ease-in-out;
+    }
+    
+    /* Ensure page never gets horizontal scrollbar */
+    body {
+      overflow-x: hidden;
+      max-width: 100vw;
+    }
+    
+    /* Main content container constraints */
+    .main-content {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+    
+    /* Scroll indicators */
+    .scroll-indicator {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 30px;
+      height: 30px;
+      background: rgba(0, 0, 0, 0.5);
+      color: white;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 10;
+      opacity: 0.7;
+      transition: opacity 0.2s;
+    }
+    
+    .scroll-indicator:hover {
+      opacity: 1;
+    }
+    
+    .scroll-indicator.left {
+      left: 10px;
+    }
+    
+    .scroll-indicator.right {
+      right: 10px;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gray-100 flex">
+  <!-- Sidebar -->
+  <aside id="sidebar" class="fixed inset-y-0 left-0 z-30 w-64 bg-[#0c3c78] text-white transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out">
+    <div class="p-6 flex justify-between items-center">
+      <a href="index.html" class="portal-title-link"><h1 class="text-2xl font-bold">C2 Tennis Academy</h1></a>
+      <button id="sidebarCloseButton" class="md:hidden focus:outline-none" aria-label="Close menu">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+             stroke-linejoin="round" class="text-gray-300 hover:text-blue-400">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <nav class="mt-6 px-4">
+      <ul class="space-y-2">
+        <li><button onclick="setActivePage('dashboard')" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 3v18M3 9h18" /></svg> <span class="ml-3">Dashboard</span></button></li>
+
+
+        <li><button onclick="setActivePage('blogs')" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z" /></svg> <span class="ml-3">Blogs</span></button></li>
+
+        <li class="relative group">
+          <button class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <!-- Using a generic home/app icon, adjust if a specific one is preferred -->
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+              <polyline points="9 22 9 12 15 12 15 22"></polyline>
+            </svg>
+            <span class="ml-3">Home Apps</span>
+            <!-- Dropdown arrow -->
+            <svg class="w-4 h-4 ml-auto transform group-hover:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+            </svg>
+          </button>
+          <div class="absolute left-0 mt-0 w-full bg-white rounded-md shadow-lg z-50 opacity-0 group-hover:opacity-100 transition-opacity duration-200 transform scale-95 group-hover:scale-100 origin-top-left pointer-events-none group-hover:pointer-events-auto group-hover:mt-[-1px] pt-1">
+            <a href="index.html" class="block px-4 py-2 text-sm text-black hover:bg-gray-100">Home</a>
+            <a href="programs.html" class="block px-4 py-2 text-sm text-black hover:bg-gray-100">Programs</a>
+            <a href="schedule.html" class="block px-4 py-2 text-sm text-black hover:bg-gray-100">Schedule</a>
+            <a href="contact.html" class="block px-4 py-2 text-sm text-black hover:bg-gray-100">Contacts</a>
+          </div>
+        </li>
+        <li><button onclick="setActivePage('settings')" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <line x1="21" x2="14" y1="4" y2="4"/>
+  <line x1="10" x2="3" y1="4" y2="4"/>
+  <line x1="21" x2="12" y1="12" y2="12"/>
+  <line x1="8" x2="3" y1="12" y2="12"/>
+  <line x1="21" x2="16" y1="20" y2="20"/>
+  <line x1="12" x2="3" y1="20" y2="20"/>
+  <line x1="14" x2="14" y1="2" y2="6"/>
+  <line x1="8" x2="8" y1="10" y2="14"/>
+  <line x1="16" x2="16" y1="18" y2="22"/>
+</svg> <span class="ml-3">Settings</span></button></li>
+      </ul>
+    </nav>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="flex-1 flex flex-col md:ml-64 main-content">
+    <!-- Header -->
+    <header class="bg-white shadow-sm">
+      <div class="flex justify-between items-center px-6 py-4">
+        <button onclick="toggleSidebar()" class="md:hidden text-gray-600">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7" />
+          </svg>
+        </button>
+        <div class="flex items-center space-x-4">
+          <div class="flex items-center space-x-2">
+            <img src="https://picsum.photos/seed/user/100/100 " alt="Profile" class="w-8 h-8 rounded-full" />
+            <span class="hidden md:inline">Hi, Parent!</span>
+          </div>
+          <button onclick="handleLogout()" class="ml-4 px-3 py-1.5 text-sm text-white bg-red-500 hover:bg-red-600 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-opacity-50 transition-colors">
+            Logout
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <main id="pageContent" class="flex-1 p-6 overflow-auto" style="max-width: 100%; overflow-x: hidden;">
+      <!-- Default Dashboard will load here -->
+    </main>
+  </div>
+
+  <!-- JavaScript Logic -->
+  <script>
+    let packagesData = []; // Declare packagesData globally
+
+    const sidebar = document.getElementById('sidebar');
+    const pageContent = document.getElementById('pageContent');
+    const greetingElement = document.querySelector('header span');
+    // const welcomeMessageElement = document.querySelector('main#pageContent h2.text-2xl.font-bold'); // Welcome message is now dynamic within renderPage
+    const sidebarCloseButton = document.getElementById('sidebarCloseButton');
+
+
+    let activePage = 'dashboard';
+    let isSidebarOpen = false;
+
+    // This will be populated by API call
+    let userPackagesData = []; 
+    let activeParentStudents = []; // Stores students with active packages for the filter buttons
+    let studentSchedulesState = {}; // Stores selected days for each student: { studentId: ['YYYY-MM-DD', ...], ... }
+let packageRemainingLessons = {}; // Stores remaining lessons for each package: { packageId: remainingLessons, ... }
+    let currentActiveStudentId = null; // ID of the currently selected student filter, null for "All" or default
+    let selectedPackageId = null; // ID of the currently selected package
+    
+    // No test data for student schedules state
+    const testStudentSchedulesState = {};
+
+    let activePackagesCount = 0; // Variable to store the count, might need to be student-specific
+    
+    // No static test data - will use live data from API
+    const testUserPackagesData = [];
+
+    const testActiveParentStudents = [];
+    
+    // Sample blog posts data
+    const blogPosts = [
+      {
+        title: "Tennis Tips for Beginners",
+        summary: "Essential techniques and strategies for new tennis players.",
+        date: "2024-01-15"
+      },
+      {
+        title: "Improving Your Serve",
+        summary: "Master the fundamentals of a powerful and accurate serve.",
+        date: "2024-01-10"
+      },
+      {
+        title: "Mental Game in Tennis",
+        summary: "How to stay focused and confident during matches.",
+        date: "2024-01-05"
+      }
+    ];
+
+
+
+
+
+    function toggleSidebar() {
+      isSidebarOpen = !isSidebarOpen;
+      sidebar.classList.toggle('translate-x-0');
+      sidebar.classList.toggle('-translate-x-full');
+    }
+
+    // New function to specifically close the sidebar:
+    function closeSidebar() {
+      if (sidebar) {
+        sidebar.classList.remove('translate-x-0');
+        sidebar.classList.add('-translate-x-full');
+        isSidebarOpen = false; // Keep state consistent
+        // Optional: Manage aria-expanded on the hamburger if it needs updating
+        const hamburgerButton = document.querySelector('header button[onclick="toggleSidebar()"]');
+        if (hamburgerButton) {
+          hamburgerButton.setAttribute('aria-expanded', 'false');
+        }
+      }
+    }
+
+    if (sidebarCloseButton) {
+      sidebarCloseButton.addEventListener('click', closeSidebar);
+    }
+
+    function setActivePage(page) {
+      activePage = page;
+      renderPage();
+    }
+
+    // Add global fix function for easy access
+    window.fixStudentParentIds = async () => {
+      try {
+        const response = await fetch('/api/fix-student-parent-ids', { method: 'POST' });
+        const result = await response.json();
+        console.log('🔧 [FIX RESULT]:', result);
+        if (result.success) {
+          console.log('✅ Students fixed! Refreshing page...');
+          setTimeout(() => window.location.reload(), 1000);
+        }
+      } catch (error) {
+        console.error('❌ Error fixing students:', error);
+      }
+    };
+
+    // Package scrolling functions
+    function scrollPackages(direction) {
+      const container = document.getElementById('studentFilterButtonsContainer');
+      if (!container) return;
+      
+      const scrollAmount = 284; // Scroll by one card width (280px) + gap (4px)
+      const currentScroll = container.scrollLeft;
+      
+      if (direction === 'left') {
+        container.scrollTo({
+          left: currentScroll - scrollAmount,
+          behavior: 'smooth'
+        });
+      } else {
+        container.scrollTo({
+          left: currentScroll + scrollAmount,
+          behavior: 'smooth'
+        });
+      }
+    }
+
+    function updateScrollIndicators() {
+      const container = document.getElementById('studentFilterButtonsContainer');
+      const leftIndicator = document.querySelector('.scroll-indicator.left');
+      const rightIndicator = document.querySelector('.scroll-indicator.right');
+      
+      if (!container || !leftIndicator || !rightIndicator) return;
+      
+      const isAtStart = container.scrollLeft === 0;
+      const isAtEnd = container.scrollLeft + container.clientWidth >= container.scrollWidth;
+      
+      leftIndicator.style.display = isAtStart ? 'none' : 'flex';
+      rightIndicator.style.display = isAtEnd ? 'none' : 'flex';
+    }
+
+    // Initialize with dashboard
+    document.addEventListener('DOMContentLoaded', async () => {
+      let userName = 'Parent'; // Default name
+      try {
+        // Fetch session data
+        console.log('🔍 [PARENT PORTAL] Fetching session data...');
+        console.log('🔍 [PARENT PORTAL] Request URL:', '/api/check-session');
+        console.log('🔍 [PARENT PORTAL] Request credentials:', 'include');
+        
+        const sessionResponse = await fetch('/api/check-session', {
+          credentials: 'include',
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json'
+          }
+        });
+        
+        console.log('🔍 [PARENT PORTAL] Session response status:', sessionResponse.status);
+        console.log('🔍 [PARENT PORTAL] Session response ok:', sessionResponse.ok);
+        console.log('🔍 [PARENT PORTAL] Session response headers:', Object.fromEntries(sessionResponse.headers.entries()));
+        
+        if (sessionResponse.ok) {
+          const userData = await sessionResponse.json();
+          console.log('🔍 [PARENT PORTAL] Session data received:', userData);
+          console.log('🔍 [PARENT PORTAL] User logged in:', userData.loggedIn);
+          console.log('🔍 [PARENT PORTAL] User data keys:', Object.keys(userData));
+          
+          if (userData.loggedIn) {
+            if (userData.firstName) {
+              userName = userData.firstName;
+              if (greetingElement) {
+                greetingElement.textContent = `Hi, ${userName}!`;
+              }
+            }
+            // Fetch user-specific packages if logged in and not admin/coach
+            if (!userData.isAdmin && !userData.isCoach) {
+              try {
+                const userPackagesResponse = await fetch('/api/parent/my-packages');
+                if (userPackagesResponse.ok) {
+                  userPackagesData = await userPackagesResponse.json();
+                   console.log("User packages loaded:", userPackagesData); // Keep this log from the second block
+                } else {
+                  console.warn('Failed to fetch user packages:', userPackagesResponse.statusText);
+                  const errorData = await userPackagesResponse.json();
+                  if (errorData.message) alert(errorData.message);
+                  userPackagesData = [];
+                }
+              } catch (packagesError) {
+                console.error('Error fetching user packages:', packagesError);
+                userPackagesData = [];
+              }
+
+              // Fetch active students for the parent (for filter buttons) - from the first block
+              try {
+                const activeStudentsResponse = await fetch('/api/parent-active-students');
+                if (activeStudentsResponse.ok) {
+                  activeParentStudents = await activeStudentsResponse.json();
+                  console.log("Data from /api/parent-active-students:", activeParentStudents);
+                  console.log("Active parent's students with active packages loaded:", activeParentStudents);
+                  // Initialize student schedules state and fetch remaining lessons for each student
+                  for (const student of activeParentStudents) {
+                    if (!studentSchedulesState[student.id]) {
+                      studentSchedulesState[student.id] = {
+                        selectedDays: [],
+                        previouslySavedDates: [], 
+                        activePackageId: null,    
+                        remainingLessons: 0,    
+                        expirationDate: null    
+                      };
+                    }
+                    
+                    // Fetch actual remaining lessons for all packages of this student
+                    try {
+                      const studentPackages = userPackagesData.filter(pkg => pkg.student_id === student.id);
+                      
+                      // Find the most recent active package for this student
+                      const activePackage = studentPackages.find(pkg => 
+                        pkg.package_ending_date === null || new Date(pkg.package_ending_date) >= new Date()
+                      );
+                      
+                      if (activePackage) {
+                        studentSchedulesState[student.id].activePackageId = activePackage.id;
+                      }
+                      
+                      // Fetch remaining lessons for each package
+                      for (const pkg of studentPackages) {
+                        try {
+                          const url = `/api/parent/student-remaining-lessons/${student.id}?package_id=${pkg.id}`;
+                          const remainingLessonsResponse = await fetch(url, {
+                            credentials: 'include'
+                          });
+                          
+                          if (remainingLessonsResponse.ok) {
+                            const remainingData = await remainingLessonsResponse.json();
+                            packageRemainingLessons[pkg.id] = remainingData.remaining_lessons;
+                            console.log(`🔍 [PARENT PORTAL] Loaded remaining lessons for package ${pkg.id}: ${remainingData.remaining_lessons}`);
+                          } else {
+                            console.warn(`Failed to fetch remaining lessons for package ${pkg.id}:`, remainingLessonsResponse.statusText);
+                            packageRemainingLessons[pkg.id] = pkg.total_lessons || 0; // Fallback
+                          }
+                        } catch (error) {
+                          console.error(`Error fetching remaining lessons for package ${pkg.id}:`, error);
+                          packageRemainingLessons[pkg.id] = pkg.total_lessons || 0; // Fallback
+                        }
+                      }
+                      
+                      // Set the student's remaining lessons to the active package
+                      if (activePackage && packageRemainingLessons[activePackage.id] !== undefined) {
+                        studentSchedulesState[student.id].remainingLessons = packageRemainingLessons[activePackage.id];
+                        console.log(`🔍 [PARENT PORTAL] Set student ${student.id} remaining lessons to ${packageRemainingLessons[activePackage.id]} (package ${activePackage.id})`);
+                      }
+                    } catch (error) {
+                      console.error(`Error fetching remaining lessons for student ${student.id}:`, error);
+                    }
+                  }
+
+                  // Keep currentActiveStudentId as null to show all packages including parent's own package
+                  // if (activeParentStudents.length > 0) {
+                  //   currentActiveStudentId = activeParentStudents[0].id;
+                  //   console.log(`DOMContentLoaded: currentActiveStudentId automatically set to ${currentActiveStudentId}`);
+                  // }
+                } else {
+                  console.warn('Failed to fetch active parent students:', activeStudentsResponse.statusText);
+                  activeParentStudents = [];
+                }
+              } catch (studentsError) {
+                console.error('Error fetching active parent students:', studentsError);
+                activeParentStudents = [];
+              }
+
+              // No fallback to test data - use only live data
+              if (userPackagesData.length === 0) {
+                console.log('No user packages data available from API');
+              }
+              if (activeParentStudents.length === 0) {
+                console.log('No active parent students data available from API');
+              }
+              if (Object.keys(studentSchedulesState).length === 0) {
+                console.log('No student schedules state available from API');
+              }
+
+            } else { // User is admin or coach, or not a parent
+              userPackagesData = []; // Admins/coaches don't have "parent" packages
+            }
+
+            // Fetch active packages count if the user is a coach or admin - common to both blocks, ensure it's here
+            // userData is from /api/check-session
+            if (userData.isCoach || userData.isAdmin) { 
+                try {
+                  const activePackagesRes = await fetch('/api/coach/active-packages-count');
+                  if (activePackagesRes.ok) {
+                    const countData = await activePackagesRes.json();
+                    activePackagesCount = countData.active_package_count;
+                  } else {
+                    console.warn('Failed to fetch active packages count:', activePackagesRes.statusText);
+                    activePackagesCount = 0; 
+                  }
+                } catch (countError) {
+                  console.error('Error fetching active packages count:', countError);
+                  activePackagesCount = 0; 
+                }
+            }
+
+          } else { // User not logged in
+            console.warn('User not logged in. No data available.');
+            userPackagesData = [];
+            activeParentStudents = [];
+            studentSchedulesState = {};
+          }
+        } else { // Failed to fetch session
+          console.warn('❌ [PARENT PORTAL] Failed to fetch session data.');
+          console.warn('❌ [PARENT PORTAL] Response status:', sessionResponse.status);
+          console.warn('❌ [PARENT PORTAL] Response status text:', sessionResponse.statusText);
+          
+          const errorData = await sessionResponse.json().catch(() => ({}));
+          console.error('❌ [PARENT PORTAL] Session error details:', errorData);
+          console.error('❌ [PARENT PORTAL] Full error response:', {
+            status: sessionResponse.status,
+            statusText: sessionResponse.statusText,
+            headers: Object.fromEntries(sessionResponse.headers.entries()),
+            body: errorData
+          });
+          
+          // If session store is not ready, show a helpful message
+          if (errorData.sessionStoreReady === false) {
+            console.error('❌ [PARENT PORTAL] Session store is not ready - this is a server-side issue');
+            console.error('❌ [PARENT PORTAL] Session store client available:', errorData.sessionStoreClient);
+            // Optionally redirect to login or show a message
+            // window.location.href = 'login.html';
+          }
+          
+          // Session fetch failed - no data available
+          console.log('Session fetch failed - no data available');
+          userPackagesData = [];
+          activeParentStudents = [];
+          studentSchedulesState = {};
+        }
+
+        // Fetch general packages data - common to both blocks
+        try {
+          const res = await fetch('/api/packages');
+          packagesData = await res.json(); 
+        } catch (err) {
+          console.error("Failed to load packages data:", err);
+          packagesData = [];
+        }
+
+      } catch (error) {
+        console.error('Error during initial data loading:', error);
+        
+        // If it's a session-related error, try to recover
+        if (error.message.includes('Failed to fetch') || error.message.includes('401')) {
+          console.log('🔄 [PARENT PORTAL] Attempting session recovery...');
+          console.log('🔄 [PARENT PORTAL] Error message:', error.message);
+          console.log('🔄 [PARENT PORTAL] Error stack:', error.stack);
+          
+          setTimeout(async () => {
+            try {
+              console.log('🔄 [PARENT PORTAL] Retrying session check...');
+              const retryResponse = await fetch('/api/check-session', {
+                credentials: 'include',
+                headers: {
+                  'Accept': 'application/json',
+                  'Content-Type': 'application/json'
+                }
+              });
+              
+              console.log('🔄 [PARENT PORTAL] Retry response status:', retryResponse.status);
+              console.log('🔄 [PARENT PORTAL] Retry response ok:', retryResponse.ok);
+              
+              if (retryResponse.ok) {
+                const retryData = await retryResponse.json();
+                console.log('✅ [PARENT PORTAL] Session recovery successful:', retryData);
+                console.log('🔄 [PARENT PORTAL] Reloading page...');
+                window.location.reload(); // Reload the page to reinitialize
+              } else {
+                const retryErrorData = await retryResponse.json().catch(() => ({}));
+                console.error('❌ [PARENT PORTAL] Session recovery failed:', retryErrorData);
+                console.error('❌ [PARENT PORTAL] Retry response status:', retryResponse.status);
+              }
+            } catch (retryError) {
+              console.error('❌ [PARENT PORTAL] Session recovery error:', retryError);
+              console.error('❌ [PARENT PORTAL] Retry error stack:', retryError.stack);
+            }
+          }, 2000); // Wait 2 seconds before retry
+        }
+      }
+      renderPage(); // Call renderPage
+
+      // Check for query parameter to show the day selection modal
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('showDays') === 'true') {
+        showDaySelectionModal();
+      }
+    }); // End of DOMContentLoaded
+
+    // Consolidated renderPage function. It will use global packagesData and userPackagesData.
+    // It also derives userName internally.
+    // The actual merge of renderPage functions will happen in the next step.
+    // For now, I am just ensuring the DOMContentLoaded is correctly structured.
+    // The duplicate renderPage() definition starts after this comment block in the original file.
+    async function renderPage() { // Made async to await fetchUserSettings
+      let html = '';
+      const userName = greetingElement ? greetingElement.textContent.replace('Hi, ', '').replace('!', '') : 'Parent';
+      // Clear previous content first to avoid flicker or old content showing during async operations
+      pageContent.innerHTML = '<p class="text-gray-500 p-6">Loading...</p>';
+
+
+      console.log('🔍 [DEBUG] activePage is:', activePage);
+      if (activePage === 'dashboard') {
+        // DEBUG: Log dashboard data for comparison with packages tab
+        console.log('🔍 [DASHBOARD TAB DEBUG] ==========================================');
+        console.log('🔍 [DASHBOARD TAB DEBUG] Current active student ID:', currentActiveStudentId);
+        console.log('🔍 [DASHBOARD TAB DEBUG] All user packages data:', userPackagesData);
+        console.log('🔍 [DASHBOARD TAB DEBUG] Active parent students:', activeParentStudents);
+        console.log('🔍 [DASHBOARD TAB DEBUG] Student schedules state:', studentSchedulesState);
+        
+        // Filter packages for dashboard (same logic as packages tab)
+        const dashboardFilteredPackages = userPackagesData.filter(pkg => {
+            if (currentActiveStudentId === null) return true;
+            return pkg.student_id === currentActiveStudentId;
+        });
+        
+        console.log('🔍 [DASHBOARD TAB DEBUG] Filtered packages for dashboard:', dashboardFilteredPackages);
+        console.log('🔍 [DASHBOARD TAB DEBUG] ==========================================');
+        
+        html = `
+          <div class="space-y-6">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between">
+              <h2 class="text-2xl font-bold">Welcome back, ${userName}!</h2>
+              <a href="booking.html" id="register-package-btn" class="mt-4 md:mt-0 inline-block bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-xl shadow-lg text-base transition-colors duration-150 ease-in-out">Register for a Package</a>
+            </div>
+            
+
+            
+            <!-- Package Selection Cards -->
+            <div class="mb-6">
+              <h3 class="text-lg font-bold text-gray-900 mb-4">Select Package for Scheduling</h3>
+              <p class="text-sm text-gray-600 mb-2">Showing all packages </p>
+              <div class="horizontal-scroll-container border border-gray-200 rounded-lg bg-gray-50 p-4">
+                <div id="studentFilterButtonsContainer" class="horizontal-scroll-content">
+                  <!-- Package cards will be injected here by renderPage -->
+                </div>
+                <div class="scroll-indicator left" onclick="scrollPackages('left')" style="display: none;">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                  </svg>
+                </div>
+                <div class="scroll-indicator right" onclick="scrollPackages('right')" style="display: none;">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- Selected Package Details -->
+            <div id="selectedPackageDetails" class="mb-6">
+              <!-- Package details will be shown here when a card is selected -->
+            </div>
+            
+
+
+            <!-- NEW Tennis Class Scheduler Start (based on standalone example) -->
+            <div class="bg-white p-6 rounded-lg shadow-md mb-6">
+                <!-- Header from standalone (adjusted for context) -->
+                <div class="pb-6 text-gray-700"> <!-- Adjusted header style -->
+                    <h1 class="text-xl font-bold">Tennis Class Scheduler</h1> <!-- Size adjusted -->
+                    <p class="opacity-90 text-sm"> 
+                        Select the days your child will attend tennis class
+                    </p>
+                </div>
+
+                <!-- Package Info from standalone -->
+                <div class="p-6 border-b border-gray-200">
+                    <div class="flex flex-col md:flex-row justify-between gap-4">
+                        <div class="bg-indigo-50 p-4 rounded-lg flex-1"> <!-- Added flex-1 for equal width from old portal -->
+                            <h3 class="text-sm font-medium text-indigo-700 uppercase tracking-wide">
+                                Classes Remaining
+                            </h3>
+                            <p id="remaining-classes" class="mt-2 text-3xl font-semibold text-indigo-900">--</p>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Calendar Controls from standalone -->
+                <div class="p-6 border-b border-gray-200">
+                    <div class="flex items-center justify-between mb-4">
+                        <button id="prev-month" class="p-2 rounded-full hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" aria-label="Previous month">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                            </svg>
+                        </button>
+                        <h2 id="month-name" class="text-xl font-semibold">Month Year</h2>
+                        <button id="next-month" class="p-2 rounded-full hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" aria-label="Next month">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Calendar Grid from standalone -->
+                    <div>
+                        <div class="grid grid-cols-7 gap-1 text-center text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
+                            <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+                        </div>
+                        <div id="calendar-grid" class="grid grid-cols-7 gap-2 min-h-[260px]"> <!-- min-h from example, adjusted slightly -->
+                           <!-- Days will be populated by new JS -->
+                            <p class="col-span-7 text-center text-gray-500 pt-10">Loading calendar...</p> 
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reminder Toggle from standalone -->
+                <div class="p-6 border-b border-gray-200">
+                    <div class="flex items-center">
+                        <label class="inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="reminder-toggle" class="sr-only peer" />
+                            <div class="relative w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-indigo-600"></div>
+                            <span class="ml-3 text-sm font-medium text-gray-700">Enable weekly reminder emails</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Action Buttons from standalone -->
+                <div class="p-6 flex justify-end space-x-3">
+                    <button id="clear-button" class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors">
+                        Clear All
+                    </button>
+                    <button id="save-button" disabled class="px-4 py-2 rounded-md text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors bg-gray-300 cursor-not-allowed">
+                        Save Schedule
+                    </button>
+                </div>
+                 <p class="text-xs text-gray-500 px-6 pb-6 text-right">Class schedules are updated in real-time for coaches and staff.</p>
+            </div>
+            <!-- NEW Tennis Class Scheduler End -->
+            </div>
+          </div>`;
+        pageContent.innerHTML = html;
+        const dynamicWelcomeMessageElement = pageContent.querySelector('h2.text-2xl.font-bold');
+        if (dynamicWelcomeMessageElement) {
+            dynamicWelcomeMessageElement.textContent = `Welcome back, ${userName}!`;
+        }
+
+        // Populate Package Cards for Tennis Class Scheduler
+        const studentFilterButtonsContainer = document.getElementById('studentFilterButtonsContainer');
+        const selectedPackageDetailsContainer = document.getElementById('selectedPackageDetails');
+        console.log('[RenderPage] Populating package cards. activeParentStudents:', JSON.parse(JSON.stringify(activeParentStudents))); // DEBUG LOG
+        
+        // Use test data if no real data available
+        if (!userPackagesData || userPackagesData.length === 0) {
+          console.log('No user packages data available for rendering');
+        }
+        if (!activeParentStudents || activeParentStudents.length === 0) {
+          console.log('No active parent students data available for rendering');
+        }
+        
+        if (studentFilterButtonsContainer && userPackagesData && userPackagesData.length > 0) {
+          // Filter packages for dashboard based on currentActiveStudentId
+          const dashboardFilteredPackages = userPackagesData.filter(pkg => {
+            if (currentActiveStudentId === null) return true;
+            return pkg.student_id === currentActiveStudentId;
+          });
+          
+          if (dashboardFilteredPackages.length > 0) {
+            let packageCardsHTML = '';
+            dashboardFilteredPackages.forEach((pkg, index) => {
+              if (!pkg.date_of_purchase) {
+                console.warn('Package date_of_purchase is undefined:', pkg);
+                return;
+              }
+              const remainingLessons = calculateRemainingLessons(pkg);
+              
+              const studentNameForPackage = pkg.student_name || activeParentStudents.find(s => s.id === pkg.student_id)?.name || 'N/A';
+              const isSelected = pkg.id === selectedPackageId;
+              const creditsColor = remainingLessons > 0 ? 'text-green-600' : 'text-red-600';
+              
+              packageCardsHTML += `
+                <div class="package-card bg-white p-4 rounded-lg border-2 cursor-pointer transition-all duration-200 hover:shadow-md" data-package-id="${pkg.id}" ${
+                  isSelected 
+                    ? 'border-blue-500 bg-blue-50 shadow-md' 
+                    : 'border-gray-200 hover:border-gray-300'
+                }" onclick="handlePackageSelection(${pkg.id})">
+                  <div class="flex items-center mb-3">
+                                         <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-6 h-6 mr-3">
+                    <span class="font-semibold ${isSelected ? 'text-blue-900' : 'text-gray-900'}">${pkg.program || 'Tennis Class'}</span>
+                  </div>
+                  <div class="mb-2">
+                    <p class="text-sm ${isSelected ? 'text-blue-700' : 'text-gray-600'}">${studentNameForPackage}</p>
+                  </div>
+                  <div class="text-right">
+                    <p class="text-sm font-medium ${isSelected ? 'text-blue-800' : creditsColor}">
+                      ${remainingLessons} credits left
+                    </p>
+                  </div>
+                </div>
+              `;
+            });
+            studentFilterButtonsContainer.innerHTML = packageCardsHTML;
+            
+            // Add scroll event listener to update indicators
+            studentFilterButtonsContainer.addEventListener('scroll', updateScrollIndicators);
+            
+            // Initial update of scroll indicators
+            setTimeout(updateScrollIndicators, 100);
+            
+            // Show selected package details
+            if (selectedPackageDetailsContainer && selectedPackageId) {
+              updatePackageDetailsFromGlobal();
+            } else if (selectedPackageDetailsContainer && dashboardFilteredPackages.length > 0) {
+              // Set the first package as selected by default if no package is currently selected
+              selectedPackageId = dashboardFilteredPackages[0].id;
+              updatePackageDetailsFromGlobal();
+            }
+          } else {
+            studentFilterButtonsContainer.innerHTML = '<p class="text-sm text-gray-500 col-span-full">No packages available for scheduling.</p>';
+            if (selectedPackageDetailsContainer) {
+              selectedPackageDetailsContainer.innerHTML = '';
+            }
+          }
+        } else if (studentFilterButtonsContainer) {
+          studentFilterButtonsContainer.innerHTML = '<p class="text-sm text-gray-500 col-span-full">No packages data available.</p>';
+          if (selectedPackageDetailsContainer) {
+            selectedPackageDetailsContainer.innerHTML = '';
+          }
+        }
+
+        // Initialize selected package if not already set
+        if (!selectedPackageId && userPackagesData && userPackagesData.length > 0) {
+          selectedPackageId = userPackagesData[0].id;
+          console.log('Initialized selected package ID:', selectedPackageId);
+          // Update package details immediately
+          setTimeout(() => {
+            updatePackageDetails(selectedPackageId, 0);
+          }, 100);
+        }
+
+        
+        // Initialize or re-initialize calendar data, filtered by currentActiveStudentId
+        await initializeCalendarData(currentActiveStudentId);
+        
+        // Update package cards with current remaining credits after all data is loaded
+        await updatePackageCards();
+        
+        // Package cards are already populated by renderPage function above
+        // if (userPackagesData && userPackagesData.length > 0) {
+        //   populateDashboardPackageCards();
+        // } 
+
+        // Setup event listeners for the calendar controls (moved from the deleted second renderPage)
+        const prevMonthButton = document.getElementById('prev-month');
+        if (prevMonthButton) prevMonthButton.onclick = newCalendarPrevMonth;
+        
+        const nextMonthButton = document.getElementById('next-month');
+        if (nextMonthButton) nextMonthButton.onclick = newCalendarNextMonth;
+
+        const clearButton = document.getElementById('clear-button');
+        if (clearButton) {
+            clearButton.onclick = () => {
+                if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId]) {
+                    studentSchedulesState[currentActiveStudentId].selectedDays = [];
+                    // We don't clear previouslySavedDates here, as "Clear All" should only affect current unsaved selections.
+                    // If the intention is to also clear saved dates, that would be a different operation or a backend call.
+                } else if (!currentActiveStudentId) {
+                    // Handle general clear if no student is selected, though typically selections are per-student.
+                    // For safety, this might do nothing or clear a general selection state if one existed.
+                    console.log("Clear All clicked with no active student. Current selection model is per-student.");
+                }
+                renderNewCalendar(); // Re-render to clear visual selections and update UI counts
+            };
+        }
+        
+        const saveButton = document.getElementById('save-button');
+        if (saveButton) {
+            saveButton.onclick = async () => {
+                if (!currentActiveStudentId || !studentSchedulesState[currentActiveStudentId] || !studentSchedulesState[currentActiveStudentId].activePackageId) {
+                    alert('Cannot save schedule: No active student selected or no active package found for this student. Please select a student and ensure they have an active package.');
+                    return;
+                }
+                
+                const studentState = studentSchedulesState[currentActiveStudentId];
+                // Check if there are any days selected for the current student or if the selection is different from saved
+                const isScheduleChanged = studentState.selectedDays.some(d => !studentState.previouslySavedDates.includes(d)) ||
+                                          studentState.previouslySavedDates.some(d => !studentState.selectedDays.includes(d)) ||
+                                          (studentState.selectedDays.length !== studentState.previouslySavedDates.length);
+
+                if (!isScheduleChanged) {
+                    alert('No changes to save for this student.');
+                    return;
+                }
+                 if (!currentActiveStudentId) {
+                    alert('No student selected. Please select a student first.');
+                    return;
+                }
+                
+                if (studentState.selectedDays.length === 0 && studentState.previouslySavedDates.length === 0) {
+                    alert('No dates selected or saved to modify.');
+                    return;
+                }
+
+
+                console.log(`Saving schedule for student ${currentActiveStudentId}, package ${studentState.activePackageId}, dates:`, studentState.selectedDays);
+                console.log(`🔍 [PARENT PORTAL DEBUG] Using package ID: ${studentState.activePackageId} for student ${currentActiveStudentId}`);
+                
+                // Additional debugging
+                console.log('🔍 [PARENT PORTAL DEBUG] Request data:', {
+                    student_id: currentActiveStudentId,
+                    selected_days: studentState.selectedDays,
+                    student_id_type: typeof currentActiveStudentId,
+                    selected_days_type: typeof studentState.selectedDays,
+                    is_array: Array.isArray(studentState.selectedDays)
+                });
+                
+                saveButton.disabled = true;
+                saveButton.textContent = 'Saving...';
+
+                try {
+                    const requestBody = {
+                        student_id: currentActiveStudentId,
+                        selected_days: studentState.selectedDays,
+                        package_id: studentState.activePackageId
+                    };
+                    
+                    console.log('🔍 [PARENT PORTAL DEBUG] Sending request body:', requestBody);
+                    
+                    const response = await fetch('/api/student-schedule', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(requestBody)
+                    });
+                    
+                    saveButton.textContent = 'Save Schedule'; // Reset text early
+
+                    if (!response.ok) {
+                        console.log('🔍 [PARENT PORTAL DEBUG] Response not ok:', response.status, response.statusText);
+                        const errorData = await response.json().catch(() => ({ 
+                            message: 'Failed to save student schedule. Server returned: ' + response.status + ' ' + response.statusText 
+                        }));
+                        console.log('🔍 [PARENT PORTAL DEBUG] Error data:', errorData);
+                        throw new Error(errorData.message || errorData.error || `HTTP error! status: ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    alert(`Schedule saved for ${activeParentStudents.find(s=>s.id === currentActiveStudentId)?.name || 'student'}! ${result.message || (result.datesSaved + ' dates processed.')}`);
+                    
+                                        // Update the student's state with the newly saved dates and remaining lessons from response
+                    studentState.previouslySavedDates = result.updated_selected_dates ? [...result.updated_selected_dates] : [...studentState.selectedDays];
+                    if (typeof result.updated_remaining_lessons !== 'undefined') {
+                      studentState.remainingLessons = result.updated_remaining_lessons;
+                      // Also update the package-specific data
+                      if (studentState.activePackageId) {
+                        packageRemainingLessons[studentState.activePackageId] = result.updated_remaining_lessons;
+                        console.log(`🔍 [SAVE DEBUG] Updated packageRemainingLessons[${studentState.activePackageId}] to ${result.updated_remaining_lessons}`);
+                      }
+                    }
+                    
+                    // Refresh the remaining lessons from the database to ensure accuracy, preserving the active package ID
+                    await refreshStudentRemainingLessons(currentActiveStudentId, true);
+                    
+                    // Re-render calendar which will use the updated studentState
+                    renderNewCalendar();
+                    
+                    // Refresh package cards to show updated remaining credits
+                    await updatePackageCards(); 
+
+                } catch (error) {
+                    console.error('Error saving student schedule:', error);
+                    alert(`Error saving schedule: ${error.message}`);
+                    saveButton.textContent = 'Save Schedule'; // Ensure button text is reset on error
+                    // Do not disable button on error, allow retry. updateNewCalendarUI will set its state.
+                } finally {
+                    // updateNewCalendarUI is called by renderNewCalendar, which should correctly set the save button's state.
+                }
+            };
+        }
+
+        const reminderToggle = document.getElementById("reminder-toggle");
+        if (reminderToggle) {
+            reminderToggle.onchange = (e) => {
+                newCalendarReminderEnabled = e.target.checked;
+                console.log("Reminder emails enabled:", newCalendarReminderEnabled);
+                // Future: could make an API call to save this preference
+            };
+        }
+
+              } else if (activePage === 'packages') {
+          console.log('🔍 [DEBUG] Rendering packages tab');
+        // DEBUG: Log packages data for comparison with dashboard
+        console.log('🔍 [PACKAGES TAB DEBUG] ==========================================');
+        console.log('🔍 [PACKAGES TAB DEBUG] Current active student ID:', currentActiveStudentId);
+        console.log('🔍 [PACKAGES TAB DEBUG] All user packages data:', userPackagesData);
+        console.log('🔍 [PACKAGES TAB DEBUG] Active parent students:', activeParentStudents);
+        console.log('🔍 [PACKAGES TAB DEBUG] Student schedules state:', studentSchedulesState);
+        
+        // Filter packages displayed on "My Packages" page based on currentActiveStudentId
+        // Keep currentActiveStudentId as null to show all packages including parent's own package
+        // if (currentActiveStudentId === null && activeParentStudents.length > 0) {
+        //   currentActiveStudentId = activeParentStudents[0].id;
+        //   console.log('🔍 [PACKAGES TAB DEBUG] Set currentActiveStudentId to first student:', currentActiveStudentId);
+        // }
+        
+        const studentFilteredPackages = userPackagesData.filter(pkg => {
+            if (currentActiveStudentId === null) return true; // Show all if "Parent Overview" or no specific student selected
+            return pkg.student_id === currentActiveStudentId; // Assumes userPackagesData contains student_id for each package
+        });
+
+        console.log('🔍 [PACKAGES TAB DEBUG] Filtered packages for current student:', studentFilteredPackages);
+        console.log('🔍 [PACKAGES TAB DEBUG] ==========================================');
+        console.log('🔍 [PACKAGES TAB DEBUG] Package data details:', studentFilteredPackages.map(pkg => ({
+          id: pkg.id,
+          program: pkg.program,
+          package_name: pkg.package_name,
+          student_name: pkg.student_name,
+          total_lessons: pkg.total_lessons,
+          date_of_purchase: pkg.date_of_purchase
+        })));
+
+        const currentStudentName = currentActiveStudentId && activeParentStudents.find(s => s.id === currentActiveStudentId)
+                                 ? activeParentStudents.find(s => s.id === currentActiveStudentId).name
+                                 : null;
+
+        html = `
+          <div class="space-y-6">
+            <div class="bg-yellow-200 p-2 rounded">
+              <p class="text-sm text-gray-700">🕒 Page last updated: ${new Date().toLocaleString()}</p>
+            </div>
+            <div class="bg-green-200 p-2 rounded">
+              <p class="text-sm text-gray-700">✅ Packages page is rendering</p>
+              <p class="text-sm text-gray-700">studentFilteredPackages length: ${studentFilteredPackages.length}</p>
+              <button onclick="switchToPackages()" class="bg-blue-500 text-white px-4 py-2 rounded mt-2">Switch to Packages Tab</button>
+            </div>
+            <h2 class="text-2xl font-bold">My Packages ${currentStudentName ? `for ${currentStudentName}` : '(All Students)'}</h2>
+            
+            <!-- Package Selection Section -->
+            <div class="bg-white p-6 rounded-lg shadow-md">
+              <div class="mb-4">
+                <h3 class="text-lg font-bold text-gray-900">Select Package</h3>
+                <p class="text-sm text-gray-600">Choose which person's package to use</p>
+              </div>
+              
+              <!-- Horizontal Scrollable Package Cards -->
+              <div class="horizontal-scroll-container">
+                <div class="horizontal-scroll-content">
+                ${studentFilteredPackages.length > 0 ? studentFilteredPackages.map((pkg, index) => {
+                  if (!pkg.date_of_purchase) {
+                    console.warn('Package date_of_purchase is undefined:', pkg);
+                    return '';
+                  }
+                  const purchaseDate = new Date(pkg.date_of_purchase);
+                  let remainingLessons = pkg.total_lessons || 0;
+                  console.log('🔍 [PACKAGE CARD DEBUG] Package:', pkg.program, 'ID:', pkg.id, 'Initial remainingLessons:', remainingLessons);
+                  
+                  if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId] && pkg.id === studentSchedulesState[currentActiveStudentId].activePackageId) {
+                      remainingLessons = studentSchedulesState[currentActiveStudentId].remainingLessons;
+                      console.log('🔍 [PACKAGE CARD DEBUG] Using schedule state for', pkg.program, 'remainingLessons:', remainingLessons);
+                  } else if (currentActiveStudentId === null) {
+                      const weeksPassed = Math.floor((new Date() - purchaseDate) / (1000 * 60 * 60 * 24 * 7));
+                      remainingLessons = Math.max(0, (pkg.total_lessons || 0) - (weeksPassed * 4));
+                      console.log('🔍 [PACKAGE CARD DEBUG] Calculated for', pkg.program, 'weeksPassed:', weeksPassed, 'remainingLessons:', remainingLessons);
+                  } else {
+                      // For testing, use a simple calculation
+                      remainingLessons = Math.max(0, (pkg.total_lessons || 0) - 3); // Assume 3 lessons used
+                      console.log('🔍 [PACKAGE CARD DEBUG] Using test calculation for', pkg.program, 'remainingLessons:', remainingLessons);
+                  }
+                  
+                  const studentNameForPackage = pkg.student_name || activeParentStudents.find(s => s.id === pkg.student_id)?.name || 'N/A';
+                  const isSelected = index === 0; // Default to first package as selected
+                  const creditsColor = remainingLessons > 0 ? 'text-green-600' : 'text-red-600';
+                  
+                  return `
+                    <div class="package-card p-4 rounded-lg border-2 cursor-pointer transition-all duration-200 ${
+                      isSelected 
+                        ? 'border-blue-500 bg-blue-50 shadow-md' 
+                        : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm'
+                    }" onclick="selectPackage(${pkg.id}, ${index})">
+                      <div class="flex items-center mb-3">
+                        <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-5 h-5 mr-2">
+                        <span class="font-semibold ${isSelected ? 'text-blue-900' : 'text-gray-900'}">${pkg.program || 'N/A'}</span>
+                      </div>
+                      <div class="mb-2">
+                        <p class="text-sm ${isSelected ? 'text-blue-700' : 'text-gray-600'}">${pkg.package_name || 'Unnamed Package'}</p>
+                        <p class="text-xs ${isSelected ? 'text-blue-600' : 'text-gray-500'}">${studentNameForPackage}</p>
+                      </div>
+                      <div class="text-right">
+                        <p class="text-sm font-medium ${isSelected ? 'text-blue-800' : creditsColor}">
+                          ${remainingLessons} credits left
+                        </p>
+                      </div>
+                    </div>
+                  `;
+                }).join('') : `
+                  <div class="package-card p-4 rounded-lg border-2 border-gray-200 bg-gray-50">
+                    <p class="text-gray-500 text-center">No packages available</p>
+                  </div>
+                `}
+                </div>
+                            </div>
+            </div>
+            
+            <!-- Selected Package Details Section -->
+            <div id="packageDetailsSection" class="bg-white p-6 rounded-lg shadow-md" style="border: 3px solid red;">
+              <p class="text-red-500 font-bold text-xl">🔍 DEBUG: Package Details Section is rendering</p>
+              <p class="text-red-500">If you can see this red border and text, the section is working!</p>
+              <p class="text-red-500">studentFilteredPackages.length: ${studentFilteredPackages.length}</p>
+              <p class="text-red-500">currentActiveStudentId: ${currentActiveStudentId}</p>
+              ${studentFilteredPackages.length > 0 ? (() => {
+                // Use the first package as default
+                const selectedPkg = studentFilteredPackages[0];
+                console.log('🔍 [INITIAL RENDER] Rendering package details for first package:', selectedPkg);
+                console.log('🔍 [PACKAGE DETAILS DEBUG] Rendering package details for first package');
+                console.log('🔍 [PACKAGE DETAILS DEBUG] studentFilteredPackages:', studentFilteredPackages);
+                console.log('🔍 [PACKAGE DETAILS DEBUG] Selected package:', selectedPkg);
+                console.log('🔍 [PACKAGE DETAILS DEBUG] studentSchedulesState:', studentSchedulesState);
+                console.log('🔍 [PACKAGE DETAILS DEBUG] currentActiveStudentId:', currentActiveStudentId);
+                if (!selectedPkg.date_of_purchase) {
+                  console.warn('Selected package date_of_purchase is undefined:', selectedPkg);
+                  return '<p class="text-gray-500">Package details unavailable</p>';
+                }
+                const purchaseDate = new Date(selectedPkg.date_of_purchase);
+                let remainingLessons = selectedPkg.total_lessons || 0;
+                console.log('🔍 [PACKAGE DETAILS DEBUG] Initial remainingLessons:', remainingLessons);
+                console.log('🔍 [PACKAGE DETAILS DEBUG] selectedPkg.id:', selectedPkg.id);
+                console.log('🔍 [PACKAGE DETAILS DEBUG] studentSchedulesState[currentActiveStudentId]:', studentSchedulesState[currentActiveStudentId]);
+                console.log('🔍 [PACKAGE DETAILS DEBUG] selectedPkg.total_lessons:', selectedPkg.total_lessons);
+                
+                // For testing, use the test data if available
+                if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId] && selectedPkg.id === studentSchedulesState[currentActiveStudentId].activePackageId) {
+                    remainingLessons = studentSchedulesState[currentActiveStudentId].remainingLessons;
+                    console.log('🔍 [PACKAGE DETAILS DEBUG] Using schedule state remainingLessons:', remainingLessons);
+                } else if (currentActiveStudentId === null) {
+                    const weeksPassed = Math.floor((new Date() - purchaseDate) / (1000 * 60 * 60 * 24 * 7));
+                    remainingLessons = Math.max(0, (selectedPkg.total_lessons || 0) - (weeksPassed * 4));
+                    console.log('🔍 [PACKAGE DETAILS DEBUG] Calculated weeksPassed:', weeksPassed, 'remainingLessons:', remainingLessons);
+                } else {
+                    // For testing, use a simple calculation
+                    remainingLessons = Math.max(0, (selectedPkg.total_lessons || 0) - 3); // Assume 3 lessons used
+                    console.log('🔍 [PACKAGE DETAILS DEBUG] Using test calculation remainingLessons:', remainingLessons);
+                }
+                
+                const usedLessons = Math.max(0, (selectedPkg.total_lessons || 0) - remainingLessons);
+                const expiryDate = selectedPkg.package_ending_date ? new Date(selectedPkg.package_ending_date) : null;
+                const studentNameForPackage = selectedPkg.student_name || activeParentStudents.find(s => s.id === selectedPkg.student_id)?.name || 'N/A';
+                
+                return `
+                  <div class="flex items-center mb-4">
+                    <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-6 h-6 mr-3">
+                    <h3 class="text-xl font-bold text-gray-900">${selectedPkg.program || 'N/A'} for ${studentNameForPackage}</h3>
+                  </div>
+                  
+                  <!-- Credits Info -->
+                  <div class="grid grid-cols-3 gap-4 mb-4">
+                    <div class="text-center">
+                      <p class="text-sm text-gray-600">Total Credits</p>
+                      <p class="text-2xl font-bold text-gray-900">${selectedPkg.total_lessons || 0}</p>
+                    </div>
+                    <div class="text-center">
+                      <p class="text-sm text-gray-600">Used</p>
+                      <p class="text-2xl font-bold text-gray-900">${usedLessons}</p>
+                    </div>
+                    <div class="text-center">
+                      <p class="text-sm text-gray-600">Remaining</p>
+                      <p class="text-2xl font-bold text-green-600">${remainingLessons}</p>
+                    </div>
+                  </div>
+                  
+
+                `;
+              })() : `
+                <p class="text-gray-600 text-center">No packages found ${currentStudentName ? `for ${currentStudentName}` : 'for the current filter'}.</p>
+              `}
+            </div>
+          </div>`;
+        pageContent.innerHTML = html;
+
+        // Populate Student Filter Buttons on the Packages page as well
+        const pkgsPageFilterContainer = document.getElementById('studentFilterButtonsContainerPackagesPage');
+        if (pkgsPageFilterContainer && activeParentStudents && activeParentStudents.length > 0) {
+          let studentButtonsHTMLPkgs = '<span class="mr-2 font-semibold text-gray-700">Show packages for:</span>';
+          // "All Students" button for packages page
+          studentButtonsHTMLPkgs += `
+            <button 
+              onclick="handleStudentFilterClick(null)" 
+              class="px-3 py-1.5 mr-2 mb-2 text-xs font-medium rounded-full transition-colors shadow-sm
+                     ${currentActiveStudentId === null ? 'bg-blue-600 text-white hover:bg-blue-700 ring-2 ring-blue-300' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}">
+              All Students
+            </button>`;
+          activeParentStudents.forEach(student => {
+             if (student && student.id !== null && student.name !== null) {
+                studentButtonsHTMLPkgs += `
+                <button 
+                    onclick="handleStudentFilterClick(${student.id})" 
+                    class="px-3 py-1.5 mr-2 mb-2 text-xs font-medium rounded-full transition-colors shadow-sm
+                           ${currentActiveStudentId === student.id ? 'bg-blue-600 text-white hover:bg-blue-700 ring-2 ring-blue-300' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}">
+                    ${student.name}
+                </button>`;
+             }
+          });
+          pkgsPageFilterContainer.innerHTML = studentButtonsHTMLPkgs;
+        } else if (pkgsPageFilterContainer) {
+          pkgsPageFilterContainer.innerHTML = ''; // Clear if no students
+        }
+
+
+      } else if (activePage === 'blogs') {
+        html = `
+          <div class="space-y-6">
+            <h2 class="text-2xl font-bold">Blog Posts</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              ${blogPosts.map(post => `
+                <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow">
+                  <h3 class="text-lg font-semibold mb-2">${post.title}</h3>
+                  <p class="text-gray-600 mb-4">${post.summary}</p>
+                  <p class="text-xs text-gray-400">Published: ${post.date}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>`;
+        pageContent.innerHTML = html;
+      } else if (activePage === 'settings') {
+        try {
+          // fetchUserSettings will be created in the next step.
+          // For now, it's undefined, so this will likely cause an error if not handled.
+          // We'll add a check for fetchUserSettings existence or define a mock one temporarily if needed.
+          if (typeof fetchUserSettings === 'function') {
+            const userData = await fetchUserSettings(); // This is the call to fetch user data
+            renderSettingsPage(userData); // This function (already created) renders the HTML
+          } else {
+            // Fallback if fetchUserSettings is not yet defined (should be defined in next step)
+            pageContent.innerHTML = `<p class="text-orange-500 p-6">Settings page is under construction (fetchUserSettings not found).</p>`;
+          }
+        } catch (error) {
+          console.error("Error rendering settings page:", error);
+          pageContent.innerHTML = `<p class="text-red-500 p-6">Error loading settings. Please try again later.</p>`;
+        }
+        // Note: pageContent.innerHTML is set by renderSettingsPage, so no direct assignment here.
+      } else {
+        pageContent.innerHTML = `<p class="text-gray-500 p-6">Page not found.</p>`; // Fallback for unknown pages
+      }
+    }
+
+    // --- Settings Page Functions START ---
+
+    async function fetchUserSettings() {
+      console.log("Fetching user settings...");
+      try {
+        const response = await fetch('/api/parent/settings');
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({ message: 'Failed to load user settings. Server returned: ' + response.status }));
+          throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+        }
+        const data = await response.json();
+        console.log("Fetched user settings:", data);
+        return data;
+      } catch (error) {
+        console.error("Failed to fetch user settings:", error);
+        // Display a user-friendly message in the settings area
+        // The renderSettingsPage function will handle the null return if needed,
+        // or we can directly manipulate pageContent here, but it's better to centralize error display.
+        // For now, propagating null is fine as renderSettingsPage checks for it.
+        pageContent.innerHTML = `<p class="text-red-500 p-6">Error loading settings: ${error.message}. Please try refreshing the page.</p>`;
+        return null;
+      }
+    }
+
+
+    // Global variable to store current settings view state (e.g., which field is being edited)
+    let editingField = null; // null, 'username', 'email', 'phone'
+
+    function renderSettingsPage(userData) {
+      if (!userData) {
+        pageContent.innerHTML = `<p class="text-red-500">Could not load user settings.</p>`;
+        return;
+      }
+
+      const settingsHTML = `
+        <div class="space-y-8">
+          <div>
+            <h2 class="text-2xl font-bold mb-6">Account Settings</h2>
+
+            <!-- Username -->
+            <div class="bg-white p-6 rounded-lg shadow-md mb-6">
+              <div class="flex justify-between items-center mb-2">
+                <h3 class="text-lg font-semibold">Username</h3>
+                ${editingField === 'username' ? '' : `<button onclick="toggleEditField('username', '${userData.username}')" class="text-blue-600 hover:text-blue-800 text-sm">Edit</button>`}
+              </div>
+              ${editingField === 'username' ? generateEditFieldHTML('username', userData.username, 'text') : `<p class="text-gray-700">${userData.username}</p>`}
+            </div>
+
+            <!-- Email -->
+            <div class="bg-white p-6 rounded-lg shadow-md mb-6">
+              <div class="flex justify-between items-center mb-2">
+                <h3 class="text-lg font-semibold">Email</h3>
+                ${editingField === 'email' ? '' : `<button onclick="toggleEditField('email', '${userData.email}')" class="text-blue-600 hover:text-blue-800 text-sm">Edit</button>`}
+              </div>
+              ${editingField === 'email' ? generateEditFieldHTML('email', userData.email, 'email') : `<p class="text-gray-700">${userData.email}</p>`}
+            </div>
+
+            <!-- Phone Number -->
+            <div class="bg-white p-6 rounded-lg shadow-md mb-6">
+              <div class="flex justify-between items-center mb-2">
+                <h3 class="text-lg font-semibold">Phone Number</h3>
+                ${editingField === 'phone' ? '' : `<button onclick="toggleEditField('phone', '${userData.phone}')" class="text-blue-600 hover:text-blue-800 text-sm">Edit</button>`}
+              </div>
+              ${editingField === 'phone' ? generateEditFieldHTML('phone', userData.phone, 'tel') : `<p class="text-gray-700">${userData.phone || 'Not set'}</p>`}
+            </div>
+          </div>
+
+          <div>
+            <h2 class="text-2xl font-bold mb-6">Security</h2>
+            <div class="bg-white p-6 rounded-lg shadow-md">
+              <h3 class="text-lg font-semibold mb-2">Change Password</h3>
+              ${generateChangePasswordFormHTML()}
+            </div>
+          </div>
+        </div>
+      `;
+      pageContent.innerHTML = settingsHTML;
+    }
+
+    function generateEditFieldHTML(fieldName, currentValue, inputType = 'text') {
+      return `
+        <div>
+          <input type="${inputType}" id="edit-${fieldName}" value="${currentValue}" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+          <div class="mt-3 space-x-2">
+            <button onclick="saveFieldEdit('${fieldName}')" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700">Save</button>
+            <button onclick="cancelFieldEdit()" class="px-4 py-2 bg-gray-200 text-gray-700 text-sm font-medium rounded-md hover:bg-gray-300">Cancel</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function generateChangePasswordFormHTML() {
+      return `
+        <form id="changePasswordForm" onsubmit="handleChangePasswordSubmit(event)" class="space-y-4">
+          <div>
+            <label for="currentPassword" class="block text-sm font-medium text-gray-700">Current Password</label>
+            <input type="password" id="currentPassword" name="currentPassword" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+          </div>
+          <div>
+            <label for="newPassword" class="block text-sm font-medium text-gray-700">New Password</label>
+            <input type="password" id="newPassword" name="newPassword" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+          </div>
+          <div>
+            <label for="confirmNewPassword" class="block text-sm font-medium text-gray-700">Confirm New Password</label>
+            <input type="password" id="confirmNewPassword" name="confirmNewPassword" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+          </div>
+          <button type="submit" class="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-md hover:bg-red-700">Change Password</button>
+        </form>
+      `;
+    }
+
+    function toggleEditField(fieldName, currentValue) {
+      editingField = fieldName;
+      // Re-render is handled by the main renderPage -> fetchUserSettings -> renderSettingsPage flow
+      // For a more direct update without full re-render, we'd manipulate DOM directly here,
+      // but for simplicity with current structure, we rely on a re-render.
+      // To trigger a re-render, we can call setActivePage again, or directly call renderPage
+      // after fetching fresh data. For now, let's assume renderPage will be called.
+      renderPage(); // This will re-fetch and re-render, showing the edit UI
+    }
+
+    function cancelFieldEdit() {
+      editingField = null;
+      renderPage(); // Re-render to show display mode
+    }
+
+    async function saveFieldEdit(fieldName) {
+      const inputElement = document.getElementById(`edit-${fieldName}`);
+      if (!inputElement) {
+        console.error(`Input element for ${fieldName} not found.`);
+        alert(`Error: Could not find input for ${fieldName}.`);
+        return;
+      }
+      const newValue = inputElement.value;
+
+      // Basic validation (can be expanded)
+      if (fieldName === 'email' && !newValue.includes('@')) {
+        alert("Please enter a valid email address.");
+        return;
+      }
+      if (!newValue.trim() && (fieldName === 'username' || fieldName === 'email')) {
+        alert(`${fieldName.charAt(0).toUpperCase() + fieldName.slice(1)} cannot be empty.`);
+        return;
+      }
+
+      await handleUpdateUserDetails(fieldName, newValue);
+    }
+
+    async function handleChangePasswordSubmit(event) {
+      event.preventDefault();
+      const currentPasswordElem = document.getElementById('currentPassword');
+      const newPasswordElem = document.getElementById('newPassword');
+      const confirmNewPasswordElem = document.getElementById('confirmNewPassword');
+
+      if (!currentPasswordElem || !newPasswordElem || !confirmNewPasswordElem) {
+        alert("Password form elements not found. Please refresh.");
+        return;
+      }
+
+      const currentPassword = currentPasswordElem.value;
+      const newPassword = newPasswordElem.value;
+      const confirmNewPassword = confirmNewPasswordElem.value;
+
+      if (!currentPassword || !newPassword || !confirmNewPassword) {
+        alert("All password fields are required.");
+        return;
+      }
+
+      if (newPassword !== confirmNewPassword) {
+        alert("New passwords do not match.");
+        return;
+      }
+      if (newPassword.length < 8) {
+        alert("New password must be at least 8 characters long.");
+        return;
+      }
+
+      await handleChangePassword(currentPassword, newPassword);
+      // Reset form fields after submission attempt
+      currentPasswordElem.value = '';
+      newPasswordElem.value = '';
+      confirmNewPasswordElem.value = '';
+    }
+
+    // --- Actual Update Functions ---
+
+    async function handleUpdateUserDetails(field, value) {
+      console.log(`Updating ${field} to: ${value}`);
+      const originalButtonText = document.querySelector(`#edit-${field} + .mt-3 button:first-child`)?.textContent;
+      if (document.querySelector(`#edit-${field} + .mt-3 button:first-child`)) {
+        document.querySelector(`#edit-${field} + .mt-3 button:first-child`).textContent = 'Saving...';
+        document.querySelector(`#edit-${field} + .mt-3 button:first-child`).disabled = true;
+      }
+
+      try {
+        const response = await fetch('/api/parent/settings', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ [field]: value })
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({ message: 'Update failed with status: ' + response.status }));
+          throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+        }
+
+        const updatedUserData = await response.json(); // Assuming the backend returns the full updated user object
+        console.log(`Successfully updated ${field} to ${value}. Response:`, updatedUserData);
+        alert(`${field.charAt(0).toUpperCase() + field.slice(1)} updated successfully!`);
+        
+        editingField = null; // Exit editing mode
+        // Update greeting if username changed
+        if (field === 'username' && greetingElement) {
+            greetingElement.textContent = `Hi, ${value}!`;
+        }
+        renderPage(); // Re-fetches data (which should include the update) and re-renders the page.
+        
+      } catch (error) {
+        console.error(`Failed to update ${field}:`, error);
+        alert(`Error updating ${field}: ${error.message}. Please try again.`);
+        // Keep editing mode so user can retry or cancel
+        // editingField = field; // This is implicitly handled as we don't set it to null on error
+        if (document.querySelector(`#edit-${field} + .mt-3 button:first-child`)) {
+            document.querySelector(`#edit-${field} + .mt-3 button:first-child`).textContent = originalButtonText || 'Save';
+            document.querySelector(`#edit-${field} + .mt-3 button:first-child`).disabled = false;
+        }
+        // No full renderPage() here to keep the input field active with the user's attempted value.
+        // The user can then choose to cancel or try saving again.
+      }
+    }
+
+    async function handleChangePassword(currentPassword, newPassword) {
+      console.log(`Attempting to change password.`);
+      const form = document.getElementById('changePasswordForm');
+      const submitButton = form.querySelector('button[type="submit"]');
+      const originalButtonText = submitButton.textContent;
+      submitButton.textContent = 'Changing...';
+      submitButton.disabled = true;
+
+      try {
+        const response = await fetch('/api/parent/password', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ currentPassword, newPassword })
+        });
+
+        if (!response.ok) {
+          // Try to parse error message from backend, otherwise use default
+          const errorData = await response.json().catch(() => ({ message: 'Password change failed. Please check your current password and try again.' }));
+          throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+        }
+
+        // Assuming backend returns a success message or just a 200 OK
+        // const result = await response.json(); // If backend sends a JSON response
+        console.log("Password changed successfully.");
+        alert("Password changed successfully!");
+        // Form fields are reset by handleChangePasswordSubmit already
+        
+      } catch (error) {
+        console.error("Failed to change password:", error);
+        alert(`Error changing password: ${error.message}`);
+      } finally {
+        // Reset button text and enable it, regardless of success or failure
+        if (submitButton) {
+            submitButton.textContent = originalButtonText;
+            submitButton.disabled = false;
+        }
+        // Form fields are reset by the calling function `handleChangePasswordSubmit`
+        // so no need to clear them here again.
+      }
+    }
+
+
+    // --- Settings Page Functions END ---
+
+    // --- NEW Calendar Scheduler START ---
+    // let newCalendarSelectedDates = []; // This will now be managed within studentSchedulesState
+    let newCalendarCurrentMonthDate = new Date(); 
+    let newCalendarReminderEnabled = false;
+    // let initialRemainingLessonsForCalendar = 0; // Will be part of studentSchedulesState
+    // let previouslySavedDatesFromServer = []; // Will be part of studentSchedulesState
+    // let currentPackageId = null; // Will be part of studentSchedulesState
+
+    async function handleStudentFilterClick(studentId) { // studentId can be null for "All" or parent overview
+      console.log("Student filter clicked. Attempting to set active student to:", studentId);
+      currentActiveStudentId = studentId;
+      
+      // Re-render the entire page content to update button styles and trigger calendar re-initialization
+      await renderPage(); 
+      // The initializeCalendarData called by renderPage will use the new currentActiveStudentId
+    }
+
+    async function handlePackageSelection(packageId) {
+      console.log("Package selected:", packageId);
+      selectedPackageId = packageId;
+      
+      // Update package card styles
+      updatePackageCardStyles();
+      
+      // Update calendar with selected package information
+      await updateCalendarForSelectedPackage(packageId);
+      
+      // Update package cards to ensure they show current remaining credits
+      await updatePackageCards();
+      
+      // Update package details with the refreshed data
+      updatePackageDetailsFromGlobal();
+    }
+
+    function updatePackageCardStyles() {
+      const packageCards = document.querySelectorAll('.package-card');
+      packageCards.forEach(card => {
+        const packageId = parseInt(card.getAttribute('data-package-id'));
+        const isSelected = packageId === selectedPackageId;
+        
+        // Update card styling
+        if (isSelected) {
+          card.classList.remove('border-gray-200', 'bg-white');
+          card.classList.add('border-blue-500', 'bg-blue-50', 'shadow-md');
+        } else {
+          card.classList.remove('border-blue-500', 'bg-blue-50', 'shadow-md');
+          card.classList.add('border-gray-200', 'bg-white');
+        }
+        
+        // Update text colors
+        const programText = card.querySelector('.font-semibold');
+        const studentText = card.querySelector('.text-sm');
+        const creditsText = card.querySelector('.text-sm.font-medium');
+        
+        if (programText) {
+          if (isSelected) {
+            programText.classList.remove('text-gray-900');
+            programText.classList.add('text-blue-900');
+          } else {
+            programText.classList.remove('text-blue-900');
+            programText.classList.add('text-gray-900');
+          }
+        }
+        
+        if (studentText) {
+          if (isSelected) {
+            studentText.classList.remove('text-gray-600');
+            studentText.classList.add('text-blue-700');
+          } else {
+            studentText.classList.remove('text-blue-700');
+            studentText.classList.add('text-gray-600');
+          }
+        }
+        
+        if (creditsText) {
+          if (isSelected) {
+            creditsText.classList.remove('text-green-600', 'text-red-600');
+            creditsText.classList.add('text-blue-800');
+          } else {
+            creditsText.classList.remove('text-blue-800');
+            const remainingLessons = parseInt(creditsText.textContent);
+            if (remainingLessons > 0) {
+              creditsText.classList.add('text-green-600');
+            } else {
+              creditsText.classList.add('text-red-600');
+            }
+          }
+        }
+      });
+    }
+
+    async function updateCalendarForSelectedPackage(packageId) {
+      const selectedPackage = userPackagesData.find(pkg => pkg.id === packageId);
+      if (!selectedPackage) {
+        console.warn('Selected package not found for calendar update:', packageId);
+        return;
+      }
+      
+      // Calculate remaining lessons for the selected package
+      const remainingLessons = calculateRemainingLessons(selectedPackage);
+      const expiryDate = selectedPackage.package_ending_date ? new Date(selectedPackage.package_ending_date) : null;
+      
+      // Update the calendar display with package information
+      const remainingClassesElement = document.getElementById('remaining-classes');
+      const expirationDateElement = document.getElementById('expiration-date');
+      
+      if (remainingClassesElement) {
+        remainingClassesElement.textContent = remainingLessons;
+      }
+      
+      if (expirationDateElement) {
+        expirationDateElement.textContent = expiryDate ? expiryDate.toLocaleDateString() : '--/--/----';
+      }
+      
+      // Set the current active student ID for the calendar
+      if (selectedPackage.student_id) {
+        currentActiveStudentId = selectedPackage.student_id;
+        console.log('🔍 [CALENDAR UPDATE] Set currentActiveStudentId to:', currentActiveStudentId);
+        
+        // Ensure studentSchedulesState is initialized for this student
+        if (!studentSchedulesState[currentActiveStudentId]) {
+          console.log('🔍 [CALENDAR UPDATE] Initializing studentSchedulesState for student:', currentActiveStudentId);
+          studentSchedulesState[currentActiveStudentId] = {
+            selectedDays: [],
+            previouslySavedDates: [],
+            activePackageId: selectedPackage.id,
+            remainingLessons: remainingLessons
+          };
+        } else {
+                  // Update the active package and remaining lessons
+        studentSchedulesState[currentActiveStudentId].activePackageId = selectedPackage.id;
+        studentSchedulesState[currentActiveStudentId].remainingLessons = remainingLessons;
+        
+        // Refresh the remaining lessons from the database, preserving the selected package ID
+        await refreshStudentRemainingLessons(currentActiveStudentId, true);
+        }
+        
+        console.log('🔍 [CALENDAR UPDATE] studentSchedulesState for student', currentActiveStudentId, ':', studentSchedulesState[currentActiveStudentId]);
+        
+        // Re-render the calendar with the new student context
+        renderNewCalendar();
+      }
+    }
+
+    function updatePackageDetailsFromGlobal() {
+      const selectedPackageDetailsContainer = document.getElementById('selectedPackageDetails');
+      if (!selectedPackageDetailsContainer || !selectedPackageId) return;
+      
+      const selectedPackage = userPackagesData.find(pkg => pkg.id === selectedPackageId);
+      if (!selectedPackage) return;
+      
+      if (!selectedPackage.date_of_purchase) {
+        console.warn('Selected package date_of_purchase is undefined:', selectedPackage);
+        return;
+      }
+      
+      const purchaseDate = new Date(selectedPackage.date_of_purchase);
+      let remainingLessons = selectedPackage.total_lessons || 0;
+      
+      // Use the package-specific remaining lessons data
+      if (packageRemainingLessons[selectedPackage.id] !== undefined) {
+        remainingLessons = packageRemainingLessons[selectedPackage.id];
+      }
+      
+              const usedLessons = Math.max(0, (selectedPackage.total_lessons || 0) - remainingLessons);
+      const expiryDate = selectedPackage.package_ending_date ? new Date(selectedPackage.package_ending_date) : null;
+      const studentNameForPackage = selectedPackage.student_name || activeParentStudents.find(s => s.id === selectedPackage.student_id)?.name || 'N/A';
+      
+      selectedPackageDetailsContainer.innerHTML = `
+        <div class="bg-white p-6 rounded-lg shadow-md">
+          <div class="flex items-center mb-4">
+            <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-6 h-6 mr-3">
+            <h3 class="text-xl font-bold text-gray-900">${selectedPackage.program || 'Tennis Class'} for ${studentNameForPackage}</h3>
+          </div>
+          
+          <!-- Credits Info -->
+          <div class="grid grid-cols-3 gap-4 mb-4">
+            <div class="text-center">
+              <p class="text-sm text-gray-600">Total Credits</p>
+              <p class="text-2xl font-bold text-gray-900">${selectedPackage.total_lessons || 0}</p>
+            </div>
+            <div class="text-center">
+              <p class="text-sm text-gray-600">Used</p>
+              <p class="text-2xl font-bold text-gray-900">${usedLessons}</p>
+            </div>
+            <div class="text-center">
+              <p class="text-sm text-gray-600">Remaining</p>
+              <p class="text-2xl font-bold text-green-600">${remainingLessons}</p>
+            </div>
+          </div>
+          
+          <!-- Expiration Date -->
+          ${expiryDate ? `
+            <div class="text-center">
+              <p class="text-sm text-gray-500">Expires: ${expiryDate.toLocaleDateString()}</p>
+            </div>
+          ` : ''}
+
+        </div>
+      `;
+    }
+
+    async function updatePackageCards() {
+      // Update the remaining credits display on package cards
+      const packageCards = document.querySelectorAll('.package-card');
+      console.log(`🔍 [PARENT PORTAL] Updating ${packageCards.length} package cards`);
+      
+      // If we have a current active student, refresh the package data for that student
+      if (currentActiveStudentId) {
+        const studentPackages = userPackagesData.filter(pkg => pkg.student_id === currentActiveStudentId);
+        for (const pkg of studentPackages) {
+          try {
+            const url = `/api/parent/student-remaining-lessons/${currentActiveStudentId}?package_id=${pkg.id}`;
+            const response = await fetch(url, { credentials: 'include' });
+            if (response.ok) {
+              const data = await response.json();
+              packageRemainingLessons[pkg.id] = data.remaining_lessons;
+              console.log(`🔍 [PARENT PORTAL] Refreshed package ${pkg.id}: ${data.remaining_lessons} credits`);
+            }
+          } catch (error) {
+            console.error(`Error refreshing package ${pkg.id}:`, error);
+          }
+        }
+      }
+      
+      packageCards.forEach(card => {
+        const packageId = parseInt(card.getAttribute('data-package-id'));
+        const package = userPackagesData.find(pkg => pkg.id === packageId);
+        
+        if (package) {
+          const remainingLessons = calculateRemainingLessons(package);
+          const creditsText = card.querySelector('.text-sm.font-medium');
+          
+          if (creditsText) {
+            const oldText = creditsText.textContent;
+            creditsText.textContent = `${remainingLessons} credits left`;
+            
+            // Update color based on remaining credits
+            creditsText.classList.remove('text-green-600', 'text-red-600', 'text-blue-800');
+            if (remainingLessons > 0) {
+              creditsText.classList.add('text-green-600');
+            } else {
+              creditsText.classList.add('text-red-600');
+            }
+            
+            console.log(`🔍 [PARENT PORTAL] Updated package ${packageId}: "${oldText}" → "${remainingLessons} credits left"`);
+          }
+        }
+      });
+      
+      console.log('🔍 [PARENT PORTAL] Finished updating package cards');
+    }
+
+    async function refreshStudentRemainingLessons(studentId, preserveActivePackageId = false) {
+      try {
+        // Get the active package ID for this student
+        const activePackageId = studentSchedulesState[studentId]?.activePackageId;
+        
+        let url = `/api/parent/student-remaining-lessons/${studentId}`;
+        if (activePackageId) {
+          url += `?package_id=${activePackageId}`;
+        }
+        
+        const response = await fetch(url, {
+          credentials: 'include'
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          if (studentSchedulesState[studentId]) {
+            studentSchedulesState[studentId].remainingLessons = data.remaining_lessons;
+            // Update the package-specific data
+            if (data.package_id) {
+              packageRemainingLessons[data.package_id] = data.remaining_lessons;
+            }
+            // Only update activePackageId if we're not preserving it (e.g., during initial load)
+            if (!preserveActivePackageId) {
+              studentSchedulesState[studentId].activePackageId = data.package_id;
+            }
+            console.log(`🔍 [PARENT PORTAL] Refreshed remaining lessons for student ${studentId}: ${data.remaining_lessons} (package ${data.package_id})`);
+          }
+        } else {
+          console.warn(`Failed to refresh remaining lessons for student ${studentId}:`, response.statusText);
+        }
+      } catch (error) {
+        console.error(`Error refreshing remaining lessons for student ${studentId}:`, error);
+      }
+    }
+
+    async function fetchActivePackageIdForStudent(studentId) { // Renamed to be more specific
+      console.log("🔍 [FETCH ACTIVE PACKAGE DEBUG] ==========================================");
+      console.log("🔍 [FETCH ACTIVE PACKAGE DEBUG] Fetching active package for student ID:", studentId);
+      console.log("🔍 [FETCH ACTIVE PACKAGE DEBUG] User packages data:", userPackagesData);
+      
+      // If no studentId is provided (e.g. parent overview), this might return null or parent's general package.
+      // For now, it requires a studentId to fetch a specific package.
+      if (studentId === null) { // If currentActiveStudentId is null (e.g. "All Students" or no selection)
+        console.log("🔍 [FETCH ACTIVE PACKAGE DEBUG] No specific student selected, cannot fetch specific package ID.");
+        return null; // Or handle as per requirements for an "all students" view
+      }
+      
+      // Debug: Check if we have packages for this student in userPackagesData
+      const studentPackages = userPackagesData.filter(pkg => pkg.student_id === studentId);
+      console.log("🔍 [FETCH ACTIVE PACKAGE DEBUG] Packages for this student in userPackagesData:", studentPackages);
+      
+      try {
+        const response = await fetch(`/api/get-active-package-id?studentId=${studentId}`);
+        console.log("🔍 [FETCH ACTIVE PACKAGE DEBUG] API response status:", response.status);
+        
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          console.warn(`🔍 [FETCH ACTIVE PACKAGE DEBUG] Failed to fetch active package ID for student ${studentId}:`, errorData.message || response.statusText);
+          return null;
+        }
+        const data = await response.json();
+        console.log("🔍 [FETCH ACTIVE PACKAGE DEBUG] API response data:", data);
+        console.log("🔍 [FETCH ACTIVE PACKAGE DEBUG] ==========================================");
+        return data.packageId;
+      } catch (error) {
+        console.error(`🔍 [FETCH ACTIVE PACKAGE DEBUG] Error fetching active package ID for student ${studentId}:`, error);
+        console.log("🔍 [FETCH ACTIVE PACKAGE DEBUG] ==========================================");
+        return null;
+      }
+    }
+
+    async function initializeCalendarData(forStudentId) { // Accepts studentId, can be null
+      console.log("🔍 [CALENDAR INIT DEBUG] ==========================================");
+      console.log("🔍 [CALENDAR INIT DEBUG] Initializing calendar data for student ID:", forStudentId);
+      console.log("🔍 [CALENDAR INIT DEBUG] Current active student ID:", currentActiveStudentId);
+      console.log("🔍 [CALENDAR INIT DEBUG] User packages data length:", userPackagesData.length);
+      console.log("🔍 [CALENDAR INIT DEBUG] Student schedules state keys:", Object.keys(studentSchedulesState));
+      console.log("🔍 [CALENDAR INIT DEBUG] Active parent students:", activeParentStudents);
+
+      let studentState = studentSchedulesState[forStudentId];
+      if (forStudentId && !studentState) { // Ensure state object exists for the student
+          studentSchedulesState[forStudentId] = { selectedDays: [], previouslySavedDates: [], activePackageId: null, remainingLessons: 0, expirationDate: null };
+          studentState = studentSchedulesState[forStudentId];
+      } else if (!forStudentId) { // Handling for "All Students" or no specific student selected
+          // Reset UI elements to default/summary state if needed, or show a message
+          if (document.getElementById("remaining-classes")) document.getElementById("remaining-classes").textContent = '--';
+          if (document.getElementById("expiration-date")) document.getElementById("expiration-date").textContent = '--/--/----';
+          if (document.getElementById("expiring-soon")) document.getElementById("expiring-soon").classList.add("hidden");
+          if (document.getElementById("save-button")) document.getElementById("save-button").disabled = true;
+          
+          // Clear selections from the calendar grid if it's a general view without save functionality
+          // newCalendarSelectedDates = []; // This global var is being phased out
+          renderNewCalendar(); // Render an empty or default state calendar
+          return; // Exit if no specific student to load data for
+      }
+
+      studentState.activePackageId = await fetchActivePackageIdForStudent(forStudentId);
+      
+      const saveButtonEl = document.getElementById("save-button");
+      if (!studentState.activePackageId) {
+        console.warn(`Calendar init: Active package ID not found for student ${forStudentId}. Save functionality disabled.`);
+        if (saveButtonEl) {
+            saveButtonEl.disabled = true;
+            saveButtonEl.title = "Cannot save: No active package for this student.";
+            saveButtonEl.classList.add("bg-gray-300", "cursor-not-allowed");
+            saveButtonEl.classList.remove("bg-indigo-600", "hover:bg-indigo-700");
+        }
+      } else {
+         if (saveButtonEl) { // Re-enable if a package ID is found, actual savability depends on selections
+            // saveButtonEl.disabled = studentState.selectedDays.length === 0; // Disabled if no selections
+            // updateNewCalendarUI will handle this more comprehensively
+         }
+      }
+
+      try {
+        const calendarApiUrl = `/api/calendar-data?studentId=${forStudentId}`;
+        console.log(`Fetching student-specific calendar data from: ${calendarApiUrl}`);
+        const response = await fetch(calendarApiUrl); 
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.message || `Failed to load calendar data for student ${forStudentId}: ${response.statusText}`);
+        }
+        const data = await response.json();
+        console.log(`Calendar data for student ${forStudentId}:`, data);
+
+        studentState.remainingLessons = data.total_remaining_lessons || 0;
+        studentState.expirationDate = data.expiration_date || null;
+        studentState.previouslySavedDates = data.previously_selected_dates || [];
+        studentState.selectedDays = [...new Set(studentState.previouslySavedDates)]; // Initialize current selections with saved ones
+
+        if (document.getElementById("remaining-classes")) document.getElementById("remaining-classes").textContent = studentState.remainingLessons;
+        
+        const expirationDateEl = document.getElementById("expiration-date");
+        const expiringSoonEl = document.getElementById("expiring-soon");
+        if (studentState.expirationDate && expirationDateEl && expiringSoonEl) {
+          expirationDateEl.textContent = new Date(studentState.expirationDate).toLocaleDateString();
+          const expiry = new Date(studentState.expirationDate);
+          const today = new Date(); today.setHours(0,0,0,0);
+          const diffDays = Math.ceil((expiry - today) / (1000 * 60 * 60 * 24));
+          expiringSoonEl.classList.toggle("hidden", !(diffDays >= 0 && diffDays <= 7));
+        } else if (expirationDateEl) {
+          expirationDateEl.textContent = '--/--/----';
+          if (expiringSoonEl) expiringSoonEl.classList.add("hidden");
+        }
+        
+        renderNewCalendar(); // This will use studentSchedulesState[currentActiveStudentId]
+
+      } catch (error) {
+        console.error(`Error initializing calendar data for student ${forStudentId}:`, error);
+        alert(`Error loading calendar data for student: ${error.message}`);
+        if (document.getElementById("remaining-classes")) document.getElementById("remaining-classes").textContent = 'Error';
+        if (document.getElementById("expiration-date")) document.getElementById("expiration-date").textContent = 'Error';
+        studentState.remainingLessons = 0;
+        studentState.selectedDays = [];
+        studentState.previouslySavedDates = [];
+        renderNewCalendar(); 
+      }
+    }
+
+    function getMonthName() {
+      return newCalendarCurrentMonthDate.toLocaleString("default", { month: "long", year: "numeric" });
+    }
+
+    function generateCalendarDays() {
+      const year = newCalendarCurrentMonthDate.getFullYear();
+      const month = newCalendarCurrentMonthDate.getMonth();
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0);
+      const daysInMonth = lastDay.getDate();
+      const startDay = firstDay.getDay(); // 0 (Sun) - 6 (Sat)
+      const days = [];
+
+      // Get current student's schedule state, or defaults if no student selected / no state
+      const studentState = currentActiveStudentId ? studentSchedulesState[currentActiveStudentId] : null;
+      const currentSelectedDays = studentState ? studentState.selectedDays : [];
+      const currentSavedDates = studentState ? studentState.previouslySavedDates : [];
+      const currentRemainingLessons = studentState ? studentState.remainingLessons : 0;
+
+
+      for (let i = 0; i < startDay; i++) {
+        days.push({ date: null });
+      }
+
+      for (let i = 1; i <= daysInMonth; i++) {
+        const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(i).padStart(2, "0")}`;
+        const currentDayObj = new Date(year, month, i);
+        const dayOfWeek = currentDayObj.getDay();
+        const isWeekend = dayOfWeek === 0; // Only Sunday is considered a weekend now
+        const isSelected = currentSelectedDays.includes(dateStr);
+        const isPast = new Date(dateStr) < new Date().setHours(0, 0, 0, 0);
+        const isSaved = currentSavedDates.includes(dateStr);
+        
+        // Check if we've reached the limit of remaining lessons
+        const noMoreClassesCanBeSelected = currentRemainingLessons <= 0 || (currentSelectedDays.length >= currentRemainingLessons && !isSelected);
+
+        const isDisabled = !currentActiveStudentId || isSaved || isPast || isWeekend || noMoreClassesCanBeSelected;
+
+        days.push({
+          date: i, dateStr, isSelected, isDisabled, isWeekend, isSaved,
+        });
+      }
+      return days;
+    }
+
+    function renderNewCalendar() { 
+      const monthNameEl = document.getElementById("month-name");
+      const calendarGridEl = document.getElementById("calendar-grid");
+
+      if (!monthNameEl || !calendarGridEl) {
+        console.warn("Calendar UI elements not found.");
+        if(calendarGridEl) calendarGridEl.innerHTML = '<p class="col-span-7 text-center text-gray-500 pt-10">Error: Calendar grid not found.</p>';
+        return;
+      }
+      if (!currentActiveStudentId && activeParentStudents.length > 0) {
+         calendarGridEl.innerHTML = `<p class="col-span-7 text-center text-gray-500 pt-10">Please select a student to view or edit their schedule.</p>`;
+         monthNameEl.textContent = "Select a Student";
+         updateNewCalendarUI(); // Update buttons etc. to a disabled state
+         return;
+      }
+       if (activeParentStudents.length === 0) {
+        calendarGridEl.innerHTML = `<p class="col-span-7 text-center text-gray-500 pt-10">No students with active packages available for scheduling.</p>`;
+        monthNameEl.textContent = "No Students";
+        updateNewCalendarUI();
+        return;
+      }
+
+
+      monthNameEl.textContent = getMonthName();
+      const days = generateCalendarDays();
+      calendarGridEl.innerHTML = ""; // Clear previous grid
+
+      days.forEach((day) => {
+        const dayEl = document.createElement("div");
+        let dayClasses = `aspect-square flex items-center justify-center rounded-lg text-sm font-medium transition-all duration-200 transform`;
+
+        if (!day.date) {
+          dayClasses += " invisible"; 
+        } else if (day.isSaved) {
+          dayClasses += " date-saved cursor-not-allowed"; 
+        } else if (day.isDisabled && !day.isSelected) { 
+          dayClasses += " text-gray-300 bg-gray-50 cursor-not-allowed";
+        } else if (day.isSelected) {
+          dayClasses += " bg-blue-600 text-white shadow-md cursor-pointer hover:scale-105";
+        } else if (day.isWeekend) { 
+          dayClasses += " text-gray-400 bg-gray-100 cursor-not-allowed"; 
+        } else {
+          dayClasses += " hover:bg-blue-100 text-gray-700 cursor-pointer hover:scale-105";
+        }
+        
+        dayEl.className = dayClasses.trim();
+        dayEl.textContent = day.date;
+
+        if (day.date && !day.isSaved && !(day.isDisabled && !day.isSelected)) {
+          dayEl.addEventListener("click", () => handleNewCalendarDateClick(day));
+        }
+        calendarGridEl.appendChild(dayEl);
+      });
+      updateNewCalendarUI();
+    }
+
+    function handleNewCalendarDateClick(day) {
+      if (!currentActiveStudentId || !studentSchedulesState[currentActiveStudentId]) {
+          console.warn("No active student selected or state missing. Cannot modify calendar.");
+          return;
+      }
+      // Disabled check is already part of generateCalendarDays and renderNewCalendar click attachment
+      if (day.isSaved || !day.date || (day.isDisabled && !day.isSelected)) return;
+
+      const studentState = studentSchedulesState[currentActiveStudentId];
+      const index = studentState.selectedDays.indexOf(day.dateStr);
+
+      if (index > -1) { 
+        studentState.selectedDays.splice(index, 1);
+      } else { 
+        if (studentState.remainingLessons > 0 && studentState.selectedDays.length >= studentState.remainingLessons) {
+          alert("You cannot select more dates than your remaining lessons for this student.");
+          return;
+        }
+        studentState.selectedDays.push(day.dateStr);
+      }
+      renderNewCalendar(); 
+    }
+
+    function newCalendarNextMonth() {
+      newCalendarCurrentMonthDate = new Date(newCalendarCurrentMonthDate.getFullYear(), newCalendarCurrentMonthDate.getMonth() + 1, 1);
+      renderNewCalendar();
+    }
+
+    function newCalendarPrevMonth() {
+      newCalendarCurrentMonthDate = new Date(newCalendarCurrentMonthDate.getFullYear(), newCalendarCurrentMonthDate.getMonth() - 1, 1);
+      renderNewCalendar();
+    }
+
+    function updateNewCalendarUI() { 
+      const remainingClassesEl = document.getElementById("remaining-classes");
+      const saveButtonEl = document.getElementById("save-button");
+      const reminderToggleEl = document.getElementById("reminder-toggle");
+
+      if (!remainingClassesEl || !saveButtonEl || !reminderToggleEl) {
+        console.warn("One or more calendar UI elements for update not found.");
+        return;
+      }
+
+      const studentState = currentActiveStudentId ? studentSchedulesState[currentActiveStudentId] : null;
+
+      if (studentState) {
+        const currentDisplayableRemaining = Math.max(0, studentState.remainingLessons - studentState.selectedDays.length);
+        remainingClassesEl.textContent = studentState.remainingLessons > 0 || studentState.selectedDays.length > 0 ? currentDisplayableRemaining : '--';
+        
+        const hasNewSelections = studentState.selectedDays.some(d => !studentState.previouslySavedDates.includes(d));
+        const hasSelectionsToRemove = studentState.previouslySavedDates.some(d => !studentState.selectedDays.includes(d));
+        const isScheduleChanged = hasNewSelections || hasSelectionsToRemove || (studentState.selectedDays.length !== studentState.previouslySavedDates.length);
+
+        saveButtonEl.disabled = !studentState.activePackageId || !isScheduleChanged;
+        saveButtonEl.className = `px-4 py-2 rounded-md text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors ${
+            (!saveButtonEl.disabled) ? "bg-blue-600 hover:bg-blue-700" : "bg-gray-300 cursor-not-allowed"
+        }`;
+      } else { // No student selected or no state
+        remainingClassesEl.textContent = '--';
+        saveButtonEl.disabled = true;
+        saveButtonEl.className = `px-4 py-2 rounded-md text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors bg-gray-300 cursor-not-allowed`;
+      }
+      reminderToggleEl.checked = newCalendarReminderEnabled; // Reminder is global for now
+    }
+    // --- NEW Calendar Scheduler END ---
+    // The window.onload block and the second renderPage definition that followed it have been removed.
+    // All initialization logic is now consolidated in the DOMContentLoaded event listener.
+    // The first definition of renderPage (around line 325 in the original heavily duplicated file) is now the sole definition.
+
+    // --- Actual Update Functions --- (These were part of the first renderPage's scope, keeping them)
+
+    // New function to check for payment success
+    function checkPaymentSuccess() {
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('payment_success') === 'true') {
+        const session_id = urlParams.get('session_id');
+        // We can use the session_id to get more details about the purchase if needed
+        // For now, just show a generic message.
+        showPaymentSuccessModal();
+      }
+    }
+
+    // Function to show payment success modal
+    function showPaymentSuccessModal() {
+      const modal = document.getElementById('paymentSuccessModal');
+      if (modal) {
+        modal.classList.remove('hidden');
+      }
+    }
+
+    // Function to hide payment success modal
+    function hidePaymentSuccessModal() {
+      const modal = document.getElementById('paymentSuccessModal');
+      if (modal) {
+        modal.classList.add('hidden');
+      }
+    }
+
+    // Call this function when the page loads
+    document.addEventListener('DOMContentLoaded', checkPaymentSuccess);
+
+    async function handleUpdateUserDetails(field, value) {
+      console.log(`Updating ${field} to: ${value}`);
+      const originalButtonText = document.querySelector(`#edit-${field} + .mt-3 button:first-child`)?.textContent;
+      if (document.querySelector(`#edit-${field} + .mt-3 button:first-child`)) {
+        document.querySelector(`#edit-${field} + .mt-3 button:first-child`).textContent = 'Saving...';
+        document.querySelector(`#edit-${field} + .mt-3 button:first-child`).disabled = true;
+      }
+
+      try {
+        const response = await fetch('/api/parent/settings', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ [field]: value })
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({ message: 'Update failed with status: ' + response.status }));
+          throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+        }
+
+        const updatedUserData = await response.json(); // Assuming the backend returns the full updated user object
+        console.log(`Successfully updated ${field} to ${value}. Response:`, updatedUserData);
+        alert(`${field.charAt(0).toUpperCase() + field.slice(1)} updated successfully!`);
+        
+        editingField = null; // Exit editing mode
+        // Update greeting if username changed
+        if (field === 'username' && greetingElement) {
+            greetingElement.textContent = `Hi, ${value}!`;
+        }
+        renderPage(); // Re-fetches data (which should include the update) and re-renders the page.
+        
+      } catch (error) {
+        console.error(`Failed to update ${field}:`, error);
+        alert(`Error updating ${field}: ${error.message}. Please try again.`);
+        // Keep editing mode so user can retry or cancel
+        // editingField = field; // This is implicitly handled as we don't set it to null on error
+        if (document.querySelector(`#edit-${field} + .mt-3 button:first-child`)) {
+            document.querySelector(`#edit-${field} + .mt-3 button:first-child`).textContent = originalButtonText || 'Save';
+            document.querySelector(`#edit-${field} + .mt-3 button:first-child`).disabled = false;
+        }
+        // No full renderPage() here to keep the input field active with the user's attempted value.
+        // The user can then choose to cancel or try saving again.
+      }
+    }
+
+    async function handleChangePassword(currentPassword, newPassword) {
+      console.log(`Attempting to change password.`);
+      const form = document.getElementById('changePasswordForm');
+      const submitButton = form.querySelector('button[type="submit"]');
+      const originalButtonText = submitButton.textContent;
+      submitButton.textContent = 'Changing...';
+      submitButton.disabled = true;
+
+      try {
+        const response = await fetch('/api/parent/password', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ currentPassword, newPassword })
+        });
+
+        if (!response.ok) {
+          // Try to parse error message from backend, otherwise use default
+          const errorData = await response.json().catch(() => ({ message: 'Password change failed. Please check your current password and try again.' }));
+          throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+        }
+
+        // Assuming backend returns a success message or just a 200 OK
+        // const result = await response.json(); // If backend sends a JSON response
+        console.log("Password changed successfully.");
+        alert("Password changed successfully!");
+        // Form fields are reset by handleChangePasswordSubmit already
+        
+      } catch (error) {
+        console.error("Failed to change password:", error);
+        alert(`Error changing password: ${error.message}`);
+      } finally {
+        // Reset button text and enable it, regardless of success or failure
+        if (submitButton) {
+            submitButton.textContent = originalButtonText;
+            submitButton.disabled = false;
+        }
+        // Form fields are reset by the calling function `handleChangePasswordSubmit`
+        // so no need to clear them here again.
+      }
+    }
+
+
+    // --- Settings Page Functions END ---
+
+    function handleLogout() {
+      // Redirect to the /logout endpoint
+      window.location.href = '/logout';
+    }
+
+    // Function to show the day selection modal
+    function showDaySelectionModal() {
+      const modal = document.getElementById('daySelectionModal');
+      if (modal) {
+        modal.classList.remove('hidden');
+      }
+    }
+
+    // Function to hide the day selection modal
+    function hideDaySelectionModal() {
+      const modal = document.getElementById('daySelectionModal');
+      if (modal) {
+        modal.classList.add('hidden');
+      }
+    }
+
+    // Add event listeners to close the modals
+    document.addEventListener('DOMContentLoaded', () => {
+      // Day Selection Modal
+      const closeModalButton = document.getElementById('closeModal');
+      const daySelectionModalOverlay = document.getElementById('daySelectionModal');
+
+      if (closeModalButton) {
+        closeModalButton.addEventListener('click', hideDaySelectionModal);
+      }
+
+      if (daySelectionModalOverlay) {
+        daySelectionModalOverlay.addEventListener('click', (event) => {
+          if (event.target === daySelectionModalOverlay) {
+            hideDaySelectionModal();
+          }
+        });
+      }
+
+      // Payment Success Modal
+      const paymentSuccessModalOverlay = document.getElementById('paymentSuccessModal');
+      
+      if (paymentSuccessModalOverlay) {
+        paymentSuccessModalOverlay.addEventListener('click', (event) => {
+          if (event.target === paymentSuccessModalOverlay) {
+            hidePaymentSuccessModal();
+          }
+        });
+      }
+
+      // Close payment success modal with Escape key
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+          const paymentSuccessModal = document.getElementById('paymentSuccessModal');
+          if (paymentSuccessModal && !paymentSuccessModal.classList.contains('hidden')) {
+            hidePaymentSuccessModal();
+          }
+        }
+      });
+    });
+
+    function triggerPulsateOnce() {
+      const btn = document.getElementById('register-package-btn');
+      if (btn) {
+        btn.classList.add('pulsate-btn');
+        btn.addEventListener('animationend', function handler() {
+          btn.classList.remove('pulsate-btn');
+          btn.removeEventListener('animationend', handler);
+        });
+      }
+    }
+    // Call on initial dashboard render
+    if (window.location.hash === '' || window.location.hash === '#dashboard' || typeof activePage === 'undefined' || activePage === 'dashboard') {
+      setTimeout(triggerPulsateOnce, 100); // slight delay to ensure DOM is ready
+    }
+    // If you have tab switching logic, call triggerPulsateOnce() when switching to dashboard
+
+    // Package selection functionality
+    let selectedPackageIndex = 0; // Track which package is selected
+    
+    function selectPackage(packageId, index) {
+      console.log('🔍 [selectPackage] packageId:', packageId, 'index:', index);
+      selectedPackageIndex = index;
+      
+      // Update all package cards to remove selected state
+      const packageCards = document.querySelectorAll('.package-card');
+      packageCards.forEach(card => {
+        card.classList.remove('border-blue-500', 'bg-blue-50', 'shadow-md');
+        card.classList.add('border-gray-200', 'bg-white');
+        
+        // Update text colors
+        const icon = card.querySelector('svg');
+        const title = card.querySelector('span.font-semibold');
+        const subtitle = card.querySelector('p.text-sm');
+        const owner = card.querySelector('p.text-xs');
+        const credits = card.querySelector('p.text-sm.font-medium');
+        
+        if (icon) icon.classList.remove('text-blue-600');
+        if (icon) icon.classList.add('text-gray-500');
+        if (title) title.classList.remove('text-blue-900');
+        if (title) title.classList.add('text-gray-900');
+        if (subtitle) subtitle.classList.remove('text-blue-700');
+        if (subtitle) subtitle.classList.add('text-gray-600');
+        if (owner) owner.classList.remove('text-blue-600');
+        if (owner) owner.classList.add('text-gray-500');
+        if (credits) credits.classList.remove('text-blue-800');
+        if (credits) {
+          const remainingLessons = parseInt(credits.textContent);
+          credits.classList.remove('text-blue-800');
+          credits.classList.add(remainingLessons > 0 ? 'text-green-600' : 'text-red-600');
+        }
+      });
+      
+      // Update the clicked card to selected state
+      const selectedCard = packageCards[index];
+      if (selectedCard) {
+        selectedCard.classList.remove('border-gray-200', 'bg-white');
+        selectedCard.classList.add('border-blue-500', 'bg-blue-50', 'shadow-md');
+        
+        // Update text colors for selected card
+        const icon = selectedCard.querySelector('svg');
+        const title = selectedCard.querySelector('span.font-semibold');
+        const subtitle = selectedCard.querySelector('p.text-sm');
+        const owner = selectedCard.querySelector('p.text-xs');
+        const credits = selectedCard.querySelector('p.text-sm.font-medium');
+        
+        if (icon) {
+          icon.classList.remove('text-gray-500');
+          icon.classList.add('text-blue-600');
+        }
+        if (title) {
+          title.classList.remove('text-gray-900');
+          title.classList.add('text-blue-900');
+        }
+        if (subtitle) {
+          subtitle.classList.remove('text-gray-600');
+          subtitle.classList.add('text-blue-700');
+        }
+        if (owner) {
+          owner.classList.remove('text-gray-500');
+          owner.classList.add('text-blue-600');
+        }
+        if (credits) {
+          credits.classList.remove('text-green-600', 'text-red-600');
+          credits.classList.add('text-blue-800');
+        }
+      }
+      
+      // Update the package details section
+      updatePackageDetails(packageId, index);
+    }
+    
+    // Helper function to calculate remaining lessons consistently
+    function calculateRemainingLessons(pkg) {
+      if (!pkg) {
+        return 0;
+      }
+      
+      // First, check if we have the actual remaining lessons for this package
+      if (packageRemainingLessons[pkg.id] !== undefined) {
+        const result = Math.max(0, Math.min(packageRemainingLessons[pkg.id], pkg.total_lessons || 0));
+        console.log(`🔍 [CALCULATE DEBUG] Package ${pkg.id}: using packageRemainingLessons[${pkg.id}] = ${packageRemainingLessons[pkg.id]}, result = ${result}`);
+        return result;
+      }
+      
+      // Fallback: use total lessons if we don't have the actual data
+      console.log(`🔍 [CALCULATE DEBUG] Package ${pkg.id}: no packageRemainingLessons data, using total_lessons = ${pkg.total_lessons || 0}`);
+      return pkg.total_lessons || 0;
+    }
+
+    function updatePackageDetails(packageId, index) {
+      // Get the filtered packages for the current view
+      const studentFilteredPackages = userPackagesData.filter(pkg => {
+        if (currentActiveStudentId === null) return true;
+        return pkg.student_id === currentActiveStudentId;
+      });
+      
+      console.log('🔍 [updatePackageDetails] studentFilteredPackages:', studentFilteredPackages);
+      console.log('🔍 [updatePackageDetails] index:', index);
+      console.log('🔍 [updatePackageDetails] studentFilteredPackages.length:', studentFilteredPackages.length);
+      
+      // Find the package by ID since index is unreliable
+      let selectedPkg;
+      console.log('🔍 [updatePackageDetails] Looking for packageId:', packageId, 'type:', typeof packageId);
+      console.log('🔍 [updatePackageDetails] Available package IDs:', studentFilteredPackages.map(pkg => pkg.id));
+      
+      if (packageId) {
+        // Convert packageId to number for comparison since it might come as string from onclick
+        const numericPackageId = parseInt(packageId);
+        selectedPkg = studentFilteredPackages.find(pkg => pkg.id === numericPackageId);
+        console.log('🔍 [updatePackageDetails] Found package by ID:', selectedPkg);
+      } else if (index !== undefined && index !== null && index < studentFilteredPackages.length) {
+        selectedPkg = studentFilteredPackages[index];
+        console.log('🔍 [updatePackageDetails] Using package by index:', selectedPkg);
+      } else {
+        console.log('🔍 [updatePackageDetails] No valid packageId or index, using first package');
+        selectedPkg = studentFilteredPackages[0];
+      }
+      console.log('🔍 [updatePackageDetails] selectedPkg:', selectedPkg);
+      if (!selectedPkg || !selectedPkg.date_of_purchase) {
+        console.warn('Selected package or date_of_purchase is undefined:', selectedPkg);
+        return;
+      }
+      
+      const remainingLessons = calculateRemainingLessons(selectedPkg);
+      
+      const usedLessons = Math.max(0, (selectedPkg.total_lessons || 0) - remainingLessons);
+      
+      // Debug logging for calculation
+      console.log('🔍 [PACKAGE DETAILS DEBUG]', {
+        packageId: selectedPkg.id,
+        totalLessons: selectedPkg.total_lessons,
+        remainingLessons: remainingLessons,
+        usedLessons: usedLessons,
+        studentId: selectedPkg.student_id,
+        activeStudentId: currentActiveStudentId
+      });
+      
+      const expiryDate = selectedPkg.package_ending_date ? new Date(selectedPkg.package_ending_date) : null;
+      const studentNameForPackage = selectedPkg.student_name || activeParentStudents.find(s => s.id === selectedPkg.student_id)?.name || 'N/A';
+      
+      // Find the package details section and update it
+      let detailsSection = document.getElementById('packageDetailsSection');
+      if (!detailsSection) {
+        // Try the dashboard container
+        detailsSection = document.getElementById('selectedPackageDetails');
+      }
+      if (detailsSection) {
+        detailsSection.innerHTML = `
+          <div class="bg-white p-6 rounded-lg shadow-md">
+            <div class="flex items-center mb-4">
+              <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-6 h-6 mr-3">
+              <h3 class="text-xl font-bold text-gray-900">${selectedPkg.program || 'N/A'} for ${studentNameForPackage}</h3>
+            </div>
+            
+            <!-- Credits Info -->
+            <div class="grid grid-cols-3 gap-4 mb-4">
+              <div class="text-center">
+                <p class="text-sm text-gray-600">Total Credits</p>
+                <p class="text-2xl font-bold text-gray-900">${selectedPkg.total_lessons || 0}</p>
+              </div>
+              <div class="text-center">
+                <p class="text-sm text-gray-600">Used</p>
+                <p class="text-2xl font-bold text-gray-900">${usedLessons}</p>
+              </div>
+              <div class="text-center">
+                <p class="text-sm text-gray-600">Remaining</p>
+                <p class="text-2xl font-bold text-green-600">${remainingLessons}</p>
+              </div>
+            </div>
+            
+
+          </div>
+        `;
+      }
+    }
+    
+    function populateDashboardPackageCards() {
+      const container = document.getElementById('dashboard-package-cards');
+      if (!container) return;
+      
+      const dashboardFilteredPackages = userPackagesData.filter(pkg => {
+        if (currentActiveStudentId === null) return true;
+        return pkg.student_id === currentActiveStudentId;
+      });
+      
+      container.innerHTML = dashboardFilteredPackages.map((pkg, index) => {
+        if (!pkg.date_of_purchase) {
+          console.warn('Package date_of_purchase is undefined:', pkg);
+          return '';
+        }
+        const purchaseDate = new Date(pkg.date_of_purchase);
+        let remainingLessons = pkg.total_lessons || 0;
+        if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId] && pkg.id === studentSchedulesState[currentActiveStudentId].activePackageId) {
+            remainingLessons = studentSchedulesState[currentActiveStudentId].remainingLessons;
+        } else if (currentActiveStudentId === null) {
+            // Use the same calculation as updatePackageDetails for consistency
+            const weeksPassed = Math.floor((new Date() - purchaseDate) / (1000 * 60 * 60 * 24 * 7));
+            remainingLessons = Math.max(0, (pkg.total_lessons || 0) - (weeksPassed * 4));
+        }
+        
+        // Ensure remaining lessons never exceeds total lessons
+        remainingLessons = Math.min(remainingLessons, pkg.total_lessons || 0);
+        
+        const studentNameForPackage = pkg.student_name || activeParentStudents.find(s => s.id === pkg.student_id)?.name || 'N/A';
+        const isSelected = index === 0;
+        const creditsColor = remainingLessons > 0 ? 'text-green-600' : 'text-red-600';
+        
+        return `
+          <div class="package-card flex-shrink-0 w-64 p-4 rounded-lg border-2 cursor-pointer transition-all duration-200 ${
+            isSelected 
+              ? 'border-blue-500 bg-blue-50 shadow-md' 
+              : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm'
+          }" onclick="selectPackage(${pkg.id}, ${index})">
+            <div class="flex items-center mb-3">
+              <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-5 h-5 mr-2">
+              <span class="font-semibold ${isSelected ? 'text-blue-900' : 'text-gray-900'}">${pkg.program || 'N/A'}</span>
+            </div>
+            <div class="mb-2">
+              <p class="text-sm ${isSelected ? 'text-blue-700' : 'text-gray-600'}">${pkg.package_name || 'Unnamed Package'}</p>
+              <p class="text-xs ${isSelected ? 'text-blue-600' : 'text-gray-500'}">${studentNameForPackage}</p>
+            </div>
+            <div class="text-right">
+              <p class="text-sm font-medium ${isSelected ? 'text-blue-800' : creditsColor}">
+                ${remainingLessons} credits left
+              </p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+  </script>
+
+  <!-- Day Selection Modal -->
+  <div id="daySelectionModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden">
+    <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+      <div class="mt-3 text-center">
+        <h3 class="text-lg leading-6 font-medium text-gray-900">Select Your Days</h3>
+        <div class="mt-2 px-7 py-3">
+          <p class="text-sm text-gray-500">
+            Please select the days you would like to attend.
+          </p>
+        </div>
+        <div class="items-center px-4 py-3">
+          <button id="closeModal" class="px-4 py-2 bg-gray-500 text-white text-base font-medium rounded-md w-full shadow-sm hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-300">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payment Success Modal -->
+  <div id="paymentSuccessModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden z-50">
+    <div class="relative top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 p-8 border-4 border-blue-500 w-96 shadow-2xl rounded-lg bg-white">
+      <div class="text-center">
+        <div class="mb-4">
+          <svg class="mx-auto h-16 w-16 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+        </div>
+        <h3 class="text-2xl font-bold text-gray-900 mb-4">Payment Successful!</h3>
+        <div class="mb-6">
+          <p class="text-lg text-gray-700 leading-relaxed">
+            Please select the days you are planning to come to the camp.
+          </p>
+        </div>
+        <div class="flex justify-center">
+          <button onclick="hidePaymentSuccessModal()" class="px-6 py-3 bg-blue-600 text-white text-lg font-semibold rounded-lg shadow-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 transition-colors duration-200">
+            Got it!
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

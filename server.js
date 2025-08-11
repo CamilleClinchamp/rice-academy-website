@@ -14797,12 +14797,23 @@ app.get('/api/coach/schedule', async (req, res) => {
 app.get('/api/classes', async (req, res) => {
   try {
     const client = await pool.connect();
-    const query = `
+    
+    // Check for date range parameters
+    const { startDate, endDate } = req.query;
+    let query = `
       SELECT c.*
       FROM classes c
-      ORDER BY c.date, c.start_time
     `;
-    const result = await client.query(query);
+    let values = [];
+    
+    if (startDate && endDate) {
+      query += ` WHERE c.date >= $1 AND c.date <= $2`;
+      values = [startDate, endDate];
+    }
+    
+    query += ` ORDER BY c.date, c.start_time`;
+    
+    const result = await client.query(query, values);
     
     // Process coach names from coach_ids
     const processedRows = result.rows.map(row => {
