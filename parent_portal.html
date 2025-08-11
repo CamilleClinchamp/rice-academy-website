@@ -1678,16 +1678,21 @@
             remainingLessons: remainingLessons
           };
         } else {
-          // Update the active package but preserve existing remaining lessons if they exist
+          // Store the previous package ID to check if we're switching packages
+          const previousPackageId = studentSchedulesState[currentActiveStudentId].activePackageId;
+          
+          // Update the active package
           studentSchedulesState[currentActiveStudentId].activePackageId = selectedPackage.id;
           
-          // Only update remaining lessons if this is a different package or if it hasn't been set yet
-          if (studentSchedulesState[currentActiveStudentId].activePackageId !== selectedPackage.id || 
-              typeof studentSchedulesState[currentActiveStudentId].remainingLessons === 'undefined') {
+          // Always update remaining lessons when switching to a different package
+          if (previousPackageId !== selectedPackage.id) {
             studentSchedulesState[currentActiveStudentId].remainingLessons = remainingLessons;
-            console.log('🔍 [CALENDAR UPDATE] Updated remaining lessons to:', remainingLessons);
+            console.log('🔍 [CALENDAR UPDATE] Updated remaining lessons to:', remainingLessons, '(switched from package', previousPackageId, 'to', selectedPackage.id, ')');
+          } else if (typeof studentSchedulesState[currentActiveStudentId].remainingLessons === 'undefined') {
+            studentSchedulesState[currentActiveStudentId].remainingLessons = remainingLessons;
+            console.log('🔍 [CALENDAR UPDATE] Updated remaining lessons to:', remainingLessons, '(was undefined)');
           } else {
-            console.log('🔍 [CALENDAR UPDATE] Preserved existing remaining lessons:', studentSchedulesState[currentActiveStudentId].remainingLessons);
+            console.log('🔍 [CALENDAR UPDATE] Preserved existing remaining lessons:', studentSchedulesState[currentActiveStudentId].remainingLessons, '(same package)');
           }
         }
         
