@@ -1629,14 +1629,14 @@ let packageRemainingLessons = {}; // Stores remaining lessons for each package: 
       // Update package card styles
       updatePackageCardStyles();
       
-      // Update package details
-      updatePackageDetailsFromGlobal();
-      
       // Update calendar with selected package information
       await updateCalendarForSelectedPackage(packageId);
       
       // Update package cards to ensure they show current remaining credits
       await updatePackageCards();
+      
+      // Update package details with the refreshed data
+      updatePackageDetailsFromGlobal();
     }
 
     function updatePackageCardStyles() {
@@ -1764,10 +1764,9 @@ let packageRemainingLessons = {}; // Stores remaining lessons for each package: 
       const purchaseDate = new Date(selectedPackage.date_of_purchase);
       let remainingLessons = selectedPackage.total_lessons || 0;
       
-      // Check if we have schedule state for this package
-      if (selectedPackage.student_id && studentSchedulesState[selectedPackage.student_id] && 
-          selectedPackage.id === studentSchedulesState[selectedPackage.student_id].activePackageId) {
-        remainingLessons = studentSchedulesState[selectedPackage.student_id].remainingLessons;
+      // Use the package-specific remaining lessons data
+      if (packageRemainingLessons[selectedPackage.id] !== undefined) {
+        remainingLessons = packageRemainingLessons[selectedPackage.id];
       }
       
               const usedLessons = Math.max(0, (selectedPackage.total_lessons || 0) - remainingLessons);
