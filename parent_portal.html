@@ -815,14 +815,7 @@
                 console.warn('Package date_of_purchase is undefined:', pkg);
                 return;
               }
-              const purchaseDate = new Date(pkg.date_of_purchase);
-              let remainingLessons = pkg.total_lessons || 0;
-              if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId] && pkg.id === studentSchedulesState[currentActiveStudentId].activePackageId) {
-                remainingLessons = studentSchedulesState[currentActiveStudentId].remainingLessons;
-              } else if (currentActiveStudentId === null) {
-                const weeksPassed = Math.floor((new Date() - purchaseDate) / (1000 * 60 * 60 * 24 * 7));
-                remainingLessons = Math.max(0, (pkg.total_lessons || 0) - (weeksPassed * 4));
-              }
+              const remainingLessons = calculateRemainingLessons(pkg);
               
               const studentNameForPackage = pkg.student_name || activeParentStudents.find(s => s.id === pkg.student_id)?.name || 'N/A';
               const isSelected = pkg.id === selectedPackageId;
@@ -2280,6 +2273,26 @@
       updatePackageDetails(packageId, index);
     }
     
+    // Helper function to calculate remaining lessons consistently
+    function calculateRemainingLessons(pkg) {
+      if (!pkg || !pkg.date_of_purchase) {
+        return pkg.total_lessons || 0;
+      }
+      
+      const purchaseDate = new Date(pkg.date_of_purchase);
+      let remainingLessons = pkg.total_lessons || 0;
+      
+      if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId] && pkg.id === studentSchedulesState[currentActiveStudentId].activePackageId) {
+        remainingLessons = studentSchedulesState[currentActiveStudentId].remainingLessons;
+      } else if (currentActiveStudentId === null) {
+        const weeksPassed = Math.floor((new Date() - purchaseDate) / (1000 * 60 * 60 * 24 * 7));
+        remainingLessons = Math.max(0, (pkg.total_lessons || 0) - (weeksPassed * 4));
+      }
+      
+      // Ensure remaining lessons never exceeds total lessons
+      return Math.min(remainingLessons, pkg.total_lessons || 0);
+    }
+
     function updatePackageDetails(packageId, index) {
       // Get the filtered packages for the current view
       const studentFilteredPackages = userPackagesData.filter(pkg => {
@@ -2314,18 +2327,7 @@
         return;
       }
       
-      const purchaseDate = new Date(selectedPkg.date_of_purchase);
-      let remainingLessons = selectedPkg.total_lessons || 0;
-      
-      if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId] && selectedPkg.id === studentSchedulesState[currentActiveStudentId].activePackageId) {
-        remainingLessons = studentSchedulesState[currentActiveStudentId].remainingLessons;
-      } else if (currentActiveStudentId === null) {
-        const weeksPassed = Math.floor((new Date() - purchaseDate) / (1000 * 60 * 60 * 24 * 7));
-        remainingLessons = Math.max(0, (selectedPkg.total_lessons || 0) - (weeksPassed * 4));
-      }
-      
-      // Ensure remaining lessons never exceeds total lessons
-      remainingLessons = Math.min(remainingLessons, selectedPkg.total_lessons || 0);
+      const remainingLessons = calculateRemainingLessons(selectedPkg);
       
       const usedLessons = Math.max(0, (selectedPkg.total_lessons || 0) - remainingLessons);
       
