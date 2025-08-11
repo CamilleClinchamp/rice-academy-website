@@ -208,20 +208,18 @@
 
         <!-- Students Section -->
         <div>
-          <label class="block text-gray-700 font-medium mb-3">Student Name(s) & Relationship</label>
+          <label class="block text-gray-700 font-medium mb-3">Student Name(s) & Relationship <span class="text-gray-500 text-sm">(Optional)</span></label>
           <div id="students-container">
             <div class="mb-3 flex items-center space-x-3">
               <input
                 type="text"
                 name="student-names[]"
                 class="flex-1 px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="Student Full Name"
-                required
+                placeholder="Student Full Name (Optional)"
               />
               <select
                 name="student-relationships[]"
                 class="px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white min-w-[150px]"
-                required
               >
                 <option value="">Select Relationship</option>
                 <option value="Child">Child</option>
@@ -275,13 +273,11 @@
       const input = document.createElement("input");
       input.type = "text";
       input.name = "student-names[]";
-      input.required = true;
-      input.placeholder = "Student Full Name";
+      input.placeholder = "Student Full Name (Optional)";
       input.className = "flex-1 px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500";
 
       const select = document.createElement("select");
       select.name = "student-relationships[]";
-      select.required = true;
       select.className = "px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white min-w-[150px]";
       
       const defaultOption = document.createElement("option");
