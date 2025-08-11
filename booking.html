@@ -545,15 +545,24 @@
             studentDropdownArea.classList.remove("grid", "sm:grid-cols-2", "gap-4");
             studentDropdownArea.classList.add("hidden");
 
-            noStudentsMessageArea.textContent = "No students found. You can book for yourself or enter a name manually.";
+            noStudentsMessageArea.textContent = "No students found. Booking for yourself.";
             noStudentsMessageArea.classList.remove("hidden");
             
-            // Don't default to parent's name - require user input
-            state.name = "";
-            nameInput.value = "";
-            nameInput.readOnly = false; // Allow user to type
-            state.selectedStudentId = null;
-            state.selectedStudentSource = 'input';
+            // Auto-populate with parent's name when no students exist
+            if (state.currentUser && state.currentUser.fullName) {
+              state.name = state.currentUser.fullName;
+              nameInput.value = state.currentUser.fullName;
+              nameInput.readOnly = true; // Make it read-only since it's auto-filled
+              state.selectedStudentId = null; // No specific student selected
+              state.selectedStudentSource = 'selection'; // Treat as selection mode
+            } else {
+              // Fallback if no fullName available
+              state.name = "";
+              nameInput.value = "";
+              nameInput.readOnly = false;
+              state.selectedStudentId = null;
+              state.selectedStudentSource = 'input';
+            }
           }
         } else { // Not logged in
           studentDropdownArea.classList.add("hidden");
