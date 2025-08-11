@@ -12995,7 +12995,8 @@ app.post('/api/student-schedule', async (req, res) => {
   console.log('🔍 [STUDENT SCHEDULE DEBUG] Processing request:', {
     parentUserId,
     student_id,
-    selected_days
+    selected_days,
+    package_id
   });
 
   // Enhanced input validation
@@ -13102,8 +13103,7 @@ app.post('/api/student-schedule', async (req, res) => {
     console.log('🔍 [STUDENT SCHEDULE DEBUG] Found package:', { 
       packageId, 
       totalLessonsInPackage, 
-      program: packageProgram,
-      endingDate: activePackageResult.rows[0].package_ending_date
+      program: packageProgram
     });
 
     // 3. Clear existing schedule for this student and package

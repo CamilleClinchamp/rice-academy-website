@@ -512,8 +512,8 @@
                       if (remainingLessonsResponse.ok) {
                         const remainingData = await remainingLessonsResponse.json();
                         studentSchedulesState[student.id].remainingLessons = remainingData.remaining_lessons;
-                        studentSchedulesState[student.id].activePackageId = remainingData.package_id;
-                        console.log(`🔍 [PARENT PORTAL] Loaded remaining lessons for student ${student.id}: ${remainingData.remaining_lessons} (package ${remainingData.package_id})`);
+                        // Keep the package ID we found locally, don't overwrite with server response
+                        console.log(`🔍 [PARENT PORTAL] Loaded remaining lessons for student ${student.id}: ${remainingData.remaining_lessons} (package ${studentSchedulesState[student.id].activePackageId})`);
                       } else {
                         console.warn(`Failed to fetch remaining lessons for student ${student.id}:`, remainingLessonsResponse.statusText);
                       }
@@ -1023,8 +1023,8 @@
                       studentState.remainingLessons = result.updated_remaining_lessons;
                     }
                     
-                    // Refresh the remaining lessons from the database to ensure accuracy
-                    await refreshStudentRemainingLessons(currentActiveStudentId);
+                    // Refresh the remaining lessons from the database to ensure accuracy, preserving the active package ID
+                    await refreshStudentRemainingLessons(currentActiveStudentId, true);
                     
                     // Re-render calendar which will use the updated studentState
                     renderNewCalendar(); 
@@ -1714,8 +1714,8 @@
         studentSchedulesState[currentActiveStudentId].activePackageId = selectedPackage.id;
         studentSchedulesState[currentActiveStudentId].remainingLessons = remainingLessons;
         
-        // Refresh the remaining lessons from the database
-        await refreshStudentRemainingLessons(currentActiveStudentId);
+        // Refresh the remaining lessons from the database, preserving the selected package ID
+        await refreshStudentRemainingLessons(currentActiveStudentId, true);
         }
         
         console.log('🔍 [CALENDAR UPDATE] studentSchedulesState for student', currentActiveStudentId, ':', studentSchedulesState[currentActiveStudentId]);
@@ -1783,7 +1783,7 @@
       `;
     }
 
-    async function refreshStudentRemainingLessons(studentId) {
+    async function refreshStudentRemainingLessons(studentId, preserveActivePackageId = false) {
       try {
         // Get the active package ID for this student
         const activePackageId = studentSchedulesState[studentId]?.activePackageId;
@@ -1801,7 +1801,10 @@
           const data = await response.json();
           if (studentSchedulesState[studentId]) {
             studentSchedulesState[studentId].remainingLessons = data.remaining_lessons;
-            studentSchedulesState[studentId].activePackageId = data.package_id;
+            // Only update activePackageId if we're not preserving it (e.g., during initial load)
+            if (!preserveActivePackageId) {
+              studentSchedulesState[studentId].activePackageId = data.package_id;
+            }
             console.log(`🔍 [PARENT PORTAL] Refreshed remaining lessons for student ${studentId}: ${data.remaining_lessons} (package ${data.package_id})`);
           }
         } else {
