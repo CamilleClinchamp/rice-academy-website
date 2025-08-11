@@ -2404,11 +2404,17 @@
         } else if (currentActiveStudentId === null) {
             // When showing all packages, try to get remaining lessons from studentSchedulesState for this specific package
             const packageStudentId = pkg.student_id;
+            console.log('🔍 [PACKAGE CREDITS DEBUG] Package:', pkg.program, 'ID:', pkg.id, 'Student ID:', packageStudentId);
+            console.log('🔍 [PACKAGE CREDITS DEBUG] studentSchedulesState keys:', Object.keys(studentSchedulesState));
+            console.log('🔍 [PACKAGE CREDITS DEBUG] studentSchedulesState for this student:', studentSchedulesState[packageStudentId]);
+            
             if (studentSchedulesState[packageStudentId] && pkg.id === studentSchedulesState[packageStudentId].activePackageId) {
                 remainingLessons = studentSchedulesState[packageStudentId].remainingLessons;
+                console.log('🔍 [PACKAGE CREDITS DEBUG] Using schedule state remaining lessons:', remainingLessons);
             } else {
                 // Fallback: use total lessons (assuming no lessons used yet)
                 remainingLessons = pkg.total_lessons || 0;
+                console.log('🔍 [PACKAGE CREDITS DEBUG] Using total lessons as fallback:', remainingLessons);
             }
         }
         
