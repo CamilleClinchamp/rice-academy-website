@@ -1664,6 +1664,23 @@
         currentActiveStudentId = selectedPackage.student_id;
         console.log('🔍 [CALENDAR UPDATE] Set currentActiveStudentId to:', currentActiveStudentId);
         
+        // Ensure studentSchedulesState is initialized for this student
+        if (!studentSchedulesState[currentActiveStudentId]) {
+          console.log('🔍 [CALENDAR UPDATE] Initializing studentSchedulesState for student:', currentActiveStudentId);
+          studentSchedulesState[currentActiveStudentId] = {
+            selectedDays: [],
+            previouslySavedDates: [],
+            activePackageId: selectedPackage.id,
+            remainingLessons: remainingLessons
+          };
+        } else {
+          // Update the active package and remaining lessons
+          studentSchedulesState[currentActiveStudentId].activePackageId = selectedPackage.id;
+          studentSchedulesState[currentActiveStudentId].remainingLessons = remainingLessons;
+        }
+        
+        console.log('🔍 [CALENDAR UPDATE] studentSchedulesState for student', currentActiveStudentId, ':', studentSchedulesState[currentActiveStudentId]);
+        
         // Re-render the calendar with the new student context
         renderNewCalendar();
       }
