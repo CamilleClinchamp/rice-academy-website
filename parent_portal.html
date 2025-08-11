@@ -1027,6 +1027,11 @@ let packageRemainingLessons = {}; // Stores remaining lessons for each package: 
                     studentState.previouslySavedDates = result.updated_selected_dates ? [...result.updated_selected_dates] : [...studentState.selectedDays];
                     if (typeof result.updated_remaining_lessons !== 'undefined') {
                       studentState.remainingLessons = result.updated_remaining_lessons;
+                      // Also update the package-specific data
+                      if (studentState.activePackageId) {
+                        packageRemainingLessons[studentState.activePackageId] = result.updated_remaining_lessons;
+                        console.log(`🔍 [SAVE DEBUG] Updated packageRemainingLessons[${studentState.activePackageId}] to ${result.updated_remaining_lessons}`);
+                      }
                     }
                     
                     // Refresh the remaining lessons from the database to ensure accuracy, preserving the active package ID
@@ -2034,10 +2039,10 @@ let packageRemainingLessons = {}; // Stores remaining lessons for each package: 
         const isPast = new Date(dateStr) < new Date().setHours(0, 0, 0, 0);
         const isSaved = currentSavedDates.includes(dateStr);
         
-        const noMoreClassesCanBeSelected = currentRemainingLessons > 0 ? (currentSelectedDays.length >= currentRemainingLessons) : true;
-        // If currentRemainingLessons is 0 (or package doesn't allow selection), then noMoreClassesCanBeSelected is true.
+        // Check if we've reached the limit of remaining lessons
+        const noMoreClassesCanBeSelected = currentRemainingLessons <= 0 || (currentSelectedDays.length >= currentRemainingLessons && !isSelected);
 
-        const isDisabled = !currentActiveStudentId || isSaved || isPast || isWeekend || (noMoreClassesCanBeSelected && !isSelected);
+        const isDisabled = !currentActiveStudentId || isSaved || isPast || isWeekend || noMoreClassesCanBeSelected;
 
         days.push({
           date: i, dateStr, isSelected, isDisabled, isWeekend, isSaved,
@@ -2452,10 +2457,13 @@ let packageRemainingLessons = {}; // Stores remaining lessons for each package: 
       
       // First, check if we have the actual remaining lessons for this package
       if (packageRemainingLessons[pkg.id] !== undefined) {
-        return Math.max(0, Math.min(packageRemainingLessons[pkg.id], pkg.total_lessons || 0));
+        const result = Math.max(0, Math.min(packageRemainingLessons[pkg.id], pkg.total_lessons || 0));
+        console.log(`🔍 [CALCULATE DEBUG] Package ${pkg.id}: using packageRemainingLessons[${pkg.id}] = ${packageRemainingLessons[pkg.id]}, result = ${result}`);
+        return result;
       }
       
       // Fallback: use total lessons if we don't have the actual data
+      console.log(`🔍 [CALCULATE DEBUG] Package ${pkg.id}: no packageRemainingLessons data, using total_lessons = ${pkg.total_lessons || 0}`);
       return pkg.total_lessons || 0;
     }
 
