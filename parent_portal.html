@@ -982,12 +982,16 @@
                     }
 
                     const result = await response.json();
+                    console.log('🔍 [SAVE SCHEDULE] Server response:', result);
                     alert(`Schedule saved for ${activeParentStudents.find(s=>s.id === currentActiveStudentId)?.name || 'student'}! ${result.message || (result.datesSaved + ' dates processed.')}`);
                     
                     // Update the student's state with the newly saved dates and remaining lessons from response
                     studentState.previouslySavedDates = result.updated_selected_dates ? [...result.updated_selected_dates] : [...studentState.selectedDays];
                     if (typeof result.updated_remaining_lessons !== 'undefined') {
+                        console.log('🔍 [SAVE SCHEDULE] Updating remaining lessons from', studentState.remainingLessons, 'to', result.updated_remaining_lessons);
                         studentState.remainingLessons = result.updated_remaining_lessons;
+                    } else {
+                        console.log('🔍 [SAVE SCHEDULE] No updated_remaining_lessons in server response');
                     }
                     
                     // Re-render calendar which will use the updated studentState
@@ -1674,9 +1678,17 @@
             remainingLessons: remainingLessons
           };
         } else {
-          // Update the active package and remaining lessons
+          // Update the active package but preserve existing remaining lessons if they exist
           studentSchedulesState[currentActiveStudentId].activePackageId = selectedPackage.id;
-          studentSchedulesState[currentActiveStudentId].remainingLessons = remainingLessons;
+          
+          // Only update remaining lessons if this is a different package or if it hasn't been set yet
+          if (studentSchedulesState[currentActiveStudentId].activePackageId !== selectedPackage.id || 
+              typeof studentSchedulesState[currentActiveStudentId].remainingLessons === 'undefined') {
+            studentSchedulesState[currentActiveStudentId].remainingLessons = remainingLessons;
+            console.log('🔍 [CALENDAR UPDATE] Updated remaining lessons to:', remainingLessons);
+          } else {
+            console.log('🔍 [CALENDAR UPDATE] Preserved existing remaining lessons:', studentSchedulesState[currentActiveStudentId].remainingLessons);
+          }
         }
         
         console.log('🔍 [CALENDAR UPDATE] studentSchedulesState for student', currentActiveStudentId, ':', studentSchedulesState[currentActiveStudentId]);
@@ -2335,15 +2347,23 @@
       const purchaseDate = new Date(pkg.date_of_purchase);
       let remainingLessons = pkg.total_lessons || 0;
       
-      if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId] && pkg.id === studentSchedulesState[currentActiveStudentId].activePackageId) {
-        remainingLessons = studentSchedulesState[currentActiveStudentId].remainingLessons;
+      // Check if this student has a schedule state for this package
+      if (pkg.student_id && studentSchedulesState[pkg.student_id] && pkg.id === studentSchedulesState[pkg.student_id].activePackageId) {
+        // Use the stored remaining lessons from the schedule state
+        remainingLessons = studentSchedulesState[pkg.student_id].remainingLessons;
+        console.log('🔍 [calculateRemainingLessons] Using stored remaining lessons for student', pkg.student_id, 'package', pkg.id, ':', remainingLessons);
       } else if (currentActiveStudentId === null) {
+        // Calculate based on weeks passed (for packages not yet scheduled)
         const weeksPassed = Math.floor((new Date() - purchaseDate) / (1000 * 60 * 60 * 24 * 7));
         remainingLessons = Math.max(0, (pkg.total_lessons || 0) - (weeksPassed * 4));
+        console.log('🔍 [calculateRemainingLessons] Calculated remaining lessons for package', pkg.id, ':', remainingLessons, '(weeks passed:', weeksPassed, ')');
       }
       
       // Ensure remaining lessons never exceeds total lessons
-      return Math.min(remainingLessons, pkg.total_lessons || 0);
+      remainingLessons = Math.min(remainingLessons, pkg.total_lessons || 0);
+      console.log('🔍 [calculateRemainingLessons] Final remaining lessons for package', pkg.id, ':', remainingLessons);
+      
+      return remainingLessons;
     }
 
     function updatePackageDetails(packageId, index) {
