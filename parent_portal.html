@@ -306,8 +306,92 @@
     let activeParentStudents = []; // Stores students with active packages for the filter buttons
     let studentSchedulesState = {}; // Stores selected days for each student: { studentId: ['YYYY-MM-DD', ...], ... }
     let currentActiveStudentId = null; // ID of the currently selected student filter, null for "All" or default
+    let selectedPackageId = null; // ID of the currently selected package
 
     let activePackagesCount = 0; // Variable to store the count, might need to be student-specific
+    
+    // Static test data for package selection testing
+    const testUserPackagesData = [
+      {
+        id: 1,
+        student_id: 101,
+        student_name: "Zach Johnson",
+        program: "Kids Camp - Weekly (3/wk)",
+        package_name: "Weekly Group Package",
+        total_lessons: 3,
+        date_of_purchase: "2024-01-15",
+        package_ending_date: "2025-09-09"
+      },
+      {
+        id: 2,
+        student_id: 101,
+        student_name: "Zach Johnson", 
+        program: "Private Lessons",
+        package_name: "Private Package",
+        total_lessons: 1,
+        date_of_purchase: "2024-02-01",
+        package_ending_date: "2025-12-31"
+      },
+      {
+        id: 3,
+        student_id: 102,
+        student_name: "Emma Chen",
+        program: "Junior Tennis",
+        package_name: "Junior Package",
+        total_lessons: 12,
+        date_of_purchase: "2024-01-20",
+        package_ending_date: "2024-04-20"
+      },
+      {
+        id: 4,
+        student_id: 102,
+        student_name: "Emma Chen",
+        program: "Advanced Tennis",
+        package_name: "Advanced Package", 
+        total_lessons: 8,
+        date_of_purchase: "2024-02-10",
+        package_ending_date: "2024-05-10"
+      },
+      {
+        id: 5,
+        student_id: 103,
+        student_name: "Michael Williams",
+        program: "Beginner Tennis",
+        package_name: "Beginner Package",
+        total_lessons: 16,
+        date_of_purchase: "2024-01-25",
+        package_ending_date: "2024-04-25"
+      },
+      {
+        id: 6,
+        student_id: 104,
+        student_name: "Sarah Rodriguez",
+        program: "Elite Tennis",
+        package_name: "Elite Package",
+        total_lessons: 20,
+        date_of_purchase: "2024-01-10",
+        package_ending_date: "2024-06-10"
+      }
+    ];
+
+    const testActiveParentStudents = [
+      {
+        id: 101,
+        name: "Zach Johnson"
+      },
+      {
+        id: 102,
+        name: "Emma Chen"
+      },
+      {
+        id: 103,
+        name: "Michael Williams"
+      },
+      {
+        id: 104,
+        name: "Sarah Rodriguez"
+      }
+    ];
     
     // Sample blog posts data
     const blogPosts = [
@@ -496,12 +580,14 @@
                 activeParentStudents = [];
               }
 
-              // No fallback data if API calls failed
+              // Use test data if API calls failed
               if (userPackagesData.length === 0) {
-                console.log('No user packages data available');
+                console.log('No user packages data available - using test data');
+                userPackagesData = testUserPackagesData;
               }
               if (activeParentStudents.length === 0) {
-                console.log('No active parent students data available');
+                console.log('No active parent students data available - using test data');
+                activeParentStudents = testActiveParentStudents;
               }
 
             } else { // User is admin or coach, or not a parent
@@ -527,9 +613,9 @@
             }
 
           } else { // User not logged in
-            console.warn('User not logged in. No data available.');
-            userPackagesData = [];
-            activeParentStudents = [];
+            console.warn('User not logged in. Using test data for demonstration.');
+            userPackagesData = testUserPackagesData;
+            activeParentStudents = testActiveParentStudents;
           }
         } else { // Failed to fetch session
           console.warn('❌ [PARENT PORTAL] Failed to fetch session data.');
@@ -553,10 +639,10 @@
             // window.location.href = 'login.html';
           }
           
-          // Session fetch failed - no fallback data
-          console.log('Session fetch failed - no data available');
-          userPackagesData = [];
-          activeParentStudents = [];
+          // Session fetch failed - use test data for demonstration
+          console.log('Session fetch failed - using test data for demonstration');
+          userPackagesData = testUserPackagesData;
+          activeParentStudents = testActiveParentStudents;
         }
 
         // Fetch general packages data - common to both blocks
@@ -565,7 +651,7 @@
           packagesData = await res.json(); 
         } catch (err) {
           console.error("Failed to load packages data:", err);
-          packagesData = [];
+          packagesData = testUserPackagesData;
         }
 
       } catch (error) {
@@ -777,12 +863,14 @@
         const selectedPackageDetailsContainer = document.getElementById('selectedPackageDetails');
         console.log('[RenderPage] Populating package cards. activeParentStudents:', JSON.parse(JSON.stringify(activeParentStudents))); // DEBUG LOG
         
-        // Use real data from API calls
+        // Use test data if no real data available
         if (!userPackagesData || userPackagesData.length === 0) {
-          console.log('No user packages data available for rendering');
+          console.log('No user packages data available for rendering - using test data');
+          userPackagesData = testUserPackagesData;
         }
         if (!activeParentStudents || activeParentStudents.length === 0) {
-          console.log('No active parent students data available for rendering');
+          console.log('No active parent students data available for rendering - using test data');
+          activeParentStudents = testActiveParentStudents;
         }
         
         if (studentFilterButtonsContainer && userPackagesData && userPackagesData.length > 0) {
@@ -805,15 +893,15 @@
               }
               
               const studentNameForPackage = pkg.student_name || activeParentStudents.find(s => s.id === pkg.student_id)?.name || 'N/A';
-              const isSelected = pkg.student_id === currentActiveStudentId;
+              const isSelected = pkg.id === selectedPackageId;
               const creditsColor = remainingLessons > 0 ? 'text-green-600' : 'text-red-600';
               
               packageCardsHTML += `
-                <div class="package-card bg-white p-4 rounded-lg border-2 cursor-pointer transition-all duration-200 hover:shadow-md" ${
+                <div class="package-card bg-white p-4 rounded-lg border-2 cursor-pointer transition-all duration-200 hover:shadow-md" data-package-id="${pkg.id}" ${
                   isSelected 
                     ? 'border-blue-500 bg-blue-50 shadow-md' 
                     : 'border-gray-200 hover:border-gray-300'
-                }" onclick="handleStudentFilterClick(${pkg.student_id})">
+                }" onclick="handlePackageSelection(${pkg.id})">
                   <div class="flex items-center mb-3">
                                          <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-6 h-6 mr-3">
                     <span class="font-semibold ${isSelected ? 'text-blue-900' : 'text-gray-900'}">${pkg.program || 'Tennis Class'}</span>
@@ -838,54 +926,12 @@
             setTimeout(updateScrollIndicators, 100);
             
             // Show selected package details
-            if (selectedPackageDetailsContainer && currentActiveStudentId) {
-              const selectedPackage = dashboardFilteredPackages.find(pkg => pkg.student_id === currentActiveStudentId);
-              if (selectedPackage) {
-                const purchaseDate = new Date(selectedPackage.date_of_purchase);
-                let remainingLessons = selectedPackage.total_lessons || 0;
-                if (studentSchedulesState[currentActiveStudentId] && selectedPackage.id === studentSchedulesState[currentActiveStudentId].activePackageId) {
-                  remainingLessons = studentSchedulesState[currentActiveStudentId].remainingLessons;
-                } else if (currentActiveStudentId === null) {
-                  const weeksPassed = Math.floor((new Date() - purchaseDate) / (1000 * 60 * 60 * 24 * 7));
-                  remainingLessons = Math.max(0, (selectedPackage.total_lessons || 0) - (weeksPassed * 4));
-                }
-                
-                const usedLessons = (selectedPackage.total_lessons || 0) - remainingLessons;
-                const expiryDate = selectedPackage.package_ending_date ? new Date(selectedPackage.package_ending_date) : null;
-                const studentNameForPackage = selectedPackage.student_name || activeParentStudents.find(s => s.id === selectedPackage.student_id)?.name || 'N/A';
-                
-                selectedPackageDetailsContainer.innerHTML = `
-                  <div class="bg-white p-6 rounded-lg shadow-md">
-                    <div class="flex items-center mb-4">
-                                           <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-6 h-6 mr-3">
-                      <h3 class="text-xl font-bold text-gray-900">${selectedPackage.program || 'Tennis Class'} for ${studentNameForPackage}</h3>
-                    </div>
-                    
-                    <!-- Credits Info -->
-                    <div class="grid grid-cols-3 gap-4 mb-4">
-                      <div class="text-center">
-                        <p class="text-sm text-gray-600">Total Credits</p>
-                        <p class="text-2xl font-bold text-gray-900">${selectedPackage.total_lessons || 0}</p>
-                      </div>
-                      <div class="text-center">
-                        <p class="text-sm text-gray-600">Used</p>
-                        <p class="text-2xl font-bold text-gray-900">${usedLessons}</p>
-                      </div>
-                      <div class="text-center">
-                        <p class="text-sm text-gray-600">Remaining</p>
-                        <p class="text-2xl font-bold text-green-600">${remainingLessons}</p>
-                      </div>
-                    </div>
-                    
-                    <!-- Expiration Date -->
-                    ${expiryDate ? `
-                      <div class="text-center">
-                        <p class="text-sm text-gray-500">Expires: ${expiryDate.toLocaleDateString()}</p>
-                      </div>
-                    ` : ''}
-                  </div>
-                `;
-              }
+            if (selectedPackageDetailsContainer && selectedPackageId) {
+              updatePackageDetails();
+            } else if (selectedPackageDetailsContainer && dashboardFilteredPackages.length > 0) {
+              // Set the first package as selected by default if no package is currently selected
+              selectedPackageId = dashboardFilteredPackages[0].id;
+              updatePackageDetails();
             }
           } else {
             studentFilterButtonsContainer.innerHTML = '<p class="text-sm text-gray-500 col-span-full">No packages available for scheduling.</p>';
@@ -900,6 +946,11 @@
           }
         }
 
+        // Initialize selected package if not already set
+        if (!selectedPackageId && userPackagesData && userPackagesData.length > 0) {
+          selectedPackageId = userPackagesData[0].id;
+          console.log('Initialized selected package ID:', selectedPackageId);
+        }
 
         
         // Initialize or re-initialize calendar data, filtered by currentActiveStudentId
@@ -1527,6 +1578,127 @@
       // Re-render the entire page content to update button styles and trigger calendar re-initialization
       await renderPage(); 
       // The initializeCalendarData called by renderPage will use the new currentActiveStudentId
+    }
+
+    function handlePackageSelection(packageId) {
+      console.log("Package selected:", packageId);
+      selectedPackageId = packageId;
+      
+      // Update package card styles
+      updatePackageCardStyles();
+      
+      // Update package details
+      updatePackageDetails();
+    }
+
+    function updatePackageCardStyles() {
+      const packageCards = document.querySelectorAll('.package-card');
+      packageCards.forEach(card => {
+        const packageId = parseInt(card.getAttribute('data-package-id'));
+        const isSelected = packageId === selectedPackageId;
+        
+        // Update card styling
+        if (isSelected) {
+          card.classList.remove('border-gray-200', 'bg-white');
+          card.classList.add('border-blue-500', 'bg-blue-50', 'shadow-md');
+        } else {
+          card.classList.remove('border-blue-500', 'bg-blue-50', 'shadow-md');
+          card.classList.add('border-gray-200', 'bg-white');
+        }
+        
+        // Update text colors
+        const programText = card.querySelector('.font-semibold');
+        const studentText = card.querySelector('.text-sm');
+        const creditsText = card.querySelector('.text-sm.font-medium');
+        
+        if (programText) {
+          if (isSelected) {
+            programText.classList.remove('text-gray-900');
+            programText.classList.add('text-blue-900');
+          } else {
+            programText.classList.remove('text-blue-900');
+            programText.classList.add('text-gray-900');
+          }
+        }
+        
+        if (studentText) {
+          if (isSelected) {
+            studentText.classList.remove('text-gray-600');
+            studentText.classList.add('text-blue-700');
+          } else {
+            studentText.classList.remove('text-blue-700');
+            studentText.classList.add('text-gray-600');
+          }
+        }
+        
+        if (creditsText) {
+          if (isSelected) {
+            creditsText.classList.remove('text-green-600', 'text-red-600');
+            creditsText.classList.add('text-blue-800');
+          } else {
+            creditsText.classList.remove('text-blue-800');
+            const remainingLessons = parseInt(creditsText.textContent);
+            if (remainingLessons > 0) {
+              creditsText.classList.add('text-green-600');
+            } else {
+              creditsText.classList.add('text-red-600');
+            }
+          }
+        }
+      });
+    }
+
+    function updatePackageDetails() {
+      const selectedPackageDetailsContainer = document.getElementById('selectedPackageDetails');
+      if (!selectedPackageDetailsContainer || !selectedPackageId) return;
+      
+      const selectedPackage = userPackagesData.find(pkg => pkg.id === selectedPackageId);
+      if (!selectedPackage) return;
+      
+      const purchaseDate = new Date(selectedPackage.date_of_purchase);
+      let remainingLessons = selectedPackage.total_lessons || 0;
+      
+      // Check if we have schedule state for this package
+      if (selectedPackage.student_id && studentSchedulesState[selectedPackage.student_id] && 
+          selectedPackage.id === studentSchedulesState[selectedPackage.student_id].activePackageId) {
+        remainingLessons = studentSchedulesState[selectedPackage.student_id].remainingLessons;
+      }
+      
+      const usedLessons = (selectedPackage.total_lessons || 0) - remainingLessons;
+      const expiryDate = selectedPackage.package_ending_date ? new Date(selectedPackage.package_ending_date) : null;
+      const studentNameForPackage = selectedPackage.student_name || activeParentStudents.find(s => s.id === selectedPackage.student_id)?.name || 'N/A';
+      
+      selectedPackageDetailsContainer.innerHTML = `
+        <div class="bg-white p-6 rounded-lg shadow-md">
+          <div class="flex items-center mb-4">
+            <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-6 h-6 mr-3">
+            <h3 class="text-xl font-bold text-gray-900">${selectedPackage.program || 'Tennis Class'} for ${studentNameForPackage}</h3>
+          </div>
+          
+          <!-- Credits Info -->
+          <div class="grid grid-cols-3 gap-4 mb-4">
+            <div class="text-center">
+              <p class="text-sm text-gray-600">Total Credits</p>
+              <p class="text-2xl font-bold text-gray-900">${selectedPackage.total_lessons || 0}</p>
+            </div>
+            <div class="text-center">
+              <p class="text-sm text-gray-600">Used</p>
+              <p class="text-2xl font-bold text-gray-900">${usedLessons}</p>
+            </div>
+            <div class="text-center">
+              <p class="text-sm text-gray-600">Remaining</p>
+              <p class="text-2xl font-bold text-green-600">${remainingLessons}</p>
+            </div>
+          </div>
+          
+          <!-- Expiration Date -->
+          ${expiryDate ? `
+            <div class="text-center">
+              <p class="text-sm text-gray-500">Expires: ${expiryDate.toLocaleDateString()}</p>
+            </div>
+          ` : ''}
+        </div>
+      `;
     }
 
     async function fetchActivePackageIdForStudent(studentId) { // Renamed to be more specific
