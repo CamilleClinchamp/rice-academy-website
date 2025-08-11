@@ -1574,6 +1574,9 @@
       
       // Update package details
       updatePackageDetailsFromGlobal();
+      
+      // Update calendar with selected package information
+      updateCalendarForSelectedPackage(packageId);
     }
 
     function updatePackageCardStyles() {
@@ -1631,6 +1634,39 @@
           }
         }
       });
+    }
+
+    function updateCalendarForSelectedPackage(packageId) {
+      const selectedPackage = userPackagesData.find(pkg => pkg.id === packageId);
+      if (!selectedPackage) {
+        console.warn('Selected package not found for calendar update:', packageId);
+        return;
+      }
+      
+      // Calculate remaining lessons for the selected package
+      const remainingLessons = calculateRemainingLessons(selectedPackage);
+      const expiryDate = selectedPackage.package_ending_date ? new Date(selectedPackage.package_ending_date) : null;
+      
+      // Update the calendar display with package information
+      const remainingClassesElement = document.getElementById('remaining-classes');
+      const expirationDateElement = document.getElementById('expiration-date');
+      
+      if (remainingClassesElement) {
+        remainingClassesElement.textContent = remainingLessons;
+      }
+      
+      if (expirationDateElement) {
+        expirationDateElement.textContent = expiryDate ? expiryDate.toLocaleDateString() : '--/--/----';
+      }
+      
+      // Set the current active student ID for the calendar
+      if (selectedPackage.student_id) {
+        currentActiveStudentId = selectedPackage.student_id;
+        console.log('🔍 [CALENDAR UPDATE] Set currentActiveStudentId to:', currentActiveStudentId);
+        
+        // Re-render the calendar with the new student context
+        renderNewCalendar();
+      }
     }
 
     function updatePackageDetailsFromGlobal() {
