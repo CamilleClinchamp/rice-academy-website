@@ -7885,6 +7885,7 @@ app.get('/api/parent/student-remaining-lessons/:studentId', async (req, res) => 
 
   const parentUserId = req.session.user.id;
   const { studentId } = req.params;
+  const { package_id } = req.query;
   
   if (!studentId) {
     return res.status(400).json({ message: 'Student ID is required.' });
@@ -7900,24 +7901,44 @@ app.get('/api/parent/student-remaining-lessons/:studentId', async (req, res) => 
       return res.status(403).json({ message: 'Forbidden: Student does not belong to the logged-in parent.' });
     }
 
-    // Get the active package and calculate remaining lessons
-    const query = `
-      SELECT 
-        p.id as package_id,
-        p.total_lessons,
-        p.program,
-        p.package_ending_date,
-        COUNT(upd.selected_date) as booked_lessons
-      FROM packages p
-      LEFT JOIN user_package_dates upd ON p.id = upd.package_id
-      WHERE p.student_id = $1
-        AND (p.package_ending_date >= CURRENT_DATE OR p.package_ending_date IS NULL)
-      GROUP BY p.id, p.total_lessons, p.program, p.package_ending_date
-      ORDER BY p.package_ending_date DESC NULLS LAST, p.date_of_purchase DESC, p.id DESC
-      LIMIT 1;
-    `;
+    // Get the package and calculate remaining lessons
+    let query, result;
     
-    const result = await client.query(query, [studentId]);
+    if (package_id) {
+      // Get the specified package
+      query = `
+        SELECT 
+          p.id as package_id,
+          p.total_lessons,
+          p.program,
+          p.package_ending_date,
+          COUNT(upd.selected_date) as booked_lessons
+        FROM packages p
+        LEFT JOIN user_package_dates upd ON p.id = upd.package_id
+        WHERE p.id = $1 AND p.student_id = $2
+          AND (p.package_ending_date >= CURRENT_DATE OR p.package_ending_date IS NULL)
+        GROUP BY p.id, p.total_lessons, p.program, p.package_ending_date
+      `;
+      result = await client.query(query, [package_id, studentId]);
+    } else {
+      // Get the most recent active package
+      query = `
+        SELECT 
+          p.id as package_id,
+          p.total_lessons,
+          p.program,
+          p.package_ending_date,
+          COUNT(upd.selected_date) as booked_lessons
+        FROM packages p
+        LEFT JOIN user_package_dates upd ON p.id = upd.package_id
+        WHERE p.student_id = $1
+          AND (p.package_ending_date >= CURRENT_DATE OR p.package_ending_date IS NULL)
+        GROUP BY p.id, p.total_lessons, p.program, p.package_ending_date
+        ORDER BY p.package_ending_date DESC NULLS LAST, p.date_of_purchase DESC, p.id DESC
+        LIMIT 1;
+      `;
+      result = await client.query(query, [studentId]);
+    }
     
     if (result.rows.length === 0) {
       return res.status(404).json({ message: 'No active package found for this student.' });
@@ -12969,7 +12990,7 @@ app.post('/api/student-schedule', async (req, res) => {
   }
 
   const parentUserId = req.session.user.id;
-  const { student_id, selected_days } = req.body; // selected_days is an array of 'YYYY-MM-DD'
+  const { student_id, selected_days, package_id } = req.body; // selected_days is an array of 'YYYY-MM-DD'
   
   console.log('🔍 [STUDENT SCHEDULE DEBUG] Processing request:', {
     parentUserId,
@@ -13029,28 +13050,54 @@ app.post('/api/student-schedule', async (req, res) => {
       return res.status(403).json({ message: 'Forbidden: Student does not belong to the logged-in parent.' });
     }
 
-    // 2. Find an active package for this student
-    const activePackageQuery = `
-      SELECT id, total_lessons, program, package_ending_date
-      FROM packages
-      WHERE student_id = $1
-        AND (package_ending_date >= CURRENT_DATE OR package_ending_date IS NULL)
-      ORDER BY package_ending_date DESC NULLS LAST, date_of_purchase DESC, id DESC
-      LIMIT 1;
-    `;
-    console.log('🔍 [STUDENT SCHEDULE DEBUG] Looking for active package for student:', studentId);
-    const activePackageResult = await client.query(activePackageQuery, [studentId]);
-    console.log('🔍 [STUDENT SCHEDULE DEBUG] Active package result:', activePackageResult.rows);
-
-    if (activePackageResult.rows.length === 0) {
-      console.log('🔍 [STUDENT SCHEDULE DEBUG] No active package found for student');
-      await client.query('ROLLBACK');
-      return res.status(404).json({ message: 'No active package found for this student to save schedule against.' });
-    }
+    // 2. Find the package to use (either specified or most recent active)
+    let packageId, totalLessonsInPackage, packageProgram;
     
-    const packageId = activePackageResult.rows[0].id;
-    const totalLessonsInPackage = activePackageResult.rows[0].total_lessons || 0;
-    const packageProgram = activePackageResult.rows[0].program;
+    if (package_id) {
+      // Use the specified package
+      const specifiedPackageQuery = `
+        SELECT id, total_lessons, program, package_ending_date
+        FROM packages
+        WHERE id = $1 AND student_id = $2
+          AND (package_ending_date >= CURRENT_DATE OR package_ending_date IS NULL)
+      `;
+      console.log('🔍 [STUDENT SCHEDULE DEBUG] Looking for specified package:', package_id);
+      const specifiedPackageResult = await client.query(specifiedPackageQuery, [package_id, studentId]);
+      console.log('🔍 [STUDENT SCHEDULE DEBUG] Specified package result:', specifiedPackageResult.rows);
+      
+      if (specifiedPackageResult.rows.length === 0) {
+        console.log('🔍 [STUDENT SCHEDULE DEBUG] Specified package not found or not active');
+        await client.query('ROLLBACK');
+        return res.status(404).json({ message: 'Specified package not found or not active for this student.' });
+      }
+      
+      packageId = specifiedPackageResult.rows[0].id;
+      totalLessonsInPackage = specifiedPackageResult.rows[0].total_lessons || 0;
+      packageProgram = specifiedPackageResult.rows[0].program;
+    } else {
+      // Use the most recent active package
+      const activePackageQuery = `
+        SELECT id, total_lessons, program, package_ending_date
+        FROM packages
+        WHERE student_id = $1
+          AND (package_ending_date >= CURRENT_DATE OR package_ending_date IS NULL)
+        ORDER BY package_ending_date DESC NULLS LAST, date_of_purchase DESC, id DESC
+        LIMIT 1;
+      `;
+      console.log('🔍 [STUDENT SCHEDULE DEBUG] Looking for most recent active package for student:', studentId);
+      const activePackageResult = await client.query(activePackageQuery, [studentId]);
+      console.log('🔍 [STUDENT SCHEDULE DEBUG] Active package result:', activePackageResult.rows);
+
+      if (activePackageResult.rows.length === 0) {
+        console.log('🔍 [STUDENT SCHEDULE DEBUG] No active package found for student');
+        await client.query('ROLLBACK');
+        return res.status(404).json({ message: 'No active package found for this student to save schedule against.' });
+      }
+      
+      packageId = activePackageResult.rows[0].id;
+      totalLessonsInPackage = activePackageResult.rows[0].total_lessons || 0;
+      packageProgram = activePackageResult.rows[0].program;
+    }
     
     console.log('🔍 [STUDENT SCHEDULE DEBUG] Found package:', { 
       packageId, 

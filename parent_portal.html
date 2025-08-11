@@ -493,7 +493,19 @@
                     
                     // Fetch actual remaining lessons for this student
                     try {
-                      const remainingLessonsResponse = await fetch(`/api/parent/student-remaining-lessons/${student.id}`, {
+                      // First, find the most recent active package for this student
+                      const studentPackages = userPackagesData.filter(pkg => pkg.student_id === student.id);
+                      const activePackage = studentPackages.find(pkg => 
+                        pkg.package_ending_date === null || new Date(pkg.package_ending_date) >= new Date()
+                      );
+                      
+                      let url = `/api/parent/student-remaining-lessons/${student.id}`;
+                      if (activePackage) {
+                        url += `?package_id=${activePackage.id}`;
+                        studentSchedulesState[student.id].activePackageId = activePackage.id;
+                      }
+                      
+                      const remainingLessonsResponse = await fetch(url, {
                         credentials: 'include'
                       });
                       
@@ -501,7 +513,7 @@
                         const remainingData = await remainingLessonsResponse.json();
                         studentSchedulesState[student.id].remainingLessons = remainingData.remaining_lessons;
                         studentSchedulesState[student.id].activePackageId = remainingData.package_id;
-                        console.log(`🔍 [PARENT PORTAL] Loaded remaining lessons for student ${student.id}: ${remainingData.remaining_lessons}`);
+                        console.log(`🔍 [PARENT PORTAL] Loaded remaining lessons for student ${student.id}: ${remainingData.remaining_lessons} (package ${remainingData.package_id})`);
                       } else {
                         console.warn(`Failed to fetch remaining lessons for student ${student.id}:`, remainingLessonsResponse.statusText);
                       }
@@ -962,6 +974,7 @@
 
 
                 console.log(`Saving schedule for student ${currentActiveStudentId}, package ${studentState.activePackageId}, dates:`, studentState.selectedDays);
+                console.log(`🔍 [PARENT PORTAL DEBUG] Using package ID: ${studentState.activePackageId} for student ${currentActiveStudentId}`);
                 
                 // Additional debugging
                 console.log('🔍 [PARENT PORTAL DEBUG] Request data:', {
@@ -978,7 +991,8 @@
                 try {
                     const requestBody = {
                         student_id: currentActiveStudentId,
-                        selected_days: studentState.selectedDays 
+                        selected_days: studentState.selectedDays,
+                        package_id: studentState.activePackageId
                     };
                     
                     console.log('🔍 [PARENT PORTAL DEBUG] Sending request body:', requestBody);
@@ -1771,7 +1785,15 @@
 
     async function refreshStudentRemainingLessons(studentId) {
       try {
-        const response = await fetch(`/api/parent/student-remaining-lessons/${studentId}`, {
+        // Get the active package ID for this student
+        const activePackageId = studentSchedulesState[studentId]?.activePackageId;
+        
+        let url = `/api/parent/student-remaining-lessons/${studentId}`;
+        if (activePackageId) {
+          url += `?package_id=${activePackageId}`;
+        }
+        
+        const response = await fetch(url, {
           credentials: 'include'
         });
         
@@ -1780,7 +1802,7 @@
           if (studentSchedulesState[studentId]) {
             studentSchedulesState[studentId].remainingLessons = data.remaining_lessons;
             studentSchedulesState[studentId].activePackageId = data.package_id;
-            console.log(`🔍 [PARENT PORTAL] Refreshed remaining lessons for student ${studentId}: ${data.remaining_lessons}`);
+            console.log(`🔍 [PARENT PORTAL] Refreshed remaining lessons for student ${studentId}: ${data.remaining_lessons} (package ${data.package_id})`);
           }
         } else {
           console.warn(`Failed to refresh remaining lessons for student ${studentId}:`, response.statusText);
