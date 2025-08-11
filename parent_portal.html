@@ -1173,7 +1173,7 @@
                     console.log('🔍 [PACKAGE DETAILS DEBUG] Using test calculation remainingLessons:', remainingLessons);
                 }
                 
-                const usedLessons = (selectedPkg.total_lessons || 0) - remainingLessons;
+                const usedLessons = Math.max(0, (selectedPkg.total_lessons || 0) - remainingLessons);
                 const expiryDate = selectedPkg.package_ending_date ? new Date(selectedPkg.package_ending_date) : null;
                 const studentNameForPackage = selectedPkg.student_name || activeParentStudents.find(s => s.id === selectedPkg.student_id)?.name || 'N/A';
                 
@@ -1660,7 +1660,7 @@
         remainingLessons = studentSchedulesState[selectedPackage.student_id].remainingLessons;
       }
       
-      const usedLessons = (selectedPackage.total_lessons || 0) - remainingLessons;
+              const usedLessons = Math.max(0, (selectedPackage.total_lessons || 0) - remainingLessons);
       const expiryDate = selectedPackage.package_ending_date ? new Date(selectedPackage.package_ending_date) : null;
       const studentNameForPackage = selectedPackage.student_name || activeParentStudents.find(s => s.id === selectedPackage.student_id)?.name || 'N/A';
       
@@ -2318,7 +2318,18 @@
         remainingLessons = Math.max(0, (selectedPkg.total_lessons || 0) - (weeksPassed * 4));
       }
       
-      const usedLessons = (selectedPkg.total_lessons || 0) - remainingLessons;
+      const usedLessons = Math.max(0, (selectedPkg.total_lessons || 0) - remainingLessons);
+      
+      // Debug logging for calculation
+      console.log('🔍 [PACKAGE DETAILS DEBUG]', {
+        packageId: selectedPkg.id,
+        totalLessons: selectedPkg.total_lessons,
+        remainingLessons: remainingLessons,
+        usedLessons: usedLessons,
+        studentId: selectedPkg.student_id,
+        activeStudentId: currentActiveStudentId
+      });
+      
       const expiryDate = selectedPkg.package_ending_date ? new Date(selectedPkg.package_ending_date) : null;
       const studentNameForPackage = selectedPkg.student_name || activeParentStudents.find(s => s.id === selectedPkg.student_id)?.name || 'N/A';
       
