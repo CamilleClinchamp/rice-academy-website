@@ -13275,6 +13275,211 @@ app.get('/api/test-db', async (req, res) => {
   }
 });
 
+// ---- API Endpoint to fetch classes for a specific date ----
+app.get('/api/classes-by-date/:date', async (req, res) => {
+  if (!req.session?.user) {
+    return res.status(401).json({ message: 'Unauthorized: Please log in.' });
+  }
+
+  const { date } = req.params;
+  
+  // Validate date format
+  const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+  if (!dateRegex.test(date)) {
+    return res.status(400).json({ message: 'Invalid date format. Use YYYY-MM-DD.' });
+  }
+
+  const client = await pool.connect();
+  try {
+    const query = `
+      SELECT 
+        id,
+        type,
+        date,
+        start_time,
+        end_time,
+        students,
+        notes,
+        coach_ids,
+        location,
+        created_at,
+        updated_at
+      FROM classes
+      WHERE date = $1
+      ORDER BY start_time ASC
+    `;
+    
+    const { rows } = await client.query(query, [date]);
+    
+    // Format the response
+    const formattedClasses = rows.map(cls => ({
+      id: cls.id,
+      type: cls.type,
+      date: cls.date,
+      start_time: cls.start_time,
+      end_time: cls.end_time,
+      students: cls.students,
+      notes: cls.notes,
+      coach_ids: cls.coach_ids,
+      location: cls.location,
+      created_at: cls.created_at,
+      updated_at: cls.updated_at
+    }));
+    
+    res.status(200).json({
+      date: date,
+      classes: formattedClasses,
+      count: formattedClasses.length
+    });
+    
+  } catch (err) {
+    console.error('Error fetching classes for date:', err);
+    res.status(500).json({ message: 'Failed to fetch classes due to a server error.' });
+  } finally {
+    client.release();
+  }
+});
+
+// ---- API Endpoint to book a student into a specific class ----
+app.post('/api/book-student-into-class', async (req, res) => {
+  if (!req.session?.user) {
+    return res.status(401).json({ message: 'Unauthorized: Please log in.' });
+  }
+
+  const { student_id, class_id, package_id } = req.body;
+  
+  if (!student_id || !class_id || !package_id) {
+    return res.status(400).json({ message: 'Missing required fields: student_id, class_id, package_id' });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // 1. Verify the class exists and get its details
+    const classQuery = 'SELECT * FROM classes WHERE id = $1';
+    const classResult = await client.query(classQuery, [class_id]);
+    
+    if (classResult.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ message: 'Class not found.' });
+    }
+    
+    const classData = classResult.rows[0];
+
+    // 2. Verify the package exists and belongs to the student
+    const packageQuery = 'SELECT * FROM packages WHERE id = $1 AND student_id = $2';
+    const packageResult = await client.query(packageQuery, [package_id, student_id]);
+    
+    if (packageResult.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ message: 'Package not found or does not belong to this student.' });
+    }
+    
+    const packageData = packageResult.rows[0];
+
+    // 3. Check if student already has remaining lessons
+    const remainingLessonsQuery = `
+      SELECT 
+        p.total_lessons,
+        COUNT(upd.selected_date) as booked_lessons
+      FROM packages p
+      LEFT JOIN user_package_dates upd ON p.id = upd.package_id
+      WHERE p.id = $1
+      GROUP BY p.id, p.total_lessons
+    `;
+    const remainingResult = await client.query(remainingLessonsQuery, [package_id]);
+    
+    let remainingLessons = 0;
+    if (remainingResult.rows.length > 0) {
+      const totalLessons = remainingResult.rows[0].total_lessons || 0;
+      const bookedLessons = parseInt(remainingResult.rows[0].booked_lessons) || 0;
+      remainingLessons = Math.max(0, totalLessons - bookedLessons);
+    }
+    
+    if (remainingLessons <= 0) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ message: 'No remaining lessons in this package.' });
+    }
+
+    // 4. Check if student is already booked for this class
+    const existingBookingQuery = `
+      SELECT id FROM user_package_dates 
+      WHERE student_id = $1 AND selected_date = $2
+    `;
+    const existingResult = await client.query(existingBookingQuery, [student_id, classData.date]);
+    
+    if (existingResult.rows.length > 0) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ message: 'Student is already booked for this date.' });
+    }
+
+    // 5. Insert the booking
+    const insertQuery = `
+      INSERT INTO user_package_dates (student_id, package_id, selected_date, coach_name, program)
+      VALUES ($1, $2, $3, $4, $5)
+    `;
+    
+    // Extract coach name from coach_ids if available
+    let coachName = null;
+    if (classData.coach_ids) {
+      try {
+        const coachIds = JSON.parse(classData.coach_ids);
+        if (coachIds.length > 0) {
+          // Get the first coach's name
+          const coachQuery = 'SELECT full_name FROM coaches WHERE id = $1';
+          const coachResult = await client.query(coachQuery, [coachIds[0]]);
+          if (coachResult.rows.length > 0) {
+            coachName = coachResult.rows[0].full_name;
+          }
+        }
+      } catch (e) {
+        console.log('Could not parse coach_ids:', classData.coach_ids);
+      }
+    }
+
+    await client.query(insertQuery, [
+      student_id,
+      package_id,
+      classData.date,
+      coachName,
+      packageData.program
+    ]);
+
+    // 6. Update the class to add student to the students field
+    let currentStudents = classData.students || '';
+    const studentQuery = 'SELECT name FROM students WHERE id = $1';
+    const studentResult = await client.query(studentQuery, [student_id]);
+    const studentName = studentResult.rows[0]?.name || 'Unknown Student';
+    
+    if (currentStudents) {
+      currentStudents += ', ' + studentName;
+    } else {
+      currentStudents = studentName;
+    }
+    
+    const updateClassQuery = 'UPDATE classes SET students = $1 WHERE id = $2';
+    await client.query(updateClassQuery, [currentStudents, class_id]);
+
+    await client.query('COMMIT');
+    
+    res.status(200).json({
+      message: 'Student successfully booked into class.',
+      class_id: class_id,
+      student_id: student_id,
+      package_id: package_id,
+      remaining_lessons: remainingLessons - 1
+    });
+
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('Error booking student into class:', err);
+    res.status(500).json({ message: 'Failed to book student into class due to a server error.' });
+  } finally {
+    client.release();
+  }
+});
+
 module.exports = { app, pool, normalizeProgramType };
 
 // ---- Instructor Portal Monthly Attendance Endpoint ----
@@ -13778,13 +13983,13 @@ app.post('/api/fix-packages', async (req, res) => {
 app.post('/api/fix-package-student-ids', async (req, res) => {
   try {
     console.log('🔧 Fixing student_id for packages...');
-    
-    const client = await pool.connect();
-    try {
+
+  const client = await pool.connect();
+  try {
       // Get all packages that have full_name but missing or incorrect student_id
       const packagesQuery = `
-        SELECT 
-          id,
+      SELECT 
+        id,
           full_name,
           student_id,
           email
@@ -14003,7 +14208,7 @@ app.post('/api/save-selected-dates', async (req, res) => {
     });
 
   } catch (err) {
-    await client.query('ROLLBACK');
+      await client.query('ROLLBACK');
     console.error('Error saving selected dates:', err);
     res.status(500).json({ message: 'Failed to save selected dates due to a server error.' });
   } finally {

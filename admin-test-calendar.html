@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>C2 Tennis Academy - Admin Test Calendar</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .date-saved {
+      background-color: #718096;
+      color: #ffffff;
+      cursor: not-allowed;
+      font-weight: normal;
+      opacity: 0.85;
+    }
+    .date-saved:hover {
+      background-color: #718096;
+      color: #ffffff;
+      transform: none;
+      box-shadow: none;
+    }
+    .modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(8px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+    }
+    .modal-content {
+      background: white;
+      padding: 2rem;
+      border-radius: 0.5rem;
+      max-width: 90vw;
+      max-height: 90vh;
+      overflow-y: auto;
+      position: relative;
+    }
+    .class-card {
+      border: 1px solid #e5e7eb;
+      border-radius: 0.5rem;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      transition: all 0.2s;
+    }
+    .class-card:hover {
+      border-color: #3b82f6;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+    .class-card.selected {
+      border-color: #3b82f6;
+      background-color: #eff6ff;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gray-100">
+  <!-- Header -->
+  <header class="bg-white shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center py-6">
+        <div>
+          <h1 class="text-3xl font-bold text-gray-900">Admin Test Calendar</h1>
+          <p class="text-gray-600">Testing new class selection system</p>
+        </div>
+        <div class="flex items-center space-x-4">
+          <span class="text-sm text-gray-500">Logged in as Admin</span>
+          <a href="admin.html" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700">Back to Admin</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="bg-white rounded-lg shadow-md p-6">
+      <!-- Package Selection -->
+      <div class="mb-6">
+        <h2 class="text-xl font-semibold mb-4">Select Package for Testing</h2>
+        <div id="package-selection" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Packages will be loaded here -->
+        </div>
+      </div>
+
+      <!-- Calendar -->
+      <div class="mb-6">
+        <h2 class="text-xl font-semibold mb-4">Class Calendar</h2>
+        <div class="flex items-center justify-between mb-4">
+          <button id="prev-month" class="p-2 rounded-full hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <svg class="h-6 w-6 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <h3 id="month-name" class="text-xl font-semibold">Month Year</h3>
+          <button id="next-month" class="p-2 rounded-full hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <svg class="h-6 w-6 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Calendar Grid -->
+        <div class="grid grid-cols-7 gap-1 text-center text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
+          <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+        </div>
+        <div id="calendar-grid" class="grid grid-cols-7 gap-2 min-h-[400px]">
+          <!-- Days will be populated by JavaScript -->
+        </div>
+      </div>
+
+      <!-- Selected Package Info -->
+      <div id="package-info" class="bg-gray-50 p-4 rounded-lg">
+        <h3 class="font-semibold mb-2">Selected Package Information</h3>
+        <div id="package-details" class="text-sm text-gray-600">
+          No package selected
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Class Selection Modal -->
+  <div id="classModal" class="modal">
+    <div class="modal-content">
+      <div class="flex justify-between items-center mb-4">
+        <h2 id="modal-date" class="text-xl font-bold">Classes for Date</h2>
+        <button onclick="closeClassModal()" class="text-gray-400 hover:text-gray-600">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      
+      <div id="modal-content">
+        <p class="text-gray-500">Loading classes...</p>
+      </div>
+      
+      <div class="flex justify-end space-x-3 mt-6">
+        <button onclick="closeClassModal()" class="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">
+          Cancel
+        </button>
+        <button id="book-class-btn" onclick="bookSelectedClass()" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed" disabled>
+          Book Class
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Global variables
+    let currentDate = new Date();
+    let selectedPackage = null;
+    let selectedClass = null;
+    let selectedDate = null;
+    let packages = [];
+    let bookedDates = [];
+
+    // Initialize the page
+    document.addEventListener('DOMContentLoaded', async () => {
+      await loadPackages();
+      renderCalendar();
+      setupEventListeners();
+    });
+
+    // Load available packages
+    async function loadPackages() {
+      try {
+        const response = await fetch('/api/packages');
+        if (response.ok) {
+          packages = await response.json();
+          renderPackageSelection();
+        } else {
+          console.error('Failed to load packages');
+        }
+      } catch (error) {
+        console.error('Error loading packages:', error);
+      }
+    }
+
+    // Render package selection
+    function renderPackageSelection() {
+      const container = document.getElementById('package-selection');
+      container.innerHTML = packages.map(pkg => `
+        <div class="border border-gray-200 rounded-lg p-4 cursor-pointer hover:border-blue-300 transition-colors" 
+             onclick="selectPackage(${pkg.id})">
+          <h3 class="font-semibold text-lg">${pkg.program || 'Unknown Program'}</h3>
+          <p class="text-gray-600">${pkg.package_name || 'Unnamed Package'}</p>
+          <p class="text-sm text-gray-500">Total Lessons: ${pkg.total_lessons || 0}</p>
+          <p class="text-sm text-gray-500">Price: $${pkg.price || 0}</p>
+        </div>
+      `).join('');
+    }
+
+    // Select a package
+    function selectPackage(packageId) {
+      selectedPackage = packages.find(pkg => pkg.id === packageId);
+      if (selectedPackage) {
+        // Update UI to show selected package
+        document.querySelectorAll('#package-selection > div').forEach((div, index) => {
+          if (packages[index].id === packageId) {
+            div.classList.add('border-blue-500', 'bg-blue-50');
+          } else {
+            div.classList.remove('border-blue-500', 'bg-blue-50');
+          }
+        });
+        
+        updatePackageInfo();
+        renderCalendar(); // Re-render to show available dates
+      }
+    }
+
+    // Update package information display
+    function updatePackageInfo() {
+      const details = document.getElementById('package-details');
+      if (selectedPackage) {
+        details.innerHTML = `
+          <p><strong>Program:</strong> ${selectedPackage.program || 'Unknown'}</p>
+          <p><strong>Package:</strong> ${selectedPackage.package_name || 'Unnamed'}</p>
+          <p><strong>Total Lessons:</strong> ${selectedPackage.total_lessons || 0}</p>
+          <p><strong>Price:</strong> $${selectedPackage.price || 0}</p>
+        `;
+      } else {
+        details.innerHTML = 'No package selected';
+      }
+    }
+
+    // Setup event listeners
+    function setupEventListeners() {
+      document.getElementById('prev-month').addEventListener('click', () => {
+        currentDate.setMonth(currentDate.getMonth() - 1);
+        renderCalendar();
+      });
+
+      document.getElementById('next-month').addEventListener('click', () => {
+        currentDate.setMonth(currentDate.getMonth() + 1);
+        renderCalendar();
+      });
+    }
+
+    // Render calendar
+    function renderCalendar() {
+      const monthName = currentDate.toLocaleString('default', { month: 'long', year: 'numeric' });
+      document.getElementById('month-name').textContent = monthName;
+
+      const year = currentDate.getFullYear();
+      const month = currentDate.getMonth();
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0);
+      const daysInMonth = lastDay.getDate();
+      const startDay = firstDay.getDay();
+
+      const grid = document.getElementById('calendar-grid');
+      grid.innerHTML = '';
+
+      // Add empty cells for days before the first day of the month
+      for (let i = 0; i < startDay; i++) {
+        grid.appendChild(createDayElement(null));
+      }
+
+      // Add cells for each day of the month
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const date = new Date(year, month, day);
+        const isToday = date.toDateString() === new Date().toDateString();
+        const isPast = date < new Date().setHours(0, 0, 0, 0);
+        
+        grid.appendChild(createDayElement(day, dateStr, isToday, isPast));
+      }
+    }
+
+    // Create a day element
+    function createDayElement(day, dateStr = null, isToday = false, isPast = false) {
+      const div = document.createElement('div');
+      div.className = 'aspect-square flex items-center justify-center rounded-lg text-sm font-medium transition-all duration-200';
+      
+      if (!day) {
+        div.className += ' invisible';
+      } else {
+        div.textContent = day;
+        
+        if (isToday) {
+          div.className += ' bg-blue-100 text-blue-900 border-2 border-blue-300';
+        } else if (isPast) {
+          div.className += ' text-gray-300 bg-gray-50 cursor-not-allowed';
+        } else {
+          div.className += ' hover:bg-blue-100 text-gray-700 cursor-pointer hover:scale-105';
+          div.addEventListener('click', () => openClassModal(dateStr));
+        }
+      }
+      
+      return div;
+    }
+
+    // Open class selection modal
+    async function openClassModal(dateStr) {
+      if (!selectedPackage) {
+        alert('Please select a package first');
+        return;
+      }
+
+      selectedDate = dateStr;
+      document.getElementById('modal-date').textContent = `Classes for ${new Date(dateStr).toLocaleDateString()}`;
+      document.getElementById('classModal').style.display = 'flex';
+      
+      await loadClassesForDate(dateStr);
+    }
+
+    // Close class selection modal
+    function closeClassModal() {
+      document.getElementById('classModal').style.display = 'none';
+      selectedClass = null;
+      selectedDate = null;
+      updateBookButton();
+    }
+
+    // Load classes for a specific date
+    async function loadClassesForDate(dateStr) {
+      try {
+        const response = await fetch(`/api/classes-by-date/${dateStr}`);
+        if (response.ok) {
+          const data = await response.json();
+          renderClassesInModal(data.classes);
+        } else {
+          document.getElementById('modal-content').innerHTML = '<p class="text-red-500">Failed to load classes</p>';
+        }
+      } catch (error) {
+        console.error('Error loading classes:', error);
+        document.getElementById('modal-content').innerHTML = '<p class="text-red-500">Error loading classes</p>';
+      }
+    }
+
+    // Render classes in the modal
+    function renderClassesInModal(classes) {
+      const container = document.getElementById('modal-content');
+      
+      if (classes.length === 0) {
+        container.innerHTML = '<p class="text-gray-500">No classes available for this date</p>';
+        return;
+      }
+
+      container.innerHTML = classes.map(cls => `
+        <div class="class-card" onclick="selectClass(${cls.id})" data-class-id="${cls.id}">
+          <div class="flex justify-between items-start">
+            <div>
+              <h4 class="font-semibold text-lg">${cls.type}</h4>
+              <p class="text-gray-600">${cls.start_time} - ${cls.end_time}</p>
+              ${cls.location ? `<p class="text-sm text-gray-500">Location: ${cls.location}</p>` : ''}
+              ${cls.students ? `<p class="text-sm text-gray-500">Students: ${cls.students}</p>` : ''}
+              ${cls.notes ? `<p class="text-sm text-gray-500">Notes: ${cls.notes}</p>` : ''}
+            </div>
+            <div class="text-right">
+              <span class="text-sm text-gray-500">Class ID: ${cls.id}</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Select a class
+    function selectClass(classId) {
+      // Remove previous selection
+      document.querySelectorAll('.class-card').forEach(card => {
+        card.classList.remove('selected');
+      });
+      
+      // Add selection to clicked card
+      const selectedCard = document.querySelector(`[data-class-id="${classId}"]`);
+      if (selectedCard) {
+        selectedCard.classList.add('selected');
+      }
+      
+      selectedClass = classId;
+      updateBookButton();
+    }
+
+    // Update book button state
+    function updateBookButton() {
+      const bookBtn = document.getElementById('book-class-btn');
+      if (selectedClass && selectedPackage) {
+        bookBtn.disabled = false;
+        bookBtn.textContent = 'Book Class';
+      } else {
+        bookBtn.disabled = true;
+        bookBtn.textContent = 'Select a Class';
+      }
+    }
+
+    // Book the selected class
+    async function bookSelectedClass() {
+      if (!selectedClass || !selectedPackage || !selectedDate) {
+        alert('Please select a class first');
+        return;
+      }
+
+      try {
+        const response = await fetch('/api/book-student-into-class', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            student_id: selectedPackage.student_id || 1, // Default to student ID 1 for testing
+            class_id: selectedClass,
+            package_id: selectedPackage.id
+          })
+        });
+
+        if (response.ok) {
+          const result = await response.json();
+          alert(`Successfully booked! Remaining lessons: ${result.remaining_lessons}`);
+          closeClassModal();
+          // Optionally refresh the calendar or package info
+        } else {
+          const error = await response.json();
+          alert(`Booking failed: ${error.message}`);
+        }
+      } catch (error) {
+        console.error('Error booking class:', error);
+        alert('Error booking class. Please try again.');
+      }
+    }
+
+    // Close modal when clicking outside
+    document.getElementById('classModal').addEventListener('click', (e) => {
+      if (e.target.id === 'classModal') {
+        closeClassModal();
+      }
+    });
+
+    // Close modal with Escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeClassModal();
+      }
+    });
+  </script>
+</body>
+</html> 
