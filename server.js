@@ -7874,6 +7874,77 @@ app.get('/api/coach/dashboard/financials', preCoachMiddleware, ensureCoach, asyn
 });
 
 // ---- Parent Portal Routes ----
+app.get('/api/parent/student-remaining-lessons/:studentId', async (req, res) => {
+  if (!req.session.user || !req.session.user.id) {
+    return res.status(401).json({ message: 'Unauthorized: Please log in.' });
+  }
+  
+  if (req.session.user.isAdmin || req.session.user.isCoach) {
+    return res.status(403).json({ message: 'Forbidden: This endpoint is for parent users only.' });
+  }
+
+  const parentUserId = req.session.user.id;
+  const { studentId } = req.params;
+  
+  if (!studentId) {
+    return res.status(400).json({ message: 'Student ID is required.' });
+  }
+
+  const client = await pool.connect();
+  try {
+    // First verify the student belongs to the parent
+    const studentCheckQuery = 'SELECT id, name FROM students WHERE id = $1 AND parent_id = $2;';
+    const studentCheckResult = await client.query(studentCheckQuery, [studentId, parentUserId]);
+    
+    if (studentCheckResult.rows.length === 0) {
+      return res.status(403).json({ message: 'Forbidden: Student does not belong to the logged-in parent.' });
+    }
+
+    // Get the active package and calculate remaining lessons
+    const query = `
+      SELECT 
+        p.id as package_id,
+        p.total_lessons,
+        p.program,
+        p.package_ending_date,
+        COUNT(upd.selected_date) as booked_lessons
+      FROM packages p
+      LEFT JOIN user_package_dates upd ON p.id = upd.package_id
+      WHERE p.student_id = $1
+        AND (p.package_ending_date >= CURRENT_DATE OR p.package_ending_date IS NULL)
+      GROUP BY p.id, p.total_lessons, p.program, p.package_ending_date
+      ORDER BY p.package_ending_date DESC NULLS LAST, p.date_of_purchase DESC, p.id DESC
+      LIMIT 1;
+    `;
+    
+    const result = await client.query(query, [studentId]);
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ message: 'No active package found for this student.' });
+    }
+    
+    const package = result.rows[0];
+    const totalLessons = package.total_lessons || 0;
+    const bookedLessons = parseInt(package.booked_lessons) || 0;
+    const remainingLessons = Math.max(0, totalLessons - bookedLessons);
+    
+    res.status(200).json({
+      package_id: package.package_id,
+      total_lessons: totalLessons,
+      booked_lessons: bookedLessons,
+      remaining_lessons: remainingLessons,
+      program: package.program,
+      package_ending_date: package.package_ending_date
+    });
+    
+  } catch (err) {
+    console.error('Error fetching remaining lessons for student:', err);
+    res.status(500).json({ message: 'Failed to fetch remaining lessons due to a server error.' });
+  } finally {
+    client.release();
+  }
+});
+
 app.get('/api/parent/remaining-lessons', async (req, res) => {
   if (!req.session.user || !req.session.user.id || !req.session.user.email) {
     return res.status(401).json({ message: 'Unauthorized: Please log in.' });
@@ -13041,6 +13112,27 @@ app.post('/api/student-schedule', async (req, res) => {
       }
     }
 
+    // Calculate remaining lessons after saving the schedule
+    const remainingLessonsQuery = `
+      SELECT 
+        p.total_lessons,
+        COUNT(upd.selected_date) as booked_lessons
+      FROM packages p
+      LEFT JOIN user_package_dates upd ON p.id = upd.package_id
+      WHERE p.id = $1
+      GROUP BY p.id, p.total_lessons
+    `;
+    const remainingLessonsResult = await client.query(remainingLessonsQuery, [packageId]);
+    
+    let updatedRemainingLessons = 0;
+    if (remainingLessonsResult.rows.length > 0) {
+      const totalLessons = remainingLessonsResult.rows[0].total_lessons || 0;
+      const bookedLessons = parseInt(remainingLessonsResult.rows[0].booked_lessons) || 0;
+      updatedRemainingLessons = Math.max(0, totalLessons - bookedLessons);
+    }
+    
+    console.log('🔍 [STUDENT SCHEDULE DEBUG] Updated remaining lessons:', updatedRemainingLessons);
+
     await client.query('COMMIT');
     console.log('🔍 [STUDENT SCHEDULE DEBUG] Transaction committed successfully');
     
@@ -13050,7 +13142,8 @@ app.post('/api/student-schedule', async (req, res) => {
       datesSkippedLimitReached: datesSkippedLimitReached,
       totalAttempted: selected_days.length,
       packageIdUsed: packageId,
-      studentName: studentCheckResult.rows[0].name
+      studentName: studentCheckResult.rows[0].name,
+      updated_remaining_lessons: updatedRemainingLessons
     });
 
   } catch (err) {
