@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Local Development Test - C2 Tennis Academy</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+        .info { background-color: #d1ecf1; color: #0c5460; }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background-color: #0056b3; }
+        .test-results {
+            margin-top: 20px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🚀 Local Development Test</h1>
+    <p>This page tests your local development setup with live backend data.</p>
+    
+    <div class="status info">
+        <strong>How it works:</strong><br>
+        1. This HTML file is served locally by your development server<br>
+        2. API requests are proxied to your live backend on Render<br>
+        3. You can test frontend changes without deploying
+    </div>
+
+    <h2>Test Your Setup</h2>
+    
+    <button onclick="testHealthCheck()">Test Health Check</button>
+    <button onclick="testSessionCheck()">Test Session Check</button>
+    <button onclick="testPackagesAPI()">Test Packages API</button>
+    <button onclick="testAll()">Run All Tests</button>
+
+    <div id="results" class="test-results">
+        <h3>Test Results:</h3>
+        <div id="test-output">Click a test button to see results...</div>
+    </div>
+
+    <h2>Quick Links</h2>
+    <p><a href="parent_portal.html" target="_blank">Parent Portal</a> - Test the main parent portal</p>
+    <p><a href="login.html" target="_blank">Login Page</a> - Test authentication</p>
+    <p><a href="booking.html" target="_blank">Booking Page</a> - Test booking functionality</p>
+
+    <script>
+        const API_BASE = '/api'; // This will be proxied to your live backend
+        
+        function log(message, type = 'info') {
+            const output = document.getElementById('test-output');
+            const timestamp = new Date().toLocaleTimeString();
+            const className = type === 'error' ? 'error' : type === 'success' ? 'success' : 'info';
+            
+            output.innerHTML += `<div class="status ${className}">
+                <strong>[${timestamp}]</strong> ${message}
+            </div>`;
+        }
+
+        async function testHealthCheck() {
+            try {
+                log('Testing health check endpoint...');
+                const response = await fetch('/health');
+                const data = await response.json();
+                
+                if (response.ok) {
+                    log(`✅ Health check passed! Environment: ${data.environment}, Backend: ${data.backend}`, 'success');
+                } else {
+                    log(`❌ Health check failed: ${response.status}`, 'error');
+                }
+            } catch (error) {
+                log(`❌ Health check error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testSessionCheck() {
+            try {
+                log('Testing session check endpoint...');
+                const response = await fetch(`${API_BASE}/check-session`, {
+                    credentials: 'include'
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    log(`✅ Session check successful! Logged in: ${data.loggedIn}`, 'success');
+                } else {
+                    log(`❌ Session check failed: ${response.status}`, 'error');
+                }
+            } catch (error) {
+                log(`❌ Session check error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testPackagesAPI() {
+            try {
+                log('Testing packages API endpoint...');
+                const response = await fetch(`${API_BASE}/packages`);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    log(`✅ Packages API successful! Found ${data.length} packages`, 'success');
+                } else {
+                    log(`❌ Packages API failed: ${response.status}`, 'error');
+                }
+            } catch (error) {
+                log(`❌ Packages API error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testAll() {
+            log('🧪 Running all tests...', 'info');
+            document.getElementById('test-output').innerHTML = '';
+            
+            await testHealthCheck();
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            
+            await testSessionCheck();
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            
+            await testPackagesAPI();
+            
+            log('🎉 All tests completed!', 'success');
+        }
+
+        // Auto-run health check on page load
+        window.addEventListener('load', () => {
+            log('🚀 Local development server loaded successfully!', 'success');
+            testHealthCheck();
+        });
+    </script>
+</body>
+</html> 

@@ -51,9 +51,9 @@
 
   /* Days with events - Enhanced Mobile Styling */
   .fc-daygrid-day.has-events {
-    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%) !important;
-    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3) !important;
-    border: 2px solid #2563eb !important;
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3) !important;
+    border: 2px solid #059669 !important;
     position: relative !important;
     overflow: hidden !important;
   }
@@ -80,7 +80,7 @@
 
   .fc-daygrid-day.has-events:hover {
     transform: scale(1.05) !important;
-    box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4) !important;
+    box-shadow: 0 8px 25px rgba(16, 185, 129, 0.4) !important;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
   }
 
@@ -108,7 +108,7 @@
 
   /* Selected Day */
   .fc-daygrid-day.fc-day-selected {
-    background-color: #3b82f6 !important;
+    background-color: #10b981 !important;
     border-radius: 20px !important;
   }
 
@@ -133,7 +133,7 @@
   }
 
   .fc-day-today .fc-daygrid-day-number {
-    color: #3b82f6 !important;
+    color: #10b981 !important;
     font-weight: bold !important;
   }
 
@@ -165,21 +165,37 @@
   .event-high-performance {
     background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%) !important;
     color: white !important;
+    display: block !important;
+    min-height: 24px !important;
+    padding: 4px 8px !important;
+    border-radius: 6px !important;
   }
 
   .event-private-lesson {
     background: linear-gradient(135deg, #16a34a 0%, #15803d 100%) !important;
     color: white !important;
+    display: block !important;
+    min-height: 24px !important;
+    padding: 4px 8px !important;
+    border-radius: 6px !important;
   }
 
   .event-adult-clinic {
     background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
     color: white !important;
+    display: block !important;
+    min-height: 24px !important;
+    padding: 4px 8px !important;
+    border-radius: 6px !important;
   }
 
   .event-red-ball {
     background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%) !important;
     color: white !important;
+    display: block !important;
+    min-height: 24px !important;
+    padding: 4px 8px !important;
+    border-radius: 6px !important;
   }
 
   /* Events Section */
@@ -369,7 +385,7 @@
   }
 
   .fc-button {
-    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%) !important;
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
     border: none !important;
     color: white !important;
     font-weight: 600 !important;
@@ -383,7 +399,7 @@
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    box-shadow: 0 2px 8px rgba(59, 130, 246, 0.2) !important;
+    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.2) !important;
   }
 
   .fc-button:hover {
@@ -621,24 +637,33 @@
     transform: scale(0.95);
   }
 
-  /* Mobile Modal Styles */
-  .modal {
-    backdrop-filter: blur(8px) !important;
-    background-color: rgba(0, 0, 0, 0.6) !important;
-  }
+  /* Mobile Modal Styles - Override for mobile only */
+  @media (max-width: 768px) {
+    .modal {
+      backdrop-filter: blur(8px) !important;
+      background-color: rgba(0, 0, 0, 0.6) !important;
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+    }
 
-  .modal-content {
-    background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%) !important;
-    margin: 3% auto !important;
-    padding: 0 !important;
-    border-radius: 20px !important;
-    width: 90% !important;
-    max-width: 700px !important;
-    max-height: 90vh !important;
-    overflow-y: auto !important;
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.1) !important;
-    animation: modalSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) !important;
-    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    .modal-content {
+      background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%) !important;
+      padding: 0 !important;
+      border-radius: 20px !important;
+      width: 90% !important;
+      max-width: 700px !important;
+      max-height: 90vh !important;
+      overflow-y: auto !important;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.1) !important;
+      animation: modalSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) !important;
+      border: 1px solid rgba(255, 255, 255, 0.2) !important;
+      position: relative !important;
+      margin: auto !important;
+      transform: none !important;
+    }
   }
 
   @keyframes modalSlideIn {
@@ -859,7 +884,7 @@
   
   /* Reset calendar container for desktop */
   .calendar-container {
-    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+    background: #f9fafb;
     min-height: 100vh;
     padding-top: 20px;
   }
@@ -867,7 +892,7 @@
 
 /* Calendar-specific overrides and enhancements */
 .calendar-container {
-  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+  background: #f9fafb;
   min-height: 100vh;
   padding-top: 20px;
 }
@@ -1073,7 +1098,9 @@
   padding: 2px 6px !important;
   border-radius: 6px !important;
   border: none !important;
-  background: none !important;
+  display: block !important;
+  min-height: 24px !important;
+  max-height: none !important;
 }
 
 .fc-daygrid-event::before {
@@ -1081,13 +1108,97 @@
   content: none !important;
 }
 
-/* Remove any blue buttons or dots from events */
+/* Ensure event content is properly displayed */
+.fc-event-main-frame {
+  display: flex !important;
+  align-items: center !important;
+  min-height: 20px !important;
+  width: 100% !important;
+}
+
+.fc-event-title-container {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  padding: 2px 4px !important;
+}
+
+.fc-event-title {
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  color: white !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
+  line-height: 1.2 !important;
+  margin-bottom: 1px !important;
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* Force all event text to be visible */
+.fc-event .fc-event-title,
+.fc-event .fc-event-time,
+.fc-event-main .fc-event-title,
+.fc-event-main .fc-event-time {
+  color: white !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
+  font-weight: 600 !important;
+  font-size: 11px !important;
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* Override any FullCalendar default styles that might hide text */
 .fc-event * {
-  background: none !important;
+  color: inherit !important;
 }
 
 .fc-event-main-frame {
-  background: none !important;
+  color: white !important;
+}
+
+.fc-event-main {
+  color: white !important;
+}
+
+/* Ensure event content is always visible */
+.fc-daygrid-event .fc-event-title,
+.fc-daygrid-event .fc-event-time {
+  color: white !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
+  font-weight: 600 !important;
+  font-size: 11px !important;
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* Ensure event titles are visible */
+.fc-event-title {
+  color: white !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
+  font-weight: 600 !important;
+  font-size: 11px !important;
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* Override any FullCalendar styles that hide text */
+.fc-event-main-frame,
+.fc-event-main,
+.fc-event-title-container {
+  color: white !important;
+}
+
+/* Removed problematic ::before content rule that was causing title issues */
+
+.fc-event-time {
+  font-size: 9px !important;
+  color: rgba(255, 255, 255, 0.9) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
+  line-height: 1.1 !important;
 }
 
 .fc-event-main-frame::before,
@@ -1227,6 +1338,15 @@
   margin: 1px 0 !important;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1) !important;
   transition: all 0.3s ease !important;
+  display: block !important;
+  min-height: 24px !important;
+  width: 100% !important;
+  /* Ensure text is visible */
+  color: white !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
 }
 
 .fc-event:hover {
@@ -1239,42 +1359,68 @@
   background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%) !important;
   border: none !important;
   color: white !important;
+  display: block !important;
+  min-height: 24px !important;
+  padding: 4px 8px !important;
+  border-radius: 6px !important;
 }
 
 .event-private-lesson {
   background: linear-gradient(135deg, #16a34a 0%, #15803d 100%) !important;
   border: none !important;
   color: white !important;
+  display: block !important;
+  min-height: 24px !important;
+  padding: 4px 8px !important;
+  border-radius: 6px !important;
 }
 
 .event-adult-clinic {
   background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
   border: none !important;
   color: white !important;
+  display: block !important;
+  min-height: 24px !important;
+  padding: 4px 8px !important;
+  border-radius: 6px !important;
 }
 
 .event-red-ball {
   background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%) !important;
   border: none !important;
   color: white !important;
+  display: block !important;
+  min-height: 24px !important;
+  padding: 4px 8px !important;
+  border-radius: 6px !important;
 }
 
 /* Enhanced modal styles */
 .modal {
   backdrop-filter: blur(8px) !important;
   display: none;
-  position: fixed;
   z-index: 1000;
-  left: 0;
-  top: 0;
   width: 100%;
-  height: 100%;
+  height: 100vh;
   background-color: rgba(0, 0, 0, 0.6);
+  /* Ensure modal works properly in both iframe and standalone contexts */
+  position: fixed !important;
+  left: 0 !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
 }
 
+/* When modal is displayed, use flexbox centering */
+.modal[style*="display: flex"] {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+/* Ensure modal content is always properly centered */
 .modal-content {
   background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
-  margin: 3% auto;
   padding: 0;
   border-radius: 20px;
   width: 90%;
@@ -1284,6 +1430,22 @@
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.1);
   animation: modalSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
   border: 1px solid rgba(255, 255, 255, 0.2);
+  /* Perfect centering using flexbox */
+  position: relative !important;
+  margin: auto !important;
+  z-index: 9999 !important;
+  transform: none !important;
+}
+
+/* Additional iframe-specific adjustments */
+@media (max-width: 768px) {
+  .modal-content {
+    width: 95% !important;
+    max-width: 600px !important;
+    /* Keep perfect centering using flexbox */
+    position: relative !important;
+    margin: auto !important;
+  }
 }
 
 @keyframes modalSlideIn {
@@ -1927,8 +2089,11 @@
   }
   
   .modal-content {
-    margin: 5% auto !important;
     width: 95% !important;
+    max-width: 500px !important;
+    /* Keep perfect centering using flexbox */
+    position: relative !important;
+    margin: auto !important;
   }
 }
 

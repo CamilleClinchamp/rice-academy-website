@@ -21,19 +21,23 @@
 <body class="calendar-container">
 
   <!-- Mobile Header (hidden on desktop) -->
-  <div class="mobile-header">
-    <div class="header-content">
-      <h1 class="header-title">Calendar</h1>
-      <p class="header-subtitle">Tennis Academy</p>
+      <div class="mobile-header">
+      <div class="header-content">
+        <h1 class="header-title">Calendar</h1>
+        <p class="header-subtitle">Tennis Academy</p>
+
+      </div>
     </div>
-  </div>
 
   <!-- Desktop Header (hidden on mobile) -->
   <div class="desktop-header">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div class="calendar-header">
-        <h1 class="text-3xl font-bold text-gray-900 mb-2">Tennis Academy Calendar</h1>
-        <p class="text-gray-600">Manage and view all tennis classes and events</p>
+        <div class="text-center mb-2">
+          <h1 class="text-3xl font-bold text-gray-900">Tennis Academy Calendar</h1>
+          <p class="text-gray-600">Manage and view all tennis classes and events</p>
+
+        </div>
       </div>
     </div>
   </div>
@@ -281,6 +285,11 @@
             </div>
           </div>
           
+          <div class="form-group">
+            <label class="form-label">Location (optional)</label>
+            <input type="text" id="location" class="form-input" placeholder="e.g., Court 1, Main Courts, etc.">
+          </div>
+          
           <div class="form-group form-grid-full">
             <label class="form-label">Students (optional)</label>
             <input type="text" id="students" class="form-input" placeholder="Enter student names separated by commas">
@@ -321,100 +330,20 @@
     let coaches = [];
     let selectedEvent = null;
     let isEditMode = false;
+    let editingEventId = null; // Store the event ID separately for editing
 
-    // Sample events data
-    const sampleEvents = [
-      {
-        id: 1,
-        title: 'Private Lessons',
-        start: new Date(new Date().getFullYear(), new Date().getMonth(), 15, 9, 0),
-        end: new Date(new Date().getFullYear(), new Date().getMonth(), 15, 10, 0),
-        className: 'event-private-lesson',
-        extendedProps: {
-          coachName: 'Coach John',
-          students: 'Mike Smith',
-          notes: 'Beginner lesson focus on serves'
-        }
-      },
-      {
-        id: 2,
-        title: 'High Performance',
-        start: new Date(new Date().getFullYear(), new Date().getMonth(), 15, 14, 0),
-        end: new Date(new Date().getFullYear(), new Date().getMonth(), 15, 16, 0),
-        className: 'event-high-performance',
-        extendedProps: {
-          coachName: 'Coach Sarah',
-          students: 'Advanced Group',
-          notes: 'Tournament preparation'
-        }
-      },
-      {
-        id: 3,
-        title: 'Adult Clinics',
-        start: new Date(new Date().getFullYear(), new Date().getMonth(), 16, 18, 0),
-        end: new Date(new Date().getFullYear(), new Date().getMonth(), 16, 19, 30),
-        className: 'event-adult-clinic',
-        extendedProps: {
-          coachName: 'Coach Mike',
-          students: 'Adult Group',
-          notes: 'Focus on doubles strategy'
-        }
-      },
-      {
-        id: 4,
-        title: 'Red Ball',
-        start: new Date(new Date().getFullYear(), new Date().getMonth(), 17, 15, 0),
-        end: new Date(new Date().getFullYear(), new Date().getMonth(), 17, 16, 0),
-        className: 'event-red-ball',
-        extendedProps: {
-          coachName: 'Coach Lisa',
-          students: 'Kids Group',
-          notes: 'Introduction to tennis basics'
-        }
-      },
-      {
-        id: 5,
-        title: 'Private Lessons',
-        start: new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate(), 10, 0),
-        end: new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate(), 11, 0),
-        className: 'event-private-lesson',
-        extendedProps: {
-          coachName: 'Coach David',
-          students: 'Jane Wilson',
-          notes: 'Working on backhand technique'
-        }
-      },
-      {
-        id: 6,
-        title: 'High Performance',
-        start: new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + 1, 13, 0),
-        end: new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + 1, 15, 0),
-        className: 'event-high-performance',
-        extendedProps: {
-          coachName: 'Coach Sarah',
-          students: 'Competition Team',
-          notes: 'Match play practice'
-        }
-      },
-      {
-        id: 7,
-        title: 'Adult Clinics',
-        start: new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + 2, 19, 0),
-        end: new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + 2, 20, 30),
-        className: 'event-adult-clinic',
-        extendedProps: {
-          coachName: 'Coach Mike',
-          students: 'Evening Group',
-          notes: 'Serve and volley practice'
-        }
-      }
-    ];
+    // Global variables for storing live data
+    let classes = [];
 
     // Initialize the application
     document.addEventListener('DOMContentLoaded', function() {
       initializeCalendars();
-      loadCoaches();
-      loadClasses();
+      
+      // Load data after calendars are initialized
+      setTimeout(() => {
+        loadCoaches();
+        loadClasses();
+      }, 100);
       
       // Add multi-day event listener
       document.getElementById('multiDayEvent').addEventListener('change', function() {
@@ -426,6 +355,11 @@
           multiDayOptions.style.display = 'none';
         }
       });
+      
+      // Refresh data every 30 seconds to keep calendar up to date
+      setInterval(() => {
+        loadClasses();
+      }, 30000);
     });
 
     // Initialize FullCalendar for both mobile and desktop
@@ -445,92 +379,29 @@
           selectMirror: true,
           dayMaxEvents: true,
           weekends: true,
-          events: [
-            {
-              id: 1,
-              title: 'Private Lessons',
-              start: new Date(new Date().getFullYear(), new Date().getMonth(), 15, 9, 0),
-              end: new Date(new Date().getFullYear(), new Date().getMonth(), 15, 10, 0),
-              className: 'event-private-lesson',
-              extendedProps: {
-                coachName: 'Coach John',
-                students: 'Mike Smith',
-                notes: 'Beginner lesson focus on serves'
-              }
-            },
-            {
-              id: 2,
-              title: 'High Performance',
-              start: new Date(new Date().getFullYear(), new Date().getMonth(), 15, 14, 0),
-              end: new Date(new Date().getFullYear(), new Date().getMonth(), 15, 16, 0),
-              className: 'event-high-performance',
-              extendedProps: {
-                coachName: 'Coach Sarah',
-                students: 'Advanced Group',
-                notes: 'Tournament preparation'
-              }
-            },
-            {
-              id: 3,
-              title: 'Adult Clinics',
-              start: new Date(new Date().getFullYear(), new Date().getMonth(), 16, 18, 0),
-              end: new Date(new Date().getFullYear(), new Date().getMonth(), 16, 19, 30),
-              className: 'event-adult-clinic',
-              extendedProps: {
-                coachName: 'Coach Mike',
-                students: 'Adult Group',
-                notes: 'Focus on doubles strategy'
-              }
-            },
-            {
-              id: 4,
-              title: 'Red Ball',
-              start: new Date(new Date().getFullYear(), new Date().getMonth(), 17, 15, 0),
-              end: new Date(new Date().getFullYear(), new Date().getMonth(), 17, 16, 0),
-              className: 'event-red-ball',
-              extendedProps: {
-                coachName: 'Coach Lisa',
-                students: 'Kids Group',
-                notes: 'Introduction to tennis basics'
-              }
-            },
-            {
-              id: 5,
-              title: 'Private Lessons',
-              start: new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate(), 10, 0),
-              end: new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate(), 11, 0),
-              className: 'event-private-lesson',
-              extendedProps: {
-                coachName: 'Coach David',
-                students: 'Jane Wilson',
-                notes: 'Working on backhand technique'
-              }
-            },
-            {
-              id: 6,
-              title: 'High Performance',
-              start: new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + 1, 13, 0),
-              end: new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + 1, 15, 0),
-              className: 'event-high-performance',
-              extendedProps: {
-                coachName: 'Coach Sarah',
-                students: 'Competition Team',
-                notes: 'Match play practice'
-              }
-            },
-            {
-              id: 7,
-              title: 'Adult Clinics',
-              start: new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + 2, 19, 0),
-              end: new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + 2, 20, 30),
-              className: 'event-adult-clinic',
-              extendedProps: {
-                coachName: 'Coach Mike',
-                students: 'Evening Group',
-                notes: 'Serve and volley practice'
-              }
-            }
-          ],
+          eventDisplay: 'block', // Ensure events are visible
+          displayEventTime: false, // Don't show event times in title
+          displayEventEnd: false, // Don't show end times in title
+          dayMaxEventContent: true, // Show full event content
+          eventTimeFormat: {
+            hour: 'numeric',
+            minute: '2-digit',
+            meridiem: 'short'
+          },
+          // eventContent: function(arg) {
+          //   console.log('Rendering event:', arg.event.title, 'with class:', arg.event.classNames);
+          //   console.log('Event element:', arg.el);
+          //   
+          //   // Force the text to be visible with inline styles
+          //   return {
+          //     html: `
+          //       <div style="background: #dc2626; color: white !important; padding: 6px; border-radius: 4px; display: block !important; min-height: 20px; text-align: center; font-weight: bold; font-size: 12px; line-height: 1.2; position: relative; z-index: 10; box-shadow: 0 2px 4px rgba(0,0,0,0.2); visibility: visible !important; opacity: 1 !important;">
+          //         ${arg.event.title}
+          //       </div>
+          //     `
+          //   };
+          // },
+          events: [], // Events will be loaded dynamically from API
           select: function(info) {
             // Store selected dates for multi-day event creation
             window.selectedDates = info.startStr;
@@ -548,6 +419,17 @@
             const coachName = event.extendedProps.coachName || 'No coach assigned';
             const tooltip = `${event.title}\nCoach: ${coachName}`;
             info.el.title = tooltip;
+            
+            // Force set the text content
+            console.log('Event mounted:', event.title);
+            console.log('Event element:', info.el);
+            
+            // Clear any existing content and set the title
+            info.el.innerHTML = `
+              <div style="background: #dc2626; color: white !important; padding: 6px; border-radius: 4px; display: block !important; min-height: 20px; text-align: center; font-weight: bold; font-size: 12px; line-height: 1.2; position: relative; z-index: 10; box-shadow: 0 2px 4px rgba(0,0,0,0.2); visibility: visible !important; opacity: 1 !important;">
+                ${event.title}
+              </div>
+            `;
           },
           dayCellDidMount: function(info) {
             // Add custom styling for past dates
@@ -580,93 +462,22 @@
           selectMirror: true,
           dayMaxEvents: 3,
           weekends: true,
-          eventDisplay: 'none', // Hide event dots on mobile
-          events: [
-            {
-              id: 1,
-              title: 'Private Lessons',
-              start: new Date(new Date().getFullYear(), new Date().getMonth(), 15, 9, 0),
-              end: new Date(new Date().getFullYear(), new Date().getMonth(), 15, 10, 0),
-              className: 'event-private-lesson',
-              extendedProps: {
-                coachName: 'Coach John',
-                students: 'Mike Smith',
-                notes: 'Beginner lesson focus on serves'
-              }
-            },
-            {
-              id: 2,
-              title: 'High Performance',
-              start: new Date(new Date().getFullYear(), new Date().getMonth(), 15, 14, 0),
-              end: new Date(new Date().getFullYear(), new Date().getMonth(), 15, 16, 0),
-              className: 'event-high-performance',
-              extendedProps: {
-                coachName: 'Coach Sarah',
-                students: 'Advanced Group',
-                notes: 'Tournament preparation'
-              }
-            },
-            {
-              id: 3,
-              title: 'Adult Clinics',
-              start: new Date(new Date().getFullYear(), new Date().getMonth(), 16, 18, 0),
-              end: new Date(new Date().getFullYear(), new Date().getMonth(), 16, 19, 30),
-              className: 'event-adult-clinic',
-              extendedProps: {
-                coachName: 'Coach Mike',
-                students: 'Adult Group',
-                notes: 'Focus on doubles strategy'
-              }
-            },
-            {
-              id: 4,
-              title: 'Red Ball',
-              start: new Date(new Date().getFullYear(), new Date().getMonth(), 17, 15, 0),
-              end: new Date(new Date().getFullYear(), new Date().getMonth(), 17, 16, 0),
-              className: 'event-red-ball',
-              extendedProps: {
-                coachName: 'Coach Lisa',
-                students: 'Kids Group',
-                notes: 'Introduction to tennis basics'
-              }
-            },
-            {
-              id: 5,
-              title: 'Private Lessons',
-              start: new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate(), 10, 0),
-              end: new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate(), 11, 0),
-              className: 'event-private-lesson',
-              extendedProps: {
-                coachName: 'Coach David',
-                students: 'Jane Wilson',
-                notes: 'Working on backhand technique'
-              }
-            },
-            {
-              id: 6,
-              title: 'High Performance',
-              start: new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + 1, 13, 0),
-              end: new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + 1, 15, 0),
-              className: 'event-high-performance',
-              extendedProps: {
-                coachName: 'Coach Sarah',
-                students: 'Competition Team',
-                notes: 'Match play practice'
-              }
-            },
-            {
-              id: 7,
-              title: 'Adult Clinics',
-              start: new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + 2, 19, 0),
-              end: new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + 2, 20, 30),
-              className: 'event-adult-clinic',
-              extendedProps: {
-                coachName: 'Coach Mike',
-                students: 'Evening Group',
-                notes: 'Serve and volley practice'
-              }
-            }
-          ],
+          eventDisplay: 'block', // Show full events on mobile
+          displayEventTime: false, // Don't show event times in title
+          displayEventEnd: false, // Don't show end times in title
+          dayMaxEventContent: true, // Show full event content
+          eventTimeFormat: {
+            hour: 'numeric',
+            minute: '2-digit',
+            meridiem: 'short'
+          },
+          eventContent: function(arg) {
+            console.log('Rendering mobile event:', arg.event.title);
+            return {
+              html: `<span style="color: white !important; font-weight: bold;">${arg.event.title}</span>`
+            };
+          },
+          events: [], // Events will be loaded dynamically from API
           select: function(info) {
             selectedDate = info.startStr;
             openCreateClassModal(info.startStr);
@@ -691,6 +502,17 @@
             const coachName = event.extendedProps.coachName || 'No coach assigned';
             const tooltip = `${event.title}\nCoach: ${coachName}`;
             info.el.title = tooltip;
+            
+            // Force set the text content for mobile
+            console.log('Mobile event mounted:', event.title);
+            console.log('Mobile event element:', info.el);
+            
+            // Clear any existing content and set the title
+            info.el.innerHTML = `
+              <div style="background: #dc2626; color: white !important; padding: 6px; border-radius: 4px; display: block !important; min-height: 20px; text-align: center; font-weight: bold; font-size: 12px; line-height: 1.2; position: relative; z-index: 10; box-shadow: 0 2px 4px rgba(0,0,0,0.2); visibility: visible !important; opacity: 1 !important;">
+                ${event.title}
+              </div>
+            `;
           },
           dayCellDidMount: function(info) {
             // Add custom styling for past dates
@@ -771,15 +593,33 @@
         const response = await fetch('/api/coaches');
         if (response.ok) {
           coaches = await response.json();
+          // Store coaches globally for reference
+          window.coaches = coaches;
           populateCoachCheckboxes();
         } else {
-          console.error('Failed to load coaches');
-          coaches = [];
+          console.error('Failed to load coaches:', response.status, response.statusText);
+          // Create default coaches if API fails
+          coaches = [
+            { id: 1, name: 'Coach 1' },
+            { id: 2, name: 'Coach 2' },
+            { id: 3, name: 'Coach 3' },
+            { id: 4, name: 'Coach 4' },
+            { id: 5, name: 'Coach 5' }
+          ];
+          window.coaches = coaches;
           populateCoachCheckboxes();
         }
       } catch (error) {
         console.error('Error loading coaches:', error);
-        coaches = [];
+        // Create default coaches if API fails
+        coaches = [
+          { id: 1, name: 'Coach 1' },
+          { id: 2, name: 'Coach 2' },
+          { id: 3, name: 'Coach 3' },
+          { id: 4, name: 'Coach 4' },
+          { id: 5, name: 'Coach 5' }
+        ];
+        window.coaches = coaches;
         populateCoachCheckboxes();
       }
     }
@@ -824,20 +664,76 @@
     async function loadClasses() {
       try {
         console.log('Loading classes from API...');
+        showNotification('Loading classes...', 'info');
+        
         const response = await fetch('/api/classes');
         console.log('API response status:', response.status);
         
         if (response.ok) {
           const classes = await response.json();
           console.log('Received classes from API:', classes);
+          console.log('Sample class data:', classes[0]);
+          if (classes[0]) {
+            console.log('First class type:', classes[0].type);
+            console.log('First class date:', classes[0].date);
+            console.log('First class start_time:', classes[0].start_time);
+            console.log('First class location:', classes[0].location);
+          }
           displayClasses(classes);
+          showNotification(`Loaded ${classes.length} classes`, 'success');
         } else {
           console.error('Failed to load classes');
-          displayClasses([]);
+          // Add some test data for debugging
+          const testClasses = [
+            {
+              id: 999,
+              type: 'Test High Performance',
+              date: new Date().toISOString().split('T')[0],
+              start_time: '10:00:00',
+              end_time: '12:00:00',
+              coach_ids: [1],
+              students: 'Test Students',
+              notes: 'Test event for debugging'
+            }
+          ];
+          displayClasses(testClasses);
+          showNotification('Using test data - API failed', 'warning');
         }
       } catch (error) {
         console.error('Error loading classes:', error);
-        displayClasses([]);
+        // Add some test data for debugging
+        const testClasses = [
+          {
+            id: 999,
+            type: 'Test High Performance',
+            date: new Date().toISOString().split('T')[0],
+            start_time: '10:00:00',
+            end_time: '12:00:00',
+            coach_ids: [1],
+            students: 'Test Students',
+            notes: 'Test event for debugging'
+          }
+        ];
+        displayClasses(testClasses);
+        showNotification('Using test data - API error', 'warning');
+      }
+    }
+    
+    // Manual refresh function
+    function refreshCalendar() {
+      loadClasses();
+      loadCoaches();
+    }
+    
+    // Navigate to specific month
+    function navigateToMonth(dateStr) {
+      if (calendar) {
+        calendar.gotoDate(dateStr);
+        console.log('Navigated to:', dateStr);
+      }
+      if (mobileCalendar) {
+        mobileCalendar.gotoDate(dateStr);
+        console.log('Navigated mobile to:', dateStr);
       }
     }
 
@@ -845,47 +741,123 @@
     function displayClasses(classes) {
       console.log('Displaying classes:', classes);
       
-      // If no classes from API, use sample events
-      const eventsToDisplay = classes.length > 0 ? classes : sampleEvents;
+      // Store classes globally for reference
+      window.classes = classes;
       
-      const events = eventsToDisplay.map(cls => {
-        // If it's a sample event, it's already in the correct format
-        if (cls.className) {
-          return cls;
+      const events = classes.map(cls => {
+        // Parse the date properly - handle UTC dates
+        let dateStr = cls.date;
+        console.log('Original date from API:', cls.date);
+        if (dateStr.includes('T')) {
+          // If it's an ISO string, extract just the date part to avoid timezone issues
+          dateStr = dateStr.split('T')[0];
+          console.log('Extracted date part:', dateStr);
         }
         
-        // If it's from the API, format it
-        return {
+        const event = {
           id: cls.id,
           title: cls.type,
-          start: `${cls.date}T${cls.start_time}`,
-          end: `${cls.date}T${cls.end_time}`,
+          start: `${dateStr}T${cls.start_time}`,
+          end: `${dateStr}T${cls.end_time}`,
           className: getEventClassName(cls.type),
           extendedProps: {
             coachIds: cls.coach_ids,
             coachName: getCoachNames(cls.coach_ids),
+            location: cls.location,
             students: cls.students,
             notes: cls.notes
           }
         };
+        
+        console.log('Created event:', event);
+        console.log('Event title:', event.title);
+        console.log('Event start:', event.start);
+        console.log('Event className:', event.className);
+        return event;
       });
       
       console.log('All events to add:', events);
       
+      // Test: Log first few events to see their structure
+      if (events.length > 0) {
+        console.log('Sample event structure:', events[0]);
+        console.log('Event start date:', events[0].start);
+        console.log('Event end date:', events[0].end);
+        
+        // Check if events are in the current month
+        const currentDate = new Date();
+        const currentMonth = currentDate.getMonth();
+        const currentYear = currentDate.getFullYear();
+        
+        events.forEach((event, index) => {
+          const eventDate = new Date(event.start);
+          const eventMonth = eventDate.getMonth();
+          const eventYear = eventDate.getFullYear();
+          console.log(`Event ${index}: ${event.title} on ${eventDate.toISOString().split('T')[0]} (Month: ${eventMonth}, Year: ${eventYear})`);
+          console.log(`Is in current month: ${eventMonth === currentMonth && eventYear === currentYear}`);
+        });
+      }
+      
       // Update desktop calendar
       if (calendar) {
+        console.log('Updating desktop calendar with', events.length, 'events');
         calendar.removeAllEvents();
         calendar.addEventSource(events);
+        
+        // Force calendar to re-render
+        calendar.render();
+        
+        // Log current calendar view
+        console.log('Calendar current date:', calendar.getDate());
+        console.log('Calendar view type:', calendar.view.type);
+        
+
+        
+        // Navigate to August 2025 where there are many events
+        calendar.gotoDate('2025-08-01');
+        console.log('Navigated to August 2025');
+        
+        // Check if events are actually rendered
+        setTimeout(() => {
+          const renderedEvents = calendar.getEvents();
+          console.log('Calendar now has', renderedEvents.length, 'events rendered');
+          renderedEvents.forEach(event => {
+            console.log('Rendered event:', event.title, 'on', event.start.toISOString().split('T')[0]);
+            console.log('Event element:', event.el);
+            console.log('Event visible:', event.el ? event.el.style.display !== 'none' : 'No element');
+          });
+          
+          // Also check if any events are visible in the DOM
+          const eventElements = document.querySelectorAll('.fc-event');
+          console.log('Found', eventElements.length, 'event elements in DOM');
+          eventElements.forEach((el, index) => {
+            console.log(`Event element ${index}:`, el.textContent, 'visible:', el.style.display !== 'none');
+          });
+        }, 100);
+        
+        // FullCalendar will handle event rendering naturally
+      } else {
+        console.error('Desktop calendar not initialized');
       }
       
       // Update mobile calendar
-      const mobileCalendarEl = document.getElementById('calendar-mobile');
-      if (mobileCalendarEl) {
-        const mobileCalendar = FullCalendar.Calendar.getCalendar(mobileCalendarEl);
-        if (mobileCalendar) {
-          mobileCalendar.removeAllEvents();
-          mobileCalendar.addEventSource(events);
-        }
+      if (mobileCalendar) {
+        console.log('Updating mobile calendar with', events.length, 'events');
+        mobileCalendar.removeAllEvents();
+        mobileCalendar.addEventSource(events);
+        
+        // Force mobile calendar to re-render
+        mobileCalendar.render();
+        
+
+        
+        // Navigate to August 2025 where there are many events
+        mobileCalendar.gotoDate('2025-08-01');
+        console.log('Navigated mobile calendar to August 2025');
+        
+        // FullCalendar will handle mobile event rendering naturally
+      } else {
+        console.error('Mobile calendar not initialized');
       }
     }
 
@@ -894,6 +866,8 @@
       switch (type) {
         case 'High Performance':
           return 'event-high-performance';
+        case 'Private Lesson':
+          return 'event-private-lesson';
         case 'Private Lessons':
           return 'event-private-lesson';
         case 'Adult Clinics':
@@ -901,7 +875,7 @@
         case 'Red Ball':
           return 'event-red-ball';
         default:
-          return '';
+          return 'event-high-performance'; // Default to high performance styling
       }
     }
 
@@ -930,6 +904,7 @@
       const details = document.getElementById('eventDetails');
       
       const coachName = event.extendedProps.coachName || 'No coach assigned';
+      const location = event.extendedProps.location || 'No location specified';
       const students = event.extendedProps.students || 'No students assigned';
       const notes = event.extendedProps.notes || 'No notes';
       const eventDate = new Date(event.start).toLocaleDateString('en-US', {
@@ -961,6 +936,13 @@
             
             <div class="detail-item">
               <div class="detail-label">
+                Location
+              </div>
+              <div class="detail-value">${location}</div>
+            </div>
+            
+            <div class="detail-item">
+              <div class="detail-label">
                 Students
               </div>
               <div class="detail-value">${students}</div>
@@ -976,7 +958,17 @@
         </div>
       `;
       
-      modal.style.display = 'block';
+      modal.style.display = 'flex';
+      modal.style.alignItems = 'center';
+      modal.style.justifyContent = 'center';
+      modal.style.position = 'fixed';
+      modal.style.top = '0';
+      modal.style.left = '0';
+      modal.style.right = '0';
+      modal.style.bottom = '0';
+      modal.style.zIndex = '9999';
+      modal.style.backgroundColor = 'rgba(0, 0, 0, 0.6)';
+      modal.style.backdropFilter = 'blur(8px)';
     }
 
     // Format time for display
@@ -994,6 +986,9 @@
       document.getElementById('modalTitle').textContent = 'Create New Class';
       document.getElementById('classForm').reset();
       
+      // Explicitly clear the location field
+      document.getElementById('location').value = '';
+      
       if (date) {
         document.getElementById('classDate').value = date;
       } else {
@@ -1004,19 +999,50 @@
       document.getElementById('multiDayOptions').style.display = 'none';
       document.getElementById('multiDayEvent').checked = false;
       
-      document.getElementById('createClassModal').style.display = 'block';
+      const modal = document.getElementById('createClassModal');
+      modal.style.display = 'flex';
+      modal.style.alignItems = 'center';
+      modal.style.justifyContent = 'center';
+      modal.style.position = 'fixed';
+      modal.style.top = '0';
+      modal.style.left = '0';
+      modal.style.right = '0';
+      modal.style.bottom = '0';
+      modal.style.zIndex = '9999';
     }
 
     // Close create class modal
     function closeCreateClassModal() {
-      document.getElementById('createClassModal').style.display = 'none';
+      const modal = document.getElementById('createClassModal');
+      modal.style.display = 'none';
+      // Reset modal styles
+      modal.style.alignItems = '';
+      modal.style.justifyContent = '';
+      modal.style.position = '';
+      modal.style.top = '';
+      modal.style.left = '';
+      modal.style.right = '';
+      modal.style.bottom = '';
+      modal.style.zIndex = '';
+      // Reset all edit-related variables
       selectedEvent = null;
+      editingEventId = null;
       isEditMode = false;
     }
 
     // Close event modal
     function closeEventModal() {
-      document.getElementById('eventModal').style.display = 'none';
+      const modal = document.getElementById('eventModal');
+      modal.style.display = 'none';
+      // Reset modal styles
+      modal.style.alignItems = '';
+      modal.style.justifyContent = '';
+      modal.style.position = '';
+      modal.style.top = '';
+      modal.style.left = '';
+      modal.style.right = '';
+      modal.style.bottom = '';
+      modal.style.zIndex = '';
       selectedEvent = null;
     }
 
@@ -1059,8 +1085,8 @@
       // Get event type for indicator
       const eventType = getEventType(event.title);
       
-      const startTime = event.start.toTimeString().slice(0, 5);
-      const endTime = event.end.toTimeString().slice(0, 5);
+      const startTime = new Date(event.start).toTimeString().slice(0, 5);
+      const endTime = new Date(event.end).toTimeString().slice(0, 5);
       
       eventDiv.innerHTML = `
         <div class="event-type-indicator event-type-${eventType}"></div>
@@ -1072,6 +1098,10 @@
           <div class="event-detail-row">
             <span class="event-detail-label">Coach:</span>
             <span class="event-detail-value">${event.extendedProps.coachName || 'Not assigned'}</span>
+          </div>
+          <div class="event-detail-row">
+            <span class="event-detail-label">Location:</span>
+            <span class="event-detail-value">${event.extendedProps.location || 'Not specified'}</span>
           </div>
           <div class="event-detail-row">
             <span class="event-detail-label">Students:</span>
@@ -1128,8 +1158,8 @@
       document.getElementById('classDate').value = event.start.toISOString().split('T')[0];
       
       // Set time picker values
-      const startTime = event.start.toTimeString().slice(0, 5);
-      const endTime = event.end.toTimeString().slice(0, 5);
+      const startTime = new Date(event.start).toTimeString().slice(0, 5);
+      const endTime = new Date(event.end).toTimeString().slice(0, 5);
       
       const [startHour, startMinute] = startTime.split(':');
       const [endHour, endMinute] = endTime.split(':');
@@ -1139,6 +1169,7 @@
       document.getElementById('endHour').value = endHour;
       document.getElementById('endMinute').value = endMinute;
       
+      document.getElementById('location').value = event.extendedProps.location || '';
       document.getElementById('students').value = event.extendedProps.students || '';
       document.getElementById('notes').value = event.extendedProps.notes || '';
       
@@ -1176,41 +1207,138 @@
 
     // Edit selected event
     function editSelectedEvent() {
-      if (!selectedEvent) return;
+      console.log('Edit button clicked');
+      console.log('selectedEvent:', selectedEvent);
       
-      isEditMode = true;
-      document.getElementById('modalTitle').textContent = 'Edit Class';
-      
-      // Populate form with event data
-      document.getElementById('classType').value = selectedEvent.title;
-      
-      // Set coach checkboxes
-      clearAllCoaches();
-      if (selectedEvent.extendedProps.coachIds) {
-        selectedEvent.extendedProps.coachIds.forEach(coachId => {
-          const checkbox = document.getElementById(`coach_${coachId}`);
-          if (checkbox) checkbox.checked = true;
-        });
+      if (!selectedEvent) {
+        console.error('No selected event to edit');
+        showNotification('No event selected for editing', 'error');
+        return;
       }
-      document.getElementById('classDate').value = selectedEvent.start.toISOString().split('T')[0];
       
-      // Set time picker values
-      const startTime = selectedEvent.start.toTimeString().slice(0, 5);
-      const endTime = selectedEvent.end.toTimeString().slice(0, 5);
-      
-      const [startHour, startMinute] = startTime.split(':');
-      const [endHour, endMinute] = endTime.split(':');
-      
-      document.getElementById('startHour').value = startHour;
-      document.getElementById('startMinute').value = startMinute;
-      document.getElementById('endHour').value = endHour;
-      document.getElementById('endMinute').value = endMinute;
-      
-      document.getElementById('students').value = selectedEvent.extendedProps.students || '';
-      document.getElementById('notes').value = selectedEvent.extendedProps.notes || '';
-      
-      closeEventModal();
-      document.getElementById('createClassModal').style.display = 'block';
+      try {
+        isEditMode = true;
+        editingEventId = selectedEvent.id; // Store the event ID for editing
+        console.log('Set isEditMode to true');
+        console.log('Stored editing event ID:', editingEventId);
+        
+        const modalTitle = document.getElementById('modalTitle');
+        if (modalTitle) {
+          modalTitle.textContent = 'Edit Class';
+          console.log('Updated modal title');
+        } else {
+          console.error('Modal title element not found');
+        }
+        
+        // Populate form with event data
+        const classTypeSelect = document.getElementById('classType');
+        if (classTypeSelect) {
+          classTypeSelect.value = selectedEvent.title;
+          console.log('Set class type to:', selectedEvent.title);
+        } else {
+          console.error('Class type select not found');
+        }
+        
+        // Set coach checkboxes
+        clearAllCoaches();
+        if (selectedEvent.extendedProps.coachIds) {
+          console.log('Setting coach IDs:', selectedEvent.extendedProps.coachIds);
+          console.log('Coach IDs type:', typeof selectedEvent.extendedProps.coachIds);
+          console.log('Coach IDs is array:', Array.isArray(selectedEvent.extendedProps.coachIds));
+          
+          // Convert to array if it's not already
+          let coachIds = selectedEvent.extendedProps.coachIds;
+          if (!Array.isArray(coachIds)) {
+            try {
+              // If it's a string, try to parse it
+              if (typeof coachIds === 'string') {
+                coachIds = JSON.parse(coachIds);
+              } else if (typeof coachIds === 'number') {
+                // If it's a single number, convert to array
+                coachIds = [coachIds];
+              } else {
+                coachIds = [];
+              }
+            } catch (e) {
+              console.warn('Failed to parse coach IDs:', e);
+              coachIds = [];
+            }
+          }
+          
+          console.log('Processed coach IDs:', coachIds);
+          
+          coachIds.forEach(coachId => {
+            const checkbox = document.getElementById(`coach_${coachId}`);
+            if (checkbox) {
+              checkbox.checked = true;
+              console.log('Checked coach checkbox:', coachId);
+            } else {
+              console.warn('Coach checkbox not found for ID:', coachId);
+            }
+          });
+        }
+        
+        const classDateInput = document.getElementById('classDate');
+        if (classDateInput) {
+          // Handle date conversion properly to avoid timezone issues
+          let eventDate;
+          if (typeof selectedEvent.start === 'string') {
+            // If it's already a string, extract the date part
+            eventDate = selectedEvent.start.split('T')[0];
+          } else {
+            // If it's a Date object, convert to local date string
+            eventDate = selectedEvent.start.toISOString().split('T')[0];
+          }
+          classDateInput.value = eventDate;
+          console.log('Set class date to:', classDateInput.value);
+          console.log('Original selectedEvent.start:', selectedEvent.start);
+        } else {
+          console.error('Class date input not found');
+        }
+        
+        // Set time picker values
+        const startTime = new Date(selectedEvent.start).toTimeString().slice(0, 5);
+        const endTime = new Date(selectedEvent.end).toTimeString().slice(0, 5);
+        
+        const [startHour, startMinute] = startTime.split(':');
+        const [endHour, endMinute] = endTime.split(':');
+        
+        const startHourSelect = document.getElementById('startHour');
+        const startMinuteSelect = document.getElementById('startMinute');
+        const endHourSelect = document.getElementById('endHour');
+        const endMinuteSelect = document.getElementById('endMinute');
+        
+        if (startHourSelect) startHourSelect.value = startHour;
+        if (startMinuteSelect) startMinuteSelect.value = startMinute;
+        if (endHourSelect) endHourSelect.value = endHour;
+        if (endMinuteSelect) endMinuteSelect.value = endMinute;
+        
+        console.log('Set time values - Start:', startTime, 'End:', endTime);
+        
+        const locationInput = document.getElementById('location');
+        const studentsInput = document.getElementById('students');
+        const notesInput = document.getElementById('notes');
+        
+        if (locationInput) locationInput.value = selectedEvent.extendedProps.location || '';
+        if (studentsInput) studentsInput.value = selectedEvent.extendedProps.students || '';
+        if (notesInput) notesInput.value = selectedEvent.extendedProps.notes || '';
+        
+        console.log('Set students and notes');
+        
+        closeEventModal();
+        const createClassModal = document.getElementById('createClassModal');
+        if (createClassModal) {
+          createClassModal.style.display = 'block';
+          console.log('Opened create/edit modal');
+        } else {
+          console.error('Create class modal not found');
+        }
+        
+        showNotification('Edit mode activated - form populated with event data', 'success');
+      } catch (error) {
+        console.error('Error in editSelectedEvent:', error);
+        showNotification('Error opening edit form', 'error');
+      }
     }
 
     // Delete selected event
@@ -1241,6 +1369,10 @@
     document.getElementById('classForm').addEventListener('submit', async function(e) {
       e.preventDefault();
       
+      console.log('Form submission started');
+      console.log('isEditMode:', isEditMode);
+      console.log('selectedEvent:', selectedEvent);
+      
       // Get time values from new time picker
       const startHour = document.getElementById('startHour').value;
       const startMinute = document.getElementById('startMinute').value;
@@ -1251,62 +1383,118 @@
       const endTime = endHour && endMinute ? `${endHour}:${endMinute}` : '';
       
       const selectedCoachIds = getSelectedCoachIds();
-      const formData = {
-        type: document.getElementById('classType').value,
-        date: document.getElementById('classDate').value,
-        start_time: startTime,
-        end_time: endTime,
-        coach_ids: selectedCoachIds.length > 0 ? selectedCoachIds : null,
-        students: document.getElementById('students').value,
-        notes: document.getElementById('notes').value
-      };
+              const formData = {
+          type: document.getElementById('classType').value,
+          date: document.getElementById('classDate').value,
+          start_time: startTime,
+          end_time: endTime,
+          coach_ids: selectedCoachIds.length > 0 ? selectedCoachIds : null,
+          location: document.getElementById('location').value,
+          students: document.getElementById('students').value,
+          notes: document.getElementById('notes').value
+        };
+      
+      console.log('Form data:', formData);
+      console.log('Location value from form:', document.getElementById('location').value);
       
       try {
-        const url = isEditMode ? `/api/classes/${selectedEvent.id}` : '/api/classes';
-        const method = isEditMode ? 'PUT' : 'POST';
-        
-        // Check if multi-day event is enabled
-        const isMultiDay = document.getElementById('multiDayEvent').checked;
-        const additionalDays = isMultiDay ? getSelectedAdditionalDays() : [];
-        
-        if (isMultiDay && additionalDays.length === 0) {
-          showNotification('Please select at least one additional day', 'error');
+        // Check if we're in edit mode but don't have the event ID
+        if (isEditMode && !editingEventId) {
+          console.error('Edit mode is true but editingEventId is null');
+          showNotification('Error: No event selected for editing. Please try again.', 'error');
           return;
         }
         
-        // Create events for all selected days
-        const allDays = [formData.date, ...additionalDays];
-        let successCount = 0;
+        const url = isEditMode ? `/api/classes/${editingEventId}` : '/api/classes';
+        const method = isEditMode ? 'PUT' : 'POST';
         
-        for (const day of allDays) {
-          const eventData = {
-            ...formData,
-            date: day
-          };
+        console.log('API URL:', url);
+        console.log('HTTP Method:', method);
+        console.log('Selected Event ID:', selectedEvent?.id);
+        console.log('Editing Event ID:', editingEventId);
+        
+        // Handle editing vs creating differently
+        if (isEditMode) {
+          // For editing, just update the single event
+          console.log('Editing single event with data:', formData);
           
           const response = await fetch(url, {
             method: method,
             headers: {
               'Content-Type': 'application/json'
             },
-            body: JSON.stringify(eventData)
+            body: JSON.stringify(formData)
           });
           
+          console.log('Edit response status:', response.status);
+          console.log('Edit response ok:', response.ok);
+          
           if (response.ok) {
-            successCount++;
+            closeCreateClassModal();
+            loadClasses(); // Reload all classes
+            showNotification('Class updated successfully', 'success');
+          } else {
+            const errorText = await response.text();
+            console.error('Error updating class:', errorText);
+            throw new Error('Failed to update class');
           }
-        }
-        
-        if (successCount === allDays.length) {
-          closeCreateClassModal();
-          loadClasses(); // Reload all classes
-          showNotification(
-            isEditMode ? 'Class updated successfully' : 
-            `Class created successfully for ${allDays.length} day${allDays.length > 1 ? 's' : ''}`,
-            'success'
-          );
         } else {
-          throw new Error('Failed to save some classes');
+          // For creating new events, handle multi-day logic
+          const isMultiDay = document.getElementById('multiDayEvent').checked;
+          const additionalDays = isMultiDay ? getSelectedAdditionalDays() : [];
+          
+          console.log('Multi-day enabled:', isMultiDay);
+          console.log('Additional days:', additionalDays);
+          
+          if (isMultiDay && additionalDays.length === 0) {
+            showNotification('Please select at least one additional day', 'error');
+            return;
+          }
+          
+          // Create events for all selected days
+          const allDays = [formData.date, ...additionalDays];
+          let successCount = 0;
+          
+          console.log('Processing days:', allDays);
+          
+          for (const day of allDays) {
+            const eventData = {
+              ...formData,
+              date: day
+            };
+            
+            console.log('Sending data for day:', day, eventData);
+            
+            const response = await fetch(url, {
+              method: method,
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify(eventData)
+            });
+            
+            console.log('Response status:', response.status);
+            console.log('Response ok:', response.ok);
+            
+            if (response.ok) {
+              successCount++;
+              console.log('Success for day:', day);
+            } else {
+              const errorText = await response.text();
+              console.error('Error response for day:', day, errorText);
+            }
+          }
+          
+          if (successCount === allDays.length) {
+            closeCreateClassModal();
+            loadClasses(); // Reload all classes
+            showNotification(
+              `Class created successfully for ${allDays.length} day${allDays.length > 1 ? 's' : ''}`,
+              'success'
+            );
+          } else {
+            throw new Error('Failed to save some classes');
+          }
         }
       } catch (error) {
         console.error('Error saving class:', error);
@@ -1383,14 +1571,10 @@
     // Show events for a specific date (mobile)
     function showEventsForDate(dateStr) {
       // Get events from mobile calendar
-      const mobileCalendarEl = document.getElementById('calendar-mobile');
       let events = [];
       
-      if (mobileCalendarEl) {
-        const mobileCalendar = FullCalendar.Calendar.getCalendar(mobileCalendarEl);
-        if (mobileCalendar) {
-          events = mobileCalendar.getEvents();
-        }
+      if (mobileCalendar) {
+        events = mobileCalendar.getEvents();
       }
       
       const dateEvents = events.filter(event => {

@@ -14612,6 +14612,10 @@ app.get('/api/classes', async (req, res) => {
           coachNames = 'Invalid coach data';
         }
       }
+      
+      // Log each row to see what's in the database
+      console.log('Row from database:', row);
+      
       return {
         ...row,
         coach_name: coachNames || 'No coach assigned'
@@ -14628,7 +14632,7 @@ app.get('/api/classes', async (req, res) => {
 
 app.post('/api/classes', async (req, res) => {
   try {
-    const { type, date, start_time, end_time, coach_ids, students, notes } = req.body;
+    const { type, date, start_time, end_time, coach_ids, students, notes, location } = req.body;
     
     if (!type || !date || !start_time || !end_time) {
       return res.status(400).json({ error: 'Missing required fields' });
@@ -14636,12 +14640,12 @@ app.post('/api/classes', async (req, res) => {
     
     const client = await pool.connect();
     const query = `
-      INSERT INTO classes (type, date, start_time, end_time, coach_ids, students, notes)
-      VALUES ($1, $2, $3, $4, $5, $6, $7)
+      INSERT INTO classes (type, date, start_time, end_time, coach_ids, students, notes, location)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
       RETURNING *
     `;
     const coachIdsJson = coach_ids ? JSON.stringify(coach_ids) : null;
-    const values = [type, date, start_time, end_time, coachIdsJson, students || null, notes || null];
+    const values = [type, date, start_time, end_time, coachIdsJson, students || null, notes || null, location || null];
     const result = await client.query(query, values);
     client.release();
     
@@ -14655,7 +14659,12 @@ app.post('/api/classes', async (req, res) => {
 app.put('/api/classes/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const { type, date, start_time, end_time, coach_ids, students, notes } = req.body;
+    const { type, date, start_time, end_time, coach_ids, students, notes, location } = req.body;
+    
+    console.log('PUT /api/classes/:id - Updating class:', id);
+    console.log('Request body:', req.body);
+    console.log('Date being updated to:', date);
+    console.log('Location being updated to:', location);
     
     if (!type || !date || !start_time || !end_time) {
       return res.status(400).json({ error: 'Missing required fields' });
@@ -14664,12 +14673,12 @@ app.put('/api/classes/:id', async (req, res) => {
     const client = await pool.connect();
     const query = `
       UPDATE classes 
-      SET type = $1, date = $2, start_time = $3, end_time = $4, coach_ids = $5, students = $6, notes = $7, updated_at = CURRENT_TIMESTAMP
-      WHERE id = $8
+      SET type = $1, date = $2, start_time = $3, end_time = $4, coach_ids = $5, students = $6, notes = $7, location = $8, updated_at = CURRENT_TIMESTAMP
+      WHERE id = $9
       RETURNING *
     `;
     const coachIdsJson = coach_ids ? JSON.stringify(coach_ids) : null;
-    const values = [type, date, start_time, end_time, coachIdsJson, students || null, notes || null, id];
+    const values = [type, date, start_time, end_time, coachIdsJson, students || null, notes || null, location || null, id];
     const result = await client.query(query, values);
     client.release();
     
@@ -14677,6 +14686,7 @@ app.put('/api/classes/:id', async (req, res) => {
       return res.status(404).json({ error: 'Class not found' });
     }
     
+    console.log('Updated class result:', result.rows[0]);
     res.json(result.rows[0]);
   } catch (err) {
     console.error('Error updating class:', err);

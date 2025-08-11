@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calendar Test</title>
+  
+  <!-- FullCalendar CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <style>
+    .test-event {
+      background: #dc2626 !important;
+      color: white !important;
+      padding: 4px 8px !important;
+      border-radius: 4px !important;
+      font-size: 12px !important;
+      font-weight: bold !important;
+    }
+  </style>
+</head>
+<body class="p-8">
+  <h1 class="text-2xl font-bold mb-4">Calendar Test</h1>
+  
+  <div id="calendar" class="max-w-4xl mx-auto"></div>
+  
+  <!-- FullCalendar JS -->
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
+  
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const calendarEl = document.getElementById('calendar');
+      
+      const calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        headerToolbar: {
+          left: 'prev,next today',
+          center: 'title',
+          right: ''
+        },
+        height: 'auto',
+        events: [
+          {
+            id: 'test1',
+            title: 'High Performance',
+            start: new Date().toISOString().split('T')[0] + 'T10:00:00',
+            end: new Date().toISOString().split('T')[0] + 'T12:00:00',
+            className: 'test-event'
+          },
+          {
+            id: 'test2',
+            title: 'Red Ball',
+            start: new Date().toISOString().split('T')[0] + 'T14:00:00',
+            end: new Date().toISOString().split('T')[0] + 'T15:00:00',
+            className: 'test-event'
+          },
+          {
+            id: 'test3',
+            title: 'Private Lesson',
+            start: new Date().toISOString().split('T')[0] + 'T16:00:00',
+            end: new Date().toISOString().split('T')[0] + 'T17:00:00',
+            className: 'test-event'
+          }
+        ],
+        eventContent: function(arg) {
+          return {
+            html: `
+              <div style="background: #dc2626; color: white; padding: 6px; border-radius: 4px; display: block; min-height: 20px; text-align: center; font-weight: bold; font-size: 12px; line-height: 1.2;">
+                ${arg.event.title}
+              </div>
+            `
+          };
+        }
+      });
+      
+      calendar.render();
+      
+      console.log('Test calendar rendered');
+      console.log('Events:', calendar.getEvents());
+    });
+  </script>
+</body>
+</html> 
