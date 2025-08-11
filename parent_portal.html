@@ -892,10 +892,10 @@
         // Initialize or re-initialize calendar data, filtered by currentActiveStudentId
         await initializeCalendarData(currentActiveStudentId);
         
-        // Populate package cards for dashboard if they exist
-        if (userPackagesData && userPackagesData.length > 0) {
-          populateDashboardPackageCards();
-        } 
+        // Package cards are already populated by renderPage function above
+        // if (userPackagesData && userPackagesData.length > 0) {
+        //   populateDashboardPackageCards();
+        // } 
 
         // Setup event listeners for the calendar controls (moved from the deleted second renderPage)
         const prevMonthButton = document.getElementById('prev-month');
