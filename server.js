@@ -6823,14 +6823,27 @@ app.post('/api/register', async (req, res) => {
       [first_name, last_name, email, phone, username, hash]
     );
     const userId = userInsert.rows[0].id;
+    console.log('🔍 [REGISTRATION DEBUG] User created with ID:', userId);
+    console.log('🔍 [REGISTRATION DEBUG] Students data:', students);
+    
     if (students && students.length) {
-      const studentInsertPromises = students.map(student =>
-        client.query(
-          `INSERT INTO students (parent_id, user_id, name, relationship) VALUES ($1, $1, $2, $3)`, 
+      console.log('🔍 [REGISTRATION DEBUG] Creating students...');
+      const studentInsertPromises = students.map(student => {
+        console.log('🔍 [REGISTRATION DEBUG] Creating student:', {
+          parent_id: userId,
+          user_id: userId,
+          name: student.name,
+          relationship: student.relationship
+        });
+        return client.query(
+          `INSERT INTO students (parent_id, user_id, name, relationship) VALUES ($1, $1, $2, $3) RETURNING id, name, user_id`, 
           [userId, student.name, student.relationship]
-        )
-      );
-      await Promise.all(studentInsertPromises);
+        );
+      });
+      const studentResults = await Promise.all(studentInsertPromises);
+      console.log('🔍 [REGISTRATION DEBUG] Students created:', studentResults.map(result => result.rows[0]));
+    } else {
+      console.log('🔍 [REGISTRATION DEBUG] No students to create');
     }
     await client.query('COMMIT');
     
