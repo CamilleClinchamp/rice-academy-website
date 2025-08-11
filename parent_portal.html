@@ -2292,11 +2292,13 @@
       
       // Find the package by ID since index is unreliable
       let selectedPkg;
-      console.log('🔍 [updatePackageDetails] Looking for packageId:', packageId);
+      console.log('🔍 [updatePackageDetails] Looking for packageId:', packageId, 'type:', typeof packageId);
       console.log('🔍 [updatePackageDetails] Available package IDs:', studentFilteredPackages.map(pkg => pkg.id));
       
       if (packageId) {
-        selectedPkg = studentFilteredPackages.find(pkg => pkg.id === packageId);
+        // Convert packageId to number for comparison since it might come as string from onclick
+        const numericPackageId = parseInt(packageId);
+        selectedPkg = studentFilteredPackages.find(pkg => pkg.id === numericPackageId);
         console.log('🔍 [updatePackageDetails] Found package by ID:', selectedPkg);
       } else if (index !== undefined && index !== null && index < studentFilteredPackages.length) {
         selectedPkg = studentFilteredPackages[index];
