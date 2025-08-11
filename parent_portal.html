@@ -2137,12 +2137,10 @@ let packageRemainingLessons = {}; // Stores remaining lessons for each package: 
 
     function updateNewCalendarUI() { 
       const remainingClassesEl = document.getElementById("remaining-classes");
-      const expirationDateEl = document.getElementById("expiration-date");
-      const expiringSoonEl = document.getElementById("expiring-soon");
       const saveButtonEl = document.getElementById("save-button");
       const reminderToggleEl = document.getElementById("reminder-toggle");
 
-      if (!remainingClassesEl || !expirationDateEl || !expiringSoonEl || !saveButtonEl || !reminderToggleEl) {
+      if (!remainingClassesEl || !saveButtonEl || !reminderToggleEl) {
         console.warn("One or more calendar UI elements for update not found.");
         return;
       }
@@ -2152,17 +2150,6 @@ let packageRemainingLessons = {}; // Stores remaining lessons for each package: 
       if (studentState) {
         const currentDisplayableRemaining = Math.max(0, studentState.remainingLessons - studentState.selectedDays.length);
         remainingClassesEl.textContent = studentState.remainingLessons > 0 || studentState.selectedDays.length > 0 ? currentDisplayableRemaining : '--';
-        
-        if (studentState.expirationDate) {
-            expirationDateEl.textContent = new Date(studentState.expirationDate).toLocaleDateString();
-            const expiry = new Date(studentState.expirationDate);
-            const today = new Date(); today.setHours(0,0,0,0);
-            const diffDays = Math.ceil((expiry - today) / (1000 * 60 * 60 * 24));
-            expiringSoonEl.classList.toggle("hidden", !(diffDays >= 0 && diffDays <= 7));
-        } else {
-            expirationDateEl.textContent = '--/--/----';
-            expiringSoonEl.classList.add("hidden");
-        }
         
         const hasNewSelections = studentState.selectedDays.some(d => !studentState.previouslySavedDates.includes(d));
         const hasSelectionsToRemove = studentState.previouslySavedDates.some(d => !studentState.selectedDays.includes(d));
@@ -2174,8 +2161,6 @@ let packageRemainingLessons = {}; // Stores remaining lessons for each package: 
         }`;
       } else { // No student selected or no state
         remainingClassesEl.textContent = '--';
-        expirationDateEl.textContent = '--/--/----';
-        expiringSoonEl.classList.add("hidden");
         saveButtonEl.disabled = true;
         saveButtonEl.className = `px-4 py-2 rounded-md text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors bg-gray-300 cursor-not-allowed`;
       }
