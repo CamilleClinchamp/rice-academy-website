@@ -2290,14 +2290,20 @@
       console.log('🔍 [updatePackageDetails] index:', index);
       console.log('🔍 [updatePackageDetails] studentFilteredPackages.length:', studentFilteredPackages.length);
       
-      // Find the package by ID if index is not reliable
+      // Find the package by ID since index is unreliable
       let selectedPkg;
-      if (packageId && (index === undefined || index === null || index >= studentFilteredPackages.length)) {
+      console.log('🔍 [updatePackageDetails] Looking for packageId:', packageId);
+      console.log('🔍 [updatePackageDetails] Available package IDs:', studentFilteredPackages.map(pkg => pkg.id));
+      
+      if (packageId) {
         selectedPkg = studentFilteredPackages.find(pkg => pkg.id === packageId);
         console.log('🔍 [updatePackageDetails] Found package by ID:', selectedPkg);
-      } else {
+      } else if (index !== undefined && index !== null && index < studentFilteredPackages.length) {
         selectedPkg = studentFilteredPackages[index];
         console.log('🔍 [updatePackageDetails] Using package by index:', selectedPkg);
+      } else {
+        console.log('🔍 [updatePackageDetails] No valid packageId or index, using first package');
+        selectedPkg = studentFilteredPackages[0];
       }
       console.log('🔍 [updatePackageDetails] selectedPkg:', selectedPkg);
       if (!selectedPkg || !selectedPkg.date_of_purchase) {
