@@ -1104,6 +1104,14 @@
 
         console.log('🔍 [PACKAGES TAB DEBUG] Filtered packages for current student:', studentFilteredPackages);
         console.log('🔍 [PACKAGES TAB DEBUG] ==========================================');
+        console.log('🔍 [PACKAGES TAB DEBUG] Package data details:', studentFilteredPackages.map(pkg => ({
+          id: pkg.id,
+          program: pkg.program,
+          package_name: pkg.package_name,
+          student_name: pkg.student_name,
+          total_lessons: pkg.total_lessons,
+          date_of_purchase: pkg.date_of_purchase
+        })));
 
         const currentStudentName = currentActiveStudentId && activeParentStudents.find(s => s.id === currentActiveStudentId)
                                  ? activeParentStudents.find(s => s.id === currentActiveStudentId).name
@@ -1148,9 +1156,7 @@
                         : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm'
                     }" onclick="selectPackage(${pkg.id}, ${index})">
                       <div class="flex items-center mb-3">
-                        <svg class="w-5 h-5 mr-2 ${isSelected ? 'text-blue-600' : 'text-gray-500'}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
-                        </svg>
+                        <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-5 h-5 mr-2">
                         <span class="font-semibold ${isSelected ? 'text-blue-900' : 'text-gray-900'}">${pkg.program || 'N/A'}</span>
                       </div>
                       <div class="mb-2">
@@ -1196,9 +1202,7 @@
               return `
                 <div class="bg-white p-6 rounded-lg shadow-md">
                   <div class="flex items-center mb-4">
-                    <svg class="w-6 h-6 mr-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
-                    </svg>
+                    <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-6 h-6 mr-3">
                     <h3 class="text-xl font-bold text-gray-900">${selectedPkg.program || 'N/A'} for ${studentNameForPackage}</h3>
                   </div>
                   
@@ -2339,9 +2343,7 @@
       if (detailsSection) {
         detailsSection.innerHTML = `
           <div class="flex items-center mb-4">
-            <svg class="w-6 h-6 mr-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
-            </svg>
+            <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-6 h-6 mr-3">
             <h3 class="text-xl font-bold text-gray-900">${selectedPkg.program || 'N/A'} for ${studentNameForPackage}</h3>
           </div>
           
@@ -2405,9 +2407,7 @@
               : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm'
           }" onclick="selectPackage(${pkg.id}, ${index})">
             <div class="flex items-center mb-3">
-              <svg class="w-5 h-5 mr-2 ${isSelected ? 'text-blue-600' : 'text-gray-500'}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
-              </svg>
+              <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-5 h-5 mr-2">
               <span class="font-semibold ${isSelected ? 'text-blue-900' : 'text-gray-900'}">${pkg.program || 'N/A'}</span>
             </div>
             <div class="mb-2">
