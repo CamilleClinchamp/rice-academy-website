@@ -916,6 +916,9 @@
         // Initialize or re-initialize calendar data, filtered by currentActiveStudentId
         await initializeCalendarData(currentActiveStudentId);
         
+        // Update package cards with current remaining credits after all data is loaded
+        updatePackageCards();
+        
         // Package cards are already populated by renderPage function above
         // if (userPackagesData && userPackagesData.length > 0) {
         //   populateDashboardPackageCards();
@@ -1027,7 +1030,10 @@
                     await refreshStudentRemainingLessons(currentActiveStudentId, true);
                     
                     // Re-render calendar which will use the updated studentState
-                    renderNewCalendar(); 
+                    renderNewCalendar();
+                    
+                    // Refresh package cards to show updated remaining credits
+                    updatePackageCards(); 
 
                 } catch (error) {
                     console.error('Error saving student schedule:', error);
@@ -1613,6 +1619,9 @@
       
       // Update calendar with selected package information
       await updateCalendarForSelectedPackage(packageId);
+      
+      // Update package cards to ensure they show current remaining credits
+      updatePackageCards();
     }
 
     function updatePackageCardStyles() {
@@ -1781,6 +1790,39 @@
           ` : ''}
         </div>
       `;
+    }
+
+    function updatePackageCards() {
+      // Update the remaining credits display on package cards
+      const packageCards = document.querySelectorAll('.package-card');
+      console.log(`🔍 [PARENT PORTAL] Updating ${packageCards.length} package cards`);
+      
+      packageCards.forEach(card => {
+        const packageId = parseInt(card.getAttribute('data-package-id'));
+        const package = userPackagesData.find(pkg => pkg.id === packageId);
+        
+        if (package) {
+          const remainingLessons = calculateRemainingLessons(package);
+          const creditsText = card.querySelector('.text-sm.font-medium');
+          
+          if (creditsText) {
+            const oldText = creditsText.textContent;
+            creditsText.textContent = `${remainingLessons} credits left`;
+            
+            // Update color based on remaining credits
+            creditsText.classList.remove('text-green-600', 'text-red-600', 'text-blue-800');
+            if (remainingLessons > 0) {
+              creditsText.classList.add('text-green-600');
+            } else {
+              creditsText.classList.add('text-red-600');
+            }
+            
+            console.log(`🔍 [PARENT PORTAL] Updated package ${packageId}: "${oldText}" → "${remainingLessons} credits left"`);
+          }
+        }
+      });
+      
+      console.log('🔍 [PARENT PORTAL] Finished updating package cards');
     }
 
     async function refreshStudentRemainingLessons(studentId, preserveActivePackageId = false) {
