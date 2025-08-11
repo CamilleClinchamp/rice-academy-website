@@ -305,6 +305,7 @@
     let userPackagesData = []; 
     let activeParentStudents = []; // Stores students with active packages for the filter buttons
     let studentSchedulesState = {}; // Stores selected days for each student: { studentId: ['YYYY-MM-DD', ...], ... }
+let packageRemainingLessons = {}; // Stores remaining lessons for each package: { packageId: remainingLessons, ... }
     let currentActiveStudentId = null; // ID of the currently selected student filter, null for "All" or default
     let selectedPackageId = null; // ID of the currently selected package
     
@@ -491,31 +492,45 @@
                       };
                     }
                     
-                    // Fetch actual remaining lessons for this student
+                    // Fetch actual remaining lessons for all packages of this student
                     try {
-                      // First, find the most recent active package for this student
                       const studentPackages = userPackagesData.filter(pkg => pkg.student_id === student.id);
+                      
+                      // Find the most recent active package for this student
                       const activePackage = studentPackages.find(pkg => 
                         pkg.package_ending_date === null || new Date(pkg.package_ending_date) >= new Date()
                       );
                       
-                      let url = `/api/parent/student-remaining-lessons/${student.id}`;
                       if (activePackage) {
-                        url += `?package_id=${activePackage.id}`;
                         studentSchedulesState[student.id].activePackageId = activePackage.id;
                       }
                       
-                      const remainingLessonsResponse = await fetch(url, {
-                        credentials: 'include'
-                      });
+                      // Fetch remaining lessons for each package
+                      for (const pkg of studentPackages) {
+                        try {
+                          const url = `/api/parent/student-remaining-lessons/${student.id}?package_id=${pkg.id}`;
+                          const remainingLessonsResponse = await fetch(url, {
+                            credentials: 'include'
+                          });
+                          
+                          if (remainingLessonsResponse.ok) {
+                            const remainingData = await remainingLessonsResponse.json();
+                            packageRemainingLessons[pkg.id] = remainingData.remaining_lessons;
+                            console.log(`🔍 [PARENT PORTAL] Loaded remaining lessons for package ${pkg.id}: ${remainingData.remaining_lessons}`);
+                          } else {
+                            console.warn(`Failed to fetch remaining lessons for package ${pkg.id}:`, remainingLessonsResponse.statusText);
+                            packageRemainingLessons[pkg.id] = pkg.total_lessons || 0; // Fallback
+                          }
+                        } catch (error) {
+                          console.error(`Error fetching remaining lessons for package ${pkg.id}:`, error);
+                          packageRemainingLessons[pkg.id] = pkg.total_lessons || 0; // Fallback
+                        }
+                      }
                       
-                      if (remainingLessonsResponse.ok) {
-                        const remainingData = await remainingLessonsResponse.json();
-                        studentSchedulesState[student.id].remainingLessons = remainingData.remaining_lessons;
-                        // Keep the package ID we found locally, don't overwrite with server response
-                        console.log(`🔍 [PARENT PORTAL] Loaded remaining lessons for student ${student.id}: ${remainingData.remaining_lessons} (package ${studentSchedulesState[student.id].activePackageId})`);
-                      } else {
-                        console.warn(`Failed to fetch remaining lessons for student ${student.id}:`, remainingLessonsResponse.statusText);
+                      // Set the student's remaining lessons to the active package
+                      if (activePackage && packageRemainingLessons[activePackage.id] !== undefined) {
+                        studentSchedulesState[student.id].remainingLessons = packageRemainingLessons[activePackage.id];
+                        console.log(`🔍 [PARENT PORTAL] Set student ${student.id} remaining lessons to ${packageRemainingLessons[activePackage.id]} (package ${activePackage.id})`);
                       }
                     } catch (error) {
                       console.error(`Error fetching remaining lessons for student ${student.id}:`, error);
@@ -917,7 +932,7 @@
         await initializeCalendarData(currentActiveStudentId);
         
         // Update package cards with current remaining credits after all data is loaded
-        updatePackageCards();
+        await updatePackageCards();
         
         // Package cards are already populated by renderPage function above
         // if (userPackagesData && userPackagesData.length > 0) {
@@ -1033,7 +1048,7 @@
                     renderNewCalendar();
                     
                     // Refresh package cards to show updated remaining credits
-                    updatePackageCards(); 
+                    await updatePackageCards(); 
 
                 } catch (error) {
                     console.error('Error saving student schedule:', error);
@@ -1621,7 +1636,7 @@
       await updateCalendarForSelectedPackage(packageId);
       
       // Update package cards to ensure they show current remaining credits
-      updatePackageCards();
+      await updatePackageCards();
     }
 
     function updatePackageCardStyles() {
@@ -1792,10 +1807,28 @@
       `;
     }
 
-    function updatePackageCards() {
+    async function updatePackageCards() {
       // Update the remaining credits display on package cards
       const packageCards = document.querySelectorAll('.package-card');
       console.log(`🔍 [PARENT PORTAL] Updating ${packageCards.length} package cards`);
+      
+      // If we have a current active student, refresh the package data for that student
+      if (currentActiveStudentId) {
+        const studentPackages = userPackagesData.filter(pkg => pkg.student_id === currentActiveStudentId);
+        for (const pkg of studentPackages) {
+          try {
+            const url = `/api/parent/student-remaining-lessons/${currentActiveStudentId}?package_id=${pkg.id}`;
+            const response = await fetch(url, { credentials: 'include' });
+            if (response.ok) {
+              const data = await response.json();
+              packageRemainingLessons[pkg.id] = data.remaining_lessons;
+              console.log(`🔍 [PARENT PORTAL] Refreshed package ${pkg.id}: ${data.remaining_lessons} credits`);
+            }
+          } catch (error) {
+            console.error(`Error refreshing package ${pkg.id}:`, error);
+          }
+        }
+      }
       
       packageCards.forEach(card => {
         const packageId = parseInt(card.getAttribute('data-package-id'));
@@ -1843,6 +1876,10 @@
           const data = await response.json();
           if (studentSchedulesState[studentId]) {
             studentSchedulesState[studentId].remainingLessons = data.remaining_lessons;
+            // Update the package-specific data
+            if (data.package_id) {
+              packageRemainingLessons[data.package_id] = data.remaining_lessons;
+            }
             // Only update activePackageId if we're not preserving it (e.g., during initial load)
             if (!preserveActivePackageId) {
               studentSchedulesState[studentId].activePackageId = data.package_id;
@@ -2445,20 +2482,13 @@
         return 0;
       }
       
-      let remainingLessons = pkg.total_lessons || 0;
-      
-      // If we have a current active student and this package matches their active package,
-      // use the actual remaining lessons from the database
-      if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId] && pkg.id === studentSchedulesState[currentActiveStudentId].activePackageId) {
-        remainingLessons = studentSchedulesState[currentActiveStudentId].remainingLessons;
-      } else if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId]) {
-        // For other packages of the same student, try to find their actual remaining lessons
-        // This is a fallback for when the package doesn't match the active package
-        remainingLessons = studentSchedulesState[currentActiveStudentId].remainingLessons;
+      // First, check if we have the actual remaining lessons for this package
+      if (packageRemainingLessons[pkg.id] !== undefined) {
+        return Math.max(0, Math.min(packageRemainingLessons[pkg.id], pkg.total_lessons || 0));
       }
       
-      // Ensure remaining lessons never exceeds total lessons and is never negative
-      return Math.max(0, Math.min(remainingLessons, pkg.total_lessons || 0));
+      // Fallback: use total lessons if we don't have the actual data
+      return pkg.total_lessons || 0;
     }
 
     function updatePackageDetails(packageId, index) {
