@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Horizontal Scroll Package Cards Demo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Enhanced horizontal scrolling container */
+    .horizontal-scroll-container {
+      width: 100%;
+      max-width: 100%;
+      overflow: hidden;
+      position: relative;
+    }
+    
+    .horizontal-scroll-content {
+      display: flex;
+      gap: 1rem;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none; /* Firefox */
+      -ms-overflow-style: none; /* IE and Edge */
+      padding: 0.5rem 0;
+    }
+    
+    .horizontal-scroll-content::-webkit-scrollbar {
+      display: none; /* Chrome, Safari, Opera */
+    }
+    
+    /* Enhanced package card styling */
+    .package-card {
+      min-width: 288px; /* w-72 = 18rem = 288px */
+      max-width: 288px;
+      flex-shrink: 0;
+      scroll-snap-align: start;
+      transition: all 0.2s ease-in-out;
+    }
+    
+    /* Ensure page never gets horizontal scrollbar */
+    body {
+      overflow-x: hidden;
+      max-width: 100vw;
+    }
+    
+    /* Main content container constraints */
+    .main-content {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+    
+    /* Scroll indicators */
+    .scroll-indicator {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 30px;
+      height: 30px;
+      background: rgba(0, 0, 0, 0.5);
+      color: white;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 10;
+      opacity: 0.7;
+      transition: opacity 0.2s;
+    }
+    
+    .scroll-indicator:hover {
+      opacity: 1;
+    }
+    
+    .scroll-indicator.left {
+      left: 10px;
+    }
+    
+    .scroll-indicator.right {
+      right: 10px;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gray-100">
+  <div class="container mx-auto px-4 py-8 main-content">
+    <h1 class="text-3xl font-bold text-gray-900 mb-8">Package Cards Horizontal Scroll Demo</h1>
+    
+    <!-- Package Selection Cards -->
+    <div class="mb-8">
+      <h2 class="text-xl font-bold text-gray-900 mb-4">Select Package for Scheduling</h2>
+      <div class="horizontal-scroll-container border border-gray-200 rounded-lg bg-gray-50 p-4">
+        <div id="packageCardsContainer" class="horizontal-scroll-content">
+          <!-- Package cards will be populated by JavaScript -->
+        </div>
+        <div class="scroll-indicator left" onclick="scrollPackages('left')" style="display: none;">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+          </svg>
+        </div>
+        <div class="scroll-indicator right" onclick="scrollPackages('right')" style="display: none;">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Instructions -->
+    <div class="bg-white p-6 rounded-lg shadow-md">
+      <h3 class="text-lg font-semibold mb-4">Features Implemented:</h3>
+      <ul class="space-y-2 text-gray-700">
+        <li>✅ Package cards arranged in a single horizontal row</li>
+        <li>✅ Row can be scrolled horizontally without affecting the rest of the page</li>
+        <li>✅ Page never gets a global horizontal scrollbar</li>
+        <li>✅ Scrollbars are hidden for a cleaner look, but still allow scrolling</li>
+        <li>✅ Scroll-snap implemented so cards snap neatly into place when swiped</li>
+        <li>✅ Works on both desktop (trackpad/mouse) and mobile (swipe gestures)</li>
+        <li>✅ Optional scroll indicators for better UX</li>
+      </ul>
+      
+      <div class="mt-6 p-4 bg-blue-50 rounded-lg">
+        <h4 class="font-semibold text-blue-900 mb-2">How to test:</h4>
+        <ul class="text-sm text-blue-800 space-y-1">
+          <li>• On desktop: Use mouse wheel, trackpad, or drag the scrollbar</li>
+          <li>• On mobile: Swipe left/right on the package cards area</li>
+          <li>• Try resizing the browser window to see responsive behavior</li>
+          <li>• Notice how the page never gets a horizontal scrollbar</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Sample package data
+    const packages = [
+      {
+        id: 1,
+        student_name: "Emma Johnson",
+        program: "Junior Tennis",
+        package_name: "Junior Package",
+        total_lessons: 12,
+        remaining_lessons: 8
+      },
+      {
+        id: 2,
+        student_name: "Michael Chen",
+        program: "Advanced Tennis",
+        package_name: "Advanced Package",
+        total_lessons: 8,
+        remaining_lessons: 3
+      },
+      {
+        id: 3,
+        student_name: "Sarah Williams",
+        program: "Beginner Tennis",
+        package_name: "Beginner Package",
+        total_lessons: 16,
+        remaining_lessons: 12
+      },
+      {
+        id: 4,
+        student_name: "Alex Rodriguez",
+        program: "Elite Tennis",
+        package_name: "Elite Package",
+        total_lessons: 20,
+        remaining_lessons: 15
+      },
+      {
+        id: 5,
+        student_name: "Jessica Lee",
+        program: "Intermediate Tennis",
+        package_name: "Intermediate Package",
+        total_lessons: 14,
+        remaining_lessons: 7
+      },
+      {
+        id: 6,
+        student_name: "David Kim",
+        program: "Pro Tennis",
+        package_name: "Pro Package",
+        total_lessons: 24,
+        remaining_lessons: 18
+      },
+      {
+        id: 7,
+        student_name: "Maria Garcia",
+        program: "Youth Tennis",
+        package_name: "Youth Package",
+        total_lessons: 10,
+        remaining_lessons: 5
+      },
+      {
+        id: 8,
+        student_name: "James Wilson",
+        program: "Senior Tennis",
+        package_name: "Senior Package",
+        total_lessons: 18,
+        remaining_lessons: 11
+      }
+    ];
+
+    // Populate package cards
+    function populatePackageCards() {
+      const container = document.getElementById('packageCardsContainer');
+      let html = '';
+      
+      packages.forEach((pkg, index) => {
+        const isSelected = index === 0; // First package selected by default
+        const creditsColor = pkg.remaining_lessons > 0 ? 'text-green-600' : 'text-red-600';
+        
+        html += `
+          <div class="package-card bg-white p-4 rounded-lg border-2 cursor-pointer transition-all duration-200 hover:shadow-md ${
+            isSelected 
+              ? 'border-blue-500 bg-blue-50 shadow-md' 
+              : 'border-gray-200 hover:border-gray-300'
+          }" onclick="selectPackage(${pkg.id}, ${index})">
+            <div class="flex items-center mb-3">
+              <svg class="w-6 h-6 mr-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+              </svg>
+              <span class="font-semibold ${isSelected ? 'text-blue-900' : 'text-gray-900'}">${pkg.program}</span>
+            </div>
+            <div class="mb-2">
+              <p class="text-sm ${isSelected ? 'text-blue-700' : 'text-gray-600'}">${pkg.student_name}</p>
+              <p class="text-xs ${isSelected ? 'text-blue-600' : 'text-gray-500'}">${pkg.package_name}</p>
+            </div>
+            <div class="text-right">
+              <p class="text-sm font-medium ${isSelected ? 'text-blue-800' : creditsColor}">
+                ${pkg.remaining_lessons} credits left
+              </p>
+            </div>
+          </div>
+        `;
+      });
+      
+      container.innerHTML = html;
+      
+      // Add scroll event listener to update indicators
+      container.addEventListener('scroll', updateScrollIndicators);
+      
+      // Initial update of scroll indicators
+      setTimeout(updateScrollIndicators, 100);
+    }
+
+    // Package selection function
+    function selectPackage(packageId, index) {
+      // Update all package cards to remove selected state
+      const packageCards = document.querySelectorAll('.package-card');
+      packageCards.forEach(card => {
+        card.classList.remove('border-blue-500', 'bg-blue-50', 'shadow-md');
+        card.classList.add('border-gray-200', 'bg-white');
+        
+        // Update text colors
+        const programText = card.querySelector('.font-semibold');
+        const studentText = card.querySelector('.text-sm');
+        const packageText = card.querySelector('.text-xs');
+        const creditsText = card.querySelector('.text-sm.font-medium');
+        
+        if (programText) programText.classList.remove('text-blue-900');
+        if (studentText) studentText.classList.remove('text-blue-700');
+        if (packageText) packageText.classList.remove('text-blue-600');
+        if (creditsText) creditsText.classList.remove('text-blue-800');
+        
+        programText?.classList.add('text-gray-900');
+        studentText?.classList.add('text-gray-600');
+        packageText?.classList.add('text-gray-500');
+        creditsText?.classList.add('text-green-600');
+      });
+      
+      // Select the clicked card
+      const selectedCard = packageCards[index];
+      if (selectedCard) {
+        selectedCard.classList.remove('border-gray-200', 'bg-white');
+        selectedCard.classList.add('border-blue-500', 'bg-blue-50', 'shadow-md');
+        
+        // Update text colors for selected card
+        const programText = selectedCard.querySelector('.font-semibold');
+        const studentText = selectedCard.querySelector('.text-sm');
+        const packageText = selectedCard.querySelector('.text-xs');
+        const creditsText = selectedCard.querySelector('.text-sm.font-medium');
+        
+        if (programText) {
+          programText.classList.remove('text-gray-900');
+          programText.classList.add('text-blue-900');
+        }
+        if (studentText) {
+          studentText.classList.remove('text-gray-600');
+          studentText.classList.add('text-blue-700');
+        }
+        if (packageText) {
+          packageText.classList.remove('text-gray-500');
+          packageText.classList.add('text-blue-600');
+        }
+        if (creditsText) {
+          creditsText.classList.remove('text-green-600');
+          creditsText.classList.add('text-blue-800');
+        }
+      }
+      
+      console.log(`Selected package: ${packageId}`);
+    }
+
+    // Scroll functions
+    function scrollPackages(direction) {
+      const container = document.getElementById('packageCardsContainer');
+      if (!container) return;
+      
+      const scrollAmount = 300; // Scroll by one card width + gap
+      const currentScroll = container.scrollLeft;
+      
+      if (direction === 'left') {
+        container.scrollTo({
+          left: currentScroll - scrollAmount,
+          behavior: 'smooth'
+        });
+      } else {
+        container.scrollTo({
+          left: currentScroll + scrollAmount,
+          behavior: 'smooth'
+        });
+      }
+    }
+
+    function updateScrollIndicators() {
+      const container = document.getElementById('packageCardsContainer');
+      const leftIndicator = document.querySelector('.scroll-indicator.left');
+      const rightIndicator = document.querySelector('.scroll-indicator.right');
+      
+      if (!container || !leftIndicator || !rightIndicator) return;
+      
+      const isAtStart = container.scrollLeft === 0;
+      const isAtEnd = container.scrollLeft + container.clientWidth >= container.scrollWidth;
+      
+      leftIndicator.style.display = isAtStart ? 'none' : 'flex';
+      rightIndicator.style.display = isAtEnd ? 'none' : 'flex';
+    }
+
+    // Initialize when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+      populatePackageCards();
+    });
+  </script>
+</body>
+</html> 

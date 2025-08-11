@@ -80,6 +80,123 @@
     .scrollbar-hide::-webkit-scrollbar {
       display: none;  /* Safari and Chrome */
     }
+    
+    /* Package cards container styling */
+    .package-cards-container {
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none; /* Firefox */
+      -ms-overflow-style: none; /* IE and Edge */
+    }
+    
+    .package-cards-container::-webkit-scrollbar {
+      display: none; /* Chrome, Safari, Opera */
+    }
+    
+    /* Ensure package cards don't extend beyond screen */
+    .package-card {
+      min-width: 288px; /* w-72 = 18rem = 288px */
+      max-width: 288px;
+      flex-shrink: 0;
+      scroll-snap-align: start;
+    }
+    
+    /* Container constraints to prevent page overflow */
+    .package-cards-wrapper {
+      width: 100%;
+      max-width: 100%;
+      overflow: hidden;
+    }
+    
+    /* Ensure main content doesn't overflow */
+    main#pageContent {
+      max-width: 100vw;
+      overflow-x: hidden;
+    }
+    
+    /* Ensure the dashboard content is constrained */
+    .space-y-6 {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+    
+    /* Enhanced horizontal scrolling container */
+    .horizontal-scroll-container {
+      width: 100%;
+      max-width: 100%;
+      overflow: hidden;
+      position: relative;
+    }
+    
+    .horizontal-scroll-content {
+      display: flex;
+      gap: 1rem;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none; /* Firefox */
+      -ms-overflow-style: none; /* IE and Edge */
+      padding: 0.5rem 0;
+    }
+    
+    .horizontal-scroll-content::-webkit-scrollbar {
+      display: none; /* Chrome, Safari, Opera */
+    }
+    
+    /* Enhanced package card styling */
+    .package-card {
+      min-width: 288px; /* w-72 = 18rem = 288px */
+      max-width: 288px;
+      flex-shrink: 0;
+      scroll-snap-align: start;
+      transition: all 0.2s ease-in-out;
+    }
+    
+    /* Ensure page never gets horizontal scrollbar */
+    body {
+      overflow-x: hidden;
+      max-width: 100vw;
+    }
+    
+    /* Main content container constraints */
+    .main-content {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+    
+    /* Scroll indicators */
+    .scroll-indicator {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 30px;
+      height: 30px;
+      background: rgba(0, 0, 0, 0.5);
+      color: white;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 10;
+      opacity: 0.7;
+      transition: opacity 0.2s;
+    }
+    
+    .scroll-indicator:hover {
+      opacity: 1;
+    }
+    
+    .scroll-indicator.left {
+      left: 10px;
+    }
+    
+    .scroll-indicator.right {
+      right: 10px;
+    }
   </style>
 </head>
 <body class="min-h-screen bg-gray-100 flex">
@@ -143,7 +260,7 @@
   </aside>
 
   <!-- Main Content -->
-  <div class="flex-1 flex flex-col md:ml-64">
+  <div class="flex-1 flex flex-col md:ml-64 main-content">
     <!-- Header -->
     <header class="bg-white shadow-sm">
       <div class="flex justify-between items-center px-6 py-4">
@@ -165,7 +282,7 @@
     </header>
 
     <!-- Page Content -->
-    <main id="pageContent" class="flex-1 p-6 overflow-auto">
+    <main id="pageContent" class="flex-1 p-6 overflow-auto" style="max-width: 100%; overflow-x: hidden;">
       <!-- Default Dashboard will load here -->
     </main>
   </div>
@@ -213,6 +330,8 @@
 
 
 
+
+
     function toggleSidebar() {
       isSidebarOpen = !isSidebarOpen;
       sidebar.classList.toggle('translate-x-0');
@@ -256,6 +375,41 @@
         console.error('❌ Error fixing students:', error);
       }
     };
+
+    // Package scrolling functions
+    function scrollPackages(direction) {
+      const container = document.getElementById('studentFilterButtonsContainer');
+      if (!container) return;
+      
+      const scrollAmount = 284; // Scroll by one card width (280px) + gap (4px)
+      const currentScroll = container.scrollLeft;
+      
+      if (direction === 'left') {
+        container.scrollTo({
+          left: currentScroll - scrollAmount,
+          behavior: 'smooth'
+        });
+      } else {
+        container.scrollTo({
+          left: currentScroll + scrollAmount,
+          behavior: 'smooth'
+        });
+      }
+    }
+
+    function updateScrollIndicators() {
+      const container = document.getElementById('studentFilterButtonsContainer');
+      const leftIndicator = document.querySelector('.scroll-indicator.left');
+      const rightIndicator = document.querySelector('.scroll-indicator.right');
+      
+      if (!container || !leftIndicator || !rightIndicator) return;
+      
+      const isAtStart = container.scrollLeft === 0;
+      const isAtEnd = container.scrollLeft + container.clientWidth >= container.scrollWidth;
+      
+      leftIndicator.style.display = isAtStart ? 'none' : 'flex';
+      rightIndicator.style.display = isAtEnd ? 'none' : 'flex';
+    }
 
     // Initialize with dashboard
     document.addEventListener('DOMContentLoaded', async () => {
@@ -342,6 +496,14 @@
                 activeParentStudents = [];
               }
 
+              // No fallback data if API calls failed
+              if (userPackagesData.length === 0) {
+                console.log('No user packages data available');
+              }
+              if (activeParentStudents.length === 0) {
+                console.log('No active parent students data available');
+              }
+
             } else { // User is admin or coach, or not a parent
               userPackagesData = []; // Admins/coaches don't have "parent" packages
             }
@@ -365,8 +527,9 @@
             }
 
           } else { // User not logged in
-            console.warn('User not logged in.');
-            // Potentially redirect to login: window.location.href = 'login.html';
+            console.warn('User not logged in. No data available.');
+            userPackagesData = [];
+            activeParentStudents = [];
           }
         } else { // Failed to fetch session
           console.warn('❌ [PARENT PORTAL] Failed to fetch session data.');
@@ -389,6 +552,11 @@
             // Optionally redirect to login or show a message
             // window.location.href = 'login.html';
           }
+          
+          // Session fetch failed - no fallback data
+          console.log('Session fetch failed - no data available');
+          userPackagesData = [];
+          activeParentStudents = [];
         }
 
         // Fetch general packages data - common to both blocks
@@ -397,7 +565,7 @@
           packagesData = await res.json(); 
         } catch (err) {
           console.error("Failed to load packages data:", err);
-          // packagesData remains [] if fetch fails
+          packagesData = [];
         }
 
       } catch (error) {
@@ -487,9 +655,29 @@
             
 
             
-            <!-- Student Filter Buttons -->
-            <div id="studentFilterButtonsContainer" class="mb-4">
-              <!-- Buttons will be injected here by renderPage -->
+            <!-- Package Selection Cards -->
+            <div class="mb-6">
+              <h3 class="text-lg font-bold text-gray-900 mb-4">Select Package for Scheduling</h3>
+              <div class="horizontal-scroll-container border border-gray-200 rounded-lg bg-gray-50 p-4">
+                <div id="studentFilterButtonsContainer" class="horizontal-scroll-content">
+                  <!-- Package cards will be injected here by renderPage -->
+                </div>
+                <div class="scroll-indicator left" onclick="scrollPackages('left')" style="display: none;">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                  </svg>
+                </div>
+                <div class="scroll-indicator right" onclick="scrollPackages('right')" style="display: none;">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- Selected Package Details -->
+            <div id="selectedPackageDetails" class="mb-6">
+              <!-- Package details will be shown here when a card is selected -->
             </div>
             
 
@@ -584,33 +772,132 @@
             dynamicWelcomeMessageElement.textContent = `Welcome back, ${userName}!`;
         }
 
-        // Populate Student Filter Buttons for Tennis Class Scheduler
+        // Populate Package Cards for Tennis Class Scheduler
         const studentFilterButtonsContainer = document.getElementById('studentFilterButtonsContainer');
-        console.log('[RenderPage] Populating student filter buttons. activeParentStudents:', JSON.parse(JSON.stringify(activeParentStudents))); // DEBUG LOG
-        if (studentFilterButtonsContainer && activeParentStudents && activeParentStudents.length > 0) {
-          let studentButtonsHTML = '<span class="mr-2 font-semibold text-gray-700">View Schedule For:</span>';
-          // "All Students" / Overview button - behavior TBD, for now, it means no specific student selected
-          // studentButtonsHTML += `
-          //   <button 
-          //     onclick="handleStudentFilterClick(null)" 
-          //     class="px-3 py-1.5 mr-2 mb-2 text-xs font-medium rounded-full transition-colors shadow-sm
-          //            ${currentActiveStudentId === null ? 'bg-blue-600 text-white hover:bg-blue-700 ring-2 ring-blue-300' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}">
-          //     Parent Overview
-          //   </button>`;
-          activeParentStudents.forEach(student => {
-            if (student && student.id !== null && student.name !== null) {
-              studentButtonsHTML += `
-                <button 
-                  onclick="handleStudentFilterClick(${student.id})" 
-                  class="px-3 py-1.5 mr-2 mb-2 text-xs font-medium rounded-full transition-colors shadow-sm
-                         ${currentActiveStudentId === student.id ? 'bg-blue-600 text-white hover:bg-blue-700 ring-2 ring-blue-300' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}">
-                  ${student.name}
-                </button>`;
-            }
+        const selectedPackageDetailsContainer = document.getElementById('selectedPackageDetails');
+        console.log('[RenderPage] Populating package cards. activeParentStudents:', JSON.parse(JSON.stringify(activeParentStudents))); // DEBUG LOG
+        
+        // Use real data from API calls
+        if (!userPackagesData || userPackagesData.length === 0) {
+          console.log('No user packages data available for rendering');
+        }
+        if (!activeParentStudents || activeParentStudents.length === 0) {
+          console.log('No active parent students data available for rendering');
+        }
+        
+        if (studentFilterButtonsContainer && userPackagesData && userPackagesData.length > 0) {
+          // Filter packages for dashboard based on currentActiveStudentId
+          const dashboardFilteredPackages = userPackagesData.filter(pkg => {
+            if (currentActiveStudentId === null) return true;
+            return pkg.student_id === currentActiveStudentId;
           });
-          studentFilterButtonsContainer.innerHTML = studentButtonsHTML;
+          
+          if (dashboardFilteredPackages.length > 0) {
+            let packageCardsHTML = '';
+            dashboardFilteredPackages.forEach((pkg, index) => {
+              const purchaseDate = new Date(pkg.date_of_purchase);
+              let remainingLessons = pkg.total_lessons || 0;
+              if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId] && pkg.id === studentSchedulesState[currentActiveStudentId].activePackageId) {
+                remainingLessons = studentSchedulesState[currentActiveStudentId].remainingLessons;
+              } else if (currentActiveStudentId === null) {
+                const weeksPassed = Math.floor((new Date() - purchaseDate) / (1000 * 60 * 60 * 24 * 7));
+                remainingLessons = Math.max(0, (pkg.total_lessons || 0) - (weeksPassed * 4));
+              }
+              
+              const studentNameForPackage = pkg.student_name || activeParentStudents.find(s => s.id === pkg.student_id)?.name || 'N/A';
+              const isSelected = pkg.student_id === currentActiveStudentId;
+              const creditsColor = remainingLessons > 0 ? 'text-green-600' : 'text-red-600';
+              
+              packageCardsHTML += `
+                <div class="package-card bg-white p-4 rounded-lg border-2 cursor-pointer transition-all duration-200 hover:shadow-md" ${
+                  isSelected 
+                    ? 'border-blue-500 bg-blue-50 shadow-md' 
+                    : 'border-gray-200 hover:border-gray-300'
+                }" onclick="handleStudentFilterClick(${pkg.student_id})">
+                  <div class="flex items-center mb-3">
+                                         <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-6 h-6 mr-3">
+                    <span class="font-semibold ${isSelected ? 'text-blue-900' : 'text-gray-900'}">${pkg.program || 'Tennis Class'}</span>
+                  </div>
+                  <div class="mb-2">
+                    <p class="text-sm ${isSelected ? 'text-blue-700' : 'text-gray-600'}">${studentNameForPackage}</p>
+                  </div>
+                  <div class="text-right">
+                    <p class="text-sm font-medium ${isSelected ? 'text-blue-800' : creditsColor}">
+                      ${remainingLessons} credits left
+                    </p>
+                  </div>
+                </div>
+              `;
+            });
+            studentFilterButtonsContainer.innerHTML = packageCardsHTML;
+            
+            // Add scroll event listener to update indicators
+            studentFilterButtonsContainer.addEventListener('scroll', updateScrollIndicators);
+            
+            // Initial update of scroll indicators
+            setTimeout(updateScrollIndicators, 100);
+            
+            // Show selected package details
+            if (selectedPackageDetailsContainer && currentActiveStudentId) {
+              const selectedPackage = dashboardFilteredPackages.find(pkg => pkg.student_id === currentActiveStudentId);
+              if (selectedPackage) {
+                const purchaseDate = new Date(selectedPackage.date_of_purchase);
+                let remainingLessons = selectedPackage.total_lessons || 0;
+                if (studentSchedulesState[currentActiveStudentId] && selectedPackage.id === studentSchedulesState[currentActiveStudentId].activePackageId) {
+                  remainingLessons = studentSchedulesState[currentActiveStudentId].remainingLessons;
+                } else if (currentActiveStudentId === null) {
+                  const weeksPassed = Math.floor((new Date() - purchaseDate) / (1000 * 60 * 60 * 24 * 7));
+                  remainingLessons = Math.max(0, (selectedPackage.total_lessons || 0) - (weeksPassed * 4));
+                }
+                
+                const usedLessons = (selectedPackage.total_lessons || 0) - remainingLessons;
+                const expiryDate = selectedPackage.package_ending_date ? new Date(selectedPackage.package_ending_date) : null;
+                const studentNameForPackage = selectedPackage.student_name || activeParentStudents.find(s => s.id === selectedPackage.student_id)?.name || 'N/A';
+                
+                selectedPackageDetailsContainer.innerHTML = `
+                  <div class="bg-white p-6 rounded-lg shadow-md">
+                    <div class="flex items-center mb-4">
+                                           <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-6 h-6 mr-3">
+                      <h3 class="text-xl font-bold text-gray-900">${selectedPackage.program || 'Tennis Class'} for ${studentNameForPackage}</h3>
+                    </div>
+                    
+                    <!-- Credits Info -->
+                    <div class="grid grid-cols-3 gap-4 mb-4">
+                      <div class="text-center">
+                        <p class="text-sm text-gray-600">Total Credits</p>
+                        <p class="text-2xl font-bold text-gray-900">${selectedPackage.total_lessons || 0}</p>
+                      </div>
+                      <div class="text-center">
+                        <p class="text-sm text-gray-600">Used</p>
+                        <p class="text-2xl font-bold text-gray-900">${usedLessons}</p>
+                      </div>
+                      <div class="text-center">
+                        <p class="text-sm text-gray-600">Remaining</p>
+                        <p class="text-2xl font-bold text-green-600">${remainingLessons}</p>
+                      </div>
+                    </div>
+                    
+                    <!-- Expiration Date -->
+                    ${expiryDate ? `
+                      <div class="text-center">
+                        <p class="text-sm text-gray-500">Expires: ${expiryDate.toLocaleDateString()}</p>
+                      </div>
+                    ` : ''}
+                  </div>
+                `;
+              }
+            }
+          } else {
+            studentFilterButtonsContainer.innerHTML = '<p class="text-sm text-gray-500 col-span-full">No packages available for scheduling.</p>';
+            if (selectedPackageDetailsContainer) {
+              selectedPackageDetailsContainer.innerHTML = '';
+            }
+          }
         } else if (studentFilterButtonsContainer) {
-          studentFilterButtonsContainer.innerHTML = '<p class="text-sm text-gray-500">No students with active packages found for scheduling.</p>';
+          studentFilterButtonsContainer.innerHTML = '<p class="text-sm text-gray-500 col-span-full">No packages data available.</p>';
+          if (selectedPackageDetailsContainer) {
+            selectedPackageDetailsContainer.innerHTML = '';
+          }
         }
 
 
@@ -779,7 +1066,8 @@
               </div>
               
               <!-- Horizontal Scrollable Package Cards -->
-              <div class="flex overflow-x-auto gap-4 pb-4 scrollbar-hide" style="scrollbar-width: none; -ms-overflow-style: none;">
+              <div class="horizontal-scroll-container">
+                <div class="horizontal-scroll-content">
                 ${studentFilteredPackages.length > 0 ? studentFilteredPackages.map((pkg, index) => {
                   const purchaseDate = new Date(pkg.date_of_purchase);
                   let remainingLessons = pkg.total_lessons || 0;
@@ -795,7 +1083,7 @@
                   const creditsColor = remainingLessons > 0 ? 'text-green-600' : 'text-red-600';
                   
                   return `
-                    <div class="package-card flex-shrink-0 w-64 p-4 rounded-lg border-2 cursor-pointer transition-all duration-200 ${
+                    <div class="package-card p-4 rounded-lg border-2 cursor-pointer transition-all duration-200 ${
                       isSelected 
                         ? 'border-blue-500 bg-blue-50 shadow-md' 
                         : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm'
@@ -818,10 +1106,11 @@
                     </div>
                   `;
                 }).join('') : `
-                  <div class="flex-shrink-0 w-64 p-4 rounded-lg border-2 border-gray-200 bg-gray-50">
+                  <div class="package-card p-4 rounded-lg border-2 border-gray-200 bg-gray-50">
                     <p class="text-gray-500 text-center">No packages available</p>
                   </div>
                 `}
+                </div>
               </div>
             </div>
             
