@@ -858,11 +858,11 @@
             
             // Show selected package details
             if (selectedPackageDetailsContainer && selectedPackageId) {
-              updatePackageDetails();
+              updatePackageDetailsFromGlobal();
             } else if (selectedPackageDetailsContainer && dashboardFilteredPackages.length > 0) {
               // Set the first package as selected by default if no package is currently selected
               selectedPackageId = dashboardFilteredPackages[0].id;
-              updatePackageDetails();
+              updatePackageDetailsFromGlobal();
             }
           } else {
             studentFilterButtonsContainer.innerHTML = '<p class="text-sm text-gray-500 col-span-full">No packages available for scheduling.</p>';
@@ -1579,7 +1579,7 @@
       updatePackageCardStyles();
       
       // Update package details
-      updatePackageDetails();
+      updatePackageDetailsFromGlobal();
     }
 
     function updatePackageCardStyles() {
@@ -1639,7 +1639,7 @@
       });
     }
 
-    function updatePackageDetails() {
+    function updatePackageDetailsFromGlobal() {
       const selectedPackageDetailsContainer = document.getElementById('selectedPackageDetails');
       if (!selectedPackageDetailsContainer || !selectedPackageId) return;
       
