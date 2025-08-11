@@ -1783,6 +1783,12 @@ let packageRemainingLessons = {}; // Stores remaining lessons for each package: 
             </div>
           </div>
           
+          <!-- Expiration Date -->
+          ${expiryDate ? `
+            <div class="text-center">
+              <p class="text-sm text-gray-500">Expires: ${expiryDate.toLocaleDateString()}</p>
+            </div>
+          ` : ''}
 
         </div>
       `;
