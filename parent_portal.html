@@ -4353,14 +4353,22 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         const currentDate = new Date();
         currentDate.setHours(0, 0, 0, 0);
         const dayDate = new Date(dateStr);
+        // Allow same-day bookings by checking if the date is strictly before today
         const isPast = dayDate < currentDate;
+        
+
         const isSaved = currentSavedDates.includes(dateStr);
         
         // Check if we've reached the limit of remaining lessons (only for selection, not for viewing)
         const noMoreClassesCanBeSelected = currentRemainingLessons <= 0 || (currentSelectedDays.length >= currentRemainingLessons && !isSelected);
 
         // Days are only disabled for past dates, weekends, or saved dates - not for lack of credits
-        const isDisabled = !currentActiveStudentId || isSaved || isPast || isWeekend;
+        // Explicitly allow same-day bookings by checking if this is today's date
+        const todayStrDisabled = new Date().toISOString().split('T')[0];
+        const isToday = dateStr === todayStrDisabled;
+        const isDisabled = !currentActiveStudentId || isSaved || (isPast && !isToday) || isWeekend;
+        
+
         
         // Check if this day has been booked (saved)
         const isBooked = isSaved;
@@ -4435,6 +4443,8 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           currentDate.setHours(0, 0, 0, 0);
           const dayDate = new Date(day.dateStr);
           const isPast = dayDate < currentDate;
+          
+
 
           if (!day.date) {
             dayClasses += " invisible"; 
@@ -4788,6 +4798,8 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         if (day.date && !day.isBooked && !day.isSaved && !(day.isDisabled && !day.isSelected)) {
           dayEl.addEventListener("click", () => handleNewCalendarDateClick(day));
         }
+        
+
         calendarGridEl.appendChild(dayEl);
       });
       updateNewCalendarUI();
