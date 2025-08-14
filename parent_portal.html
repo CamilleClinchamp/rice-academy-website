@@ -4317,7 +4317,11 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         const dayOfWeek = currentDayObj.getDay();
         const isWeekend = dayOfWeek === 0; // Only Sunday is considered a weekend now
         const isSelected = currentSelectedDays.includes(dateStr);
-        const isPast = new Date(dateStr) < new Date().setHours(0, 0, 0, 0);
+        // Allow same-day bookings by using < (excludes today, so today is bookable)
+        const currentDate = new Date();
+        currentDate.setHours(0, 0, 0, 0);
+        const dayDate = new Date(dateStr);
+        const isPast = dayDate < currentDate;
         const isSaved = currentSavedDates.includes(dateStr);
         
         // Check if we've reached the limit of remaining lessons (only for selection, not for viewing)
@@ -4637,7 +4641,11 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
               renderer: 'svg',
               loop: false,
               autoplay: true,
-              path: 'images/Lock.json'
+              path: '/images/Lock.json'
+            }).addEventListener('data_failed', (error) => {
+              console.error('Failed to load Lottie animation:', error);
+              // Fallback: show a simple lock icon
+              bookedAnimationEl.innerHTML = '🔒';
             });
           }
         }
