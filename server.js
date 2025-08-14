@@ -15314,7 +15314,7 @@ app.get('/api/parent/booked-classes', async (req, res) => {
       FROM packages p
       LEFT JOIN students s ON p.student_id = s.id
       LEFT JOIN user_package_dates upd ON p.id = upd.package_id
-      LEFT JOIN classes c ON upd.selected_date = c.date AND c.type ILIKE '%' || p.program || '%'
+      LEFT JOIN classes c ON upd.selected_date = c.date
       WHERE p.email = $1 
         AND upd.selected_date IS NOT NULL
         ${filter === 'upcoming' ? 'AND c.date >= CURRENT_DATE' : 'AND c.date < CURRENT_DATE'}
@@ -15355,7 +15355,7 @@ app.get('/api/parent/booked-classes', async (req, res) => {
         FROM packages p
         LEFT JOIN students s ON p.student_id = s.id
         LEFT JOIN user_package_dates upd ON p.id = upd.package_id
-        LEFT JOIN classes c ON upd.selected_date = c.date AND c.type ILIKE '%' || p.program || '%'
+        LEFT JOIN classes c ON upd.selected_date = c.date
         WHERE p.user_id = $1 
           AND upd.selected_date IS NOT NULL
           ${filter === 'upcoming' ? 'AND c.date >= CURRENT_DATE' : 'AND c.date < CURRENT_DATE'}
