@@ -2862,6 +2862,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         // Update package cards with current remaining credits after all data is loaded
         await updatePackageCards();
         
+        // Ensure calendar data is properly loaded after all initialization
+        await ensureCalendarDataLoaded();
+        
 
         
         // Package cards are already populated by renderPage function above
@@ -4262,6 +4265,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         
         await renderNewCalendar(); // This will use studentSchedulesState[currentActiveStudentId]
         
+        // Ensure calendar is fully rendered with class data
+        await ensureCalendarDataLoaded();
+        
         // Hide loading state after successful render
         hideCalendarLoading();
 
@@ -4277,6 +4283,24 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         
         // Hide loading state even on error
         hideCalendarLoading();
+      }
+    }
+
+    async function ensureCalendarDataLoaded() {
+      // Ensure calendar class data is loaded and calendar is properly rendered
+      const year = newCalendarCurrentMonthDate.getFullYear();
+      const month = newCalendarCurrentMonthDate.getMonth();
+      
+      // If calendar data is not loaded, fetch it
+      if (!calendarClassData || Object.keys(calendarClassData).length === 0) {
+        console.log('🔍 [CALENDAR DEBUG] Ensuring calendar data is loaded...');
+        await fetchCalendarClassData(year, month);
+        
+        // Re-render calendar with the loaded data
+        if (calendarClassData && Object.keys(calendarClassData).length > 0) {
+          console.log('🔍 [CALENDAR DEBUG] Re-rendering calendar with loaded data...');
+          await renderNewCalendar();
+        }
       }
     }
 
@@ -4536,9 +4560,12 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           if (day.date && !isPast && !day.isBooked) {
             dayEl.addEventListener("click", () => openClassModal(day.dateStr));
           }
-          calendarGridEl.appendChild(dayEl);
-        });
-        updateNewCalendarUI();
+                  calendarGridEl.appendChild(dayEl);
+      });
+      updateNewCalendarUI();
+      
+      // Final check to ensure calendar is fully rendered
+      console.log('🔍 [CALENDAR DEBUG] Calendar render completed. Class data available:', Object.keys(calendarClassData || {}).length, 'dates');
         return;
       }
 
@@ -4548,6 +4575,15 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       const year = newCalendarCurrentMonthDate.getFullYear();
       const month = newCalendarCurrentMonthDate.getMonth();
       await fetchCalendarClassData(year, month);
+      
+      // Ensure calendar data is loaded before proceeding
+      if (!calendarClassData || Object.keys(calendarClassData).length === 0) {
+        console.log('🔍 [CALENDAR DEBUG] Calendar class data not loaded, retrying...');
+        await fetchCalendarClassData(year, month);
+        
+        // Add a small delay to ensure data is processed
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
       
       const days = generateCalendarDays();
       calendarGridEl.innerHTML = ""; // Clear previous grid
