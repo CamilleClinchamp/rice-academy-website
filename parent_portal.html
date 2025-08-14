@@ -3247,10 +3247,33 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         console.log('Booked classes data:', bookedClassesData);
         
         if (!bookedClassesData || bookedClassesData.length === 0) {
+          const currentFilter = localStorage.getItem('bookedClassesFilter') || 'upcoming';
+          const title = currentFilter === 'past' ? 'No Past Classes' : 'No Classes Booked';
+          const message = currentFilter === 'past' ? 'You haven\'t taken any classes yet.' : 'You haven\'t booked any classes yet.';
+          const buttonText = currentFilter === 'past' ? 'View Upcoming Classes' : 'Book Your First Class';
+          const buttonAction = currentFilter === 'past' ? 'setBookedClassesFilter(\'upcoming\')' : 'window.location.href=\'booking.html\'';
+          
           return `
             <div class="space-y-6">
               <div class="flex flex-col md:flex-row md:items-center md:justify-between">
                 <h2 class="text-2xl font-bold">Booked Classes</h2>
+                <div class="mt-4 md:mt-0 flex items-center space-x-4">
+                  <!-- Filter Tabs -->
+                  <div class="flex bg-gray-100 rounded-lg p-1">
+                    <button 
+                      onclick="setBookedClassesFilter('upcoming')" 
+                      class="px-4 py-2 text-sm font-medium rounded-md transition-colors ${currentFilter === 'upcoming' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'}"
+                    >
+                      Upcoming
+                    </button>
+                    <button 
+                      onclick="setBookedClassesFilter('past')" 
+                      class="px-4 py-2 text-sm font-medium rounded-md transition-colors ${currentFilter === 'past' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'}"
+                    >
+                      Past
+                    </button>
+                  </div>
+                </div>
               </div>
               <div class="bg-white p-8 rounded-lg shadow-md text-center">
                 <div class="text-gray-400 mb-4">
@@ -3258,11 +3281,11 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                   </svg>
                 </div>
-                <h3 class="text-lg font-semibold text-gray-600 mb-2">No Classes Booked</h3>
-                <p class="text-gray-500 mb-4">You haven't booked any classes yet.</p>
-                <a href="booking.html" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition-colors">
-                  Book Your First Class
-                </a>
+                <h3 class="text-lg font-semibold text-gray-600 mb-2">${title}</h3>
+                <p class="text-gray-500 mb-4">${message}</p>
+                <button onclick="${buttonAction}" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition-colors">
+                  ${buttonText}
+                </button>
               </div>
             </div>
           `;
