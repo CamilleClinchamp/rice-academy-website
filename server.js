@@ -306,6 +306,39 @@ ensureCoachAssignmentsTable().catch(err => {
   // process.exit(1); // Optionally exit if schema setup is critical
 });
 
+// Function to ensure 'coaches' table exists
+async function ensureCoachesTable() {
+  let client;
+  try {
+    client = await pool.connect();
+    const createTableQuery = `
+      CREATE TABLE IF NOT EXISTS coaches (
+          id SERIAL PRIMARY KEY,
+          username TEXT UNIQUE NOT NULL,
+          full_name TEXT NOT NULL,
+          email TEXT,
+          phone TEXT,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+    `;
+    await client.query(createTableQuery);
+    console.log('Table "coaches" is ready (created if it did not exist).');
+  } catch (err) {
+    console.error('Error creating "coaches" table:', err.stack);
+  } finally {
+    if (client) {
+      client.release();
+    }
+  }
+}
+
+// Call this function at startup
+ensureCoachesTable().catch(err => {
+  console.error('Failed to ensure coaches schema:', err.stack);
+  // process.exit(1); // Optionally exit if schema setup is critical
+});
+
 // Function to ensure 'student_id' column and FK exist in 'bookings' table
 async function ensureBookingsStudentIdSchema() {
   let client;
