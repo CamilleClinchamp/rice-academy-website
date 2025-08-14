@@ -15284,31 +15284,34 @@ app.get('/api/parent/booked-classes', async (req, res) => {
   
   const client = await pool.connect();
   try {
-    // Query to get booked classes for the parent's students
+    // Query to get booked classes for the parent's students using packages, classes, and students tables
     const query = `
       SELECT 
-        b.id as booking_id,
-        b.program as class_type,
-        b.date as class_date,
-        b.time as class_time,
-        b.student as student_name,
-        b.coach as coach_name,
-        b.email,
-        b.paid,
-        b.session_id,
-        COALESCE(p.package, 'N/A') as package_name,
-        COALESCE(p.program, 'N/A') as package_program,
-        b.location,
-        CASE 
-          WHEN b.paid = 'paid' THEN 'Confirmed'
-          WHEN b.paid = 'pending' THEN 'Pending'
-          WHEN b.paid = 'cancelled' THEN 'Cancelled'
-          ELSE 'Confirmed'
-        END as status
-      FROM bookings b
-      LEFT JOIN packages p ON b.email = p.email
-      WHERE b.email = $1
-      ORDER BY b.date DESC, b.time ASC
+        p.id as booking_id,
+        p.program as class_type,
+        c.date as class_date,
+        c.start_time as class_time,
+        s.name as student_name,
+        'Coach TBD' as coach_name,
+        p.email,
+        'paid' as paid,
+        p.stripe_payment_id as session_id,
+        p.package as package_name,
+        p.program as package_program,
+        c.location,
+        'Confirmed' as status,
+        p.total_lessons,
+        p.classes_remaining,
+        c.type as class_type_detail,
+        c.notes as class_notes
+      FROM packages p
+      LEFT JOIN students s ON p.student_id = s.id
+      LEFT JOIN user_package_dates upd ON p.id = upd.package_id
+      LEFT JOIN classes c ON upd.selected_date = c.date AND c.type ILIKE '%' || p.program || '%'
+      WHERE p.email = $1 
+        AND p.classes_remaining > 0
+        AND upd.selected_date IS NOT NULL
+      ORDER BY c.date DESC, c.start_time ASC
     `;
     
     const { rows } = await client.query(query, [userEmail]);
@@ -15319,33 +15322,37 @@ app.get('/api/parent/booked-classes', async (req, res) => {
       console.log('🔍 No classes found by email, checking by user ID:', req.session.user.id);
       const userQuery = `
         SELECT 
-          b.id as booking_id,
-          b.program as class_type,
-          b.date as class_date,
-          b.time as class_time,
-          b.student as student_name,
-          b.coach as coach_name,
-          b.email,
-          b.paid,
-          b.session_id,
-          COALESCE(p.package, 'N/A') as package_name,
-          COALESCE(p.program, 'N/A') as package_program,
-          b.location,
-          CASE 
-            WHEN b.paid = 'paid' THEN 'Confirmed'
-            WHEN b.paid = 'pending' THEN 'Pending'
-            WHEN b.paid = 'cancelled' THEN 'Cancelled'
-            ELSE 'Confirmed'
-          END as status
-        FROM bookings b
-        LEFT JOIN packages p ON b.email = p.email
-        WHERE b.user_id = $1
-        ORDER BY b.date DESC, b.time ASC
+          p.id as booking_id,
+          p.program as class_type,
+          c.date as class_date,
+          c.start_time as class_time,
+          s.name as student_name,
+          'Coach TBD' as coach_name,
+          p.email,
+          'paid' as paid,
+          p.stripe_payment_id as session_id,
+          p.package as package_name,
+          p.program as package_program,
+          c.location,
+          'Confirmed' as status,
+          p.total_lessons,
+          p.classes_remaining,
+          c.type as class_type_detail,
+          c.notes as class_notes
+        FROM packages p
+        LEFT JOIN students s ON p.student_id = s.id
+        LEFT JOIN user_package_dates upd ON p.id = upd.package_id
+        LEFT JOIN classes c ON upd.selected_date = c.date AND c.type ILIKE '%' || p.program || '%'
+        WHERE p.user_id = $1 
+          AND p.classes_remaining > 0
+          AND upd.selected_date IS NOT NULL
+        ORDER BY c.date DESC, c.start_time ASC
       `;
       const userRows = await client.query(userQuery, [req.session.user.id]);
       console.log('📅 Booked classes found by user ID:', userRows.rows);
       res.status(200).json(userRows.rows);
     } else {
+      // Return empty array instead of error when no bookings found
       res.status(200).json(rows);
     }
   } catch (err) {
