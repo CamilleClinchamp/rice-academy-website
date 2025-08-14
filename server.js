@@ -12396,6 +12396,62 @@ ensureUserPackageDatesTable().catch(err => {
   console.error('Failed to ensure user_package_dates table:', err.stack);
 });
 
+// Function to ensure 'bookings' table exists
+async function ensureBookingsTable() {
+  const client = await pool.connect();
+  try {
+    const checkTableQuery = `
+      SELECT EXISTS (
+        SELECT FROM information_schema.tables 
+        WHERE table_schema = 'public' AND table_name = 'bookings'
+      );
+    `;
+    const { rows } = await client.query(checkTableQuery);
+    
+    if (!rows[0].exists) {
+      const createTableQuery = `
+        CREATE TABLE bookings (
+          id SERIAL PRIMARY KEY,
+          program TEXT NOT NULL,
+          coach TEXT,
+          coach2 TEXT,
+          coach3 TEXT,
+          date DATE NOT NULL,
+          time TIME NOT NULL,
+          student TEXT NOT NULL,
+          email TEXT NOT NULL,
+          phone TEXT,
+          lesson_cost DECIMAL(10,2),
+          referral_source TEXT,
+          paid TEXT DEFAULT 'pending',
+          session_id TEXT,
+          user_id INTEGER,
+          student_id INTEGER,
+          linked_student_id INTEGER,
+          parent_user_id INTEGER,
+          location TEXT,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        );
+      `;
+      await client.query(createTableQuery);
+      console.log('Table "bookings" created successfully.');
+    } else {
+      console.log('Table "bookings" already exists.');
+    }
+  } catch (err) {
+    console.error('Error ensuring bookings table schema:', err.stack);
+  } finally {
+    if (client) {
+      client.release();
+    }
+  }
+}
+
+ensureBookingsTable().catch(err => {
+  console.error('Failed to ensure bookings table:', err.stack);
+});
+
 // Ensure classes table exists
 async function ensureClassesTable() {
   const client = await pool.connect();
