@@ -2443,6 +2443,86 @@ app.get('/test-json', (req, res) => {
   });
 });
 
+// Stripe coupon validation endpoint
+app.get('/api/validate-coupon/:couponCode', async (req, res) => {
+  try {
+    const { couponCode } = req.params;
+    
+    if (!couponCode || couponCode.trim() === '') {
+      return res.status(400).json({ 
+        valid: false, 
+        message: 'Please enter a coupon code' 
+      });
+    }
+
+    // Check if Stripe secret key is configured
+    if (!process.env.STRIPE_SECRET_KEY) {
+      console.error('STRIPE_SECRET_KEY not configured');
+      return res.status(500).json({
+        valid: false,
+        message: 'Coupon validation service not available'
+      });
+    }
+
+    // Initialize Stripe with your secret key
+    const stripe = StripeNode(process.env.STRIPE_SECRET_KEY);
+    
+    // Retrieve the coupon from Stripe
+    const coupon = await stripe.coupons.retrieve(couponCode.trim());
+    
+    if (coupon && !coupon.deleted) {
+      // Check if coupon is still valid
+      const now = Math.floor(Date.now() / 1000);
+      const isValid = !coupon.redeem_by || coupon.redeem_by > now;
+      
+      if (!isValid) {
+        return res.json({
+          valid: false,
+          message: 'This coupon has expired'
+        });
+      }
+      
+      // Return coupon details
+      return res.json({
+        valid: true,
+        coupon: {
+          id: coupon.id,
+          name: coupon.name,
+          percent_off: coupon.percent_off,
+          amount_off: coupon.amount_off,
+          currency: coupon.currency,
+          duration: coupon.duration,
+          max_redemptions: coupon.max_redemptions,
+          times_redeemed: coupon.times_redeemed,
+          redeem_by: coupon.redeem_by
+        },
+        message: `Valid coupon: ${coupon.percent_off ? coupon.percent_off + '% off' : '$' + (coupon.amount_off / 100) + ' off'}`
+      });
+    } else {
+      return res.json({
+        valid: false,
+        message: 'Invalid coupon code'
+      });
+    }
+    
+  } catch (error) {
+    console.error('Error validating coupon:', error);
+    
+    // Handle specific Stripe errors
+    if (error.type === 'StripeInvalidRequestError' && error.code === 'resource_missing') {
+      return res.json({
+        valid: false,
+        message: 'Invalid coupon code'
+      });
+    }
+    
+    return res.status(500).json({
+      valid: false,
+      message: 'Error validating coupon. Please try again.'
+    });
+  }
+});
+
 // Error handling middleware
 app.use((err, req, res, next) => {
   console.error('🔍 [ERROR HANDLER] Unhandled error:', {
@@ -15316,7 +15396,7 @@ app.get('/api/parent/booked-classes', async (req, res) => {
     const query = `
       SELECT 
         p.id as booking_id,
-        p.program as class_type,
+        c.type as class_type,
         c.date as class_date,
         c.start_time as class_time,
         s.name as student_name,
@@ -15357,7 +15437,7 @@ app.get('/api/parent/booked-classes', async (req, res) => {
       const userQuery = `
         SELECT 
           p.id as booking_id,
-          p.program as class_type,
+          c.type as class_type,
           c.date as class_date,
           c.start_time as class_time,
           s.name as student_name,

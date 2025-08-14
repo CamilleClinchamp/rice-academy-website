@@ -2151,28 +2151,46 @@
       }
       
       try {
-        const response = await fetch('/api/validate-coupon', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ couponCode: couponCode })
-        });
-        
+        // Show loading state
+        const applyBtn = document.getElementById('cart-apply-coupon-btn');
+        const originalText = applyBtn.textContent;
+        applyBtn.textContent = 'Validating...';
+        applyBtn.disabled = true;
+
+        const response = await fetch(`/api/validate-coupon/${encodeURIComponent(couponCode)}`);
         const data = await response.json();
+
+        // Reset button
+        applyBtn.textContent = originalText;
+        applyBtn.disabled = false;
         
-        if (response.ok && data.valid) {
+        if (data.valid) {
           // Store coupon in cart state
           cart.couponCode = couponCode;
-          cart.couponDiscount = data.discount;
-          cart.couponType = data.type;
-          localStorage.setItem('riceAcademyCart', JSON.stringify(cart));
           
-          showCartCouponMessage(`Coupon applied! ${data.description}`, 'success');
+          // Convert Stripe coupon data to our format
+          if (data.coupon.percent_off) {
+            cart.couponDiscount = data.coupon.percent_off;
+            cart.couponType = 'percentage';
+          } else if (data.coupon.amount_off) {
+            cart.couponDiscount = data.coupon.amount_off / 100; // Convert cents to dollars
+            cart.couponType = 'fixed';
+          }
+          
+          localStorage.setItem('riceAcademyCart', JSON.stringify(cart));
+          showCartCouponMessage(data.message, 'success');
           updateCartUI();
         } else {
           showCartCouponMessage(data.message || 'Invalid coupon code', 'error');
         }
       } catch (error) {
         console.error('Cart coupon validation error:', error);
+        
+        // Reset button
+        const applyBtn = document.getElementById('cart-apply-coupon-btn');
+        applyBtn.textContent = 'Apply';
+        applyBtn.disabled = false;
+        
         showCartCouponMessage('Error validating coupon. Please try again.', 'error');
       }
     }
@@ -2182,6 +2200,28 @@
       messageDiv.textContent = message;
       messageDiv.className = `mt-2 text-sm ${type === 'success' ? 'text-green-600' : 'text-red-600'}`;
       messageDiv.classList.remove('hidden');
+    }
+    
+    // Real-time coupon validation (for preview only)
+    async function validateCouponRealTime(couponCode) {
+      const indicator = document.getElementById('coupon-validation-indicator');
+      indicator.classList.remove('hidden');
+      
+      try {
+        const response = await fetch(`/api/validate-coupon/${encodeURIComponent(couponCode)}`);
+        const data = await response.json();
+        
+        if (data.valid) {
+          showCartCouponMessage(`✓ ${data.message}`, 'success');
+        } else {
+          showCartCouponMessage(data.message, 'error');
+        }
+      } catch (error) {
+        // Don't show error for real-time validation, just clear the message
+        document.getElementById('cart-coupon-message').classList.add('hidden');
+      } finally {
+        indicator.classList.add('hidden');
+      }
     }
     
     function clearCartCoupon() {
@@ -2219,6 +2259,24 @@
       
       const cartCouponInput = document.getElementById('cart-coupon-code');
       if (cartCouponInput) {
+        // Add real-time validation with debouncing
+        let validationTimeout;
+        cartCouponInput.addEventListener('input', (e) => {
+          clearTimeout(validationTimeout);
+          const couponCode = e.target.value.trim();
+          
+          // Clear message if input is empty
+          if (!couponCode) {
+            document.getElementById('cart-coupon-message').classList.add('hidden');
+            return;
+          }
+          
+          // Debounce validation to avoid too many API calls
+          validationTimeout = setTimeout(() => {
+            validateCouponRealTime(couponCode);
+          }, 500);
+        });
+        
         cartCouponInput.addEventListener('keypress', (e) => {
           if (e.key === 'Enter') {
             e.preventDefault();
@@ -2297,10 +2355,18 @@
               <label class="text-xs font-semibold text-gray-700">Have a coupon?</label>
             </div>
             <div class="flex space-x-2">
-              <input type="text" id="cart-coupon-code" placeholder="Enter coupon code"
-                     class="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-xs transition-all duration-200"/>
+              <div class="flex-1 relative">
+                <input type="text" id="cart-coupon-code" placeholder="Enter coupon code"
+                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-xs transition-all duration-200"/>
+                <div id="coupon-validation-indicator" class="absolute right-2 top-1/2 transform -translate-y-1/2 hidden">
+                  <svg class="animate-spin h-4 w-4 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                </div>
+              </div>
               <button type="button" id="cart-apply-coupon-btn" 
-                      class="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-md hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 text-xs font-semibold shadow-sm hover:shadow-md transform hover:scale-105">
+                      class="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-md hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 text-xs font-semibold shadow-sm hover:shadow-md transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed">
                 Apply
               </button>
             </div>
