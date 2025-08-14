@@ -15304,8 +15304,8 @@ app.get('/api/parent/booked-classes', async (req, res) => {
         b.email,
         b.paid,
         b.session_id,
-        p.package as package_name,
-        p.program as package_program,
+        COALESCE(p.package, 'N/A') as package_name,
+        COALESCE(p.program, 'N/A') as package_program,
         b.location,
         CASE 
           WHEN b.paid = 'paid' THEN 'Confirmed'
@@ -15314,7 +15314,7 @@ app.get('/api/parent/booked-classes', async (req, res) => {
           ELSE 'Confirmed'
         END as status
       FROM bookings b
-      LEFT JOIN packages p ON b.email = p.email AND b.program = p.program
+      LEFT JOIN packages p ON b.email = p.email
       WHERE b.email = $1
       ORDER BY b.date DESC, b.time ASC
     `;
@@ -15336,8 +15336,8 @@ app.get('/api/parent/booked-classes', async (req, res) => {
           b.email,
           b.paid,
           b.session_id,
-          p.package as package_name,
-          p.program as package_program,
+          COALESCE(p.package, 'N/A') as package_name,
+          COALESCE(p.program, 'N/A') as package_program,
           b.location,
           CASE 
             WHEN b.paid = 'paid' THEN 'Confirmed'
@@ -15346,7 +15346,7 @@ app.get('/api/parent/booked-classes', async (req, res) => {
             ELSE 'Confirmed'
           END as status
         FROM bookings b
-        LEFT JOIN packages p ON b.email = p.email AND b.program = p.program
+        LEFT JOIN packages p ON b.email = p.email
         WHERE b.user_id = $1
         ORDER BY b.date DESC, b.time ASC
       `;
