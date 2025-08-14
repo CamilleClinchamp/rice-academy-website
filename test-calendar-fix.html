@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendar Fix Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .success {
+            background-color: #d4edda;
+            border-color: #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            border-color: #f5c6cb;
+            color: #721c24;
+        }
+        .info {
+            background-color: #d1ecf1;
+            border-color: #bee5eb;
+            color: #0c5460;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        pre {
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            overflow-x: auto;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .calendar-test {
+            margin: 20px 0;
+        }
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+            margin: 20px 0;
+        }
+        .calendar-day {
+            aspect-ratio: 1;
+            border: 1px solid #ddd;
+            padding: 5px;
+            text-align: center;
+            position: relative;
+            min-height: 60px;
+        }
+        .calendar-day.has-classes {
+            background-color: #e3f2fd;
+            border-color: #2196f3;
+        }
+        .class-indicator {
+            font-size: 10px;
+            background-color: #2196f3;
+            color: white;
+            padding: 2px 4px;
+            border-radius: 3px;
+            margin: 1px;
+            display: inline-block;
+        }
+        .high-performance { background-color: #4caf50; }
+        .red-ball { background-color: #ff9800; }
+        .private-lesson { background-color: #9c27b0; }
+        .adult-clinics { background-color: #f44336; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Calendar Fix Test</h1>
+        <p>This page tests the calendar fix to ensure classes are displayed correctly.</p>
+        
+        <div class="test-section info">
+            <h3>📋 Test Overview</h3>
+            <p><strong>Issue:</strong> Calendar was not showing classes due to date format mismatch</p>
+            <p><strong>Fix:</strong> Updated date parsing in <code>fetchCalendarClassData</code> function</p>
+            <p><strong>Expected:</strong> Classes should now appear on calendar days</p>
+        </div>
+
+        <div class="test-section">
+            <h3>🧪 API Tests</h3>
+            <button onclick="testClassesAPI()">Test Classes API</button>
+            <button onclick="testDateParsing()">Test Date Parsing</button>
+            <button onclick="testCalendarData()">Test Calendar Data</button>
+            <div id="api-results"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>📅 Calendar Display Test</h3>
+            <button onclick="testCalendarDisplay()">Test Calendar Display</button>
+            <div id="calendar-results"></div>
+        </div>
+
+        <div class="test-section info">
+            <h3>✅ How to Test in Parent Portal</h3>
+            <ol>
+                <li>Go to <a href="http://localhost:3000/parent_portal.html" target="_blank">Parent Portal</a></li>
+                <li>Select a student from the dropdown</li>
+                <li>Navigate to August 2025 using the calendar arrows</li>
+                <li>You should see class indicators on days with classes</li>
+                <li>Check the browser console for debug messages</li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        async function testClassesAPI() {
+            const resultsDiv = document.getElementById('api-results');
+            resultsDiv.innerHTML = '<div class="status">Testing classes API...</div>';
+            
+            try {
+                // Test with August 2025 which has classes
+                const response = await fetch('/api/classes?startDate=2025-08-01&endDate=2025-08-31');
+                const data = await response.json();
+                
+                if (response.ok && data.length > 0) {
+                    resultsDiv.innerHTML = `
+                        <div class="success">
+                            <div class="status">✅ Classes API working!</div>
+                            <div>Found ${data.length} classes in August 2025</div>
+                            <pre>${JSON.stringify(data.slice(0, 3), null, 2)}</pre>
+                        </div>
+                    `;
+                } else {
+                    resultsDiv.innerHTML = `
+                        <div class="error">
+                            <div class="status">❌ No classes found</div>
+                            <pre>${JSON.stringify(data, null, 2)}</pre>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultsDiv.innerHTML = `
+                    <div class="error">
+                        <div class="status">❌ API Error</div>
+                        <pre>${error.message}</pre>
+                    </div>
+                `;
+            }
+        }
+
+        async function testDateParsing() {
+            const resultsDiv = document.getElementById('api-results');
+            resultsDiv.innerHTML = '<div class="status">Testing date parsing...</div>';
+            
+            try {
+                const response = await fetch('/api/classes?startDate=2025-08-01&endDate=2025-08-31');
+                const data = await response.json();
+                
+                if (response.ok && data.length > 0) {
+                    // Test the date parsing logic
+                    const classDataByDate = {};
+                    data.forEach(cls => {
+                        // This is the fixed logic from the calendar
+                        const date = cls.date.split('T')[0];
+                        if (!classDataByDate[date]) {
+                            classDataByDate[date] = [];
+                        }
+                        classDataByDate[date].push(cls);
+                    });
+                    
+                    const dateKeys = Object.keys(classDataByDate);
+                    resultsDiv.innerHTML = `
+                        <div class="success">
+                            <div class="status">✅ Date parsing working!</div>
+                            <div>Original dates: ${data.slice(0, 3).map(c => c.date).join(', ')}</div>
+                            <div>Parsed dates: ${dateKeys.slice(0, 5).join(', ')}</div>
+                            <div>Total unique dates: ${dateKeys.length}</div>
+                            <pre>${JSON.stringify(classDataByDate, null, 2)}</pre>
+                        </div>
+                    `;
+                } else {
+                    resultsDiv.innerHTML = `
+                        <div class="error">
+                            <div class="status">❌ No data to parse</div>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultsDiv.innerHTML = `
+                    <div class="error">
+                        <div class="status">❌ Parsing Error</div>
+                        <pre>${error.message}</pre>
+                    </div>
+                `;
+            }
+        }
+
+        async function testCalendarData() {
+            const resultsDiv = document.getElementById('api-results');
+            resultsDiv.innerHTML = '<div class="status">Testing calendar data...</div>';
+            
+            try {
+                // Simulate the calendar's fetchCalendarClassData function
+                const year = 2025;
+                const month = 7; // August (0-indexed)
+                const startDate = `${year}-${String(month + 1).padStart(2, '0')}-01`;
+                const endDate = new Date(year, month + 1, 0).toISOString().split('T')[0];
+                
+                const response = await fetch(`/api/classes?startDate=${startDate}&endDate=${endDate}`);
+                const classes = await response.json();
+                
+                // Group classes by date (fixed logic)
+                const classDataByDate = {};
+                classes.forEach(cls => {
+                    const date = cls.date.split('T')[0];
+                    if (!classDataByDate[date]) {
+                        classDataByDate[date] = [];
+                    }
+                    classDataByDate[date].push(cls);
+                });
+                
+                resultsDiv.innerHTML = `
+                    <div class="success">
+                        <div class="status">✅ Calendar data processing working!</div>
+                        <div>Date range: ${startDate} to ${endDate}</div>
+                        <div>Total classes: ${classes.length}</div>
+                        <div>Days with classes: ${Object.keys(classDataByDate).length}</div>
+                        <pre>${JSON.stringify(classDataByDate, null, 2)}</pre>
+                    </div>
+                `;
+            } catch (error) {
+                resultsDiv.innerHTML = `
+                    <div class="error">
+                        <div class="status">❌ Calendar data error</div>
+                        <pre>${error.message}</pre>
+                    </div>
+                `;
+            }
+        }
+
+        async function testCalendarDisplay() {
+            const resultsDiv = document.getElementById('calendar-results');
+            resultsDiv.innerHTML = '<div class="status">Testing calendar display...</div>';
+            
+            try {
+                // Get calendar data
+                const response = await fetch('/api/classes?startDate=2025-08-01&endDate=2025-08-31');
+                const classes = await response.json();
+                
+                // Process data like the calendar does
+                const classDataByDate = {};
+                classes.forEach(cls => {
+                    const date = cls.date.split('T')[0];
+                    if (!classDataByDate[date]) {
+                        classDataByDate[date] = [];
+                    }
+                    classDataByDate[date].push(cls);
+                });
+                
+                // Create a simple calendar display
+                const calendarDiv = document.createElement('div');
+                calendarDiv.className = 'calendar-test';
+                
+                const title = document.createElement('h4');
+                title.textContent = 'August 2025 Calendar (Sample)';
+                calendarDiv.appendChild(title);
+                
+                const grid = document.createElement('div');
+                grid.className = 'calendar-grid';
+                
+                // Create calendar days
+                for (let day = 1; day <= 31; day++) {
+                    const dayEl = document.createElement('div');
+                    dayEl.className = 'calendar-day';
+                    
+                    const dateStr = `2025-08-${String(day).padStart(2, '0')}`;
+                    const dayClasses = classDataByDate[dateStr];
+                    
+                    if (dayClasses && dayClasses.length > 0) {
+                        dayEl.classList.add('has-classes');
+                        dayEl.innerHTML = `
+                            <div><strong>${day}</strong></div>
+                            ${dayClasses.slice(0, 2).map(cls => 
+                                `<div class="class-indicator ${getClassType(cls.type)}">${cls.type}</div>`
+                            ).join('')}
+                            ${dayClasses.length > 2 ? `<div class="class-indicator">+${dayClasses.length - 2}</div>` : ''}
+                        `;
+                    } else {
+                        dayEl.innerHTML = `<div>${day}</div>`;
+                    }
+                    
+                    grid.appendChild(dayEl);
+                }
+                
+                calendarDiv.appendChild(grid);
+                resultsDiv.innerHTML = '';
+                resultsDiv.appendChild(calendarDiv);
+                
+            } catch (error) {
+                resultsDiv.innerHTML = `
+                    <div class="error">
+                        <div class="status">❌ Display error</div>
+                        <pre>${error.message}</pre>
+                    </div>
+                `;
+            }
+        }
+
+        function getClassType(type) {
+            const typeLower = type.toLowerCase().replace(/\s+/g, '-');
+            switch (typeLower) {
+                case 'high-performance': return 'high-performance';
+                case 'red-ball': return 'red-ball';
+                case 'private-lesson': return 'private-lesson';
+                case 'adult-clinics': return 'adult-clinics';
+                default: return '';
+            }
+        }
+
+        // Auto-run basic test on page load
+        window.addEventListener('load', () => {
+            testClassesAPI();
+        });
+    </script>
+</body>
+</html> 

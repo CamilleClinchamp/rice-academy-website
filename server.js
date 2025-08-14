@@ -113,9 +113,45 @@ async function ensureExpensesSchema() {
   }
 }
 
-// Call this function at startup
+// Function to check and add 'attendee_limit' column to 'classes' table
+async function ensureClassesSchema() {
+  let client;
+  try {
+    client = await pool.connect();
+    // Check if 'attendee_limit' column exists
+    const checkColumnQuery = `
+      SELECT column_name 
+      FROM information_schema.columns 
+      WHERE table_schema = 'public' AND table_name='classes' AND column_name='attendee_limit';
+    `;
+    const { rows } = await client.query(checkColumnQuery);
+
+    if (rows.length === 0) {
+      console.log('"attendee_limit" column not found in "classes" table. Attempting to add it...');
+      // Add the column. It will be nullable by default.
+      await client.query('ALTER TABLE classes ADD COLUMN attendee_limit INTEGER;');
+      console.log('"attendee_limit" column added successfully to "classes" table.');
+    } else {
+      console.log('"attendee_limit" column already exists in "classes" table.');
+    }
+  } catch (err) {
+    console.error('Error during schema check/modification for "classes.attendee_limit" column:', err.stack);
+    // Log and continue if the app can function without this specific alteration.
+  } finally {
+    if (client) {
+      client.release();
+    }
+  }
+}
+
+// Call these functions at startup
 ensureExpensesSchema().catch(err => {
   console.error('Failed to ensure expenses schema:', err.stack);
+  // process.exit(1); // Optionally exit if schema setup is critical
+});
+
+ensureClassesSchema().catch(err => {
+  console.error('Failed to ensure classes schema:', err.stack);
   // process.exit(1); // Optionally exit if schema setup is critical
 });
 
@@ -7435,10 +7471,9 @@ app.get('/api/parent-students', async (req, res) => {
   try {
     const client = await pool.connect();
     try {
-      // Assuming 'students' table has 'id' (student's PK), 'name' (student's name),
-      // and 'parent_id' (FK to users.id, representing the parent_user_id)
+      // Fetch students with all necessary fields for the parent portal
       const query = `
-        SELECT id, name AS student_name, parent_id, user_id
+        SELECT id, name, parent_id, user_id, relationship, created_at
         FROM students 
         WHERE parent_id = $1 
         ORDER BY name ASC;
@@ -9385,7 +9420,10 @@ app.post('/api/create-checkout-session', async (req, res) => {
     selectedStudentId,
     actualStudentName,
     totalLessons,
-    stripePriceId
+    stripePriceId,
+    couponCode,
+    couponDiscount,
+    couponType
   } = req.body;
   
   // Email and phone will be prioritized from request body, then session
@@ -9547,6 +9585,9 @@ app.post('/api/create-checkout-session', async (req, res) => {
         packageDuration: packageDuration || req.body.packageDuration || '',
         totalLessons: lessonCount,
         promoCodeAttempted: promoCode || "None",
+        couponCode: couponCode || "None",
+        couponDiscount: couponDiscount || 0,
+        couponType: couponType || "None",
         // Additional client-provided metadata
         packageName: req.body.packageName || '',
         programName: req.body.program || '', // Use program instead of programName
@@ -9554,7 +9595,7 @@ app.post('/api/create-checkout-session', async (req, res) => {
         lessonCount: req.body.lessonCount || lessonCount,
         pricePerDay: req.body.pricePerDay || ''
       },
-      allow_promotion_codes: true, 
+      allow_promotion_codes: false, // Disabled since we handle coupons ourselves 
     };
 
     // --- Ensure metadata is also set on payment_intent_data ---
@@ -9593,7 +9634,7 @@ app.post('/api/create-checkout-session', async (req, res) => {
         // trial_period_days: 30, // Example: Add a trial period if needed
         // Add other subscription_data parameters as required
       };
-      sessionCreateParams.allow_promotion_codes = true;
+      sessionCreateParams.allow_promotion_codes = false; // Disabled since we handle coupons ourselves
       // Stripe does not use payment_intent_data for subscriptions, so skip here
       console.log(`[create-checkout-session] Mode set to 'subscription' for Price ID: ${priceId}`);
     } else {
@@ -9646,10 +9687,31 @@ async function handleCartPurchase(req, res, cartItems) {
       stripePriceId: item.stripePriceId
     })));
     
-    // Calculate total amount with processing fee
+    // Calculate total amount with coupon discount applied before processing fee
     const subtotal = cartItems.reduce((sum, item) => sum + item.totalPrice, 0);
-    const processingFee = (subtotal * 0.029) + 0.30;
-    const totalAmount = subtotal + processingFee;
+    
+    // Apply coupon discount if provided
+    let discountedSubtotal = subtotal;
+    const { couponCode, couponDiscount, couponType } = req.body;
+    
+    if (couponCode && couponDiscount > 0) {
+      if (couponType === 'percentage') {
+        discountedSubtotal = subtotal * (1 - couponDiscount / 100);
+      } else if (couponType === 'fixed') {
+        discountedSubtotal = Math.max(0, subtotal - couponDiscount);
+      }
+      console.log('🚨 [Server] DEBUG: Coupon applied:', {
+        code: couponCode,
+        type: couponType,
+        discount: couponDiscount,
+        originalSubtotal: subtotal,
+        discountedSubtotal: discountedSubtotal
+      });
+    }
+    
+    // Calculate processing fee on the discounted amount
+    const processingFee = (discountedSubtotal * 0.029) + 0.30;
+    const totalAmount = discountedSubtotal + processingFee;
     
     console.log('🚨 [Server] DEBUG: Cart subtotal:', subtotal);
     console.log('🚨 [Server] DEBUG: Processing fee (2.9% + $0.30):', processingFee.toFixed(2));
@@ -9720,7 +9782,11 @@ async function handleCartPurchase(req, res, cartItems) {
         packageDescription: `Cart Purchase with ${cartItems.length} items`,
         packagePrice: totalAmount.toFixed(2),
         subtotal: subtotal.toFixed(2),
+        discountedSubtotal: discountedSubtotal.toFixed(2),
         processingFee: processingFee.toFixed(2),
+        couponCode: couponCode || 'None',
+        couponDiscount: couponDiscount || 0,
+        couponType: couponType || 'None',
         packageDuration: cartItems.reduce((sum, item) => sum + (item.days || 1), 0).toString(),
         totalLessons: cartItems.reduce((sum, item) => sum + (item.days || 1), 0).toString(),
         phone: phone || '',
@@ -9729,7 +9795,7 @@ async function handleCartPurchase(req, res, cartItems) {
         cartItemsCount: cartItems.length.toString(),
         source: 'cart_checkout'
       },
-      allow_promotion_codes: true, // Enable promotion codes for cart checkout
+      allow_promotion_codes: false, // Disabled since we handle coupons ourselves
     };
     
     console.log('🚨 [Server] DEBUG: Creating checkout session for cart total:', totalAmount);
@@ -10371,7 +10437,7 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
       metadata: {
         ...metadata
       },
-      allow_promotion_codes: true
+      allow_promotion_codes: false // Disabled since we handle coupons ourselves
     };
 
     const session = await stripe.checkout.sessions.create(sessionCreateParams);
@@ -10522,7 +10588,7 @@ app.post('/api/create-payment', async (req, res) => {
         phone: phone || '',
         promoCodeApplied: promoCode || "None" 
       },
-      allow_promotion_codes: true 
+      allow_promotion_codes: false // Disabled since we handle coupons ourselves 
     };
 
     if (isRecurring) {
@@ -11497,7 +11563,7 @@ app.post('/api/create-cart-checkout-session', async (req, res) => {
       mode: 'payment',
       success_url: `${req.protocol}://${req.get('host')}/parent_portal.html?payment_success=true&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${req.protocol}://${req.get('host')}/pricing.html`,
-      allow_promotion_codes: true, // Enable promotion codes for cart checkout
+      allow_promotion_codes: false, // Disabled since we handle coupons ourselves
       metadata: {
         cart_items: JSON.stringify(cartItems).length > 400 ? 
           JSON.stringify(cartItems.map(item => ({
@@ -12985,6 +13051,78 @@ app.get('/api/parent-active-students', async (req, res) => {
   }
 });
 
+// ---- API Endpoint for Parent to Add Student ----
+app.post('/api/parent/add-student', async (req, res) => {
+  if (!req.session.user || !req.session.user.id) {
+    return res.status(401).json({ message: 'Unauthorized: User not logged in.' });
+  }
+  
+  // Ensure this endpoint is for parent users, not admins or coaches
+  if (req.session.user.isAdmin || req.session.user.isCoach) {
+    return res.status(403).json({ message: 'Forbidden: This endpoint is for parent users only.' });
+  }
+
+  const parentUserId = req.session.user.id;
+  const { name, relationship } = req.body;
+  
+  // Validate input
+  if (!name || typeof name !== 'string' || name.trim().length === 0) {
+    return res.status(400).json({ message: 'Student name is required and must be a non-empty string.' });
+  }
+  
+  if (name.trim().length > 100) {
+    return res.status(400).json({ message: 'Student name must be 100 characters or less.' });
+  }
+  
+  // Validate relationship if provided
+  if (relationship && !['Child', 'Parent', 'Spouse', 'Sibling'].includes(relationship)) {
+    return res.status(400).json({ message: 'Invalid relationship. Must be one of: Child, Parent, Spouse, Sibling.' });
+  }
+
+  const client = await pool.connect();
+
+  try {
+    console.log(`🔍 [ADD STUDENT DEBUG] Adding student for parent ${parentUserId}:`, { name, relationship });
+    
+    // Check if student with same name already exists for this parent
+    const existingStudentQuery = `
+      SELECT id, name FROM students 
+      WHERE (parent_id = $1 OR user_id = $1) AND LOWER(name) = LOWER($2)
+    `;
+    const existingStudentResult = await client.query(existingStudentQuery, [parentUserId, name.trim()]);
+    
+    if (existingStudentResult.rows.length > 0) {
+      console.log(`🔍 [ADD STUDENT DEBUG] Student with name "${name}" already exists for parent ${parentUserId}`);
+      return res.status(409).json({ 
+        message: `A student with the name "${name}" already exists in your account.` 
+      });
+    }
+    
+    // Insert new student
+    const insertQuery = `
+      INSERT INTO students (name, parent_id, user_id, relationship) 
+      VALUES ($1, $2, $2, $3) 
+      RETURNING id, name, relationship, created_at
+    `;
+    
+    const result = await client.query(insertQuery, [name.trim(), parentUserId, relationship || null]);
+    const newStudent = result.rows[0];
+    
+    console.log(`🔍 [ADD STUDENT DEBUG] Successfully added student:`, newStudent);
+    
+    res.status(201).json({
+      message: `Student "${newStudent.name}" has been successfully added to your account.`,
+      student: newStudent
+    });
+
+  } catch (err) {
+    console.error(`Error adding student for parent ID ${parentUserId}:`, err);
+    res.status(500).json({ message: 'Failed to add student due to a server error.' });
+  } finally {
+    client.release();
+  }
+});
+
 // ---- API Endpoint to save student-specific schedule ----
 app.post('/api/student-schedule', async (req, res) => {
   console.log('🔍 [STUDENT SCHEDULE DEBUG] Full req.body:', req.body);
@@ -13293,20 +13431,30 @@ app.get('/api/classes-by-date/:date', async (req, res) => {
   try {
     const query = `
       SELECT 
-        id,
-        type,
-        date,
-        start_time,
-        end_time,
-        students,
-        notes,
-        coach_ids,
-        location,
-        created_at,
-        updated_at
-      FROM classes
-      WHERE date = $1
-      ORDER BY start_time ASC
+        c.id,
+        c.type,
+        c.date,
+        c.start_time,
+        c.end_time,
+        c.students,
+        c.notes,
+        c.coach_ids,
+        c.location,
+        c.attendee_limit,
+        c.created_at,
+        c.updated_at,
+        COALESCE(
+          string_agg(co.full_name, ', ' ORDER BY co.full_name), 
+          'No coach assigned'
+        ) as coach_names
+      FROM classes c
+      LEFT JOIN LATERAL (
+        SELECT unnest(c.coach_ids) as coach_id
+      ) coach_ids ON true
+      LEFT JOIN coaches co ON co.id = coach_ids.coach_id
+      WHERE c.date = $1
+      GROUP BY c.id, c.type, c.date, c.start_time, c.end_time, c.students, c.notes, c.coach_ids, c.location, c.attendee_limit, c.created_at, c.updated_at
+      ORDER BY c.start_time ASC
     `;
     
     const { rows } = await client.query(query, [date]);
@@ -13321,7 +13469,9 @@ app.get('/api/classes-by-date/:date', async (req, res) => {
       students: cls.students,
       notes: cls.notes,
       coach_ids: cls.coach_ids,
+      coach_names: cls.coach_names,
       location: cls.location,
+      attendee_limit: cls.attendee_limit,
       created_at: cls.created_at,
       updated_at: cls.updated_at
     }));
@@ -13579,6 +13729,113 @@ app.get('/api/instructor/attendance', async (req, res) => {
   } catch (err) {
     console.error('Error fetching instructor attendance data:', err);
     res.status(500).json({ message: 'Failed to fetch attendance data due to a server error.' });
+  }
+});
+
+// ---- API Endpoint to submit private lesson request ----
+app.post('/api/submit-private-lesson-request', async (req, res) => {
+  if (!req.session?.user) {
+    return res.status(401).json({ message: 'Unauthorized: Please log in.' });
+  }
+
+  const { studentId, packageId, coach, preferredDate, preferredTime, specialRequirements } = req.body;
+  
+  if (!studentId || !packageId || !coach || !preferredDate || !preferredTime) {
+    return res.status(400).json({ message: 'Missing required fields: studentId, packageId, coach, preferredDate, preferredTime' });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // 1. Verify the package exists and belongs to the student
+    const packageQuery = 'SELECT * FROM packages WHERE id = $1 AND student_id = $2';
+    const packageResult = await client.query(packageQuery, [packageId, studentId]);
+    
+    if (packageResult.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ message: 'Package not found or does not belong to this student.' });
+    }
+    
+    const packageData = packageResult.rows[0];
+
+    // 2. Check if student already has remaining lessons
+    const remainingLessonsQuery = `
+      SELECT 
+        p.total_lessons,
+        COUNT(upd.selected_date) as booked_lessons
+      FROM packages p
+      LEFT JOIN user_package_dates upd ON p.id = upd.package_id
+      WHERE p.id = $1
+      GROUP BY p.id, p.total_lessons
+    `;
+    const remainingResult = await client.query(remainingLessonsQuery, [packageId]);
+    
+    let remainingLessons = 0;
+    if (remainingResult.rows.length > 0) {
+      const totalLessons = remainingResult.rows[0].total_lessons || 0;
+      const bookedLessons = parseInt(remainingResult.rows[0].booked_lessons) || 0;
+      remainingLessons = Math.max(0, totalLessons - bookedLessons);
+    }
+    
+    if (remainingLessons <= 0) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ message: 'No remaining lessons in this package.' });
+    }
+
+    // 3. Check if there's already a pending request for this date
+    const existingRequestQuery = `
+      SELECT id FROM private_lesson_requests 
+      WHERE student_id = $1 AND preferred_date = $2 AND status = 'pending'
+    `;
+    const existingResult = await client.query(existingRequestQuery, [studentId, preferredDate]);
+    
+    if (existingResult.rows.length > 0) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ message: 'You already have a pending request for this date.' });
+    }
+
+    // 4. Insert the private lesson request
+    const insertQuery = `
+      INSERT INTO private_lesson_requests (
+        student_id, 
+        package_id, 
+        coach, 
+        preferred_date, 
+        preferred_time, 
+        special_requirements, 
+        status, 
+        created_at
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, 'pending', NOW())
+      RETURNING id
+    `;
+    
+    const insertResult = await client.query(insertQuery, [
+      studentId,
+      packageId,
+      coach,
+      preferredDate,
+      preferredTime,
+      specialRequirements || null
+    ]);
+
+    await client.query('COMMIT');
+
+    console.log(`Private lesson request submitted: ID ${insertResult.rows[0].id} for student ${studentId} with coach ${coach} on ${preferredDate} at ${preferredTime}`);
+
+    res.json({ 
+      success: true, 
+      message: 'Private lesson request submitted successfully',
+      requestId: insertResult.rows[0].id
+    });
+
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Error submitting private lesson request:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  } finally {
+    client.release();
   }
 });
 
@@ -14813,7 +15070,12 @@ app.get('/api/classes', async (req, res) => {
     
     query += ` ORDER BY c.date, c.start_time`;
     
+    console.log('🔍 [API DEBUG] Executing query:', query);
+    console.log('🔍 [API DEBUG] Query values:', values);
+    
     const result = await client.query(query, values);
+    
+    console.log('🔍 [API DEBUG] Query returned', result.rows.length, 'rows');
     
     // Process coach names from coach_ids
     const processedRows = result.rows.map(row => {
@@ -14829,8 +15091,8 @@ app.get('/api/classes', async (req, res) => {
         }
       }
       
-      // Log each row to see what's in the database
-      console.log('Row from database:', row);
+          // Log each row to see what's in the database
+    console.log('🔍 [API DEBUG] Row from database:', JSON.stringify(row, null, 2));
       
       return {
         ...row,
@@ -14848,7 +15110,7 @@ app.get('/api/classes', async (req, res) => {
 
 app.post('/api/classes', async (req, res) => {
   try {
-    const { type, date, start_time, end_time, coach_ids, students, notes, location } = req.body;
+    const { type, date, start_time, end_time, coach_ids, students, notes, location, attendee_limit } = req.body;
     
     if (!type || !date || !start_time || !end_time) {
       return res.status(400).json({ error: 'Missing required fields' });
@@ -14856,12 +15118,12 @@ app.post('/api/classes', async (req, res) => {
     
     const client = await pool.connect();
     const query = `
-      INSERT INTO classes (type, date, start_time, end_time, coach_ids, students, notes, location)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      INSERT INTO classes (type, date, start_time, end_time, coach_ids, students, notes, location, attendee_limit)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
       RETURNING *
     `;
     const coachIdsJson = coach_ids ? JSON.stringify(coach_ids) : null;
-    const values = [type, date, start_time, end_time, coachIdsJson, students || null, notes || null, location || null];
+    const values = [type, date, start_time, end_time, coachIdsJson, students || null, notes || null, location || null, attendee_limit || null];
     const result = await client.query(query, values);
     client.release();
     
@@ -14875,7 +15137,7 @@ app.post('/api/classes', async (req, res) => {
 app.put('/api/classes/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const { type, date, start_time, end_time, coach_ids, students, notes, location } = req.body;
+    const { type, date, start_time, end_time, coach_ids, students, notes, location, attendee_limit } = req.body;
     
     console.log('PUT /api/classes/:id - Updating class:', id);
     console.log('Request body:', req.body);
@@ -14889,12 +15151,12 @@ app.put('/api/classes/:id', async (req, res) => {
     const client = await pool.connect();
     const query = `
       UPDATE classes 
-      SET type = $1, date = $2, start_time = $3, end_time = $4, coach_ids = $5, students = $6, notes = $7, location = $8, updated_at = CURRENT_TIMESTAMP
-      WHERE id = $9
+      SET type = $1, date = $2, start_time = $3, end_time = $4, coach_ids = $5, students = $6, notes = $7, location = $8, attendee_limit = $9, updated_at = CURRENT_TIMESTAMP
+      WHERE id = $10
       RETURNING *
     `;
     const coachIdsJson = coach_ids ? JSON.stringify(coach_ids) : null;
-    const values = [type, date, start_time, end_time, coachIdsJson, students || null, notes || null, location || null, id];
+    const values = [type, date, start_time, end_time, coachIdsJson, students || null, notes || null, location || null, attendee_limit || null, id];
     const result = await client.query(query, values);
     client.release();
     
@@ -14927,6 +15189,127 @@ app.delete('/api/classes/:id', async (req, res) => {
   } catch (err) {
     console.error('Error deleting class:', err);
     res.status(500).json({ error: 'Failed to delete class' });
+  }
+});
+
+// ---- Parent Portal Booked Classes API Endpoint ----
+app.get('/api/parent/booked-classes', async (req, res) => {
+  if (!req.session.user || !req.session.user.email) {
+    return res.status(401).json({ message: 'Unauthorized: Please log in to view your booked classes.' });
+  }
+
+  const userEmail = req.session.user.email;
+  console.log('🔍 Parent portal requesting booked classes for email:', userEmail);
+  
+  const client = await pool.connect();
+  try {
+    // Query to get booked classes for the parent's students
+    const query = `
+      SELECT 
+        b.id as booking_id,
+        b.program as class_type,
+        b.date as class_date,
+        b.time as class_time,
+        b.student as student_name,
+        b.coach as coach_name,
+        b.email,
+        b.paid,
+        b.session_id,
+        p.package as package_name,
+        p.program as package_program,
+        b.location,
+        CASE 
+          WHEN b.paid = 'paid' THEN 'Confirmed'
+          WHEN b.paid = 'pending' THEN 'Pending'
+          WHEN b.paid = 'cancelled' THEN 'Cancelled'
+          ELSE 'Confirmed'
+        END as status
+      FROM bookings b
+      LEFT JOIN packages p ON b.email = p.email AND b.program = p.program
+      WHERE b.email = $1
+      ORDER BY b.date DESC, b.time ASC
+    `;
+    
+    const { rows } = await client.query(query, [userEmail]);
+    console.log('📅 Booked classes found for user:', rows);
+    
+    // If no classes found by email, also check by user ID
+    if (rows.length === 0 && req.session.user.id) {
+      console.log('🔍 No classes found by email, checking by user ID:', req.session.user.id);
+      const userQuery = `
+        SELECT 
+          b.id as booking_id,
+          b.program as class_type,
+          b.date as class_date,
+          b.time as class_time,
+          b.student as student_name,
+          b.coach as coach_name,
+          b.email,
+          b.paid,
+          b.session_id,
+          p.package as package_name,
+          p.program as package_program,
+          b.location,
+          CASE 
+            WHEN b.paid = 'paid' THEN 'Confirmed'
+            WHEN b.paid = 'pending' THEN 'Pending'
+            WHEN b.paid = 'cancelled' THEN 'Cancelled'
+            ELSE 'Confirmed'
+          END as status
+        FROM bookings b
+        LEFT JOIN packages p ON b.email = p.email AND b.program = p.program
+        WHERE b.user_id = $1
+        ORDER BY b.date DESC, b.time ASC
+      `;
+      const userRows = await client.query(userQuery, [req.session.user.id]);
+      console.log('📅 Booked classes found by user ID:', userRows.rows);
+      res.status(200).json(userRows.rows);
+    } else {
+      res.status(200).json(rows);
+    }
+  } catch (err) {
+    console.error('Error fetching booked classes for parent portal:', err);
+    res.status(500).json({ message: 'Failed to fetch your booked classes due to a server error.' });
+  } finally {
+    client.release();
+  }
+});
+
+// Coupon validation endpoint
+app.post('/api/validate-coupon', async (req, res) => {
+  const { couponCode } = req.body;
+  
+  if (!couponCode) {
+    return res.status(400).json({ valid: false, message: 'Coupon code is required' });
+  }
+  
+  try {
+    // Define valid coupons (you can move this to a database table later)
+    const validCoupons = {
+      'WELCOME10': { type: 'percentage', discount: 10, description: '10% off your first purchase' },
+      'SAVE5': { type: 'fixed', discount: 5, description: '$5 off your purchase' },
+      'FIRSTCLASS': { type: 'fixed', discount: 10, description: '$10 off your first class' },
+      'SUMMER20': { type: 'percentage', discount: 20, description: '20% off summer programs' }
+    };
+    
+    const coupon = validCoupons[couponCode.toUpperCase()];
+    
+    if (coupon) {
+      res.json({
+        valid: true,
+        type: coupon.type,
+        discount: coupon.discount,
+        description: coupon.description
+      });
+    } else {
+      res.json({
+        valid: false,
+        message: 'Invalid coupon code'
+      });
+    }
+  } catch (error) {
+    console.error('Coupon validation error:', error);
+    res.status(500).json({ valid: false, message: 'Error validating coupon' });
   }
 });
 

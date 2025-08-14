@@ -20,6 +20,15 @@
     #navbar {
         transition: background-color 0.3s ease, box-shadow 0.3s ease; /* Smooth transition for nav changes */
     }
+    
+    #logoImage {
+      transition: all 0.3s ease-in-out;
+    }
+    
+    #logoImage:hover {
+      transform: scale(1.05);
+      opacity: 0.8;
+    }
   </style>
 </head>
 <body class="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-indigo-100 flex flex-col">
@@ -27,7 +36,9 @@
   <!-- Navigation -->
   <nav id="navbar" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 bg-gray-900 shadow-md">
     <div class="container mx-auto px-4 py-3 flex justify-between items-center">
-      <a href="index.html" id="logoLink" class="text-xl font-bold text-white logo-hover transition-colors duration-300 hover:text-[#3b82f6]" style="text-decoration: none;">C2 Tennis Academy</a>
+      <a href="index.html" id="logoLink" class="text-xl font-bold text-white logo-hover transition-colors duration-300 hover:text-[#3b82f6]" style="text-decoration: none;">
+        <img id="logoImage" src="images/white.png" alt="C2 Tennis Academy Logo" class="h-14 w-auto" />
+      </a>
       
       <!-- Hamburger Icon for Mobile -->
       <button id="mobileMenuOpenButton" class="md:hidden focus:outline-none" aria-label="Open menu" aria-controls="mobileMenu" aria-expanded="false">

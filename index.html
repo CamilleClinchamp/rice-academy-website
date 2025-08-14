@@ -67,7 +67,18 @@
       animation: bounce 2s infinite;
     }
     #logoImage {
-      transition: opacity 0.3s ease-in-out;
+      transition: all 0.3s ease-in-out;
+    }
+    
+    #logoImage:hover {
+      transform: scale(1.05);
+      opacity: 0.8;
+    }
+    
+    /* Smooth scrolling with navbar offset */
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 120px; /* Reduced offset to scroll a bit lower */
     }
   </style>
 </head>
@@ -77,7 +88,7 @@
   <nav id="navbar" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 bg-transparent">
     <div class="container mx-auto px-4 py-3 flex justify-between items-center">
       <a href="index.html" id="logoText" class="text-xl font-bold text-white transition-colors duration-300 hover:text-[#3b82f6]" style="text-decoration: none;">
-        <img id="logoImage" src="images/pngwhite.png" alt="C2 Tennis Academy Logo" class="h-14 w-auto" />
+        <img id="logoImage" src="images/white.png" alt="C2 Tennis Academy Logo" class="h-14 w-auto" />
       </a>
       
       <!-- Hamburger Icon for Mobile -->
@@ -191,7 +202,7 @@
       <div class="absolute inset-0 bg-black opacity-50"></div>
     </div>
     <div class="z-10 text-center text-white px-6 animate-fadeInUp">
-     <h1 class="text-5xl md:text-6xl hero-title font-bold text-white text-center px-6 leading-tight">
+     <h1 class="text-5xl md:text-6xl font-bold text-white text-center px-6 leading-tight mb-4">
   Welcome to C2 Tennis Academy
 </h1>
       <p class="text-lg md:text-xl max-w-2xl mx-auto mb-8">
@@ -272,9 +283,11 @@ At C2, tennis is more than a game — it’s a journey of discipline, growth, an
           <p class="mb-6">
             Our founder has a unique program and strategy built from his endless hours of experience in the game, coaching, research, and methods focused on the whole-player. He seeks for every kid to have the opportunity to experience and fall in love with tennis.
           </p>
-          <button class="px-6 py-2 rounded-full bg-[#3b82f6] text-white hover:bg-[#2563eb] transition-colors shadow-md hover:shadow-lg hover:scale-105 transform" aria-label="Meet the Visionary">
+          <a href="about.html#coaches">
+            <button class="px-6 py-2 rounded-full bg-[#3b82f6] text-white hover:bg-[#2563eb] transition-colors shadow-md hover:shadow-lg hover:scale-105 transform" aria-label="Meet the Visionary">
   Meet the Visionary
 </button>
+          </a>
         </div>
       </div>
       <!-- Section 2 -->
@@ -438,7 +451,7 @@ At C2, tennis is more than a game — it’s a journey of discipline, growth, an
     function setNavbarScrolledStyle() {
       navbar.classList.add('bg-white', 'shadow-md');
       navbar.classList.remove('bg-transparent');
-      if (logoImage) logoImage.src = 'images/C2tennis.png'; // Change logo to dark version
+              if (logoImage) logoImage.src = 'images/png1.png'; // Change logo to dark version
       // logoText.classList.remove('text-white'); // No longer needed for logoText color
       // logoText.classList.add('text-black');    // No longer needed for logoText color
       // Ensure menuIcon is black when navbar is scrolled (and mobile menu is closed)
@@ -457,7 +470,7 @@ At C2, tennis is more than a game — it’s a journey of discipline, growth, an
     function setNavbarTransparentStyle() {
       navbar.classList.remove('bg-white', 'shadow-md');
       navbar.classList.add('bg-transparent');
-      if (logoImage) logoImage.src = 'images/pngwhite.png'; // Change logo to white version
+      if (logoImage) logoImage.src = 'images/white.png'; // Change logo to white version
       // logoText.classList.remove('text-black'); // No longer needed for logoText color
       // logoText.classList.add('text-white');    // No longer needed for logoText color
        // Ensure menuIcon is white when navbar is transparent (and mobile menu is closed)

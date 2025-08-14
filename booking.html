@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>C2 Tennis Academy</title>
   <script src="https://cdn.tailwindcss.com "></script>
+  <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
   <style>
     /* Added for header link hover effect */
     .header-link:hover {
@@ -77,7 +78,49 @@
     .animate-bounce {
       animation: bounce 2s infinite;
     }
+    
+    #logoImage {
+      transition: all 0.3s ease-in-out;
+    }
+    
+    #logoImage:hover {
+      transform: scale(1.05);
+      opacity: 0.8;
+    }
     /* End of copied styles */
+    
+    /* Enhanced scrollbar styling */
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 6px;
+    }
+    
+    .scrollbar-thin::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 3px;
+    }
+    
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+    
+    .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    
+    /* Smooth transitions for cart modal */
+    .cart-modal-transition {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    /* Enhanced button hover effects */
+    .btn-hover-effect {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .btn-hover-effect:hover {
+      transform: translateY(-1px);
+    }
   </style>
 </head>
 <body class="min-h-screen bg-gradient-to-br from-green-50 via-blue-50 to-purple-50 px-0 pt-6 md:pt-12">
@@ -85,7 +128,9 @@
   <!-- Navigation -->
   <nav id="navbar" class="fixed top-0 left-0 right-0 z-50 bg-gray-900 shadow-md"> <!-- Increased z-index for new menu -->
     <div class="container mx-auto px-4 py-3 flex justify-between items-center">
-      <a href="index.html" id="logoLink" class="text-xl font-bold text-white header-link transition-colors duration-300 hover:text-[#3b82f6]">C2 Tennis Academy</a>
+      <a href="index.html" id="logoLink" class="text-xl font-bold text-white header-link transition-colors duration-300 hover:text-[#3b82f6]">
+        <img id="logoImage" src="images/white.png" alt="C2 Tennis Academy Logo" class="h-14 w-auto" />
+      </a>
       
       <!-- Mobile Menu Icons -->
       <div class="md:hidden flex items-center space-x-3">
@@ -269,10 +314,7 @@
       <!-- Step 3: Plan Selection & Coach -->
       <div id="step-3" class="hidden animate-fadeIn">
         <h2 class="text-2xl font-semibold text-gray-700 mb-6">Choose Your Plan</h2>
-        <div id="private-coach-section" class="space-y-5 mb-6 hidden">
-          <p class="text-gray-600">Select your preferred coach:</p>
-          <div id="coach-options" class="space-y-3"></div>
-        </div>
+
         <div id="plan-options" class=""></div>
         <div class="flex justify-between mt-8">
           <button id="back-step-3" class="text-gray-600 hover:text-gray-800 font-medium">Back</button>
@@ -298,7 +340,8 @@
             <input type="tel" id="phone" placeholder="(123) 456-7890"
                    class="w-full px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                    required/>
-            </div>
+          </div>
+
         </div>
         <div class="mt-8 p-5 bg-blue-50 rounded-xl border border-blue-100">
           <p class="text-gray-700">
@@ -307,11 +350,11 @@
         </div>
         <div class="flex justify-between mt-8">
           <button type="button" id="back-step-4" class="text-gray-600 hover:text-gray-800 font-medium">Back</button>
-          <div class="flex space-x-3">
-            <button type="button" id="add-to-cart-btn" class="bg-blue-600 text-white px-6 py-3 rounded-lg text-lg font-semibold hover:bg-blue-700 transition-all">
+          <div class="flex space-x-2 sm:space-x-3">
+            <button type="button" id="add-to-cart-btn" class="bg-blue-600 text-white px-3 sm:px-6 py-2.5 sm:py-3 rounded-lg text-sm sm:text-lg font-semibold hover:bg-blue-700 transition-all">
               Add to Cart
             </button>
-            <button type="submit" class="bg-green-600 text-white px-6 py-3 rounded-lg text-lg font-semibold hover:bg-green-700 transition-all">
+            <button type="submit" class="bg-green-600 text-white px-3 sm:px-6 py-2.5 sm:py-3 rounded-lg text-sm sm:text-lg font-semibold hover:bg-green-700 transition-all">
               Proceed to Payment
             </button>
           </div>
@@ -326,9 +369,8 @@
       name: "",
       email: "",
       phone: "",
-      promoCode: "", // This line will be removed
       classType: "",
-      privateCoach: "",
+
       selectedOption: "",
       currentUser: null, // Added to store logged-in user's info
       studentsList: [], // Added to store list of students for the user
@@ -474,7 +516,7 @@
             };
 
             // "Myself" button
-            const myselfButton = createStudentButton(state.currentUser.id.toString(), `${state.currentUser.fullName} (Myself)`, false, true);
+            const myselfButton = createStudentButton(state.currentUser.id.toString(), `${state.currentUser.fullName}`, false, true);
             studentDropdownArea.appendChild(myselfButton);
 
             // Student buttons
@@ -607,7 +649,7 @@
 
             // "Myself" button
             if (state.currentUser && state.currentUser.fullName) {
-              const myselfButton = createStudentButton(state.currentUser.id.toString(), `${state.currentUser.fullName} (Myself)`, false, true);
+              const myselfButton = createStudentButton(state.currentUser.id.toString(), `${state.currentUser.fullName}`, false, true);
               studentDropdownArea.appendChild(myselfButton);
             }
 
@@ -667,34 +709,24 @@
       }
 
       if (state.step === 3) {
-        const coachSection = document.getElementById("private-coach-section");
-        coachSection.classList.toggle("hidden", state.classType !== "Private");
 
         const planOptions = document.getElementById("plan-options");
         planOptions.innerHTML = "";
 
         if (state.classType === "Private") {
-          const coachOptions = document.getElementById("coach-options");
-          coachOptions.innerHTML = "";
-          state.coaches.forEach(coach => {
-            const radio = document.createElement("input");
-            radio.type = "radio";
-            radio.name = "coach";
-            radio.value = coach;
-            radio.className = "form-radio h-5 w-5 text-blue-600";
-            radio.checked = state.privateCoach === coach;
-
-            radio.addEventListener("change", () => {
-              state.privateCoach = coach;
-              updateStep();
-            });
-
-            const label = document.createElement("label");
-            label.className = "flex items-center space-x-3 cursor-pointer";
-            label.appendChild(radio);
-            label.appendChild(document.createTextNode(coach));
-            coachOptions.appendChild(label);
-          });
+          // For private lessons, just show the package option without coach selection
+          planOptions.innerHTML = `
+            <div class="p-5 rounded-xl bg-gray-100 border border-gray-200 shadow-sm">
+              <div class="flex justify-between items-center">
+                <span class="font-medium text-lg">Private Lesson Package</span>
+                <span class="bg-purple-100 text-purple-800 px-4 py-2 rounded-full font-semibold">$${state.privatePrice}</span>
+              </div>
+              <small class="text-gray-500">$${state.privatePrice.toFixed(2)} per session</small>
+              <p class="text-sm text-gray-600 mt-2">After purchase, you can request scheduling through the parent portal.</p>
+            </div>
+          `;
+          // Set selectedOption for Private lessons so the Next button is enabled
+          state.selectedOption = "Private";
         } else {
           let options = [];
           if (state.classType === "High Performance") options = state.highPerformanceOptions;
@@ -762,6 +794,7 @@
           basePrice = state.adultDailyPrice;
           break;
       }
+      
       // Apply Stripe fee: 2.9% + $0.30
       if (basePrice > 0) { // Only apply fee if there's a price
         return (basePrice * 1.029) + 0.30;
@@ -769,6 +802,10 @@
       return basePrice; // Return 0 if basePrice is 0
     }
 
+    function updateTotalAmount() {
+      document.getElementById("total-amount").textContent = `$${parseFloat(calculateTotal()).toFixed(2)}`;
+    }
+    
     function enableNextButtons() {
       const nextStep1Button = document.getElementById("next-step-1");
       const isNameEntered = state.name && state.name.trim() !== "";
@@ -784,7 +821,7 @@
         : "py-3 px-6 rounded-lg text-white text-lg font-semibold transition-all bg-gray-400 cursor-not-allowed";
 
       const step3Btn = document.getElementById("next-step-3");
-      const hasSelection = state.classType === "Adult Clinic" || state.privateCoach || state.selectedOption;
+      const hasSelection = state.classType === "Adult Clinic" || state.selectedOption;
       step3Btn.disabled = !hasSelection;
       step3Btn.className = hasSelection
         ? "py-3 px-6 rounded-lg text-white font-semibold text-lg transition-all bg-blue-600 hover:bg-blue-700"
@@ -819,10 +856,13 @@
     document.querySelectorAll('[data-class]').forEach(btn => {
       btn.addEventListener('click', () => {
         state.classType = btn.getAttribute('data-class');
-              state.packageId = btn.dataset.packageId;
-      state.packagePrice = btn.dataset.price;
-      state.packageDescription = btn.dataset.description;
-      state.packageDuration = btn.dataset.duration;
+        state.packageId = btn.dataset.packageId;
+        state.packagePrice = btn.dataset.price;
+        state.packageDescription = btn.dataset.description;
+        state.packageDuration = btn.dataset.duration;
+        
+        // Reset selectedOption when changing class type
+        state.selectedOption = "";
       
       // Calculate totalLessons based on package type
       if (state.classType === "High Performance") {
@@ -886,7 +926,7 @@
     });
 
     document.getElementById("next-step-3").addEventListener("click", () => {
-      const hasSelection = state.classType === "Adult Clinic" || state.privateCoach || state.selectedOption;
+      const hasSelection = state.classType === "Adult Clinic" || state.selectedOption;
       if (hasSelection) {
         state.step = 4;
         updateStep();
@@ -1201,7 +1241,7 @@
         const bookingDataForStripe = {
           studentName: state.name,
           program: apiProgramName, // Use the specifically determined apiProgramName for Stripe
-          coach: state.classType === "Private" ? state.privateCoach : "",
+          coach: "",
           date: apiDate,
           time: apiTime,
           email: state.email,
@@ -1214,7 +1254,8 @@
           packagePrice: state.packagePrice,
           packageDescription: state.packageDescription,
           packageDuration: state.packageDuration,
-          totalLessons: state.totalLessons || 1 // Add totalLessons for webhook
+          totalLessons: state.totalLessons || 1, // Add totalLessons for webhook
+
         };
         
         // Clean up metadata: ensure selectedStudentId is string or null
@@ -1616,6 +1657,10 @@
 
     function clearCart() {
       cart = [];
+      // Clear coupon information when cart is cleared
+      cart.couponCode = '';
+      cart.couponDiscount = 0;
+      cart.couponType = null;
       localStorage.setItem('riceAcademyCart', JSON.stringify(cart));
       updateCartUI();
       renderCartItems();
@@ -1634,6 +1679,7 @@
     function updateCartUI() {
       const cartCount = document.getElementById('cart-count');
       const cartCountMobile = document.getElementById('cart-count-mobile');
+      const cartCountBadge = document.getElementById('cart-count-badge');
       
       if (cartCount) {
         cartCount.textContent = cart.length;
@@ -1643,6 +1689,11 @@
       if (cartCountMobile) {
         cartCountMobile.textContent = cart.length;
         cartCountMobile.style.display = cart.length > 0 ? 'inline' : 'none';
+      }
+      
+      if (cartCountBadge) {
+        cartCountBadge.textContent = cart.length;
+        cartCountBadge.style.display = cart.length > 0 ? 'flex' : 'none';
       }
     }
     
@@ -1665,9 +1716,28 @@
       console.log('Cart after reloading from localStorage:', cart);
       
       const cartModal = document.getElementById('cart-modal');
-      if (cartModal) {
+      const cartModalContent = document.getElementById('cart-modal-content');
+      
+      if (cartModal && cartModalContent) {
         cartModal.classList.remove('hidden');
+        
+        // Animate modal opening
+        setTimeout(() => {
+          cartModalContent.classList.remove('scale-95', 'opacity-0');
+          cartModalContent.classList.add('scale-100', 'opacity-100');
+        }, 10);
+        
         renderCartItems();
+        
+        // Clear coupon input field and message when cart is opened
+        const cartCouponInput = document.getElementById('cart-coupon-code');
+        const cartCouponMessage = document.getElementById('cart-coupon-message');
+        if (cartCouponInput) {
+          cartCouponInput.value = '';
+        }
+        if (cartCouponMessage) {
+          cartCouponMessage.classList.add('hidden');
+        }
       } else {
         console.log('Cart modal not found');
       }
@@ -1675,8 +1745,16 @@
     
     function closeCart() {
       const cartModal = document.getElementById('cart-modal');
-      if (cartModal) {
-        cartModal.classList.add('hidden');
+      const cartModalContent = document.getElementById('cart-modal-content');
+      
+      if (cartModal && cartModalContent) {
+        // Animate modal closing
+        cartModalContent.classList.remove('scale-100', 'opacity-100');
+        cartModalContent.classList.add('scale-95', 'opacity-0');
+        
+        setTimeout(() => {
+          cartModal.classList.add('hidden');
+        }, 300);
       }
     }
     
@@ -1691,7 +1769,13 @@
       console.log('Cart items:', cart);
       
       if (cart.length === 0) {
-        cartItemsContainer.innerHTML = '<p class="text-gray-500 text-center py-8">Your cart is empty</p>';
+        // Show empty cart animation
+        const animationContainer = document.getElementById('cart-animation-container');
+        if (animationContainer) {
+          animationContainer.classList.remove('hidden');
+        }
+        cartItemsContainer.innerHTML = '';
+        
         // Clear fee breakdown and total when cart is empty
         const cartTotal = document.getElementById('cart-total');
         if (cartTotal) {
@@ -1701,18 +1785,23 @@
         const feeBreakdown = document.getElementById('fee-breakdown');
         if (feeBreakdown) {
           feeBreakdown.innerHTML = `
-            <div class="text-sm text-gray-600">
-              <div class="flex justify-between">
-                <span>Subtotal:</span>
-                <span>$0.00</span>
+            <div class="space-y-2">
+              <div class="flex justify-between items-center py-1 border-b border-gray-100">
+                <span class="text-gray-700 font-medium text-xs">Subtotal:</span>
+                <span class="text-gray-900 font-semibold text-xs">$0.00</span>
               </div>
-              <div class="flex justify-between">
-                <span>Processing fee (2.9% + $0.30):</span>
-                <span>$0.00</span>
+              <div class="flex justify-between items-center py-1 border-b border-gray-100">
+                <span class="text-gray-700 font-medium text-xs flex items-center">
+                  <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+                  </svg>
+                  Processing fee (2.9% + $0.30):
+                </span>
+                <span class="text-gray-900 font-semibold text-xs">$0.00</span>
               </div>
-              <div class="flex justify-between font-semibold">
-                <span>Total:</span>
-                <span>$0.00</span>
+              <div class="flex justify-between items-center pt-1">
+                <span class="text-gray-700 font-semibold text-xs">Total:</span>
+                <span class="text-gray-900 font-semibold text-xs">$0.00</span>
               </div>
             </div>
           `;
@@ -1720,54 +1809,121 @@
         return;
       }
       
-      cartItemsContainer.innerHTML = cart.map(item => `
-        <div class="flex items-center justify-between p-4 border-b border-gray-200">
+      // Hide empty cart animation when items exist
+      const animationContainer = document.getElementById('cart-animation-container');
+      if (animationContainer) {
+        animationContainer.classList.add('hidden');
+      }
+      
+      cartItemsContainer.innerHTML = cart.map(item => {
+        // Extract primary class name (before the dash)
+        const primaryClassName = item.program.split(' - ')[0];
+        
+        return `
+        <div class="flex items-center justify-between p-4 mb-4 bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-all duration-200">
           <div class="flex-1">
-            <h4 class="font-semibold text-gray-900">${item.program}</h4>
-            <p class="text-sm text-gray-600">${item.packageName}</p>
-            <p class="text-sm text-gray-500">Student: ${item.studentName}</p>
-                          <p class="text-xs text-gray-400">Processing fees apply to total transaction</p>
+            <div class="flex items-center space-x-3 mb-2">
+              <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center">
+                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+              </div>
+              <div>
+                <h4 class="font-bold text-gray-900 text-lg">${primaryClassName}</h4>
+                <p class="text-sm text-gray-600">credits: ${item.totalLessons}</p>
+              </div>
+            </div>
+            <div class="ml-11">
+              <p class="text-sm text-gray-500 mb-1">
+                <span class="font-medium">Student:</span> ${item.studentName}
+              </p>
+            </div>
           </div>
           <div class="flex items-center space-x-4">
-            <span class="font-semibold text-gray-900">$${parseFloat(item.planPrice).toFixed(2)}</span>
-            <button onclick="removeFromCart(${cart.indexOf(item)})" class="text-red-500 hover:text-red-700">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="text-right">
+              <span class="text-2xl font-bold text-gray-900">$${parseFloat(item.planPrice).toFixed(2)}</span>
+            </div>
+            <button onclick="removeFromCart(${cart.indexOf(item)})" class="w-8 h-8 bg-red-50 hover:bg-red-100 rounded-full flex items-center justify-center transition-all duration-200">
+              <svg class="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
               </svg>
             </button>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
       
-              // Update total with Stripe fees applied to entire transaction
+              // Update total with coupon discount applied before Stripe fees
         const subtotal = cart.reduce((sum, item) => sum + parseFloat(item.planPrice || 0), 0);
-        const stripeFee = (subtotal * 0.029) + 0.30;
-        const total = subtotal + stripeFee;
-        console.log(`💰 [Cart] Fee calculation - Subtotal: $${subtotal.toFixed(2)}, Fee: $${stripeFee.toFixed(2)}, Total: $${total.toFixed(2)}`);
+        
+        // Apply coupon discount if available
+        let discountedSubtotal = subtotal;
+        let discountAmount = 0;
+        
+        if (cart.couponCode && cart.couponDiscount > 0) {
+          if (cart.couponType === 'percentage') {
+            discountAmount = subtotal * (cart.couponDiscount / 100);
+            discountedSubtotal = subtotal - discountAmount;
+          } else if (cart.couponType === 'fixed') {
+            discountAmount = Math.min(cart.couponDiscount, subtotal);
+            discountedSubtotal = subtotal - discountAmount;
+          }
+        }
+        
+        const stripeFee = (discountedSubtotal * 0.029) + 0.30;
+        const total = discountedSubtotal + stripeFee;
+        
+        console.log(`💰 [Cart] Fee calculation - Subtotal: $${subtotal.toFixed(2)}, Discount: $${discountAmount.toFixed(2)}, After Discount: $${discountedSubtotal.toFixed(2)}, Fee: $${stripeFee.toFixed(2)}, Total: $${total.toFixed(2)}`);
+        
         const cartTotal = document.getElementById('cart-total');
         if (cartTotal) {
           cartTotal.textContent = `$${total.toFixed(2)}`;
         }
         
-        // Add fee breakdown
+        // Add fee breakdown with coupon information
         const feeBreakdown = document.getElementById('fee-breakdown');
         if (feeBreakdown) {
-          feeBreakdown.innerHTML = `
-            <div class="text-sm text-gray-600">
-              <div class="flex justify-between">
-                <span>Subtotal:</span>
-                <span>$${subtotal.toFixed(2)}</span>
+          let           breakdownHTML = `
+            <div class="space-y-2">
+              <div class="flex justify-between items-center py-1 border-b border-gray-100">
+                <span class="text-gray-700 font-medium text-xs">Subtotal:</span>
+                <span class="text-gray-900 font-semibold text-xs">$${subtotal.toFixed(2)}</span>
+              </div>`;
+          
+          if (discountAmount > 0) {
+            breakdownHTML += `
+              <div class="flex justify-between items-center py-1 border-b border-gray-100">
+                <span class="text-green-600 font-medium text-xs flex items-center">
+                  <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                  </svg>
+                  Coupon (${cart.couponCode})
+                </span>
+                <span class="text-green-600 font-semibold text-xs">-$${discountAmount.toFixed(2)}</span>
               </div>
-              <div class="flex justify-between">
-                <span>Processing fee (2.9% + $0.30):</span>
-                <span>$${stripeFee.toFixed(2)}</span>
+              <div class="flex justify-between items-center py-1 border-b border-gray-100">
+                <span class="text-gray-700 font-medium text-xs">After Discount:</span>
+                <span class="text-gray-900 font-semibold text-xs">$${discountedSubtotal.toFixed(2)}</span>
+              </div>`;
+          }
+          
+          breakdownHTML += `
+              <div class="flex justify-between items-center py-1 border-b border-gray-100">
+                <span class="text-gray-700 font-medium text-xs flex items-center">
+                  <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+                  </svg>
+                  Processing fee (2.9% + $0.30):
+                </span>
+                <span class="text-gray-900 font-semibold text-xs">$${stripeFee.toFixed(2)}</span>
               </div>
-              <div class="flex justify-between font-semibold">
-                <span>Total:</span>
-                <span>$${total.toFixed(2)}</span>
+              <div class="flex justify-between items-center pt-1">
+                <span class="text-gray-700 font-semibold text-xs">Total:</span>
+                <span class="text-gray-900 font-semibold text-xs">$${total.toFixed(2)}</span>
               </div>
-            </div>
-          `;
+            </div>`;
+          
+          feeBreakdown.innerHTML = breakdownHTML;
         }
     }
     
@@ -1804,7 +1960,10 @@
           lineItems: lineItems,
           cartItems: cart,
           email: state.currentUser?.email || '',
-          phone: state.currentUser?.phone || ''
+          phone: state.currentUser?.phone || '',
+          couponCode: cart.couponCode || null,
+          couponDiscount: cart.couponDiscount || 0,
+          couponType: cart.couponType || null
         };
         
         console.log('🔍 [Cart Checkout] Stripe payload:', stripePayload);
@@ -1980,50 +2139,186 @@
       console.log('🔄 [Form Reset] Booking form reset complete');
     }
 
+
+    
+    // Cart-specific coupon functions
+    async function validateAndApplyCartCoupon() {
+      const couponCode = document.getElementById('cart-coupon-code').value.trim();
+      
+      if (!couponCode) {
+        showCartCouponMessage('Please enter a coupon code', 'error');
+        return;
+      }
+      
+      try {
+        const response = await fetch('/api/validate-coupon', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ couponCode: couponCode })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok && data.valid) {
+          // Store coupon in cart state
+          cart.couponCode = couponCode;
+          cart.couponDiscount = data.discount;
+          cart.couponType = data.type;
+          localStorage.setItem('riceAcademyCart', JSON.stringify(cart));
+          
+          showCartCouponMessage(`Coupon applied! ${data.description}`, 'success');
+          updateCartUI();
+        } else {
+          showCartCouponMessage(data.message || 'Invalid coupon code', 'error');
+        }
+      } catch (error) {
+        console.error('Cart coupon validation error:', error);
+        showCartCouponMessage('Error validating coupon. Please try again.', 'error');
+      }
+    }
+    
+    function showCartCouponMessage(message, type) {
+      const messageDiv = document.getElementById('cart-coupon-message');
+      messageDiv.textContent = message;
+      messageDiv.className = `mt-2 text-sm ${type === 'success' ? 'text-green-600' : 'text-red-600'}`;
+      messageDiv.classList.remove('hidden');
+    }
+    
+    function clearCartCoupon() {
+      cart.couponCode = '';
+      cart.couponDiscount = 0;
+      cart.couponType = null;
+      document.getElementById('cart-coupon-code').value = '';
+      document.getElementById('cart-coupon-message').classList.add('hidden');
+      localStorage.setItem('riceAcademyCart', JSON.stringify(cart));
+      updateCartUI();
+    }
+    
     // Initialize cart UI when page loads
     document.addEventListener('DOMContentLoaded', () => {
       // Reload cart from localStorage to ensure it's up to date
       cart = JSON.parse(localStorage.getItem('riceAcademyCart')) || [];
+      
+      // Initialize cart coupon fields if they don't exist
+      if (!cart.couponCode) {
+        cart.couponCode = '';
+        cart.couponDiscount = 0;
+        cart.couponType = null;
+      }
+      
       updateCartUI();
       console.log('Cart initialized with', cart.length, 'items');
+      
+
+      
+      // Add event listeners for cart coupon functionality
+      const cartApplyCouponBtn = document.getElementById('cart-apply-coupon-btn');
+      if (cartApplyCouponBtn) {
+        cartApplyCouponBtn.addEventListener('click', validateAndApplyCartCoupon);
+      }
+      
+      const cartCouponInput = document.getElementById('cart-coupon-code');
+      if (cartCouponInput) {
+        cartCouponInput.addEventListener('keypress', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            validateAndApplyCartCoupon();
+          }
+        });
+      }
     });
   </script>
 
   <!-- Cart Modal -->
-  <div id="cart-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden">
+  <div id="cart-modal" class="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm z-50 hidden">
     <div class="flex items-center justify-center min-h-screen p-4">
-      <div class="bg-white rounded-lg shadow-xl max-w-md w-full h-[90vh] max-h-[600px] flex flex-col">
-        <!-- Fixed Header -->
-        <div class="flex items-center justify-between p-6 border-b border-gray-200 flex-shrink-0">
-          <h2 class="text-xl font-semibold text-gray-900">Shopping Cart</h2>
-          <div class="flex items-center space-x-2">
-            <button onclick="clearCart()" class="text-red-500 hover:text-red-700 text-sm">
+      <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full h-[85vh] max-h-[700px] flex flex-col transform transition-all duration-300 scale-95 opacity-0" id="cart-modal-content">
+        <!-- Enhanced Header with Animation -->
+        <div class="flex items-center justify-between p-6 border-b border-gray-100 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-t-2xl">
+          <div class="flex items-center space-x-4">
+            <!-- Shopping Cart Animation on Left -->
+            <div class="w-16 h-16">
+              <lottie-player 
+                src="images/shoppingcart.json" 
+                background="transparent" 
+                speed="1" 
+                style="width: 100%; height: 100%;" 
+                loop 
+                autoplay>
+              </lottie-player>
+            </div>
+            
+            <div>
+              <h2 class="text-2xl font-bold text-gray-900">Shopping Cart</h2>
+              <p class="text-sm text-gray-600">Review your selections</p>
+            </div>
+          </div>
+          
+          <div class="flex items-center space-x-3">
+            <button onclick="clearCart()" class="px-3 py-2 text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-all duration-200 text-sm font-medium">
               Clear All
             </button>
-            <button onclick="closeCart()" class="text-gray-400 hover:text-gray-600">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <button onclick="closeCart()" class="w-10 h-10 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center transition-all duration-200">
+              <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
               </svg>
             </button>
           </div>
         </div>
         
-        <!-- Scrollable Cart Items Section -->
-        <div id="cart-items" class="flex-1 overflow-y-auto px-6 py-4 min-h-0 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
+        <!-- Enhanced Cart Items Section -->
+        <div id="cart-items" class="flex-1 overflow-y-auto px-6 py-6 min-h-0 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
+          <!-- Shopping Cart Animation Container -->
+          <div id="cart-animation-container" class="hidden flex flex-col items-center justify-center py-12">
+            <div class="w-32 h-32 mb-6">
+              <lottie-player 
+                src="images/shoppingcart.json" 
+                background="transparent" 
+                speed="1" 
+                style="width: 100%; height: 100%;" 
+                loop 
+                autoplay>
+              </lottie-player>
+            </div>
+            <h3 class="text-xl font-semibold text-gray-700 mb-2">Your cart is empty</h3>
+            <p class="text-gray-500 text-center">Add some amazing tennis programs to get started!</p>
+          </div>
           <!-- Cart items will be rendered here -->
         </div>
         
-        <!-- Fixed Footer with Checkout Button -->
-        <div class="p-6 border-t border-gray-200 flex-shrink-0">
-          <div id="fee-breakdown" class="mb-4">
+        <!-- Enhanced Footer -->
+        <div class="p-6 border-t border-gray-100 bg-gradient-to-r from-gray-50 to-blue-50 rounded-b-2xl">
+          <!-- Enhanced Coupon Section -->
+          <div class="mb-4 p-3 bg-white rounded-lg border border-gray-200 shadow-sm">
+            <div class="flex items-center space-x-2 mb-2">
+              <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+              <label class="text-xs font-semibold text-gray-700">Have a coupon?</label>
+            </div>
+            <div class="flex space-x-2">
+              <input type="text" id="cart-coupon-code" placeholder="Enter coupon code"
+                     class="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-xs transition-all duration-200"/>
+              <button type="button" id="cart-apply-coupon-btn" 
+                      class="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-md hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 text-xs font-semibold shadow-sm hover:shadow-md transform hover:scale-105">
+                Apply
+              </button>
+            </div>
+            <div id="cart-coupon-message" class="mt-2 text-xs hidden"></div>
+          </div>
+          
+          <!-- Enhanced Fee Breakdown -->
+          <div id="fee-breakdown" class="mb-6 p-4 bg-white rounded-xl border border-gray-200 shadow-sm">
             <!-- Fee breakdown will be rendered here -->
           </div>
-          <div class="flex items-center justify-between mb-4">
-            <span class="text-lg font-semibold text-gray-900">Total:</span>
-            <span id="cart-total" class="text-lg font-semibold text-gray-900">$0.00</span>
-          </div>
-          <button onclick="checkoutCart()" class="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 transition-colors">
-            Proceed to Checkout
+          
+
+          
+          <button onclick="checkoutCart()" class="w-full bg-gradient-to-r from-green-600 to-emerald-600 text-white py-4 px-6 rounded-xl hover:from-green-700 hover:to-emerald-700 transition-all duration-200 text-lg font-bold shadow-lg hover:shadow-xl transform hover:scale-105 flex items-center justify-center space-x-2">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+            </svg>
+            <span>Proceed to Checkout</span>
           </button>
         </div>
       </div>

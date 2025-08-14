@@ -290,6 +290,12 @@
             <input type="text" id="location" class="form-input" placeholder="e.g., Court 1, Main Courts, etc.">
           </div>
           
+          <div class="form-group">
+            <label class="form-label">Attendee Limit (optional)</label>
+            <input type="number" id="attendeeLimit" class="form-input" placeholder="e.g., 8" min="1" max="100">
+            <div class="text-sm text-gray-500 mt-1">Leave empty for no limit</div>
+          </div>
+          
           <div class="form-group form-grid-full">
             <label class="form-label">Students (optional)</label>
             <input type="text" id="students" class="form-input" placeholder="Enter student names separated by commas">
@@ -988,6 +994,7 @@
       
       // Explicitly clear the location field
       document.getElementById('location').value = '';
+      document.getElementById('attendeeLimit').value = '';
       
       if (date) {
         document.getElementById('classDate').value = date;
@@ -1170,6 +1177,7 @@
       document.getElementById('endMinute').value = endMinute;
       
       document.getElementById('location').value = event.extendedProps.location || '';
+      document.getElementById('attendeeLimit').value = event.extendedProps.attendee_limit || '';
       document.getElementById('students').value = event.extendedProps.students || '';
       document.getElementById('notes').value = event.extendedProps.notes || '';
       
@@ -1318,10 +1326,12 @@
         const locationInput = document.getElementById('location');
         const studentsInput = document.getElementById('students');
         const notesInput = document.getElementById('notes');
+        const attendeeLimitInput = document.getElementById('attendeeLimit');
         
         if (locationInput) locationInput.value = selectedEvent.extendedProps.location || '';
         if (studentsInput) studentsInput.value = selectedEvent.extendedProps.students || '';
         if (notesInput) notesInput.value = selectedEvent.extendedProps.notes || '';
+        if (attendeeLimitInput) attendeeLimitInput.value = selectedEvent.extendedProps.attendee_limit || '';
         
         console.log('Set students and notes');
         
@@ -1390,6 +1400,7 @@
           end_time: endTime,
           coach_ids: selectedCoachIds.length > 0 ? selectedCoachIds : null,
           location: document.getElementById('location').value,
+          attendee_limit: document.getElementById('attendeeLimit').value || null,
           students: document.getElementById('students').value,
           notes: document.getElementById('notes').value
         };

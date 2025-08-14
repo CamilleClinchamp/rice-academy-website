@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendar Loading Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-8">
+    <div class="max-w-4xl mx-auto">
+        <h1 class="text-2xl font-bold mb-6">Calendar Loading Test</h1>
+        
+        <div class="bg-white p-6 rounded-lg shadow-md mb-6">
+            <h2 class="text-xl font-bold mb-4">Test Calendar Loading States</h2>
+            
+            <div class="space-y-4">
+                <button onclick="testShowLoading()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                    Show Loading State
+                </button>
+                
+                <button onclick="testHideLoading()" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
+                    Hide Loading State
+                </button>
+                
+                <button onclick="testSimulateLoad()" class="bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700">
+                    Simulate Full Load (3 seconds)
+                </button>
+            </div>
+        </div>
+        
+        <!-- Calendar Grid (same structure as parent_portal.html) -->
+        <div class="bg-white p-6 rounded-lg shadow-md">
+            <div class="pb-6 text-gray-700">
+                <h1 class="text-xl font-bold">Tennis Class Scheduler</h1>
+                <p class="opacity-90 text-sm">Select the days your child will attend tennis class</p>
+            </div>
+            
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex items-center justify-between mb-4">
+                    <button class="p-2 rounded-full hover:bg-gray-100">←</button>
+                    <h2 class="text-xl font-semibold">December 2024</h2>
+                    <button class="p-2 rounded-full hover:bg-gray-100">→</button>
+                </div>
+                
+                <div>
+                    <div class="grid grid-cols-7 gap-1 text-center text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
+                        <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+                    </div>
+                    <div id="calendar-grid" class="grid grid-cols-7 gap-2 min-h-[260px]">
+                        <div id="calendar-loading" class="col-span-7 flex flex-col items-center justify-center py-12">
+                            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
+                            <p class="text-gray-600 font-medium animate-pulse">Loading calendar...</p>
+                            <p class="text-sm text-gray-500 mt-1">Fetching class schedules and package data</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Calendar loading state management (copied from parent_portal.html)
+        function showCalendarLoading() {
+            const calendarGrid = document.getElementById('calendar-grid');
+            const loadingDiv = document.getElementById('calendar-loading');
+            
+            if (calendarGrid && loadingDiv) {
+                // Clear existing content and show loading
+                calendarGrid.innerHTML = '';
+                loadingDiv.style.display = 'flex';
+                calendarGrid.appendChild(loadingDiv);
+            }
+        }
+
+        function hideCalendarLoading() {
+            const loadingDiv = document.getElementById('calendar-loading');
+            if (loadingDiv) {
+                loadingDiv.style.display = 'none';
+            }
+        }
+
+        function testShowLoading() {
+            console.log('Showing calendar loading...');
+            showCalendarLoading();
+        }
+
+        function testHideLoading() {
+            console.log('Hiding calendar loading...');
+            hideCalendarLoading();
+        }
+
+        function testSimulateLoad() {
+            console.log('Simulating full load cycle...');
+            showCalendarLoading();
+            
+            setTimeout(() => {
+                hideCalendarLoading();
+                console.log('Load simulation complete!');
+            }, 3000);
+        }
+
+        // Initialize with loading hidden
+        document.addEventListener('DOMContentLoaded', () => {
+            hideCalendarLoading();
+        });
+    </script>
+</body>
+</html> 

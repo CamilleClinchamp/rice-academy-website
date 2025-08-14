@@ -55,6 +55,15 @@
         opacity: 1;
         transform: translateY(0);
       }
+      
+      #logoImage {
+        transition: all 0.3s ease-in-out;
+      }
+      
+      #logoImage:hover {
+        transform: scale(1.05);
+        opacity: 0.8;
+      }
     </style>
   </head>
   <body class="bg-white text-gray-800 font-sans">
@@ -62,7 +71,9 @@
   <!-- Navigation -->
   <nav id="navbar" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 bg-transparent">
     <div class="container mx-auto px-4 py-3 flex justify-between items-center">
-      <a href="index.html" id="logoLink" class="text-xl font-bold text-white transition-colors duration-300 hover:text-[#3b82f6]" style="text-decoration: none;">C2 Tennis Academy</a>
+      <a href="index.html" id="logoLink" class="text-xl font-bold text-white transition-colors duration-300 hover:text-[#3b82f6]" style="text-decoration: none;">
+        <img id="logoImage" src="images/white.png" alt="C2 Tennis Academy Logo" class="h-14 w-auto" />
+      </a>
       
       <!-- Mobile Menu Icons -->
       <div class="md:hidden flex items-center space-x-3">
@@ -1115,6 +1126,7 @@
     window.addEventListener('scroll', () => {
       const navbar = document.getElementById('navbar');
       const logoLink = document.getElementById('logoLink'); 
+      const logoImage = document.getElementById('logoImage'); // Our new image
       // Corrected selector for desktop nav links based on the new HTML structure
       const desktopLinks = document.querySelectorAll('ul.hidden.md\\:flex a.nav-link'); 
       const menuIcon = document.getElementById('menuIcon'); // This is the hamburger icon's SVG
@@ -1124,8 +1136,7 @@
         if (window.scrollY > 50) {
           navbar.classList.add('bg-white', 'shadow-md');
           navbar.classList.remove('bg-transparent');
-          logoLink.classList.remove('text-white');
-          logoLink.classList.add('text-black');
+          if (logoImage) logoImage.src = 'images/png1.png'; // Change logo to dark version
           menuIcon.classList.remove('text-white'); // Change hamburger icon color
           menuIcon.classList.add('text-black');   // Change hamburger icon color
           
@@ -1146,8 +1157,7 @@
         } else {
           navbar.classList.remove('bg-white', 'shadow-md');
           navbar.classList.add('bg-transparent');
-          logoLink.classList.remove('text-black');
-          logoLink.classList.add('text-white');
+          if (logoImage) logoImage.src = 'images/white.png'; // Change logo to white version
           menuIcon.classList.remove('text-black'); // Revert hamburger icon color
           menuIcon.classList.add('text-white');   // Revert hamburger icon color
 
