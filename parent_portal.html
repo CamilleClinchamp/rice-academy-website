@@ -3231,8 +3231,11 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
 
     async function renderBookedClassesPage() {
       try {
-        // Fetch booked classes data for the current user
-        const response = await fetch('/api/parent/booked-classes', {
+        // Get current filter from localStorage or default to 'upcoming'
+        const currentFilter = localStorage.getItem('bookedClassesFilter') || 'upcoming';
+        
+        // Fetch booked classes data for the current user with filter
+        const response = await fetch(`/api/parent/booked-classes?filter=${currentFilter}`, {
           credentials: 'include'
         });
         
@@ -3279,7 +3282,22 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           <div class="space-y-6">
             <div class="flex flex-col md:flex-row md:items-center md:justify-between">
               <h2 class="text-2xl font-bold">Booked Classes</h2>
-              <div class="mt-4 md:mt-0">
+              <div class="mt-4 md:mt-0 flex items-center space-x-4">
+                <!-- Filter Tabs -->
+                <div class="flex bg-gray-100 rounded-lg p-1">
+                  <button 
+                    onclick="setBookedClassesFilter('upcoming')" 
+                    class="px-4 py-2 text-sm font-medium rounded-md transition-colors ${currentFilter === 'upcoming' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'}"
+                  >
+                    Upcoming
+                  </button>
+                  <button 
+                    onclick="setBookedClassesFilter('past')" 
+                    class="px-4 py-2 text-sm font-medium rounded-md transition-colors ${currentFilter === 'past' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-600 hover:text-gray-900'}"
+                  >
+                    Past
+                  </button>
+                </div>
                 <span class="text-sm text-gray-600">Total Classes: ${bookedClassesData.length}</span>
               </div>
             </div>
@@ -3397,6 +3415,12 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         'Kids Camp': 'bg-yellow-100 text-yellow-800'
       };
       return colors[classType] || 'bg-gray-100 text-gray-800';
+    }
+
+    // Function to set booked classes filter
+    async function setBookedClassesFilter(filter) {
+      localStorage.setItem('bookedClassesFilter', filter);
+      await renderPage('booked-classes');
     }
 
     function getStatusBadgeColor(status) {

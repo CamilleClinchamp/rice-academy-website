@@ -15280,7 +15280,8 @@ app.get('/api/parent/booked-classes', async (req, res) => {
   }
 
   const userEmail = req.session.user.email;
-  console.log('🔍 Parent portal requesting booked classes for email:', userEmail);
+  const { filter = 'upcoming' } = req.query; // Default to upcoming
+  console.log('🔍 Parent portal requesting booked classes for email:', userEmail, 'filter:', filter);
   
   const client = await pool.connect();
   try {
@@ -15292,7 +15293,13 @@ app.get('/api/parent/booked-classes', async (req, res) => {
         c.date as class_date,
         c.start_time as class_time,
         s.name as student_name,
-        'Coach TBD' as coach_name,
+        COALESCE(
+          (SELECT string_agg(co.full_name, ', ' ORDER BY co.full_name)
+           FROM json_array_elements_text(c.coach_ids::json) as coach_id
+           LEFT JOIN coaches co ON co.id = coach_id::integer
+           WHERE c.coach_ids IS NOT NULL AND c.coach_ids != ''),
+          'No coach assigned'
+        ) as coach_name,
         p.email,
         'paid' as paid,
         p.stripe_payment_id as session_id,
@@ -15309,9 +15316,9 @@ app.get('/api/parent/booked-classes', async (req, res) => {
       LEFT JOIN user_package_dates upd ON p.id = upd.package_id
       LEFT JOIN classes c ON upd.selected_date = c.date AND c.type ILIKE '%' || p.program || '%'
       WHERE p.email = $1 
-        AND p.classes_remaining > 0
         AND upd.selected_date IS NOT NULL
-      ORDER BY c.date DESC, c.start_time ASC
+        ${filter === 'upcoming' ? 'AND c.date >= CURRENT_DATE' : 'AND c.date < CURRENT_DATE'}
+      ORDER BY c.date ${filter === 'upcoming' ? 'ASC' : 'DESC'}, c.start_time ASC
     `;
     
     const { rows } = await client.query(query, [userEmail]);
@@ -15327,7 +15334,13 @@ app.get('/api/parent/booked-classes', async (req, res) => {
           c.date as class_date,
           c.start_time as class_time,
           s.name as student_name,
-          'Coach TBD' as coach_name,
+          COALESCE(
+            (SELECT string_agg(co.full_name, ', ' ORDER BY co.full_name)
+             FROM json_array_elements_text(c.coach_ids::json) as coach_id
+             LEFT JOIN coaches co ON co.id = coach_id::integer
+             WHERE c.coach_ids IS NOT NULL AND c.coach_ids != ''),
+            'No coach assigned'
+          ) as coach_name,
           p.email,
           'paid' as paid,
           p.stripe_payment_id as session_id,
@@ -15344,9 +15357,9 @@ app.get('/api/parent/booked-classes', async (req, res) => {
         LEFT JOIN user_package_dates upd ON p.id = upd.package_id
         LEFT JOIN classes c ON upd.selected_date = c.date AND c.type ILIKE '%' || p.program || '%'
         WHERE p.user_id = $1 
-          AND p.classes_remaining > 0
           AND upd.selected_date IS NOT NULL
-        ORDER BY c.date DESC, c.start_time ASC
+          ${filter === 'upcoming' ? 'AND c.date >= CURRENT_DATE' : 'AND c.date < CURRENT_DATE'}
+        ORDER BY c.date ${filter === 'upcoming' ? 'ASC' : 'DESC'}, c.start_time ASC
       `;
       const userRows = await client.query(userQuery, [req.session.user.id]);
       console.log('📅 Booked classes found by user ID:', userRows.rows);
