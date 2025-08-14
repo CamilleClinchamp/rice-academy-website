@@ -13532,17 +13532,9 @@ app.get('/api/classes-by-date/:date', async (req, res) => {
         c.attendee_limit,
         c.created_at,
         c.updated_at,
-        COALESCE(
-          string_agg(co.full_name, ', ' ORDER BY co.full_name), 
-          'No coach assigned'
-        ) as coach_names
+        'No coach assigned' as coach_names
       FROM classes c
-      LEFT JOIN LATERAL (
-        SELECT unnest(c.coach_ids) as coach_id
-      ) coach_ids ON true
-      LEFT JOIN coaches co ON co.id = coach_ids.coach_id
       WHERE c.date = $1
-      GROUP BY c.id, c.type, c.date, c.start_time, c.end_time, c.students, c.notes, c.coach_ids, c.location, c.attendee_limit, c.created_at, c.updated_at
       ORDER BY c.start_time ASC
     `;
     
