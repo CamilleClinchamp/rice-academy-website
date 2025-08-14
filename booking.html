@@ -486,8 +486,8 @@
                   console.log("🔍 [STUDENT SELECTION DEBUG] selectedStudent:", selectedStudent);
                   
                   if (selectedStudent) {
-                    console.log("🔍 [STUDENT SELECTION DEBUG] Setting student name to:", selectedStudent.student_name);
-                    state.name = selectedStudent.student_name;
+                    console.log("🔍 [STUDENT SELECTION DEBUG] Setting student name to:", selectedStudent.name);
+                    state.name = selectedStudent.name;
                     state.selectedStudentId = selectedStudent.id; // This should be a positive integer
                     console.log("🔍 [STUDENT SELECTION DEBUG] State after setting student name:", {
                       name: state.name,
@@ -529,11 +529,11 @@
             state.studentsList.forEach(student => {
               console.log("🔍 [BUTTON CREATION DEBUG] Creating button for student:", {
                 id: student.id,
-                name: student.student_name,
+                name: student.name,
                 parent_id: student.parent_id,
                 user_id: student.user_id
               });
-              const studentButton = createStudentButton(student.id.toString(), student.student_name, false, false);
+              const studentButton = createStudentButton(student.id.toString(), student.name, false, false);
               studentDropdownArea.appendChild(studentButton);
             });
 
@@ -547,7 +547,7 @@
                 if (state.selectedStudentId) { // An actual student is selected
                     activeBtn = studentDropdownArea.querySelector(`button[data-student-id="${state.selectedStudentId.toString()}"]`);
                     const preSelectedStudent = state.studentsList.find(s => s.id.toString() === state.selectedStudentId.toString());
-                    if (preSelectedStudent) nameInput.value = preSelectedStudent.student_name;
+                    if (preSelectedStudent) nameInput.value = preSelectedStudent.name;
                     else nameInput.value = state.name; // Fallback, should be set
                 } else if (state.currentUser && state.name === state.currentUser.fullName) { // "Myself" is selected (studentId is null)
                     activeBtn = studentDropdownArea.querySelector(`button[data-myself-button="true"]`);
