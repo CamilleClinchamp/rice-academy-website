@@ -2419,32 +2419,17 @@ app.use(express.static(__dirname, { extensions: ['html'] }));
 // Serve JSON files with correct MIME type
 app.use((req, res, next) => {
   if (req.path.endsWith('.json')) {
+    console.log('🔍 [JSON MIDDLEWARE] Setting headers for:', req.path);
     res.setHeader('Content-Type', 'application/json');
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Cache-Control', 'no-cache');
   }
   next();
 });
 
-// Specific route for animation JSON files
-app.get('/images/*.json', (req, res) => {
-  const filePath = path.join(__dirname, req.path);
-  console.log('🔍 [JSON DEBUG] Requested JSON file:', req.path);
-  console.log('🔍 [JSON DEBUG] Full file path:', filePath);
-  console.log('🔍 [JSON DEBUG] File exists:', fs.existsSync(filePath));
-  
-  if (fs.existsSync(filePath)) {
-    res.setHeader('Content-Type', 'application/json');
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.sendFile(filePath);
-    console.log('🔍 [JSON DEBUG] JSON file served successfully');
-  } else {
-    console.log('🔍 [JSON DEBUG] JSON file not found');
-    res.status(404).json({ error: 'JSON file not found', path: req.path });
-  }
-});
+
 
 // Test endpoint to verify JSON serving
 app.get('/test-json', (req, res) => {

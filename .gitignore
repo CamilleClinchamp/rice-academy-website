@@ -1,5 +1,7 @@
 .env
+# Ignore JSON files except animation files
 *.json
+!images/*.json
 env.txt
 node_modules/
 .DS_Store
