@@ -4179,6 +4179,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           if (document.getElementById("expiring-soon")) document.getElementById("expiring-soon").classList.add("hidden");
           if (document.getElementById("save-button")) document.getElementById("save-button").disabled = true;
           
+          // Ensure calendar data is loaded before rendering
+          await ensureCalendarDataLoaded();
+          
           // Clear selections from the calendar grid if it's a general view without save functionality
           // newCalendarSelectedDates = []; // This global var is being phased out
           renderNewCalendar(); // Render an empty or default state calendar
@@ -4263,10 +4266,11 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           if (expiringSoonEl) expiringSoonEl.classList.add("hidden");
         }
         
-        await renderNewCalendar(); // This will use studentSchedulesState[currentActiveStudentId]
-        
-        // Ensure calendar is fully rendered with class data
+        // Ensure calendar data is loaded before rendering
         await ensureCalendarDataLoaded();
+        
+        // Now render the calendar with the loaded data
+        await renderNewCalendar(); // This will use studentSchedulesState[currentActiveStudentId]
         
         // Hide loading state after successful render
         hideCalendarLoading();
@@ -4279,6 +4283,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         studentState.remainingLessons = 0;
         studentState.selectedDays = [];
         studentState.previouslySavedDates = [];
+        
+        // Ensure calendar data is loaded before rendering even on error
+        await ensureCalendarDataLoaded();
         await renderNewCalendar(); 
         
         // Hide loading state even on error
@@ -4296,11 +4303,12 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         console.log('🔍 [CALENDAR DEBUG] Ensuring calendar data is loaded...');
         await fetchCalendarClassData(year, month);
         
-        // Re-render calendar with the loaded data
-        if (calendarClassData && Object.keys(calendarClassData).length > 0) {
-          console.log('🔍 [CALENDAR DEBUG] Re-rendering calendar with loaded data...');
-          await renderNewCalendar();
-        }
+        // Add a small delay to ensure data is fully processed
+        await new Promise(resolve => setTimeout(resolve, 200));
+        
+        console.log('🔍 [CALENDAR DEBUG] Calendar data loaded, available dates:', Object.keys(calendarClassData || {}));
+      } else {
+        console.log('🔍 [CALENDAR DEBUG] Calendar data already loaded, available dates:', Object.keys(calendarClassData));
       }
     }
 
@@ -4403,10 +4411,14 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         // Show calendar for everyone, even without packages
         monthNameEl.textContent = getMonthName();
         
-        // Fetch class data for the current month
-        const year = newCalendarCurrentMonthDate.getFullYear();
-        const month = newCalendarCurrentMonthDate.getMonth();
-        await fetchCalendarClassData(year, month);
+        // Calendar data should already be loaded by ensureCalendarDataLoaded() called before this function
+        // Only fetch if data is missing (fallback)
+        if (!calendarClassData || Object.keys(calendarClassData).length === 0) {
+          console.log('🔍 [CALENDAR DEBUG] Calendar class data not loaded, fetching as fallback...');
+          const year = newCalendarCurrentMonthDate.getFullYear();
+          const month = newCalendarCurrentMonthDate.getMonth();
+          await fetchCalendarClassData(year, month);
+        }
         
         // Booked classes are now fetched directly from /api/calendar-data
         // No need to call fetchAndUpdateBookedClasses() anymore
@@ -4571,18 +4583,13 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
 
       monthNameEl.textContent = getMonthName();
       
-      // Fetch class data for the current month
-      const year = newCalendarCurrentMonthDate.getFullYear();
-      const month = newCalendarCurrentMonthDate.getMonth();
-      await fetchCalendarClassData(year, month);
-      
-      // Ensure calendar data is loaded before proceeding
+      // Calendar data should already be loaded by ensureCalendarDataLoaded() called before this function
+      // Only fetch if data is missing (fallback)
       if (!calendarClassData || Object.keys(calendarClassData).length === 0) {
-        console.log('🔍 [CALENDAR DEBUG] Calendar class data not loaded, retrying...');
+        console.log('🔍 [CALENDAR DEBUG] Calendar class data not loaded, fetching as fallback...');
+        const year = newCalendarCurrentMonthDate.getFullYear();
+        const month = newCalendarCurrentMonthDate.getMonth();
         await fetchCalendarClassData(year, month);
-        
-        // Add a small delay to ensure data is processed
-        await new Promise(resolve => setTimeout(resolve, 100));
       }
       
       const days = generateCalendarDays();
@@ -4801,13 +4808,25 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       openClassModal(day.dateStr);
     }
 
-    function newCalendarNextMonth() {
+    async function newCalendarNextMonth() {
       newCalendarCurrentMonthDate = new Date(newCalendarCurrentMonthDate.getFullYear(), newCalendarCurrentMonthDate.getMonth() + 1, 1);
+      
+      // Fetch data for the new month before rendering
+      const year = newCalendarCurrentMonthDate.getFullYear();
+      const month = newCalendarCurrentMonthDate.getMonth();
+      await fetchCalendarClassData(year, month);
+      
       renderNewCalendar();
     }
 
-    function newCalendarPrevMonth() {
+    async function newCalendarPrevMonth() {
       newCalendarCurrentMonthDate = new Date(newCalendarCurrentMonthDate.getFullYear(), newCalendarCurrentMonthDate.getMonth() - 1, 1);
+      
+      // Fetch data for the new month before rendering
+      const year = newCalendarCurrentMonthDate.getFullYear();
+      const month = newCalendarCurrentMonthDate.getMonth();
+      await fetchCalendarClassData(year, month);
+      
       renderNewCalendar();
     }
 
