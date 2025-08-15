@@ -11679,6 +11679,7 @@ app.get('/api/parent-players', async (req, res) => {
         // Filter by user_type = 'user'
         const query = `
           SELECT
+            u.id,
             u.first_name || ' ' || u.last_name AS parent_name,
             u.email,
             u.phone,

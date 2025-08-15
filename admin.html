@@ -2867,6 +2867,10 @@
           const li = document.createElement("li");
       li.className = "px-4 py-6 sm:px-6 hover:bg-gray-50 transition duration-150 ease-in-out";
 
+      // Debug: Log the user object to see available fields
+      console.log('🔍 [USER RENDER DEBUG] User object:', user);
+      console.log('🔍 [USER RENDER DEBUG] Available fields:', Object.keys(user));
+
       const initial = user.parent_name && user.parent_name.length > 0 ? user.parent_name.charAt(0).toUpperCase() : '?';
       const emailDisplay = user.email || 'N/A';
       const phoneDisplay = user.phone || 'N/A';
@@ -2909,7 +2913,7 @@
         </div>
         <div class="mt-4 flex justify-end">
           <button 
-            onclick="startImpersonation(${user.user_id})" 
+            onclick="startImpersonation(${user.id || user.user_id})" 
             class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors"
             title="Log in as this user to view their experience"
           >
@@ -2926,6 +2930,15 @@
     // --- Impersonation Functions ---
     async function startImpersonation(targetUserId) {
       try {
+        // Validate targetUserId
+        if (!targetUserId) {
+          console.error('🔍 [IMPERSONATION DEBUG] targetUserId is undefined or null');
+          showNotification('Error: User ID not found. Please try again.', 'error');
+          return;
+        }
+
+        console.log('🔍 [IMPERSONATION DEBUG] Starting impersonation for user ID:', targetUserId);
+
         // Show confirmation dialog
         const confirmed = confirm('Are you sure you want to log in as this user? You will be able to view their experience and make changes on their behalf. Click "OK" to continue or "Cancel" to stay in admin view.');
         
@@ -2965,10 +2978,14 @@
         console.error('Error starting impersonation:', error);
         showNotification(`Error: ${error.message}`, 'error');
         
-        // Reset button state
-        const button = event.target;
-        button.innerHTML = originalText;
-        button.disabled = false;
+        // Reset button state - use a more reliable way to find the button
+        const buttons = document.querySelectorAll('button[onclick*="startImpersonation"]');
+        buttons.forEach(button => {
+          if (button.innerHTML.includes('Starting...')) {
+            button.innerHTML = '<svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>Log in as User';
+            button.disabled = false;
+          }
+        });
       }
     }
 
