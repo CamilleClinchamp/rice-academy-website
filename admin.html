@@ -2907,9 +2907,144 @@
             `).join('') : '<li class="text-sm text-gray-500">No players listed.</li>'}
           </ul>
         </div>
+        <div class="mt-4 flex justify-end">
+          <button 
+            onclick="startImpersonation(${user.user_id})" 
+            class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors"
+            title="Log in as this user to view their experience"
+          >
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+            </svg>
+            Log in as User
+          </button>
+        </div>
       `;
       container.appendChild(li);
     }
+
+    // --- Impersonation Functions ---
+    async function startImpersonation(targetUserId) {
+      try {
+        // Show confirmation dialog
+        const confirmed = confirm('Are you sure you want to log in as this user? You will be able to view their experience and make changes on their behalf. Click "OK" to continue or "Cancel" to stay in admin view.');
+        
+        if (!confirmed) {
+          return;
+        }
+
+        // Show loading state
+        const button = event.target;
+        const originalText = button.innerHTML;
+        button.innerHTML = '<svg class="animate-spin w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>Starting...';
+        button.disabled = true;
+
+        const response = await fetch('/api/admin/impersonate', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ targetUserId })
+        });
+
+        const result = await response.json();
+
+        if (response.ok && result.success) {
+          // Show success message
+          showNotification(`Successfully logged in as ${result.targetUser.name}`, 'success');
+          
+          // Redirect to parent portal after a short delay
+          setTimeout(() => {
+            window.location.href = '/parent_portal.html';
+          }, 1500);
+        } else {
+          throw new Error(result.message || 'Failed to start impersonation');
+        }
+
+      } catch (error) {
+        console.error('Error starting impersonation:', error);
+        showNotification(`Error: ${error.message}`, 'error');
+        
+        // Reset button state
+        const button = event.target;
+        button.innerHTML = originalText;
+        button.disabled = false;
+      }
+    }
+
+    async function stopImpersonation() {
+      try {
+        const response = await fetch('/api/admin/stop-impersonation', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          }
+        });
+
+        const result = await response.json();
+
+        if (response.ok && result.success) {
+          // Show success message
+          showNotification(`Returned to admin view as ${result.adminUser.name}`, 'success');
+          
+          // Redirect back to admin page after a short delay
+          setTimeout(() => {
+            window.location.href = '/admin.html';
+          }, 1500);
+        } else {
+          throw new Error(result.message || 'Failed to stop impersonation');
+        }
+
+      } catch (error) {
+        console.error('Error stopping impersonation:', error);
+        showNotification(`Error: ${error.message}`, 'error');
+      }
+    }
+
+    function showNotification(message, type = 'info') {
+      // Create notification element
+      const notification = document.createElement('div');
+      notification.className = `fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg max-w-sm transition-all duration-300 transform translate-x-full`;
+      
+      // Set background color based on type
+      if (type === 'success') {
+        notification.className += ' bg-green-500 text-white';
+      } else if (type === 'error') {
+        notification.className += ' bg-red-500 text-white';
+      } else {
+        notification.className += ' bg-blue-500 text-white';
+      }
+      
+      notification.innerHTML = `
+        <div class="flex items-center">
+          <span class="flex-1">${message}</span>
+          <button onclick="this.parentElement.parentElement.remove()" class="ml-2 text-white hover:text-gray-200">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+      `;
+      
+      document.body.appendChild(notification);
+      
+      // Animate in
+      setTimeout(() => {
+        notification.classList.remove('translate-x-full');
+      }, 100);
+      
+      // Auto remove after 5 seconds
+      setTimeout(() => {
+        notification.classList.add('translate-x-full');
+        setTimeout(() => {
+          if (notification.parentElement) {
+            notification.remove();
+          }
+        }, 300);
+      }, 5000);
+    }
+
+    // --- End of Impersonation Functions ---
     // --- End of User Management Functions ---
 
     // --- Start of JS from admin_history.html ---

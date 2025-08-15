@@ -1239,7 +1239,19 @@ setInterval(() => {
             CREATE INDEX IF NOT EXISTS IDX_session_expire ON user_sessions (expire);
           `);
           
-          console.log("✅ Session table created/verified successfully");
+          // Create admin_actions table for logging admin actions
+          await client.query(`
+            CREATE TABLE IF NOT EXISTS admin_actions (
+              id SERIAL PRIMARY KEY,
+              admin_id INTEGER REFERENCES users(id),
+              action_type VARCHAR(50) NOT NULL,
+              target_user_id INTEGER REFERENCES users(id),
+              details JSONB,
+              created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+          `);
+          
+          console.log("✅ Session table and admin_actions table created/verified successfully");
         } catch (tableErr) {
           console.warn("⚠️ Could not create session table:", tableErr.message);
         }
@@ -15496,6 +15508,148 @@ app.delete('/api/classes/:id', async (req, res) => {
   } catch (err) {
     console.error('Error deleting class:', err);
     res.status(500).json({ error: 'Failed to delete class' });
+  }
+});
+
+// ---- Admin Impersonation Endpoints ----
+app.post('/api/admin/impersonate', async (req, res) => {
+  if (!req.session.user || !req.session.user.isAdmin) {
+    return res.status(403).json({ message: 'Unauthorized: Admin access required.' });
+  }
+
+  const { targetUserId } = req.body;
+  const adminUserId = req.session.user.id;
+
+  if (!targetUserId) {
+    return res.status(400).json({ message: 'Target user ID is required.' });
+  }
+
+  const client = await pool.connect();
+  try {
+    // Verify the target user exists
+    const userResult = await client.query(
+      'SELECT id, email, first_name, last_name, username FROM users WHERE id = $1',
+      [targetUserId]
+    );
+
+    if (userResult.rows.length === 0) {
+      return res.status(404).json({ message: 'Target user not found.' });
+    }
+
+    const targetUser = userResult.rows[0];
+
+    // Store admin session info for later restoration
+    req.session.adminSession = {
+      adminUserId: adminUserId,
+      adminEmail: req.session.user.email,
+      adminUsername: req.session.user.username,
+      impersonating: true,
+      impersonationStartTime: new Date().toISOString()
+    };
+
+    // Create impersonation session
+    req.session.user = {
+      id: targetUser.id,
+      email: targetUser.email,
+      username: targetUser.username,
+      isAdmin: false,
+      firstName: targetUser.first_name,
+      lastName: targetUser.last_name,
+      isImpersonated: true,
+      impersonatedBy: adminUserId
+    };
+
+    // Log the impersonation action
+    await client.query(
+      'INSERT INTO admin_actions (admin_id, action_type, target_user_id, details) VALUES ($1, $2, $3, $4)',
+      [adminUserId, 'impersonation_start', targetUserId, JSON.stringify({
+        targetUser: targetUser.email,
+        timestamp: new Date().toISOString()
+      })]
+    );
+
+    console.log(`🔍 [ADMIN IMPERSONATION] Admin ${adminUserId} started impersonating user ${targetUserId} (${targetUser.email})`);
+
+    res.json({ 
+      success: true,
+      message: `Now impersonating ${targetUser.first_name} ${targetUser.last_name} (${targetUser.email})`,
+      targetUser: {
+        id: targetUser.id,
+        email: targetUser.email,
+        name: `${targetUser.first_name} ${targetUser.last_name}`
+      }
+    });
+
+  } catch (err) {
+    console.error('Error during impersonation:', err);
+    res.status(500).json({ message: 'Failed to start impersonation.' });
+  } finally {
+    client.release();
+  }
+});
+
+app.post('/api/admin/stop-impersonation', async (req, res) => {
+  if (!req.session.adminSession || !req.session.adminSession.impersonating) {
+    return res.status(400).json({ message: 'No active impersonation session.' });
+  }
+
+  const adminUserId = req.session.adminSession.adminUserId;
+  const impersonatedUserId = req.session.user.id;
+
+  const client = await pool.connect();
+  try {
+    // Restore admin session
+    const adminResult = await client.query(
+      'SELECT id, email, first_name, last_name, username FROM users WHERE id = $1',
+      [adminUserId]
+    );
+
+    if (adminResult.rows.length === 0) {
+      return res.status(404).json({ message: 'Admin user not found.' });
+    }
+
+    const adminUser = adminResult.rows[0];
+
+    // Log the end of impersonation
+    await client.query(
+      'INSERT INTO admin_actions (admin_id, action_type, target_user_id, details) VALUES ($1, $2, $3, $4)',
+      [adminUserId, 'impersonation_end', impersonatedUserId, JSON.stringify({
+        impersonatedUser: req.session.user.email,
+        duration: new Date().toISOString(),
+        timestamp: new Date().toISOString()
+      })]
+    );
+
+    // Restore admin session
+    req.session.user = {
+      id: adminUser.id,
+      email: adminUser.email,
+      username: adminUser.username,
+      isAdmin: true,
+      firstName: adminUser.first_name,
+      lastName: adminUser.last_name
+    };
+
+    // Clear impersonation session
+    delete req.session.adminSession;
+
+    console.log(`🔍 [ADMIN IMPERSONATION] Admin ${adminUserId} stopped impersonating user ${impersonatedUserId}`);
+
+    res.json({ 
+      success: true,
+      message: 'Returned to admin view',
+      adminUser: {
+        id: adminUser.id,
+        email: adminUser.email,
+        name: `${adminUser.first_name} ${adminUser.last_name}`
+      }
+    });
+
+  } catch (err) {
+    console.error('Error stopping impersonation:', err);
+    res.status(500).json({ message: 'Failed to stop impersonation.' });
+  } finally {
+    client.release();
   }
 });
 
