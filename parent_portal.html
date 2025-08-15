@@ -5189,7 +5189,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         let matches = false;
         if (requiredCreditType === 'Adult Clinics') {
           // Check for various Adult Clinic variations
-          const adultClinicVariations = ['adult clinic', 'adult clinics'];
+          const adultClinicVariations = ['adult clinic', 'adult clinics', 'group clinic for adults'];
           matches = adultClinicVariations.some(variation => 
             packageProgram.toLowerCase().includes(variation)
           );
@@ -5267,7 +5267,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         let matches = false;
         if (requiredCreditType === 'Adult Clinics') {
           // Check for various Adult Clinic variations
-          const adultClinicVariations = ['adult clinic', 'adult clinics'];
+          const adultClinicVariations = ['adult clinic', 'adult clinics', 'group clinic for adults'];
           matches = adultClinicVariations.some(variation => 
             packageProgram.toLowerCase().includes(variation)
           );
