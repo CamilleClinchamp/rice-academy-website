@@ -8443,7 +8443,6 @@ app.post('/api/chat/conversations/:conversationId/messages', async (req, res) =>
     );
 
     if (memberCheck.rows.length === 0) {
-      client.release();
       return res.status(403).json({ error: 'User is not a member of this conversation' });
     }
     
@@ -8474,11 +8473,12 @@ app.post('/api/chat/conversations/:conversationId/messages', async (req, res) =>
     
     const { rows: messageData } = await client.query(messageQuery, [rows[0].id]);
     
-    client.release();
     res.json(messageData[0]);
   } catch (err) {
     console.error('Error sending message:', err);
     res.status(500).json({ error: 'Failed to send message' });
+  } finally {
+    if (client) client.release();
   }
 });
 
@@ -8538,9 +8538,6 @@ app.post('/api/chat/conversations', async (req, res) => {
     console.log(`🔍 [CHAT DEBUG] Committing transaction...`);
     await client.query('COMMIT');
     console.log(`✅ [CHAT DEBUG] Transaction committed successfully`);
-    
-    client.release();
-    console.log(`✅ [CHAT DEBUG] Database connection released`);
     
     const response = { 
       id: conversationId, 
@@ -8603,6 +8600,8 @@ app.post('/api/chat/conversations', async (req, res) => {
         timestamp: new Date().toISOString()
       }
     });
+  } finally {
+    if (client) client.release();
   }
 });
 
@@ -8628,12 +8627,13 @@ app.get('/api/chat/conversations/:conversationId/members', async (req, res) => {
     `;
     
     const { rows } = await client.query(query, [conversationId]);
-    client.release();
 
     res.json(rows);
   } catch (err) {
     console.error('Error fetching conversation members:', err);
     res.status(500).json({ error: 'Failed to fetch members' });
+  } finally {
+    if (client) client.release();
   }
 });
 
@@ -8652,7 +8652,6 @@ app.post('/api/chat/conversations/:conversationId/members', async (req, res) => 
     );
     
     if (existingMember.rows.length > 0) {
-      client.release();
       return res.status(400).json({ error: 'User is already a member of this conversation' });
     }
     
@@ -8662,11 +8661,12 @@ app.post('/api/chat/conversations/:conversationId/members', async (req, res) => 
       [conversationId, userId]
     );
     
-    client.release();
     res.json({ success: true, message: 'Member added successfully' });
   } catch (err) {
     console.error('Error adding member:', err);
     res.status(500).json({ error: 'Failed to add member' });
+  } finally {
+    if (client) client.release();
   }
 });
 
@@ -8684,7 +8684,6 @@ app.delete('/api/chat/conversations/:conversationId/members/:memberId', async (r
     );
     
     if (existingMember.rows.length === 0) {
-      client.release();
       return res.status(404).json({ error: 'Member not found in this conversation' });
     }
     
@@ -8694,11 +8693,12 @@ app.delete('/api/chat/conversations/:conversationId/members/:memberId', async (r
       [conversationId, memberId]
     );
     
-    client.release();
     res.json({ success: true, message: 'Member removed successfully' });
   } catch (err) {
     console.error('Error removing member:', err);
     res.status(500).json({ error: 'Failed to remove member' });
+  } finally {
+    if (client) client.release();
   }
 });
 
@@ -8732,9 +8732,6 @@ app.get('/api/chat/health', async (req, res) => {
       }
     }
     
-    client.release();
-    console.log(`✅ [CHAT DEBUG] Database connection released after health check`);
-    
     const allTablesExist = Object.values(tableStatus).every(exists => exists);
     
     const healthStatus = {
@@ -8766,6 +8763,8 @@ app.get('/api/chat/health', async (req, res) => {
         code: err.code
       }
     });
+  } finally {
+    if (client) client.release();
   }
 });
 
@@ -14157,7 +14156,6 @@ app.get('/api/calendar-data', async (req, res) => {
         queryParams.push(studentIdNum);
         targetStudentId = studentIdNum; // Keep track for fetching specific student's dates
       } else {
-        client.release();
         return res.status(400).json({ message: 'Invalid studentId format.' });
       }
     }
@@ -14168,7 +14166,6 @@ app.get('/api/calendar-data', async (req, res) => {
     const packagesResult = await client.query(packagesQuery, queryParams);
 
     if (packagesResult.rows.length === 0) {
-      client.release();
       return res.json({
         total_remaining_lessons: 0,
         expiration_date: null,
@@ -14280,7 +14277,7 @@ app.get('/api/calendar-data', async (req, res) => {
     console.error('Error fetching calendar data for parent portal:', err);
     res.status(500).json({ message: 'Failed to fetch calendar data due to a server error.' });
   } finally {
-    client.release();
+    if (client) client.release();
   }
 });
 
@@ -14631,7 +14628,6 @@ app.get('/api/get-active-package-id', async (req, res) => {
         packageQuery += ` AND p.student_id = $2`;
         queryParams.push(studentIdNum);
       } else {
-        client.release();
         return res.status(400).json({ message: 'Invalid studentId format.' });
       }
     }
@@ -14652,7 +14648,6 @@ app.get('/api/get-active-package-id', async (req, res) => {
       } else {
         message += ` (or for the "All Students" view if applicable).`;
       }
-      client.release();
       return res.status(404).json({ message });
     }
     res.json({ packageId: packageResult.rows[0].id });
@@ -14660,7 +14655,7 @@ app.get('/api/get-active-package-id', async (req, res) => {
     console.error('Error fetching active package ID:', err);
     res.status(500).json({ message: 'Failed to fetch active package ID due to a server error.' });
   } finally {
-    client.release();
+    if (client) client.release();
   }
 });
 
@@ -15104,7 +15099,6 @@ app.post('/api/debug/create-coach', async (req, res) => {
           full_name: existingCoach.rows[0].full_name
         }
       });
-      client.release();
       return;
     }
     
@@ -15138,13 +15132,14 @@ app.post('/api/debug/create-coach', async (req, res) => {
       }
     });
     
-    client.release();
   } catch (error) {
     console.error('❌ Error creating test coach:', error);
     res.status(500).json({
       success: false,
       error: error.message
     });
+  } finally {
+    if (client) client.release();
   }
 });
 
