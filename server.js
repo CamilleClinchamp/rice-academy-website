@@ -11708,7 +11708,7 @@ app.post('/api/create-cart-checkout-session', async (req, res) => {
   console.log('🔍 [Server] Request body:', req.body);
   
   try {
-    const { lineItems, cartItems, email, phone, couponCode, couponDiscount, couponType } = req.body;
+    const { lineItems, cartItems, email, phone } = req.body;
     
     if (!lineItems || !Array.isArray(lineItems) || lineItems.length === 0) {
       return res.status(400).json({ error: 'No valid line items provided' });
@@ -11754,21 +11754,6 @@ app.post('/api/create-cart-checkout-session', async (req, res) => {
       return res.status(500).json({ error: 'Failed to create or find customer' });
     }
     
-    // Handle coupon/promotion code
-    let promotionCode = null;
-    if (couponCode && couponDiscount) {
-      console.log(`[create-cart-checkout-session] Applying coupon: ${couponCode} with ${couponDiscount}% discount`);
-      
-      // Map user-friendly coupon codes to actual Stripe promotion code IDs
-      const couponCodeMapping = {
-        '100': 'promo_1Rovk9RwmEclK3zKTLT5vO2j', // Your actual Stripe promotion code ID
-        'WELCOME10': 'promo_WELCOME10', // Example - replace with actual Stripe promotion code ID
-        'SAVE5': 'promo_SAVE5', // Example - replace with actual Stripe promotion code ID
-      };
-      
-      promotionCode = couponCodeMapping[couponCode.trim().toUpperCase()] || couponCode.trim();
-    }
-
     // Create checkout session
     const sessionCreateParams = {
       customer: customer.id,
@@ -11777,7 +11762,7 @@ app.post('/api/create-cart-checkout-session', async (req, res) => {
       mode: 'payment',
       success_url: `${req.protocol}://${req.get('host')}/parent_portal.html?payment_success=true&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${req.protocol}://${req.get('host')}/pricing.html`,
-      allow_promotion_codes: false, // We'll handle promotion codes manually
+      allow_promotion_codes: false, // Disabled since we handle coupons ourselves
       metadata: {
         cart_items: JSON.stringify(cartItems).length > 400 ? 
           JSON.stringify(cartItems.map(item => ({
@@ -11789,27 +11774,9 @@ app.post('/api/create-cart-checkout-session', async (req, res) => {
           }))) : JSON.stringify(cartItems),
         source: 'cart_checkout',
         email: email,
-        phone: phone,
-        coupon_code: couponCode || null,
-        coupon_discount: couponDiscount || null,
-        coupon_type: couponType || null
+        phone: phone
       }
     };
-
-    // Add promotion code if available
-    if (promotionCode) {
-      // Use discounts array for promotion codes
-      sessionCreateParams.discounts = [{
-        promotion_code: promotionCode
-      }];
-      console.log(`[create-cart-checkout-session] Added promotion code to session: ${promotionCode}`);
-      
-      // Special handling for 100% discount
-      if (couponDiscount === 100) {
-        console.log(`[create-cart-checkout-session] 100% discount detected - this will result in $0 total`);
-        // Note: Stripe might not allow $0 payments, so we'll let the promotion code handle the discount
-      }
-    }
     
     console.log('[create-cart-checkout-session] Creating session with params:', sessionCreateParams);
     
