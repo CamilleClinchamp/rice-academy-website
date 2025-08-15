@@ -103,6 +103,12 @@
           </svg>
           <span class="ml-3">Calendar</span></button></li>
 
+        <li><button onclick="setActivePage('class-attendees', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+          </svg>
+          <span class="ml-3">Class Attendees</span></button></li>
+
         <li><a href="coach_finances.html" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
@@ -619,12 +625,18 @@
           </html>
         </div>
       </div>
+
+      <div id="class-attendees" class="hidden space-y-6">
+        <h2 class="text-2xl font-bold mb-4">Class Attendees Calendar</h2>
+        <!-- Iframe to load coach_calendar.html -->
+        <iframe src="coach_calendar.html" style="width:100%;height:800px;border:none;border-radius:8px;" title="Class Attendees Calendar"></iframe>
+      </div>
     </main>
   </div>
 
   <!-- Script -->
   <script>
-    const pages = ['dashboard', 'lessons', 'create', 'create-drill', 'drills', 'calendar', 'payments', 'students', 'attendance'];
+    const pages = ['dashboard', 'lessons', 'create', 'create-drill', 'drills', 'calendar', 'class-attendees', 'payments', 'students', 'attendance'];
     let activePage = 'dashboard'; // Keep track of the content div
     let currentActiveButton = null; // Keep track of the active button
     let isReactAppInitialized = false; // Flag for lesson planner app

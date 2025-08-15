@@ -2455,12 +2455,12 @@ app.get('/api/validate-coupon/:couponCode', async (req, res) => {
       });
     }
 
-    // Map user-friendly coupon codes to actual Stripe coupon IDs
+    // Map user-friendly coupon codes to actual Stripe promotion code IDs
     const couponCodeMapping = {
-      '100': 'promo_1Rovk9RwmEclK3zKTLT5vO2j',
+      '100': 'promo_1Rovk9RwmEclK3zKTLT5vO2j', // Your actual Stripe promotion code ID
+      'WELCOME10': 'promo_WELCOME10', // Example - replace with actual Stripe promotion code ID
+      'SAVE5': 'promo_SAVE5', // Example - replace with actual Stripe promotion code ID
       // Add more mappings here as needed
-      // 'WELCOME10': 'promo_actual_stripe_id_here',
-      // 'SAVE5': 'promo_actual_stripe_id_here',
     };
     
     // Get the actual Stripe coupon ID from the mapping, or use the code directly if no mapping exists
@@ -2468,18 +2468,18 @@ app.get('/api/validate-coupon/:couponCode', async (req, res) => {
     
     console.log(`🔍 [COUPON VALIDATION] Validating coupon code: "${couponCode.trim()}" -> Stripe ID: "${stripeCouponId}"`);
     
-    // Check if Stripe secret key is configured
-    if (!process.env.STRIPE_SECRET_KEY) {
-      console.error('STRIPE_SECRET_KEY not configured - using fallback validation');
+    // Check if Stripe secret key is configured or if we're in test mode
+    if (!process.env.STRIPE_SECRET_KEY || process.env.NODE_ENV === 'development') {
+      console.error('STRIPE_SECRET_KEY not configured or in development mode - using fallback validation');
       
-      // Fallback: Check if the coupon code exists in our mapping
+      // Fallback: Check if the promotion code exists in our mapping
       if (couponCodeMapping[couponCode.trim().toUpperCase()]) {
         // Return a mock valid response for testing
         return res.json({
           valid: true,
           coupon: {
             id: stripeCouponId,
-            name: 'Test Coupon',
+            name: 'Test Promotion Code',
             percent_off: 10, // Assuming 10% off for testing
             amount_off: null,
             currency: 'usd',
@@ -2488,12 +2488,12 @@ app.get('/api/validate-coupon/:couponCode', async (req, res) => {
             times_redeemed: 0,
             redeem_by: null
           },
-          message: 'Valid coupon: 10% off (test mode)'
+          message: 'Valid promotion code: 10% off (test mode)'
         });
       } else {
         return res.json({
           valid: false,
-          message: 'Invalid coupon code'
+          message: 'Invalid promotion code'
         });
       }
     }
@@ -2501,41 +2501,44 @@ app.get('/api/validate-coupon/:couponCode', async (req, res) => {
     // Initialize Stripe with your secret key
     const stripe = StripeNode(process.env.STRIPE_SECRET_KEY);
     
-    // Retrieve the coupon from Stripe
-    const coupon = await stripe.coupons.retrieve(stripeCouponId);
+    // Retrieve the promotion code from Stripe
+    const promotionCode = await stripe.promotionCodes.retrieve(stripeCouponId);
     
-    if (coupon && !coupon.deleted) {
-      // Check if coupon is still valid
+    if (promotionCode && !promotionCode.deleted) {
+      // Check if promotion code is still valid
       const now = Math.floor(Date.now() / 1000);
-      const isValid = !coupon.redeem_by || coupon.redeem_by > now;
+      const isValid = !promotionCode.expires_at || promotionCode.expires_at > now;
       
       if (!isValid) {
         return res.json({
           valid: false,
-          message: 'This coupon has expired'
+          message: 'This promotion code has expired'
         });
       }
       
-      // Return coupon details
+      // Get the underlying coupon details
+      const coupon = promotionCode.coupon;
+      
+      // Return promotion code details
       return res.json({
         valid: true,
         coupon: {
-          id: coupon.id,
-          name: coupon.name,
+          id: promotionCode.id,
+          name: promotionCode.code || coupon.name,
           percent_off: coupon.percent_off,
           amount_off: coupon.amount_off,
           currency: coupon.currency,
           duration: coupon.duration,
-          max_redemptions: coupon.max_redemptions,
-          times_redeemed: coupon.times_redeemed,
-          redeem_by: coupon.redeem_by
+          max_redemptions: promotionCode.max_redemptions,
+          times_redeemed: promotionCode.times_redeemed,
+          redeem_by: promotionCode.expires_at
         },
-        message: `Valid coupon: ${coupon.percent_off ? coupon.percent_off + '% off' : '$' + (coupon.amount_off / 100) + ' off'}`
+        message: `Valid promotion code: ${coupon.percent_off ? coupon.percent_off + '% off' : '$' + (coupon.amount_off / 100) + ' off'}`
       });
     } else {
       return res.json({
         valid: false,
-        message: 'Invalid coupon code'
+        message: 'Invalid promotion code'
       });
     }
     
@@ -2544,9 +2547,31 @@ app.get('/api/validate-coupon/:couponCode', async (req, res) => {
     
     // Handle specific Stripe errors
     if (error.type === 'StripeInvalidRequestError' && error.code === 'resource_missing') {
+      console.log(`🔍 [COUPON VALIDATION] Promotion code not found in Stripe: ${stripeCouponId}`);
+      
+      // Check if this is a mapped promotion code that doesn't exist in Stripe
+      if (couponCodeMapping[couponCode.trim().toUpperCase()]) {
+        console.log(`🔍 [COUPON VALIDATION] Mapped promotion code ${couponCode} not found in Stripe. Please create it in Stripe Dashboard.`);
+        return res.json({
+          valid: false,
+          message: 'Promotion code not found. Please contact support.',
+          debug: 'Mapped promotion code missing from Stripe'
+        });
+      }
+      
       return res.json({
         valid: false,
-        message: 'Invalid coupon code'
+        message: 'Invalid promotion code'
+      });
+    }
+    
+    // Handle other Stripe errors
+    if (error.type && error.code) {
+      console.log(`🔍 [COUPON VALIDATION] Stripe error: ${error.type} - ${error.code}`);
+      return res.json({
+        valid: false,
+        message: 'Error validating coupon. Please try again.',
+        debug: `Stripe error: ${error.code}`
       });
     }
     
@@ -13959,6 +13984,60 @@ app.get('/api/instructor/attendance', async (req, res) => {
   } catch (err) {
     console.error('Error fetching instructor attendance data:', err);
     res.status(500).json({ message: 'Failed to fetch attendance data due to a server error.' });
+  }
+});
+
+// ---- Coach Calendar Attendees with Phone Numbers Endpoint ----
+app.get('/api/coach/class-attendees', async (req, res) => {
+  const { date: selectedDate, program } = req.query;
+  console.log(`[API /api/coach/class-attendees] Received request for date: ${selectedDate}, program: ${program}`);
+
+  if (!selectedDate || !program) {
+    return res.status(400).json({ error: "Missing date or program query parameter." });
+  }
+
+  try {
+    const client = await pool.connect();
+    try {
+      // Get student attendance with phone numbers
+      const attendeesQuery = `
+        SELECT 
+          s.name AS participant_name, 
+          p.package AS package_name,
+          u.phone AS parent_phone,
+          u.full_name AS parent_name,
+          u.email AS parent_email
+        FROM user_package_dates upd
+        JOIN packages p ON upd.package_id = p.id
+        JOIN students s ON upd.student_id = s.id
+        LEFT JOIN users u ON s.parent_id = u.id
+        WHERE upd.selected_date = $1 AND (
+          CASE 
+            WHEN $2 = 'Summer Camp' THEN LOWER(p.program) LIKE '%summer%'
+            WHEN $2 = 'Kids Camp' THEN LOWER(p.program) LIKE '%kid%' AND NOT LOWER(p.program) LIKE '%summer%'
+            WHEN $2 = 'Group Lesson' THEN (LOWER(p.program) LIKE '%group%' OR LOWER(p.program) LIKE '%adult%')
+            WHEN $2 = 'Private Lessons' THEN (LOWER(p.program) LIKE '%private%' OR LOWER(p.program) LIKE '%tennis private%')
+            ELSE p.program = $2
+          END
+        )
+        ORDER BY s.name ASC
+      `;
+      const attendeesResult = await client.query(attendeesQuery, [selectedDate, program]);
+      console.log(`[API /api/coach/class-attendees] Attendees query result:`, attendeesResult.rows);
+
+      res.status(200).json({
+        success: true,
+        attendees: attendeesResult.rows
+      });
+    } finally {
+      client.release();
+    }
+  } catch (err) {
+    console.error('Error fetching class attendees with phone numbers:', err);
+    res.status(500).json({ 
+      success: false,
+      message: 'Failed to fetch class attendees due to a server error.' 
+    });
   }
 });
 

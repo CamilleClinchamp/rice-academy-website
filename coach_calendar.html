@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>C2 Coach Calendar - Class Attendees</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Calendar day base styles */
+    .calendar-day {
+      aspect-ratio: 1;
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: all 0.2s;
+      cursor: pointer;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 60px;
+    }
+
+    .calendar-day:hover {
+      transform: scale(1.05);
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+
+    .calendar-day.has-classes {
+      background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+      color: white;
+      font-weight: 600;
+    }
+
+    .calendar-day.has-classes:hover {
+      background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+    }
+
+    .calendar-day.today {
+      border: 2px solid #3b82f6;
+      font-weight: 700;
+    }
+
+    .calendar-day.past {
+      /* Past dates now have same styling as regular dates */
+    }
+
+    .calendar-day.past:hover {
+      /* Same hover effect as regular dates */
+    }
+
+    .calendar-day.past.has-classes {
+      color: #3b82f6;
+      background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+      cursor: pointer;
+    }
+
+    .calendar-day.past.has-classes:hover {
+      background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+      transform: scale(1.05);
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+
+    .calendar-day.weekend {
+      /* Weekends now have same styling as regular dates */
+    }
+
+    .calendar-day.weekend:hover {
+      /* Same hover effect as regular dates */
+    }
+
+    /* Class indicator dots removed */
+
+    /* Modal styles */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-content {
+      background-color: white;
+      margin: 5% auto;
+      padding: 0;
+      border-radius: 1rem;
+      width: 90%;
+      max-width: 600px;
+      max-height: 80vh;
+      overflow: hidden;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal-header {
+      background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+      color: white;
+      padding: 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-body {
+      padding: 1.5rem;
+      max-height: 60vh;
+      overflow-y: auto;
+    }
+
+    .close {
+      color: white;
+      font-size: 28px;
+      font-weight: bold;
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      transition: background-color 0.2s;
+    }
+
+    .close:hover {
+      background-color: rgba(255, 255, 255, 0.2);
+    }
+
+    /* Attendee card styles */
+    .attendee-card {
+      background: white;
+      border: 1px solid #e5e7eb;
+      border-radius: 0.75rem;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      transition: all 0.2s;
+    }
+
+    .attendee-card:hover {
+      border-color: #3b82f6;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+
+    .attendee-name {
+      font-weight: 600;
+      color: #1f2937;
+      margin-bottom: 0.5rem;
+    }
+
+    .attendee-phone {
+      color: #6b7280;
+      font-size: 0.875rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .phone-icon {
+      width: 16px;
+      height: 16px;
+    }
+
+    /* Loading animation */
+    .loading {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 2rem;
+    }
+
+    .spinner {
+      border: 3px solid #f3f4f6;
+      border-top: 3px solid #3b82f6;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Responsive design */
+    @media (max-width: 768px) {
+      .calendar-day {
+        min-height: 50px;
+        font-size: 0.75rem;
+      }
+      
+      .modal-content {
+        width: 95%;
+        margin: 10% auto;
+      }
+      
+      .modal-header {
+        padding: 1rem;
+      }
+      
+      .modal-body {
+        padding: 1rem;
+      }
+    }
+  </style>
+</head>
+<body class="bg-gray-50">
+  <!-- Header for iframe -->
+  <div class="bg-white shadow-sm border-b border-gray-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center h-16">
+        <div class="flex items-center">
+          <h1 class="text-xl font-semibold text-gray-900">Class Attendees Calendar</h1>
+        </div>
+        <div class="flex items-center space-x-4">
+          <span class="text-sm text-gray-500">Click dates to view attendees</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+    <!-- Calendar Controls -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
+      <div class="flex items-center justify-between mb-6">
+        <button id="prev-month" class="p-2 rounded-full hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500" aria-label="Previous month">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+        <h2 id="month-name" class="text-2xl font-bold text-gray-900">Month Year</h2>
+        <button id="next-month" class="p-2 rounded-full hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500" aria-label="Next month">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Calendar Grid -->
+      <div class="grid grid-cols-7 gap-1 text-center text-sm font-medium text-gray-500 uppercase tracking-wider mb-4">
+        <div>Sun</div>
+        <div>Mon</div>
+        <div>Tue</div>
+        <div>Wed</div>
+        <div>Thu</div>
+        <div>Fri</div>
+        <div>Sat</div>
+      </div>
+      
+      <div id="calendar-grid" class="grid grid-cols-7 gap-2">
+        <!-- Calendar days will be populated here -->
+      </div>
+    </div>
+
+    <!-- Instructions -->
+    <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+      <div class="flex items-start">
+        <svg class="w-5 h-5 text-blue-600 mt-0.5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+        <div>
+          <h3 class="text-sm font-medium text-blue-800">How to use this calendar</h3>
+          <p class="text-sm text-blue-700 mt-1">
+            Click on any date with a blue background to view the list of students attending classes on that day, including their phone numbers for easy contact.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Attendees Modal -->
+  <div id="attendeesModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-date" class="text-xl font-bold">Class Attendees</h3>
+          <p id="modal-subtitle" class="text-blue-100 text-sm">Loading...</p>
+        </div>
+        <button class="close" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="modal-content">
+          <div class="loading">
+            <div class="spinner"></div>
+            <span class="ml-3 text-gray-600">Loading attendees...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Global variables
+    let currentDate = new Date();
+    let calendarData = {};
+
+    // Initialize the calendar
+    document.addEventListener('DOMContentLoaded', function() {
+      initializeCalendar();
+      setupEventListeners();
+    });
+
+    function initializeCalendar() {
+      renderCalendar();
+      loadCalendarData();
+    }
+
+    function setupEventListeners() {
+      document.getElementById('prev-month').addEventListener('click', previousMonth);
+      document.getElementById('next-month').addEventListener('click', nextMonth);
+      
+      // Close modal when clicking outside
+      document.getElementById('attendeesModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+          closeModal();
+        }
+      });
+    }
+
+    function renderCalendar() {
+      const monthName = document.getElementById('month-name');
+      const calendarGrid = document.getElementById('calendar-grid');
+      
+      const year = currentDate.getFullYear();
+      const month = currentDate.getMonth();
+      
+      monthName.textContent = `${getMonthName(month)} ${year}`;
+      
+      // Clear the grid
+      calendarGrid.innerHTML = '';
+      
+      // Get first day of month and number of days
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0);
+      const startDate = new Date(firstDay);
+      startDate.setDate(startDate.getDate() - firstDay.getDay());
+      
+      // Create calendar days
+      for (let i = 0; i < 42; i++) {
+        const date = new Date(startDate);
+        date.setDate(startDate.getDate() + i);
+        
+        const dayElement = createDayElement(date, year, month);
+        calendarGrid.appendChild(dayElement);
+      }
+    }
+
+    function createDayElement(date, currentYear, currentMonth) {
+      const dayElement = document.createElement('div');
+      const dayNumber = date.getDate();
+      const isCurrentMonth = date.getMonth() === currentMonth;
+      const isToday = isTodayDate(date);
+      const isPast = date < new Date(new Date().setHours(0, 0, 0, 0));
+      const isWeekend = date.getDay() === 0 || date.getDay() === 6;
+      
+      let classes = 'calendar-day';
+      
+      // Check if this date has classes first
+      const dateStr = date.toISOString().split('T')[0];
+      const hasClasses = calendarData[dateStr] && calendarData[dateStr].length > 0;
+      
+      if (!isCurrentMonth) {
+        classes += ' text-gray-300';
+      } else {
+        // All current month days get the same base styling
+        classes += ' bg-white hover:bg-gray-50';
+      }
+      
+      if (isToday) {
+        classes += ' today';
+      }
+      
+      // Add has-classes styling (this will override past styling for dates with classes)
+      if (hasClasses) {
+        classes += ' has-classes';
+      }
+      
+      dayElement.className = classes;
+      dayElement.textContent = dayNumber;
+      
+      // Class indicator dots removed - no longer needed
+      
+      // Add click handler for dates with classes (including past dates)
+      if (isCurrentMonth && calendarData[dateStr] && calendarData[dateStr].length > 0) {
+        dayElement.addEventListener('click', () => showAttendees(dateStr));
+      }
+      
+      return dayElement;
+    }
+
+    function isTodayDate(date) {
+      const today = new Date();
+      return date.getDate() === today.getDate() &&
+             date.getMonth() === today.getMonth() &&
+             date.getFullYear() === today.getFullYear();
+    }
+
+    function getMonthName(month) {
+      const months = [
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'
+      ];
+      return months[month];
+    }
+
+    function previousMonth() {
+      currentDate.setMonth(currentDate.getMonth() - 1);
+      renderCalendar();
+      loadCalendarData();
+    }
+
+    function nextMonth() {
+      currentDate.setMonth(currentDate.getMonth() + 1);
+      renderCalendar();
+      loadCalendarData();
+    }
+
+    async function loadCalendarData() {
+      const year = currentDate.getFullYear();
+      const month = currentDate.getMonth();
+      const startDate = `${year}-${String(month + 1).padStart(2, '0')}-01`;
+      const endDate = new Date(year, month + 1, 0).toISOString().split('T')[0];
+      
+      try {
+        const response = await fetch(`/api/classes?startDate=${startDate}&endDate=${endDate}`);
+        if (!response.ok) {
+          throw new Error(`Failed to fetch class data: ${response.statusText}`);
+        }
+        
+        const classes = await response.json();
+        
+        // Group classes by date
+        const classDataByDate = {};
+        classes.forEach(cls => {
+          const date = cls.date.split('T')[0];
+          if (!classDataByDate[date]) {
+            classDataByDate[date] = [];
+          }
+          classDataByDate[date].push(cls);
+        });
+        
+        calendarData = classDataByDate;
+        renderCalendar(); // Re-render to show class indicators
+      } catch (error) {
+        console.error('Error loading calendar data:', error);
+      }
+    }
+
+    async function showAttendees(dateStr) {
+      const modal = document.getElementById('attendeesModal');
+      const modalDate = document.getElementById('modal-date');
+      const modalSubtitle = document.getElementById('modal-subtitle');
+      const modalContent = document.getElementById('modal-content');
+      
+      // Format date for display
+      const date = new Date(dateStr);
+      const formattedDate = date.toLocaleDateString('en-US', { 
+        weekday: 'long', 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric' 
+      });
+      
+      modalDate.textContent = `Class Attendees - ${formattedDate}`;
+      modalSubtitle.textContent = 'Loading class information...';
+      
+      modal.style.display = 'block';
+      modalContent.innerHTML = `
+        <div class="loading">
+          <div class="spinner"></div>
+          <span class="ml-3 text-gray-600">Loading attendees...</span>
+        </div>
+      `;
+      
+      try {
+        // Get classes for this date
+        const classes = calendarData[dateStr] || [];
+        
+        if (classes.length === 0) {
+          modalContent.innerHTML = `
+            <div class="text-center py-8">
+              <svg class="w-12 h-12 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+              </svg>
+              <p class="text-gray-500">No classes scheduled for this date.</p>
+            </div>
+          `;
+          modalSubtitle.textContent = 'No classes found';
+          return;
+        }
+        
+        // Fetch attendees for each class
+        const allAttendees = [];
+        
+                 for (const cls of classes) {
+           try {
+             // Map class type to program for the API
+             let program = cls.type;
+             if (cls.type === 'Adult Clinic') program = 'Group Lesson';
+             if (cls.type === 'High Performance') program = 'Summer Camp';
+             if (cls.type === 'Red Ball') program = 'Kids Camp';
+             
+             const response = await fetch(`/api/coach/class-attendees?date=${dateStr}&program=${encodeURIComponent(program)}`);
+             if (response.ok) {
+               const data = await response.json();
+               if (data.success && data.attendees && data.attendees.length > 0) {
+                 allAttendees.push({
+                   classType: cls.type,
+                   classTime: `${cls.start_time} - ${cls.end_time}`,
+                   attendees: data.attendees
+                 });
+               }
+             }
+           } catch (error) {
+             console.error(`Error fetching attendees for class ${cls.type}:`, error);
+           }
+         }
+        
+        // Display attendees
+        if (allAttendees.length === 0) {
+          modalContent.innerHTML = `
+            <div class="text-center py-8">
+              <svg class="w-12 h-12 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+              </svg>
+              <p class="text-gray-500">No attendees found for the classes on this date.</p>
+            </div>
+          `;
+          modalSubtitle.textContent = 'No attendees found';
+        } else {
+          let html = '';
+          
+                     allAttendees.forEach((classData, index) => {
+             html += `
+               <div class="mb-6">
+                 <h4 class="text-lg font-semibold text-gray-900 mb-3">${classData.classType}</h4>
+                 <p class="text-sm text-gray-600 mb-3">${classData.classTime}</p>
+                 <div class="space-y-3">
+             `;
+             
+             classData.attendees.forEach(attendee => {
+               const phoneDisplay = attendee.parent_phone ? attendee.parent_phone : 'Phone number not available';
+               const parentInfo = attendee.parent_name ? ` (${attendee.parent_name})` : '';
+               
+               html += `
+                 <div class="attendee-card">
+                   <div class="attendee-name">${attendee.participant_name}${parentInfo}</div>
+                   <div class="attendee-phone">
+                     <svg class="phone-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path>
+                     </svg>
+                     <span>${phoneDisplay}</span>
+                   </div>
+                 </div>
+               `;
+             });
+             
+             html += `
+                 </div>
+               </div>
+             `;
+             
+             if (index < allAttendees.length - 1) {
+               html += '<hr class="my-6 border-gray-200">';
+             }
+           });
+          
+          modalContent.innerHTML = html;
+          modalSubtitle.textContent = `${allAttendees.length} class${allAttendees.length > 1 ? 'es' : ''} found`;
+        }
+        
+      } catch (error) {
+        console.error('Error loading attendees:', error);
+        modalContent.innerHTML = `
+          <div class="text-center py-8">
+            <svg class="w-12 h-12 text-red-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <p class="text-red-500">Error loading attendees. Please try again.</p>
+          </div>
+        `;
+        modalSubtitle.textContent = 'Error loading data';
+      }
+    }
+
+    function closeModal() {
+      document.getElementById('attendeesModal').style.display = 'none';
+    }
+
+    // Close modal with Escape key
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        closeModal();
+      }
+    });
+  </script>
+</body>
+</html>
