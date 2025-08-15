@@ -858,7 +858,8 @@
         state.classType = btn.getAttribute('data-class');
         state.packageId = btn.dataset.packageId;
         state.packagePrice = btn.dataset.price;
-        state.packageDescription = btn.dataset.description;
+        // Use data-class for program name instead of data-description
+        state.packageDescription = btn.getAttribute('data-class');
         state.packageDuration = btn.dataset.duration;
         
         // Reset selectedOption when changing class type
