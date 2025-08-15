@@ -2969,6 +2969,10 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         // Ensure calendar data is properly loaded after all initialization
         await ensureCalendarDataLoaded();
         
+        // Render the calendar even if there are no packages
+        // This ensures the calendar is always visible, even for users without packages
+        await renderNewCalendar();
+        
 
         
         // Package cards are already populated by renderPage function above
@@ -4100,10 +4104,10 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
 
 
 
-    async function updatePackageCards() {
+    async function updatePackageCards(forceRefresh = false) {
       // Update the remaining credits display on package cards
       const packageCards = document.querySelectorAll('.package-card');
-      console.log(`🔍 [PARENT PORTAL] Updating ${packageCards.length} package cards`);
+      console.log(`🔍 [PARENT PORTAL] Updating ${packageCards.length} package cards${forceRefresh ? ' (forced refresh)' : ''}`);
       
       // Only refresh package data if we don't already have it or if it's stale
       // This prevents overwriting correct data that was just set during package selection
@@ -4111,14 +4115,23 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         const studentPackages = userPackagesData.filter(pkg => pkg.student_id === currentActiveStudentId);
         for (const pkg of studentPackages) {
           // Only make API call if we don't have data for this package or if it's been more than 30 seconds
+          // OR if forceRefresh is true
           const lastUpdate = packageLastUpdate[pkg.id] || 0;
           const now = Date.now();
-          const shouldRefresh = !packageRemainingLessons[pkg.id] || (now - lastUpdate) > 30000; // 30 seconds
+          const shouldRefresh = forceRefresh || !packageRemainingLessons[pkg.id] || (now - lastUpdate) > 30000; // 30 seconds
           
           if (shouldRefresh) {
             try {
               const url = `/api/parent/student-remaining-lessons/${currentActiveStudentId}?package_id=${pkg.id}`;
               console.log(`🔍 [API DEBUG] Fetching remaining lessons for package ${pkg.id}: ${url}`);
+              
+              // Add debugging for session/authentication
+              console.log(`🔍 [API DEBUG] Session info for package ${pkg.id}:`, {
+                currentActiveStudentId,
+                userData: window.userData,
+                hasCredentials: true,
+                isAdminImpersonation: window.isAdminImpersonation || false
+              });
               
               const response = await fetch(url, { 
                 credentials: 'include',
@@ -4136,8 +4149,19 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                 console.log(`🔍 [PARENT PORTAL] Refreshed package ${pkg.id}: ${data.remaining_lessons} credits`);
               } else if (response.status === 403) {
                 console.warn(`🔍 [API DEBUG] 403 Forbidden for package ${pkg.id} - authentication/authorization issue`);
-                // Fall back to using total_lessons as a reasonable default
-                packageRemainingLessons[pkg.id] = pkg.total_lessons || 0;
+                console.warn(`🔍 [API DEBUG] This might be due to admin impersonation. Using fallback calculation.`);
+                
+                // For admin impersonation, try to calculate remaining lessons from the package data
+                // and any manual updates that might have been made
+                const manualUpdates = JSON.parse(localStorage.getItem('manualCreditUpdates') || '{}');
+                if (manualUpdates[pkg.id]) {
+                  packageRemainingLessons[pkg.id] = manualUpdates[pkg.id].remainingLessons;
+                  console.log(`🔍 [API DEBUG] Using manual update for package ${pkg.id}: ${packageRemainingLessons[pkg.id]} credits`);
+                } else {
+                  // Fall back to using total_lessons as a reasonable default
+                  packageRemainingLessons[pkg.id] = pkg.total_lessons || 0;
+                  console.log(`🔍 [API DEBUG] Using total_lessons fallback for package ${pkg.id}: ${packageRemainingLessons[pkg.id]} credits`);
+                }
                 packageLastUpdate[pkg.id] = now;
               } else {
                 console.warn(`🔍 [API DEBUG] Failed to fetch remaining lessons for package ${pkg.id}: ${response.status} ${response.statusText}`);
@@ -4161,9 +4185,21 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         const packageId = parseInt(card.getAttribute('data-package-id'));
         const package = userPackagesData.find(pkg => pkg.id === packageId);
         
+        console.log(`🔍 [UPDATE PACKAGE CARDS DEBUG] Processing package card ${packageId}:`, {
+          packageFound: !!package,
+          packageData: package ? { id: package.id, total_lessons: package.total_lessons, student_id: package.student_id } : null,
+          currentActiveStudentId: currentActiveStudentId
+        });
+        
         if (package) {
           const remainingLessons = calculateRemainingLessons(package);
           const creditsText = card.querySelector('.text-sm.font-medium');
+          
+          console.log(`🔍 [UPDATE PACKAGE CARDS DEBUG] Package ${packageId} calculation:`, {
+            remainingLessons: remainingLessons,
+            creditsTextFound: !!creditsText,
+            currentText: creditsText ? creditsText.textContent : 'null'
+          });
           
           if (creditsText) {
             const oldText = creditsText.textContent;
@@ -4178,7 +4214,11 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             }
             
             console.log(`🔍 [PARENT PORTAL] Updated package ${packageId}: "${oldText}" → "${remainingLessons} credits left"`);
+          } else {
+            console.log(`🔍 [UPDATE PACKAGE CARDS DEBUG] Could not find credits text element for package ${packageId}`);
           }
+        } else {
+          console.log(`🔍 [UPDATE PACKAGE CARDS DEBUG] Package ${packageId} not found in userPackagesData`);
         }
       });
       
@@ -4560,8 +4600,17 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           }
         }
         
+        // Debug logging for all days to see booking status
+        if (dateStr && dateStr.includes('2025-08-16')) {
+          console.log(`🔍 [BOOKING DEBUG] Date ${dateStr} final booking status:`, {
+            isBooked,
+            currentActiveStudentId,
+            dateStr
+          });
+        }
+        
         // Debug logging for specific dates we're looking for
-        if (dateStr === '2025-08-12' || dateStr === '2025-08-13' || dateStr === '2025-08-14' || dateStr === '2025-08-15') {
+        if (dateStr === '2025-08-12' || dateStr === '2025-08-13' || dateStr === '2025-08-14' || dateStr === '2025-08-15' || dateStr === '2025-08-16') {
           console.log(`🔍 [GENERATE CALENDAR DAYS DEBUG] Date ${dateStr}:`, {
             isSelected,
             isSaved,
@@ -4570,7 +4619,8 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             isWeekend,
             isPast,
             currentSavedDates,
-            currentActiveStudentId
+            currentActiveStudentId,
+            manualBookedClasses: JSON.parse(localStorage.getItem('manualBookedClasses') || '[]')
           });
         }
 
@@ -4650,6 +4700,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           }
           
           dayEl.className = dayClasses.trim();
+          dayEl.style.position = 'relative'; // Ensure proper positioning for absolute children
           
           // Add data-date attribute for today detection
           if (day.dateStr) {
@@ -4830,7 +4881,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           dayClasses += " invisible"; 
         } else if (day.isBooked) {
           dayClasses += " day-booked cursor-not-allowed"; 
-          console.log(`🔍 [RENDER CALENDAR DEBUG] Adding day-booked class to ${day.dateStr}`);
+          console.log(`🔍 [RENDER CALENDAR DEBUG] Adding day-booked class to ${day.dateStr} - isBooked: ${day.isBooked}`);
         } else if (day.isDisabled && !day.isSelected) { 
           dayClasses += " text-gray-300 bg-gray-50 cursor-not-allowed";
         } else if (day.isSelected) {
@@ -4842,6 +4893,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         }
         
         dayEl.className = dayClasses.trim();
+        dayEl.style.position = 'relative'; // Ensure proper positioning for absolute children
         
         // Create the day content with date number and class indicators
         const dateNumberEl = document.createElement("div");
@@ -4878,23 +4930,76 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             const bookedAnimationEl = document.createElement("div");
             bookedAnimationEl.className = "booked-animation";
             bookedAnimationEl.id = `booked-animation-${day.dateStr}`;
+            // Don't add fallback immediately - let Lottie animation load first
+            bookedAnimationEl.style.cssText = `
+              position: absolute;
+              top: 50%;
+              left: 50%;
+              transform: translate(-50%, -50%);
+              z-index: 100;
+              width: 60px;
+              height: 60px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+            `;
+            
+            // Mobile responsive sizing
+            if (window.innerWidth <= 768) {
+              bookedAnimationEl.style.width = '30px';
+              bookedAnimationEl.style.height = '30px';
+            }
             dayEl.appendChild(bookedAnimationEl);
             
+            console.log('🔍 [LOCK DEBUG] Lock element added to DOM for date:', day.dateStr);
+            console.log('🔍 [LOCK DEBUG] Lock element:', bookedAnimationEl);
             console.log('🔍 [LOCK DEBUG] Loading Lottie animation for date:', day.dateStr);
             // Load the Lottie animation
-            lottie.loadAnimation({
+            const animation = lottie.loadAnimation({
               container: bookedAnimationEl,
               renderer: 'svg',
               loop: false,
               autoplay: true,
               path: '/images/Lock.json'
-            }).addEventListener('data_failed', (error) => {
+            });
+            
+            // Add event listeners to the animation object
+            animation.addEventListener('data_failed', (error) => {
               console.error('Failed to load Lottie animation:', error);
-              // Fallback: show a simple lock icon
+              // Fallback: show a simple lock icon with styling
               bookedAnimationEl.innerHTML = '🔒';
-            }).addEventListener('data_ready', () => {
+              const isMobile = window.innerWidth <= 768;
+              bookedAnimationEl.style.cssText += `
+                font-size: ${isMobile ? '16px' : '32px'};
+                color: #ef4444;
+                background: rgba(255, 255, 255, 0.95);
+                border-radius: 50%;
+                box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+                border: 2px solid #ef4444;
+              `;
+              console.log('🔍 [LOCK DEBUG] Using fallback lock icon for date:', day.dateStr);
+            });
+            
+            animation.addEventListener('data_ready', () => {
               console.log('🔍 [LOCK DEBUG] Lottie animation loaded successfully for date:', day.dateStr);
             });
+            
+            // Fallback timeout to ensure lock icon is always visible
+            setTimeout(() => {
+              if (bookedAnimationEl.innerHTML === '') {
+                console.log('🔍 [LOCK DEBUG] Lottie animation timeout, using fallback for date:', day.dateStr);
+                bookedAnimationEl.innerHTML = '🔒';
+                const isMobile = window.innerWidth <= 768;
+                bookedAnimationEl.style.cssText += `
+                  font-size: ${isMobile ? '16px' : '32px'};
+                  color: #ef4444;
+                  background: rgba(255, 255, 255, 0.95);
+                  border-radius: 50%;
+                  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+                  border: 2px solid #ef4444;
+                `;
+              }
+            }, 1000);
           } else {
             console.log('🔍 [LOCK DEBUG] Lock animation already exists for date:', day.dateStr);
           }
@@ -5496,10 +5601,306 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       console.log('🔍 [TEST AUTOMATIC BOOKING] Current manual bookings:', manualBookedClasses);
     }
     
+    // Function to detect if we're in admin impersonation mode
+    function detectAdminImpersonation() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const isImpersonation = urlParams.get('impersonate') || urlParams.get('admin_impersonation') || window.isAdminImpersonation;
+      
+      console.log('🔍 [IMPERSONATION DEBUG] Checking for admin impersonation:', {
+        impersonateParam: urlParams.get('impersonate'),
+        adminImpersonationParam: urlParams.get('admin_impersonation'),
+        windowFlag: window.isAdminImpersonation,
+        result: !!isImpersonation
+      });
+      
+      return !!isImpersonation;
+    }
+    
+    // Function to manually test package card updates
+    function testPackageCardUpdate() {
+      console.log('🔍 [TEST PACKAGE CARD UPDATE] ==========================================');
+      console.log('🔍 [TEST PACKAGE CARD UPDATE] Testing package card update functionality');
+      
+      // Check admin impersonation
+      const isAdminImpersonation = detectAdminImpersonation();
+      console.log('🔍 [TEST PACKAGE CARD UPDATE] Admin impersonation detected:', isAdminImpersonation);
+      
+      // Check current state
+      console.log('🔍 [TEST PACKAGE CARD UPDATE] Current state:', {
+        currentActiveStudentId: currentActiveStudentId,
+        studentState: currentActiveStudentId ? studentSchedulesState[currentActiveStudentId] : null,
+        userPackagesData: userPackagesData ? userPackagesData.length : 0
+      });
+      
+      const packageCards = document.querySelectorAll('.package-card');
+      console.log('🔍 [TEST PACKAGE CARD UPDATE] Found package cards:', packageCards.length);
+      
+      packageCards.forEach((card, index) => {
+        const packageId = card.getAttribute('data-package-id');
+        const creditsText = card.querySelector('.text-sm.font-medium');
+        console.log(`🔍 [TEST PACKAGE CARD UPDATE] Package card ${index + 1}:`, {
+          packageId: packageId,
+          hasCreditsText: !!creditsText,
+          currentText: creditsText ? creditsText.textContent : 'null',
+          cardHTML: card.outerHTML.substring(0, 200) + '...'
+        });
+      });
+      
+      // Test updating a specific package card
+      if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId]) {
+        const activePackageId = studentSchedulesState[currentActiveStudentId].activePackageId;
+        console.log('🔍 [TEST PACKAGE CARD UPDATE] Active package ID:', activePackageId);
+        
+        if (activePackageId) {
+          const packageCard = document.querySelector(`[data-package-id="${activePackageId}"]`);
+          if (packageCard) {
+            const creditsText = packageCard.querySelector('.text-sm.font-medium');
+            if (creditsText) {
+              const testValue = Math.floor(Math.random() * 10);
+              const oldText = creditsText.textContent;
+              creditsText.textContent = `${testValue} credits left (TEST)`;
+              console.log(`🔍 [TEST PACKAGE CARD UPDATE] Updated package ${activePackageId} from "${oldText}" to "${testValue} credits left (TEST)"`);
+            }
+          }
+        } else {
+          console.log('🔍 [TEST PACKAGE CARD UPDATE] No active package ID found, trying to set one...');
+          
+          // Try to find a package for this student
+          const studentPackages = userPackagesData.filter(pkg => pkg.student_id === currentActiveStudentId);
+          console.log('🔍 [TEST PACKAGE CARD UPDATE] Student packages:', studentPackages);
+          
+          if (studentPackages.length > 0) {
+            const firstPackage = studentPackages[0];
+            console.log('🔍 [TEST PACKAGE CARD UPDATE] Setting active package to:', firstPackage.id);
+            
+            // Set the active package
+            studentSchedulesState[currentActiveStudentId].activePackageId = firstPackage.id;
+            studentSchedulesState[currentActiveStudentId].remainingLessons = calculateRemainingLessons(firstPackage);
+            
+            // Update the package card
+            const packageCard = document.querySelector(`[data-package-id="${firstPackage.id}"]`);
+            if (packageCard) {
+              const creditsText = packageCard.querySelector('.text-sm.font-medium');
+              if (creditsText) {
+                const remainingLessons = calculateRemainingLessons(firstPackage);
+                const oldText = creditsText.textContent;
+                creditsText.textContent = `${remainingLessons} credits left (SET ACTIVE)`;
+                console.log(`🔍 [TEST PACKAGE CARD UPDATE] Set active package ${firstPackage.id} and updated display from "${oldText}" to "${remainingLessons} credits left (SET ACTIVE)"`);
+              }
+            }
+          }
+        }
+      }
+      
+      console.log('🔍 [TEST PACKAGE CARD UPDATE] ==========================================');
+    }
+    
+    // Function to manually set up a package for testing
+    function setupPackageForTesting() {
+      console.log('🔍 [SETUP PACKAGE DEBUG] ==========================================');
+      console.log('🔍 [SETUP PACKAGE DEBUG] Setting up package for testing');
+      
+      if (!currentActiveStudentId) {
+        console.log('🔍 [SETUP PACKAGE DEBUG] No active student ID');
+        return;
+      }
+      
+      // Find packages for this student
+      const studentPackages = userPackagesData.filter(pkg => pkg.student_id === currentActiveStudentId);
+      console.log('🔍 [SETUP PACKAGE DEBUG] Student packages:', studentPackages);
+      
+      if (studentPackages.length === 0) {
+        console.log('🔍 [SETUP PACKAGE DEBUG] No packages found for student');
+        return;
+      }
+      
+      // Use the first package
+      const packageToUse = studentPackages[0];
+      console.log('🔍 [SETUP PACKAGE DEBUG] Using package:', packageToUse);
+      
+      // Set up the student state
+      if (!studentSchedulesState[currentActiveStudentId]) {
+        studentSchedulesState[currentActiveStudentId] = {
+          selectedDays: [],
+          previouslySavedDates: [],
+          activePackageId: null,
+          remainingLessons: 0,
+          expirationDate: null
+        };
+      }
+      
+      // Set the active package
+      studentSchedulesState[currentActiveStudentId].activePackageId = packageToUse.id;
+      studentSchedulesState[currentActiveStudentId].remainingLessons = calculateRemainingLessons(packageToUse);
+      
+      // Update the package data
+      packageRemainingLessons[packageToUse.id] = studentSchedulesState[currentActiveStudentId].remainingLessons;
+      packageLastUpdate[packageToUse.id] = Date.now();
+      
+      console.log('🔍 [SETUP PACKAGE DEBUG] Updated student state:', studentSchedulesState[currentActiveStudentId]);
+      
+      // Update the package card display
+      const packageCard = document.querySelector(`[data-package-id="${packageToUse.id}"]`);
+      if (packageCard) {
+        const creditsText = packageCard.querySelector('.text-sm.font-medium');
+        if (creditsText) {
+          const remainingLessons = calculateRemainingLessons(packageToUse);
+          creditsText.textContent = `${remainingLessons} credits left (SETUP)`;
+          console.log('🔍 [SETUP PACKAGE DEBUG] Updated package card display');
+        }
+      }
+      
+      console.log('🔍 [SETUP PACKAGE DEBUG] ==========================================');
+    }
+    
+    // Function to manually test lock display
+    function testLockDisplay() {
+      console.log('🔍 [TEST LOCK DEBUG] ==========================================');
+      console.log('🔍 [TEST LOCK DEBUG] Testing lock display functionality');
+      
+      // Get today's date
+      const today = new Date();
+      const todayStr = today.toISOString().split('T')[0];
+      
+      console.log('🔍 [TEST LOCK DEBUG] Today\'s date:', todayStr);
+      console.log('🔍 [TEST LOCK DEBUG] Current active student ID:', currentActiveStudentId);
+      
+      // Mark today as booked
+      const manualBookedClasses = JSON.parse(localStorage.getItem('manualBookedClasses') || '[]');
+      const bookingEntry = {
+        classId: 999, // Test class ID
+        dateStr: todayStr,
+        timestamp: Date.now(),
+        studentId: currentActiveStudentId
+      };
+      
+      // Check if this date is already marked as booked
+      const existingIndex = manualBookedClasses.findIndex(booking => 
+        booking.dateStr === todayStr && booking.studentId === currentActiveStudentId
+      );
+      
+      if (existingIndex === -1) {
+        manualBookedClasses.push(bookingEntry);
+        localStorage.setItem('manualBookedClasses', JSON.stringify(manualBookedClasses));
+        console.log('🔍 [TEST LOCK DEBUG] Added test booking for today:', bookingEntry);
+      } else {
+        console.log('🔍 [TEST LOCK DEBUG] Today is already marked as booked');
+      }
+      
+      // Force re-render the calendar
+      console.log('🔍 [TEST LOCK DEBUG] Re-rendering calendar...');
+      renderNewCalendar();
+      
+      console.log('🔍 [TEST LOCK DEBUG] Current manual bookings:', manualBookedClasses);
+      console.log('🔍 [TEST LOCK DEBUG] ==========================================');
+    }
+    
+    // Function to force add lock to a specific date
+    function forceAddLock(dateStr) {
+      console.log('🔍 [FORCE LOCK DEBUG] ==========================================');
+      console.log('🔍 [FORCE LOCK DEBUG] Force adding lock to date:', dateStr);
+      
+      // Mark the date as booked
+      const manualBookedClasses = JSON.parse(localStorage.getItem('manualBookedClasses') || '[]');
+      const bookingEntry = {
+        classId: 999, // Test class ID
+        dateStr: dateStr,
+        timestamp: Date.now(),
+        studentId: currentActiveStudentId
+      };
+      
+      // Check if this date is already marked as booked
+      const existingIndex = manualBookedClasses.findIndex(booking => 
+        booking.dateStr === dateStr && booking.studentId === currentActiveStudentId
+      );
+      
+      if (existingIndex === -1) {
+        manualBookedClasses.push(bookingEntry);
+        localStorage.setItem('manualBookedClasses', JSON.stringify(manualBookedClasses));
+        console.log('🔍 [FORCE LOCK DEBUG] Added booking for date:', bookingEntry);
+      } else {
+        console.log('🔍 [FORCE LOCK DEBUG] Date already marked as booked');
+      }
+      
+      // Force re-render the calendar
+      console.log('🔍 [FORCE LOCK DEBUG] Re-rendering calendar...');
+      renderNewCalendar();
+      
+      console.log('🔍 [FORCE LOCK DEBUG] Current manual bookings:', manualBookedClasses);
+      console.log('🔍 [FORCE LOCK DEBUG] ==========================================');
+    }
+    
+    // Function to manually simulate a booking for testing in admin impersonation mode
+    function simulateBookingForTesting() {
+      console.log('🔍 [SIMULATE BOOKING DEBUG] ==========================================');
+      console.log('🔍 [SIMULATE BOOKING DEBUG] Simulating booking for testing purposes');
+      
+      if (!currentActiveStudentId || !studentSchedulesState[currentActiveStudentId]) {
+        console.log('🔍 [SIMULATE BOOKING DEBUG] No active student or student state');
+        return;
+      }
+      
+      const studentState = studentSchedulesState[currentActiveStudentId];
+      if (!studentState.activePackageId) {
+        console.log('🔍 [SIMULATE BOOKING DEBUG] No active package ID');
+        return;
+      }
+      
+      const currentRemaining = studentState.remainingLessons || 1;
+      const newRemaining = Math.max(0, currentRemaining - 1);
+      
+      console.log('🔍 [SIMULATE BOOKING DEBUG] Simulating booking:', {
+        studentId: currentActiveStudentId,
+        packageId: studentState.activePackageId,
+        currentRemaining: currentRemaining,
+        newRemaining: newRemaining
+      });
+      
+      // Update the student's remaining lessons
+      studentState.remainingLessons = newRemaining;
+      packageRemainingLessons[studentState.activePackageId] = newRemaining;
+      packageLastUpdate[studentState.activePackageId] = Date.now();
+      
+      // Store the manual update in localStorage
+      const manualUpdates = JSON.parse(localStorage.getItem('manualCreditUpdates') || '{}');
+      manualUpdates[studentState.activePackageId] = {
+        remainingLessons: newRemaining,
+        timestamp: Date.now(),
+        reason: 'simulated_booking_test'
+      };
+      localStorage.setItem('manualCreditUpdates', JSON.stringify(manualUpdates));
+      
+      // Force update the package card display immediately
+      const packageCard = document.querySelector(`[data-package-id="${studentState.activePackageId}"]`);
+      if (packageCard) {
+        const creditsText = packageCard.querySelector('.text-sm.font-medium');
+        if (creditsText) {
+          const oldText = creditsText.textContent;
+          creditsText.textContent = `${newRemaining} credits left (SIMULATED)`;
+          // Update color based on remaining credits
+          creditsText.classList.remove('text-green-600', 'text-red-600', 'text-blue-800');
+          if (newRemaining > 0) {
+            creditsText.classList.add('text-green-600');
+          } else {
+            creditsText.classList.add('text-red-600');
+          }
+          console.log('🔍 [SIMULATE BOOKING DEBUG] Updated package card from', oldText, 'to', `${newRemaining} credits left (SIMULATED)`);
+        }
+      }
+      
+      console.log('🔍 [SIMULATE BOOKING DEBUG] ==========================================');
+    }
+    
     // Expose the booking functions globally
     window.markClassAsBooked = markClassAsBooked;
     window.clearManualBookings = clearManualBookings;
     window.testAutomaticBooking = testAutomaticBooking;
+    window.testPackageCardUpdate = testPackageCardUpdate;
+    window.simulateBookingForTesting = simulateBookingForTesting;
+    window.detectAdminImpersonation = detectAdminImpersonation;
+    window.setupPackageForTesting = setupPackageForTesting;
+    window.testLockDisplay = testLockDisplay;
+    window.forceAddLock = forceAddLock;
     
     // Show legend only on mobile (DEPRECATED - replaced by toggleMobileLegend)
     function toggleLegend() {
@@ -6479,10 +6880,22 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
 
         if (response.ok) {
           const result = await response.json();
+          console.log('🔍 [BOOKING DEBUG] ==========================================');
           console.log('🔍 [BOOKING DEBUG] Booking successful, API response:', result);
+          console.log('🔍 [BOOKING DEBUG] Current student state before update:', {
+            studentId: currentActiveStudentId,
+            activePackageId: studentState.activePackageId,
+            currentRemainingLessons: studentState.remainingLessons,
+            packageRemainingLessons: packageRemainingLessons[studentState.activePackageId]
+          });
+          console.log('🔍 [BOOKING DEBUG] ==========================================');
           
           // Update the student's remaining lessons from API response
           let newRemainingLessons = result.remaining_lessons;
+          
+          // Check if we're in admin impersonation mode
+          const isAdminImpersonation = detectAdminImpersonation();
+          console.log('🔍 [BOOKING DEBUG] Admin impersonation detected:', isAdminImpersonation);
           
           // Fallback: if API doesn't return remaining_lessons or returns invalid data, manually decrement
           if (newRemainingLessons === undefined || newRemainingLessons === null || newRemainingLessons < 0) {
@@ -6499,6 +6912,38 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           if (studentState.activePackageId) {
             packageRemainingLessons[studentState.activePackageId] = newRemainingLessons;
             packageLastUpdate[studentState.activePackageId] = Date.now(); // Mark as recently updated
+            
+                      // Force update the package card display immediately
+          console.log('🔍 [BOOKING DEBUG] Attempting to update package card for package ID:', studentState.activePackageId);
+          console.log('🔍 [BOOKING DEBUG] New remaining lessons:', newRemainingLessons);
+          
+          const packageCard = document.querySelector(`[data-package-id="${studentState.activePackageId}"]`);
+          console.log('🔍 [BOOKING DEBUG] Found package card:', packageCard);
+          
+          if (packageCard) {
+            const creditsText = packageCard.querySelector('.text-sm.font-medium');
+            console.log('🔍 [BOOKING DEBUG] Found credits text element:', creditsText);
+            console.log('🔍 [BOOKING DEBUG] Current credits text content:', creditsText ? creditsText.textContent : 'null');
+            
+            if (creditsText) {
+              const oldText = creditsText.textContent;
+              creditsText.textContent = `${newRemainingLessons} credits left`;
+              // Update color based on remaining credits
+              creditsText.classList.remove('text-green-600', 'text-red-600', 'text-blue-800');
+              if (newRemainingLessons > 0) {
+                creditsText.classList.add('text-green-600');
+              } else {
+                creditsText.classList.add('text-red-600');
+              }
+              console.log('🔍 [BOOKING DEBUG] Updated package card display from', oldText, 'to', `${newRemainingLessons} credits left`);
+            } else {
+              console.log('🔍 [BOOKING DEBUG] Could not find credits text element in package card');
+            }
+          } else {
+            console.log('🔍 [BOOKING DEBUG] Could not find package card with data-package-id:', studentState.activePackageId);
+            console.log('🔍 [BOOKING DEBUG] All package cards on page:', document.querySelectorAll('.package-card'));
+            console.log('🔍 [BOOKING DEBUG] Package card data attributes:', Array.from(document.querySelectorAll('.package-card')).map(card => card.getAttribute('data-package-id')));
+          }
           }
           
           // Mark the class as booked in localStorage for lock display
@@ -6557,10 +7002,16 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           // Refresh calendar data from database to show the booked class
           await initializeCalendarData(currentActiveStudentId);
           
+          // Force re-render the calendar to show the lock
+          console.log('🔍 [BOOKING DEBUG] Force re-rendering calendar to show lock...');
+          await renderNewCalendar();
+          
           console.log('🔍 [BOOKING DEBUG] Calendar data refreshed, updating package cards...');
           
           // Update package cards to show updated remaining credits
-          await updatePackageCards();
+          console.log('🔍 [BOOKING DEBUG] About to call updatePackageCards(true)');
+          await updatePackageCards(true); // Force refresh to get latest data
+          console.log('🔍 [BOOKING DEBUG] Finished updatePackageCards(true)');
           
           // Force refresh the credit display for the current package
           if (studentState.activePackageId) {
@@ -6569,7 +7020,8 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             if (packageCard) {
               const creditsText = packageCard.querySelector('.text-sm.font-medium');
               if (creditsText) {
-                creditsText.textContent = `${newRemainingLessons} credits left`;
+                const finalText = `${newRemainingLessons} credits left`;
+                creditsText.textContent = finalText;
                 // Update color based on remaining credits
                 creditsText.classList.remove('text-green-600', 'text-red-600', 'text-blue-800');
                 if (newRemainingLessons > 0) {
@@ -6577,7 +7029,8 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                 } else {
                   creditsText.classList.add('text-red-600');
                 }
-                console.log('🔍 [BOOKING DEBUG] Updated package card display to show', newRemainingLessons, 'credits');
+                console.log('🔍 [BOOKING DEBUG] Final package card update - set text to:', finalText);
+                console.log('🔍 [BOOKING DEBUG] Final package card text content is now:', creditsText.textContent);
               }
             }
           }
@@ -6632,6 +7085,38 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                 };
                 localStorage.setItem('manualCreditUpdates', JSON.stringify(manualUpdates));
                 console.log('🔍 [AUTO UPDATE] Stored automatic credit update in localStorage:', manualUpdates);
+                
+                // Force update the package card display immediately
+                console.log('🔍 [AUTO BOOKING DEBUG] Attempting to update package card for package ID:', studentState.activePackageId);
+                console.log('🔍 [AUTO BOOKING DEBUG] New remaining lessons:', newRemaining);
+                
+                const packageCard = document.querySelector(`[data-package-id="${studentState.activePackageId}"]`);
+                console.log('🔍 [AUTO BOOKING DEBUG] Found package card:', packageCard);
+                
+                if (packageCard) {
+                  const creditsText = packageCard.querySelector('.text-sm.font-medium');
+                  console.log('🔍 [AUTO BOOKING DEBUG] Found credits text element:', creditsText);
+                  console.log('🔍 [AUTO BOOKING DEBUG] Current credits text content:', creditsText ? creditsText.textContent : 'null');
+                  
+                  if (creditsText) {
+                    const oldText = creditsText.textContent;
+                    creditsText.textContent = `${newRemaining} credits left`;
+                    // Update color based on remaining credits
+                    creditsText.classList.remove('text-green-600', 'text-red-600', 'text-blue-800');
+                    if (newRemaining > 0) {
+                      creditsText.classList.add('text-green-600');
+                    } else {
+                      creditsText.classList.add('text-red-600');
+                    }
+                    console.log('🔍 [AUTO BOOKING DEBUG] Updated package card display from', oldText, 'to', `${newRemaining} credits left`);
+                  } else {
+                    console.log('🔍 [AUTO BOOKING DEBUG] Could not find credits text element in package card');
+                  }
+                } else {
+                  console.log('🔍 [AUTO BOOKING DEBUG] Could not find package card with data-package-id:', studentState.activePackageId);
+                  console.log('🔍 [AUTO BOOKING DEBUG] All package cards on page:', document.querySelectorAll('.package-card'));
+                  console.log('🔍 [AUTO BOOKING DEBUG] Package card data attributes:', Array.from(document.querySelectorAll('.package-card')).map(card => card.getAttribute('data-package-id')));
+                }
               }
               
               // Automatically mark the class as booked
@@ -6669,7 +7154,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
               }
               
               // Update the UI
-              await updatePackageCards();
+              await updatePackageCards(true); // Force refresh to get latest data
               
               // Force refresh the credit display for the current package
               if (studentState.activePackageId) {
@@ -7079,27 +7564,43 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
     
     // Helper function to calculate remaining lessons consistently
     function calculateRemainingLessons(pkg) {
+      console.log(`🔍 [CALCULATE DEBUG] ==========================================`);
+      console.log(`🔍 [CALCULATE DEBUG] Calculating remaining lessons for package:`, {
+        id: pkg?.id,
+        total_lessons: pkg?.total_lessons,
+        student_id: pkg?.student_id
+      });
+      
       if (!pkg) {
+        console.log(`🔍 [CALCULATE DEBUG] No package provided, returning 0`);
+        console.log(`🔍 [CALCULATE DEBUG] ==========================================`);
         return 0;
       }
       
       // First, check if we have a manual update stored in localStorage
       const manualUpdates = JSON.parse(localStorage.getItem('manualCreditUpdates') || '{}');
+      console.log(`🔍 [CALCULATE DEBUG] Manual updates from localStorage:`, manualUpdates);
+      
       if (manualUpdates[pkg.id]) {
         const manualUpdate = manualUpdates[pkg.id];
         console.log(`🔍 [CALCULATE DEBUG] Package ${pkg.id}: using manual update from localStorage = ${manualUpdate.remainingLessons}`);
+        console.log(`🔍 [CALCULATE DEBUG] ==========================================`);
         return manualUpdate.remainingLessons;
       }
       
       // Second, check if we have the actual remaining lessons for this package
+      console.log(`🔍 [CALCULATE DEBUG] packageRemainingLessons for package ${pkg.id}:`, packageRemainingLessons[pkg.id]);
+      
       if (packageRemainingLessons[pkg.id] !== undefined) {
         const result = Math.max(0, Math.min(packageRemainingLessons[pkg.id], pkg.total_lessons || 0));
         console.log(`🔍 [CALCULATE DEBUG] Package ${pkg.id}: using packageRemainingLessons[${pkg.id}] = ${packageRemainingLessons[pkg.id]}, result = ${result}`);
+        console.log(`🔍 [CALCULATE DEBUG] ==========================================`);
         return result;
       }
       
       // Fallback: use total lessons if we don't have the actual data
       console.log(`🔍 [CALCULATE DEBUG] Package ${pkg.id}: no packageRemainingLessons data, using total_lessons = ${pkg.total_lessons || 0}`);
+      console.log(`🔍 [CALCULATE DEBUG] ==========================================`);
       return pkg.total_lessons || 0;
     }
 
