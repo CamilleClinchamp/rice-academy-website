@@ -9794,7 +9794,7 @@ app.post('/api/create-checkout-session', async (req, res) => {
         lessonCount: req.body.lessonCount || lessonCount,
         pricePerDay: req.body.pricePerDay || ''
       },
-      allow_promotion_codes: false, // Disabled since we handle coupons ourselves 
+      allow_promotion_codes: true, // Enable Stripe's built-in coupon functionality
     };
 
     // --- Ensure metadata is also set on payment_intent_data ---
@@ -9833,7 +9833,7 @@ app.post('/api/create-checkout-session', async (req, res) => {
         // trial_period_days: 30, // Example: Add a trial period if needed
         // Add other subscription_data parameters as required
       };
-      sessionCreateParams.allow_promotion_codes = false; // Disabled since we handle coupons ourselves
+      sessionCreateParams.allow_promotion_codes = true; // Enable Stripe's built-in coupon functionality
       // Stripe does not use payment_intent_data for subscriptions, so skip here
       console.log(`[create-checkout-session] Mode set to 'subscription' for Price ID: ${priceId}`);
     } else {
@@ -9886,31 +9886,12 @@ async function handleCartPurchase(req, res, cartItems) {
       stripePriceId: item.stripePriceId
     })));
     
-    // Calculate total amount with coupon discount applied before processing fee
+    // Calculate total amount - Stripe will handle coupons automatically
     const subtotal = cartItems.reduce((sum, item) => sum + item.totalPrice, 0);
     
-    // Apply coupon discount if provided
-    let discountedSubtotal = subtotal;
-    const { couponCode, couponDiscount, couponType } = req.body;
-    
-    if (couponCode && couponDiscount > 0) {
-      if (couponType === 'percentage') {
-        discountedSubtotal = subtotal * (1 - couponDiscount / 100);
-      } else if (couponType === 'fixed') {
-        discountedSubtotal = Math.max(0, subtotal - couponDiscount);
-      }
-      console.log('🚨 [Server] DEBUG: Coupon applied:', {
-        code: couponCode,
-        type: couponType,
-        discount: couponDiscount,
-        originalSubtotal: subtotal,
-        discountedSubtotal: discountedSubtotal
-      });
-    }
-    
-    // Calculate processing fee on the discounted amount
-    const processingFee = (discountedSubtotal * 0.029) + 0.30;
-    const totalAmount = discountedSubtotal + processingFee;
+    // Stripe will handle coupon discounts automatically when allow_promotion_codes is true
+    // No manual coupon processing needed here
+    const totalAmount = subtotal;
     
     console.log('🚨 [Server] DEBUG: Cart subtotal:', subtotal);
     console.log('🚨 [Server] DEBUG: Processing fee (2.9% + $0.30):', processingFee.toFixed(2));
@@ -9981,11 +9962,6 @@ async function handleCartPurchase(req, res, cartItems) {
         packageDescription: `Cart Purchase with ${cartItems.length} items`,
         packagePrice: totalAmount.toFixed(2),
         subtotal: subtotal.toFixed(2),
-        discountedSubtotal: discountedSubtotal.toFixed(2),
-        processingFee: processingFee.toFixed(2),
-        couponCode: couponCode || 'None',
-        couponDiscount: couponDiscount || 0,
-        couponType: couponType || 'None',
         packageDuration: cartItems.reduce((sum, item) => sum + (item.days || 1), 0).toString(),
         totalLessons: cartItems.reduce((sum, item) => sum + (item.days || 1), 0).toString(),
         phone: phone || '',
@@ -9994,7 +9970,7 @@ async function handleCartPurchase(req, res, cartItems) {
         cartItemsCount: cartItems.length.toString(),
         source: 'cart_checkout'
       },
-      allow_promotion_codes: false, // Disabled since we handle coupons ourselves
+      allow_promotion_codes: true, // Enable Stripe's built-in coupon functionality
     };
     
     console.log('🚨 [Server] DEBUG: Creating checkout session for cart total:', totalAmount);
@@ -10636,7 +10612,7 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
       metadata: {
         ...metadata
       },
-      allow_promotion_codes: false // Disabled since we handle coupons ourselves
+      allow_promotion_codes: true // Enable Stripe's built-in coupon functionality
     };
 
     const session = await stripe.checkout.sessions.create(sessionCreateParams);
@@ -10787,7 +10763,7 @@ app.post('/api/create-payment', async (req, res) => {
         phone: phone || '',
         promoCodeApplied: promoCode || "None" 
       },
-      allow_promotion_codes: false // Disabled since we handle coupons ourselves 
+      allow_promotion_codes: true // Enable Stripe's built-in coupon functionality
     };
 
     if (isRecurring) {
@@ -11762,7 +11738,7 @@ app.post('/api/create-cart-checkout-session', async (req, res) => {
       mode: 'payment',
       success_url: `${req.protocol}://${req.get('host')}/parent_portal.html?payment_success=true&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${req.protocol}://${req.get('host')}/pricing.html`,
-      allow_promotion_codes: false, // Disabled since we handle coupons ourselves
+      allow_promotion_codes: true, // Enable Stripe's built-in coupon functionality
       metadata: {
         cart_items: JSON.stringify(cartItems).length > 400 ? 
           JSON.stringify(cartItems.map(item => ({

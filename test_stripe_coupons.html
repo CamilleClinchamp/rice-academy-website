@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Stripe Coupons</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-8">
+    <div class="max-w-2xl mx-auto bg-white rounded-lg shadow-md p-6">
+        <h1 class="text-2xl font-bold mb-6">Test Stripe Coupon Functionality</h1>
+        
+        <div class="mb-6">
+            <h2 class="text-lg font-semibold mb-2">Current Implementation Status:</h2>
+            <ul class="list-disc list-inside space-y-1 text-sm">
+                <li>✅ <code>allow_promotion_codes: true</code> enabled in all checkout sessions</li>
+                <li>✅ Manual coupon handling removed from backend</li>
+                <li>✅ Individual line items used for cart checkout</li>
+                <li>✅ Stripe will handle coupon validation and application automatically</li>
+            </ul>
+        </div>
+
+        <div class="mb-6">
+            <h2 class="text-lg font-semibold mb-2">How to Test:</h2>
+            <ol class="list-decimal list-inside space-y-2 text-sm">
+                <li>Add items to cart from the pricing page</li>
+                <li>Proceed to checkout</li>
+                <li>In the Stripe checkout page, look for a "Have a promotion code?" field</li>
+                <li>Enter a valid Stripe promotion code</li>
+                <li>The discount should be applied automatically</li>
+            </ol>
+        </div>
+
+        <div class="mb-6">
+            <h2 class="text-lg font-semibold mb-2">Stripe Promotion Codes to Test:</h2>
+            <div class="bg-gray-50 p-4 rounded">
+                <p class="text-sm mb-2">You'll need to create these in your Stripe Dashboard:</p>
+                <ul class="list-disc list-inside space-y-1 text-sm">
+                    <li><code>WELCOME10</code> - 10% off</li>
+                    <li><code>SAVE5</code> - $5 off</li>
+                    <li><code>100</code> - Custom discount</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="mb-6">
+            <h2 class="text-lg font-semibold mb-2">Backend Changes Made:</h2>
+            <div class="bg-blue-50 p-4 rounded">
+                <p class="text-sm mb-2">✅ Updated all checkout sessions in <code>server.js</code>:</p>
+                <ul class="list-disc list-inside space-y-1 text-sm">
+                    <li>Changed <code>allow_promotion_codes: false</code> to <code>allow_promotion_codes: true</code></li>
+                    <li>Removed manual coupon processing from cart checkout</li>
+                    <li>Removed coupon-related metadata fields</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="mb-6">
+            <h2 class="text-lg font-semibold mb-2">Next Steps:</h2>
+            <ol class="list-decimal list-inside space-y-2 text-sm">
+                <li>Create promotion codes in your Stripe Dashboard</li>
+                <li>Test the checkout flow with valid promotion codes</li>
+                <li>Verify that discounts are applied correctly</li>
+                <li>Remove any remaining manual coupon UI elements if desired</li>
+            </ol>
+        </div>
+
+        <div class="flex space-x-4">
+            <a href="pricing.html" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                Go to Pricing Page
+            </a>
+            <a href="booking.html" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
+                Go to Booking Page
+            </a>
+        </div>
+    </div>
+</body>
+</html>
