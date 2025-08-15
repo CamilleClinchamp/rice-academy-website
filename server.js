@@ -14612,9 +14612,11 @@ app.get('/api/get-active-package-id', async (req, res) => {
 
   const parentUserId = req.session.user.id; // Parent's user ID
   const { studentId: studentIdQuery } = req.query;
-  const client = await pool.connect();
+  let client;
 
   try {
+    client = await pool.connect();
+    
     let packageQuery = `
       SELECT p.id
       FROM packages p
@@ -14631,7 +14633,6 @@ app.get('/api/get-active-package-id', async (req, res) => {
         packageQuery += ` AND p.student_id = $2`;
         queryParams.push(studentIdNum);
       } else {
-        client.release();
         return res.status(400).json({ message: 'Invalid studentId format.' });
       }
     }
@@ -14652,7 +14653,6 @@ app.get('/api/get-active-package-id', async (req, res) => {
       } else {
         message += ` (or for the "All Students" view if applicable).`;
       }
-      client.release();
       return res.status(404).json({ message });
     }
     res.json({ packageId: packageResult.rows[0].id });
@@ -14660,7 +14660,9 @@ app.get('/api/get-active-package-id', async (req, res) => {
     console.error('Error fetching active package ID:', err);
     res.status(500).json({ message: 'Failed to fetch active package ID due to a server error.' });
   } finally {
-    client.release();
+    if (client) {
+      client.release();
+    }
   }
 });
 
