@@ -7033,6 +7033,16 @@ app.post('/api/test/create-package', async (req, res) => {
 // ---- User and Auth Routes ----
 app.post('/api/register', async (req, res) => {
   const { first_name, last_name, email, phone, username, password, students } = req.body;
+  
+  // Debug logging to see what's being received
+  console.log('🔍 [REGISTRATION DEBUG] Received registration data:');
+  console.log('🔍 [REGISTRATION DEBUG] first_name:', first_name);
+  console.log('🔍 [REGISTRATION DEBUG] last_name:', last_name);
+  console.log('🔍 [REGISTRATION DEBUG] email:', email);
+  console.log('🔍 [REGISTRATION DEBUG] phone:', phone);
+  console.log('🔍 [REGISTRATION DEBUG] username:', username);
+  console.log('🔍 [REGISTRATION DEBUG] students:', students);
+  
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -7051,6 +7061,15 @@ app.post('/api/register', async (req, res) => {
     }
     
     const hash = await bcrypt.hash(password, 12);
+    
+    // Debug logging to see what's being inserted
+    console.log('🔍 [REGISTRATION DEBUG] Inserting user with values:');
+    console.log('🔍 [REGISTRATION DEBUG] first_name:', first_name);
+    console.log('🔍 [REGISTRATION DEBUG] last_name:', last_name);
+    console.log('🔍 [REGISTRATION DEBUG] email:', email);
+    console.log('🔍 [REGISTRATION DEBUG] phone:', phone);
+    console.log('🔍 [REGISTRATION DEBUG] username:', username);
+    
     const userInsert = await client.query(
       `INSERT INTO users (first_name, last_name, email, phone, username, password_hash)
        VALUES ($1, $2, $3, $4, $5, $6)
@@ -7059,6 +7078,14 @@ app.post('/api/register', async (req, res) => {
     );
     const userId = userInsert.rows[0].id;
     console.log('🔍 [REGISTRATION DEBUG] User created with ID:', userId);
+    
+    // Check what was actually inserted into the database
+    const insertedUser = await client.query(
+      'SELECT id, first_name, last_name, email, phone, username, full_name FROM users WHERE id = $1',
+      [userId]
+    );
+    console.log('🔍 [REGISTRATION DEBUG] User data after insertion:', insertedUser.rows[0]);
+    
     console.log('🔍 [REGISTRATION DEBUG] Students data:', students);
     
     if (students && students.length) {
