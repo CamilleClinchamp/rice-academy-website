@@ -5780,31 +5780,8 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         const currentPackageRemaining = calculateRemainingLessons(currentPackage);
         console.log('🔍 [CREDIT CHECK DEBUG] Current package', currentPackage.id, 'has', currentPackageRemaining, 'remaining lessons');
         
-        if (currentPackageRemaining <= 0) {
-          console.log('🔍 [CREDIT CHECK DEBUG] Current package has no credits, showing enhanced no credits modal');
-          // Reset card state
-          selectedCard.style.opacity = '1';
-          selectedCard.style.pointerEvents = 'auto';
-          // Show enhanced "no credits" modal with option to select different package
-          closeClassModal();
-          
-          // Force show the modal and add extra debugging
-          console.log('🔍 [MODAL DEBUG] About to call showEnhancedNoCreditsModal()');
-          showEnhancedNoCreditsModal();
-          console.log('🔍 [MODAL DEBUG] showEnhancedNoCreditsModal() called');
-          
-          // Test if modal is visible
-          setTimeout(() => {
-            const modal = document.getElementById('noCreditsModal');
-            console.log('🔍 [MODAL DEBUG] Modal element found:', !!modal);
-            if (modal) {
-              console.log('🔍 [MODAL DEBUG] Modal classes:', modal.className);
-              console.log('🔍 [MODAL DEBUG] Modal hidden:', modal.classList.contains('hidden'));
-            }
-          }, 100);
-          
-          return;
-        }
+        // Note: We don't return early here anymore - we continue to check all packages
+        // even if the current package has no credits, in case another package has available credits
 
         // Check if ANY package for this student has the right type of credits for this class
         console.log('🔍 [CREDIT CHECK DEBUG] Checking if any package has right credits for class type:', classType);
