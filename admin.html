@@ -661,6 +661,19 @@
           </div>
         </div>
 
+        <!-- Admin Status Check Button -->
+        <div class="mb-4">
+          <button 
+            onclick="checkAdminStatus()" 
+            class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-yellow-600 hover:bg-yellow-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500 transition-colors"
+          >
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            Check Admin Status
+          </button>
+        </div>
+
         <!-- Users List -->
         <div class="bg-white shadow overflow-hidden sm:rounded-lg">
           <ul id="user-list" class="divide-y divide-gray-200">
@@ -2925,6 +2938,33 @@
         </div>
       `;
       container.appendChild(li);
+    }
+
+    // --- Admin Status Check Function ---
+    async function checkAdminStatus() {
+      try {
+        const response = await fetch('/api/admin/check-status');
+        const result = await response.json();
+        
+        console.log('🔍 [ADMIN STATUS] Check result:', result);
+        
+        if (response.ok) {
+          const message = `
+Admin Status Check:
+- Session User ID: ${result.sessionUser.id}
+- Session User Email: ${result.sessionUser.email}
+- Is Admin in Session: ${result.isAdminInSession}
+- Is Admin in Database: ${result.isAdminInDatabase}
+- Can Impersonate: ${result.canImpersonate}
+          `;
+          alert(message);
+        } else {
+          alert('Error checking admin status: ' + result.message);
+        }
+      } catch (error) {
+        console.error('Error checking admin status:', error);
+        alert('Error checking admin status: ' + error.message);
+      }
     }
 
     // --- Impersonation Functions ---

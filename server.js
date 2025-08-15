@@ -15514,7 +15514,12 @@ app.delete('/api/classes/:id', async (req, res) => {
 
 // ---- Admin Impersonation Endpoints ----
 app.post('/api/admin/impersonate', async (req, res) => {
+  console.log('🔍 [IMPERSONATION DEBUG] Session user:', req.session.user);
+  console.log('🔍 [IMPERSONATION DEBUG] Session user isAdmin:', req.session.user?.isAdmin);
+  console.log('🔍 [IMPERSONATION DEBUG] Session keys:', Object.keys(req.session));
+  
   if (!req.session.user || !req.session.user.isAdmin) {
+    console.log('🔍 [IMPERSONATION DEBUG] Access denied - user not admin');
     return res.status(403).json({ message: 'Unauthorized: Admin access required.' });
   }
 
@@ -15584,6 +15589,42 @@ app.post('/api/admin/impersonate', async (req, res) => {
   } catch (err) {
     console.error('Error during impersonation:', err);
     res.status(500).json({ message: 'Failed to start impersonation.' });
+  } finally {
+    client.release();
+  }
+});
+
+// Debug endpoint to check current user's admin status
+app.get('/api/admin/check-status', async (req, res) => {
+  console.log('🔍 [ADMIN STATUS CHECK] Session user:', req.session.user);
+  console.log('🔍 [ADMIN STATUS CHECK] Session keys:', Object.keys(req.session));
+  
+  if (!req.session.user) {
+    return res.status(401).json({ message: 'Not logged in' });
+  }
+  
+  const client = await pool.connect();
+  try {
+    const userResult = await client.query(
+      'SELECT id, email, username, is_admin FROM users WHERE id = $1',
+      [req.session.user.id]
+    );
+    
+    if (userResult.rows.length === 0) {
+      return res.status(404).json({ message: 'User not found in database' });
+    }
+    
+    const user = userResult.rows[0];
+    res.json({
+      sessionUser: req.session.user,
+      databaseUser: user,
+      isAdminInSession: req.session.user.isAdmin,
+      isAdminInDatabase: user.is_admin,
+      canImpersonate: req.session.user.isAdmin === true
+    });
+  } catch (err) {
+    console.error('Error checking admin status:', err);
+    res.status(500).json({ message: 'Error checking admin status' });
   } finally {
     client.release();
   }
