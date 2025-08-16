@@ -2630,9 +2630,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             </div>
           </div>
 
-          <!-- Private Lesson Request Modal -->
+          <!-- Enhanced Private Lesson Request Modal -->
           <div id="privateLessonModal" class="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm overflow-y-auto h-full w-full hidden z-50 flex items-center justify-center p-4">
-            <div class="relative bg-white rounded-2xl shadow-2xl max-w-md w-full transform transition-all">
+            <div class="relative bg-white rounded-2xl shadow-2xl max-w-lg w-full transform transition-all">
               <!-- Modal Header -->
               <div class="flex items-center justify-between p-6 border-b border-gray-100 bg-gradient-to-r from-purple-50 to-blue-50">
                 <div class="flex items-center space-x-3">
@@ -2642,8 +2642,8 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                     </svg>
                   </div>
                   <div>
-                    <h3 class="text-xl font-bold text-gray-900">Request Private Lesson</h3>
-                    <p class="text-sm text-gray-600">Schedule your private session</p>
+                    <h3 class="text-xl font-bold text-gray-900">Schedule Private Lesson</h3>
+                    <p class="text-sm text-gray-600">Book your personalized session</p>
                   </div>
                 </div>
                 <button onclick="closePrivateLessonModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors duration-200">
@@ -2660,24 +2660,24 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
                   </svg>
                 </div>
-                <h3 class="text-lg font-semibold text-gray-900 mb-4 text-center">Request Private Lesson</h3>
+                <h3 class="text-lg font-semibold text-gray-900 mb-4 text-center">Schedule Your Private Lesson</h3>
                 
                 <form id="privateLessonForm" class="space-y-4">
+                  <!-- Coach Selection -->
                   <div>
-                    <label class="block text-gray-700 font-medium mb-2">Preferred Coach</label>
+                    <label class="block text-gray-700 font-medium mb-2">Select Coach</label>
                     <select id="preferredCoach" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" required>
-                      <option value="">Select a coach</option>
-                      <option value="Zachary Capone">Zachary Capone</option>
-                      <option value="Jacop Capone">Jacop Capone</option>
-                      <option value="Ricardo Carvajalino">Ricardo Carvajalino</option>
+                      <option value="">Loading coaches...</option>
                     </select>
                   </div>
                   
+                  <!-- Date Selection -->
                   <div>
                     <label class="block text-gray-700 font-medium mb-2">Preferred Date</label>
                     <input type="date" id="preferredDate" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" required>
                   </div>
                   
+                  <!-- Time Selection -->
                   <div>
                     <label class="block text-gray-700 font-medium mb-2">Preferred Time</label>
                     <select id="preferredTime" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" required>
@@ -2695,9 +2695,25 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                     </select>
                   </div>
                   
+                  <!-- Location Selection -->
+                  <div>
+                    <label class="block text-gray-700 font-medium mb-2">Location</label>
+                    <div class="space-y-2">
+                      <select id="preferredLocation" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" required>
+                        <option value="">Loading locations...</option>
+                      </select>
+                      <div class="flex items-center space-x-2">
+                        <input type="checkbox" id="customLocation" class="rounded border-gray-300 text-purple-600 focus:ring-purple-500">
+                        <label for="customLocation" class="text-sm text-gray-600">Request custom location</label>
+                      </div>
+                      <input type="text" id="customLocationInput" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 hidden" placeholder="Enter your preferred location">
+                    </div>
+                  </div>
+                  
+                  <!-- Special Requirements -->
                   <div>
                     <label class="block text-gray-700 font-medium mb-2">Special Requirements (Optional)</label>
-                    <textarea id="specialRequirements" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="Any specific requirements or notes..."></textarea>
+                    <textarea id="specialRequirements" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="Any specific requirements, focus areas, or notes..."></textarea>
                   </div>
                 </form>
               </div>
@@ -4573,7 +4589,10 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         // Explicitly allow same-day bookings by checking if this is today's date
         const todayStrDisabled = new Date().toISOString().split('T')[0];
         const isToday = dateStr === todayStrDisabled;
-        const isDisabled = !currentActiveStudentId || isSaved || (isPast && !isToday) || isWeekend;
+        
+        // If there are no active students (no packages), allow booking on all non-past, non-weekend days
+        // Otherwise, require a currentActiveStudentId to be selected
+        const isDisabled = (activeParentStudents.length > 0 && !currentActiveStudentId) || isSaved || (isPast && !isToday) || isWeekend;
         
 
         
@@ -5113,15 +5132,25 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
     }
 
     function handleNewCalendarDateClick(day) {
-      if (!currentActiveStudentId || !studentSchedulesState[currentActiveStudentId]) {
+      // Allow clicking even when there are no active students (no packages)
+      // Only require active student when there are active students available
+      if (activeParentStudents.length > 0 && (!currentActiveStudentId || !studentSchedulesState[currentActiveStudentId])) {
           console.warn("No active student selected or state missing. Cannot modify calendar.");
           return;
       }
       // Disabled check is already part of generateCalendarDays and renderNewCalendar click attachment
       if (day.isSaved || !day.date || (day.isDisabled && !day.isSelected)) return;
 
-      // Open class selection modal instead of selecting dates
-      openClassModal(day.dateStr);
+      // Check if user has a private lesson package
+      const hasPrivatePackage = checkForPrivateLessonPackage();
+      
+      if (hasPrivatePackage) {
+        console.log('🔍 [PRIVATE LESSON DEBUG] User has private lesson package, showing private lesson modal');
+        showPrivateLessonModal(day.dateStr);
+      } else {
+        // Open class selection modal instead of selecting dates
+        openClassModal(day.dateStr);
+      }
     }
 
     async function newCalendarNextMonth() {
@@ -6295,6 +6324,61 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       }, 10);
     }
 
+    // Show modal for users without packages
+    function showNoPackagesModal() {
+      console.log('🔍 [MODAL DEBUG] Attempting to show no packages modal');
+      
+      // Check if modal exists in DOM
+      const modal = document.getElementById('noCreditsModal');
+      console.log('🔍 [MODAL DEBUG] Modal element found:', !!modal);
+      
+      if (!modal) {
+        console.error('🔍 [MODAL DEBUG] No credits modal not found in DOM');
+        console.log('🔍 [MODAL DEBUG] Available modals:', document.querySelectorAll('[id*="modal"]').length);
+        return;
+      }
+      const messageElement = modal.querySelector('#noCreditsMessage');
+      
+      // Update the message for users without packages
+      if (messageElement) {
+        messageElement.innerHTML = `
+          You don't have any packages to book classes.
+          <br><br>
+          To book classes, you need to:
+          <br>• Purchase a tennis package to get credits
+          <br>• Contact us to set up your account
+        `;
+      }
+      
+      // Update the button text
+      const getCreditsButton = modal.querySelector('button[onclick*="booking.html"]');
+      if (getCreditsButton) {
+        getCreditsButton.innerHTML = `
+          <span class="flex items-center space-x-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+            </svg>
+            <span>Purchase Package</span>
+          </span>
+        `;
+      } else {
+        console.log('🔍 [MODAL DEBUG] Get credits button not found');
+      }
+      
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      
+      // Add entrance animation
+      const modalContent = modal.querySelector('.relative');
+      modalContent.style.transform = 'scale(0.9)';
+      modalContent.style.opacity = '0';
+      
+      setTimeout(() => {
+        modalContent.style.transform = 'scale(1)';
+        modalContent.style.opacity = '1';
+      }, 10);
+    }
+
     // Close no credits modal
     function closeNoCreditsModal() {
       const modal = document.getElementById('noCreditsModal');
@@ -6414,19 +6498,74 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
     }
 
     // Private Lesson Modal Functions
-    function showPrivateLessonModal() {
+    function checkForPrivateLessonPackage() {
+      console.log('🔍 [PRIVATE LESSON DEBUG] Checking for private lesson packages');
+      
+      if (!userPackagesData || userPackagesData.length === 0) {
+        console.log('🔍 [PRIVATE LESSON DEBUG] No user packages available');
+        return false;
+      }
+      
+      // Check if any package is a private lesson package
+      const privatePackages = userPackagesData.filter(pkg => {
+        const program = pkg.program ? pkg.program.toLowerCase() : '';
+        return program.includes('private') || program.includes('private lesson');
+      });
+      
+      console.log('🔍 [PRIVATE LESSON DEBUG] Found private packages:', privatePackages);
+      
+      // Check if any private package has remaining credits
+      const hasPrivateCredits = privatePackages.some(pkg => {
+        const remainingLessons = calculateRemainingLessons(pkg);
+        console.log(`🔍 [PRIVATE LESSON DEBUG] Package ${pkg.id} (${pkg.program}) has ${remainingLessons} remaining lessons`);
+        return remainingLessons > 0;
+      });
+      
+      console.log('🔍 [PRIVATE LESSON DEBUG] Has private credits:', hasPrivateCredits);
+      return hasPrivateCredits;
+    }
+
+    async function showPrivateLessonModal(selectedDate = null) {
       console.log('🔍 [PRIVATE LESSON DEBUG] Opening private lesson modal');
       const modal = document.getElementById('privateLessonModal');
-      if (modal) {
-        modal.classList.remove('hidden');
-        
-        // Set minimum date to today
-        const today = new Date().toISOString().split('T')[0];
-        document.getElementById('preferredDate').min = today;
-        document.getElementById('preferredDate').value = today;
-      } else {
+      if (!modal) {
         console.error('🔍 [PRIVATE LESSON DEBUG] Modal element not found');
+        return;
       }
+      
+      // Set the selected date if provided
+      if (selectedDate) {
+        document.getElementById('preferredDate').value = selectedDate;
+      } else {
+        // Set today's date as default
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('preferredDate').value = today;
+      }
+      
+      // Set minimum date to today
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('preferredDate').min = today;
+      
+      // Load coaches and locations
+      await loadCoachesForPrivateLesson();
+      await loadLocationsForPrivateLesson();
+      
+      // Show modal with animation
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      
+      // Add entrance animation
+      const modalContent = modal.querySelector('.relative');
+      modalContent.style.transform = 'scale(0.9)';
+      modalContent.style.opacity = '0';
+      
+      setTimeout(() => {
+        modalContent.style.transform = 'scale(1)';
+        modalContent.style.opacity = '1';
+      }, 10);
+      
+      // Set up custom location toggle
+      setupCustomLocationToggle();
     }
 
     function closePrivateLessonModal() {
@@ -6434,8 +6573,88 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       const modal = document.getElementById('privateLessonModal');
       if (modal) {
         modal.classList.add('hidden');
-        // Reset form
-        document.getElementById('privateLessonForm').reset();
+        modal.classList.remove('flex');
+      }
+      document.getElementById('privateLessonForm').reset();
+    }
+
+    async function loadCoachesForPrivateLesson() {
+      try {
+        console.log('🔍 [PRIVATE LESSON DEBUG] Loading coaches...');
+        const response = await fetch('/api/coaches');
+        if (response.ok) {
+          const coaches = await response.json();
+          const coachSelect = document.getElementById('preferredCoach');
+          
+          coachSelect.innerHTML = '<option value="">Select a coach</option>';
+          coaches.forEach(coach => {
+            const option = document.createElement('option');
+            option.value = coach.full_name;
+            option.textContent = coach.full_name;
+            coachSelect.appendChild(option);
+          });
+          
+          console.log('🔍 [PRIVATE LESSON DEBUG] Loaded coaches:', coaches);
+        } else {
+          console.error('🔍 [PRIVATE LESSON DEBUG] Failed to load coaches:', response.statusText);
+          const coachSelect = document.getElementById('preferredCoach');
+          coachSelect.innerHTML = '<option value="">Error loading coaches</option>';
+        }
+      } catch (error) {
+        console.error('🔍 [PRIVATE LESSON DEBUG] Error loading coaches:', error);
+        const coachSelect = document.getElementById('preferredCoach');
+        coachSelect.innerHTML = '<option value="">Error loading coaches</option>';
+      }
+    }
+
+    async function loadLocationsForPrivateLesson() {
+      try {
+        console.log('🔍 [PRIVATE LESSON DEBUG] Loading locations...');
+        const response = await fetch('/api/locations');
+        if (response.ok) {
+          const locations = await response.json();
+          const locationSelect = document.getElementById('preferredLocation');
+          
+          locationSelect.innerHTML = '<option value="">Select a location</option>';
+          locations.forEach(location => {
+            const option = document.createElement('option');
+            option.value = location.title;
+            option.textContent = `${location.title} - ${location.address}`;
+            locationSelect.appendChild(option);
+          });
+          
+          console.log('🔍 [PRIVATE LESSON DEBUG] Loaded locations:', locations);
+        } else {
+          console.error('🔍 [PRIVATE LESSON DEBUG] Failed to load locations:', response.statusText);
+          const locationSelect = document.getElementById('preferredLocation');
+          locationSelect.innerHTML = '<option value="">Error loading locations</option>';
+        }
+      } catch (error) {
+        console.error('🔍 [PRIVATE LESSON DEBUG] Error loading locations:', error);
+        const locationSelect = document.getElementById('preferredLocation');
+        locationSelect.innerHTML = '<option value="">Error loading locations</option>';
+      }
+    }
+
+    function setupCustomLocationToggle() {
+      const customLocationCheckbox = document.getElementById('customLocation');
+      const customLocationInput = document.getElementById('customLocationInput');
+      const locationSelect = document.getElementById('preferredLocation');
+      
+      if (customLocationCheckbox && customLocationInput && locationSelect) {
+        customLocationCheckbox.addEventListener('change', function() {
+          if (this.checked) {
+            customLocationInput.classList.remove('hidden');
+            locationSelect.disabled = true;
+            locationSelect.required = false;
+            customLocationInput.required = true;
+          } else {
+            customLocationInput.classList.add('hidden');
+            locationSelect.disabled = false;
+            locationSelect.required = true;
+            customLocationInput.required = false;
+          }
+        });
       }
     }
 
@@ -6445,9 +6664,20 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       const coach = document.getElementById('preferredCoach').value;
       const date = document.getElementById('preferredDate').value;
       const time = document.getElementById('preferredTime').value;
+      const customLocationCheckbox = document.getElementById('customLocation');
+      const locationSelect = document.getElementById('preferredLocation');
+      const customLocationInput = document.getElementById('customLocationInput');
       const requirements = document.getElementById('specialRequirements').value;
       
-      if (!coach || !date || !time) {
+      // Determine location value
+      let location = '';
+      if (customLocationCheckbox && customLocationCheckbox.checked) {
+        location = customLocationInput.value.trim();
+      } else {
+        location = locationSelect.value;
+      }
+      
+      if (!coach || !date || !time || !location) {
         alert('Please fill in all required fields.');
         return;
       }
@@ -6465,6 +6695,8 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             coach: coach,
             preferredDate: date,
             preferredTime: time,
+            location: location,
+            isCustomLocation: customLocationCheckbox ? customLocationCheckbox.checked : false,
             specialRequirements: requirements
           })
         });
@@ -6638,7 +6870,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           selectedCard.style.opacity = '1';
           selectedCard.style.pointerEvents = 'auto';
           closeClassModal();
-          showEnhancedNoCreditsModal();
+          showNoPackagesModal();
           return;
         }
         
