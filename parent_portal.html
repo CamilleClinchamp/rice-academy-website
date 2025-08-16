@@ -2630,109 +2630,93 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             </div>
           </div>
 
-          <!-- Enhanced Private Lesson Request Modal -->
+          <!-- Streamlined Private Lesson Request Modal -->
           <div id="privateLessonModal" class="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm overflow-y-auto h-full w-full hidden z-50 flex items-center justify-center p-4">
-            <div class="relative bg-white rounded-2xl shadow-2xl max-w-lg w-full transform transition-all">
+            <div class="relative bg-white rounded-2xl shadow-2xl max-w-md w-full transform transition-all">
               <!-- Modal Header -->
-              <div class="flex items-center justify-between p-6 border-b border-gray-100 bg-gradient-to-r from-purple-50 to-blue-50">
+              <div class="flex items-center justify-between p-4 border-b border-gray-100 bg-gradient-to-r from-purple-50 to-blue-50">
                 <div class="flex items-center space-x-3">
-                  <div class="w-10 h-10 bg-purple-500 rounded-full flex items-center justify-center">
-                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <div class="w-8 h-8 bg-purple-500 rounded-full flex items-center justify-center">
+                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
                     </svg>
                   </div>
                   <div>
-                    <h3 class="text-xl font-bold text-gray-900">Schedule Private Lesson</h3>
-                    <p class="text-sm text-gray-600">Book your personalized session</p>
+                    <h3 class="text-lg font-bold text-gray-900">Private Lesson</h3>
+                    <p class="text-xs text-gray-600">Quick booking</p>
                   </div>
                 </div>
-                <button onclick="closePrivateLessonModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors duration-200">
-                  <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <button onclick="closePrivateLessonModal()" class="w-6 h-6 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors duration-200">
+                  <svg class="w-3 h-3 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                   </svg>
                 </button>
               </div>
               
               <!-- Modal Content -->
-              <div class="p-6">
-                <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <svg class="w-8 h-8 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                  </svg>
-                </div>
-                <h3 class="text-lg font-semibold text-gray-900 mb-4 text-center">Schedule Your Private Lesson</h3>
-                
-                <form id="privateLessonForm" class="space-y-4">
+              <div class="p-4">
+                <form id="privateLessonForm" class="space-y-3">
                   <!-- Coach Selection -->
                   <div>
-                    <label class="block text-gray-700 font-medium mb-2">Select Coach</label>
-                    <select id="preferredCoach" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" required>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Coach</label>
+                    <select id="preferredCoach" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" required>
                       <option value="">Loading coaches...</option>
                     </select>
                   </div>
                   
-                  <!-- Date Selection -->
-                  <div>
-                    <label class="block text-gray-700 font-medium mb-2">Preferred Date</label>
-                    <input type="date" id="preferredDate" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" required>
-                  </div>
-                  
-                  <!-- Time Selection -->
-                  <div>
-                    <label class="block text-gray-700 font-medium mb-2">Preferred Time</label>
-                    <select id="preferredTime" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" required>
-                      <option value="">Select a time</option>
-                      <option value="9:00 AM">9:00 AM</option>
-                      <option value="10:00 AM">10:00 AM</option>
-                      <option value="11:00 AM">11:00 AM</option>
-                      <option value="12:00 PM">12:00 PM</option>
-                      <option value="1:00 PM">1:00 PM</option>
-                      <option value="2:00 PM">2:00 PM</option>
-                      <option value="3:00 PM">3:00 PM</option>
-                      <option value="4:00 PM">4:00 PM</option>
-                      <option value="5:00 PM">5:00 PM</option>
-                      <option value="6:00 PM">6:00 PM</option>
-                    </select>
-                  </div>
-                  
-                  <!-- Location Selection -->
-                  <div>
-                    <label class="block text-gray-700 font-medium mb-2">Location</label>
-                    <div class="space-y-2">
-                      <select id="preferredLocation" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" required>
-                        <option value="">Loading locations...</option>
+                  <!-- Date & Time Row -->
+                  <div class="grid grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                      <input type="date" id="preferredDate" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" required>
+                    </div>
+                    <div>
+                      <label class="block text-sm font-medium text-gray-700 mb-1">Time</label>
+                      <select id="preferredTime" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" required>
+                        <option value="">Time</option>
+                        <option value="9:00 AM">9:00 AM</option>
+                        <option value="10:00 AM">10:00 AM</option>
+                        <option value="11:00 AM">11:00 AM</option>
+                        <option value="12:00 PM">12:00 PM</option>
+                        <option value="1:00 PM">1:00 PM</option>
+                        <option value="2:00 PM">2:00 PM</option>
+                        <option value="3:00 PM">3:00 PM</option>
+                        <option value="4:00 PM">4:00 PM</option>
+                        <option value="5:00 PM">5:00 PM</option>
+                        <option value="6:00 PM">6:00 PM</option>
                       </select>
-                      <div class="flex items-center space-x-2">
-                        <input type="checkbox" id="customLocation" class="rounded border-gray-300 text-purple-600 focus:ring-purple-500">
-                        <label for="customLocation" class="text-sm text-gray-600">Request custom location</label>
-                      </div>
-                      <input type="text" id="customLocationInput" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 hidden" placeholder="Enter your preferred location">
                     </div>
                   </div>
                   
-                  <!-- Special Requirements -->
+                  <!-- Location -->
                   <div>
-                    <label class="block text-gray-700 font-medium mb-2">Special Requirements (Optional)</label>
-                    <textarea id="specialRequirements" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="Any specific requirements, focus areas, or notes..."></textarea>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Location</label>
+                    <select id="preferredLocation" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" required>
+                      <option value="">Loading locations...</option>
+                    </select>
+                  </div>
+                  
+                  <!-- Notes (Optional) -->
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Notes (Optional)</label>
+                    <textarea id="specialRequirements" rows="2" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="Special requirements or focus areas..."></textarea>
                   </div>
                 </form>
               </div>
               
               <!-- Modal Footer -->
-              <div class="flex items-center justify-center p-6 border-t border-gray-100 bg-gray-50">
-                <div class="flex space-x-3">
-                  <button onclick="closePrivateLessonModal()" class="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 hover:border-gray-400 transition-all duration-200 font-medium">
-                    Cancel
-                  </button>
-                  <button onclick="submitPrivateLessonRequest()" class="px-6 py-2.5 bg-gradient-to-r from-purple-600 to-purple-700 text-white rounded-lg hover:from-purple-700 hover:to-purple-800 transition-all duration-200 font-medium shadow-lg hover:shadow-xl transform hover:scale-105">
-                    <span class="flex items-center space-x-2">
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
-                      </svg>
-                      <span>Submit Request</span>
-                    </span>
-                  </button>
-                </div>
+              <div class="flex items-center justify-between p-4 border-t border-gray-100 bg-gray-50">
+                <button onclick="closePrivateLessonModal()" class="px-4 py-2 text-sm border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 hover:border-gray-400 transition-all duration-200 font-medium">
+                  Cancel
+                </button>
+                <button onclick="submitPrivateLessonRequest()" class="px-4 py-2 bg-gradient-to-r from-purple-600 to-purple-700 text-white rounded-lg hover:from-purple-700 hover:to-purple-800 transition-all duration-200 font-medium shadow-lg hover:shadow-xl transform hover:scale-105 text-sm">
+                  <span class="flex items-center space-x-1">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                    </svg>
+                    <span>Book Lesson</span>
+                  </span>
+                </button>
               </div>
             </div>
           </div>`;
