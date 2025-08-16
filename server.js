@@ -333,49 +333,9 @@ async function ensureCoachesTable() {
   }
 }
 
-// Function to ensure 'locations' table exists
-async function ensureLocationsTable() {
-  let client;
-  try {
-    client = await pool.connect();
-    const createTableQuery = `
-      CREATE TABLE IF NOT EXISTS locations (
-          id SERIAL PRIMARY KEY,
-          title VARCHAR(255) NOT NULL,
-          address TEXT NOT NULL,
-          created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-      );
-    `;
-    await client.query(createTableQuery);
-    
-    // Insert default locations if they don't exist
-    const insertLocationsQuery = `
-      INSERT INTO locations (title, address) VALUES
-        ('Grapevine High School', '3223 Mustang Dr, Grapevine, TX 76051'),
-        ('Colleyville Middle School', '1100 Bogart Dr, Colleyville, TX 76034'),
-        ('Colleyville City Park', '5201 Bransford Rd, Colleyville, TX 76034')
-      ON CONFLICT (title) DO NOTHING;
-    `;
-    await client.query(insertLocationsQuery);
-    
-    console.log('Table "locations" is ready (created if it did not exist).');
-  } catch (err) {
-    console.error('Error creating "locations" table:', err.stack);
-  } finally {
-    if (client) {
-      client.release();
-    }
-  }
-}
-
-// Call these functions at startup
+// Call this function at startup
 ensureCoachesTable().catch(err => {
   console.error('Failed to ensure coaches schema:', err.stack);
-  // process.exit(1); // Optionally exit if schema setup is critical
-});
-
-ensureLocationsTable().catch(err => {
-  console.error('Failed to ensure locations schema:', err.stack);
   // process.exit(1); // Optionally exit if schema setup is critical
 });
 
@@ -15873,28 +15833,6 @@ app.post('/api/validate-coupon', async (req, res) => {
   } catch (error) {
     console.error('Coupon validation error:', error);
     res.status(500).json({ valid: false, message: 'Error validating coupon' });
-  }
-});
-
-// API endpoint to get all coaches
-app.get('/api/coaches', async (req, res) => {
-  try {
-    const result = await pool.query('SELECT id, full_name, email, phone FROM coaches ORDER BY full_name');
-    res.json(result.rows);
-  } catch (error) {
-    console.error('Error fetching coaches:', error);
-    res.status(500).json({ error: 'Failed to fetch coaches' });
-  }
-});
-
-// API endpoint to get all locations
-app.get('/api/locations', async (req, res) => {
-  try {
-    const result = await pool.query('SELECT id, title, address FROM locations ORDER BY title');
-    res.json(result.rows);
-  } catch (error) {
-    console.error('Error fetching locations:', error);
-    res.status(500).json({ error: 'Failed to fetch locations' });
   }
 });
 
