@@ -4573,10 +4573,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         // Explicitly allow same-day bookings by checking if this is today's date
         const todayStrDisabled = new Date().toISOString().split('T')[0];
         const isToday = dateStr === todayStrDisabled;
-        
-        // If there are no active students (no packages), allow booking on all non-past, non-weekend days
-        // Otherwise, require a currentActiveStudentId to be selected
-        const isDisabled = (activeParentStudents.length > 0 && !currentActiveStudentId) || isSaved || (isPast && !isToday) || isWeekend;
+        const isDisabled = !currentActiveStudentId || isSaved || (isPast && !isToday) || isWeekend;
         
 
         
@@ -5116,9 +5113,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
     }
 
     function handleNewCalendarDateClick(day) {
-      // Allow clicking even when there are no active students (no packages)
-      // Only require active student when there are active students available
-      if (activeParentStudents.length > 0 && (!currentActiveStudentId || !studentSchedulesState[currentActiveStudentId])) {
+      if (!currentActiveStudentId || !studentSchedulesState[currentActiveStudentId]) {
           console.warn("No active student selected or state missing. Cannot modify calendar.");
           return;
       }
@@ -6300,61 +6295,6 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       }, 10);
     }
 
-    // Show modal for users without packages
-    function showNoPackagesModal() {
-      console.log('🔍 [MODAL DEBUG] Attempting to show no packages modal');
-      
-      // Check if modal exists in DOM
-      const modal = document.getElementById('noCreditsModal');
-      console.log('🔍 [MODAL DEBUG] Modal element found:', !!modal);
-      
-      if (!modal) {
-        console.error('🔍 [MODAL DEBUG] No credits modal not found in DOM');
-        console.log('🔍 [MODAL DEBUG] Available modals:', document.querySelectorAll('[id*="modal"]').length);
-        return;
-      }
-      const messageElement = modal.querySelector('#noCreditsMessage');
-      
-      // Update the message for users without packages
-      if (messageElement) {
-        messageElement.innerHTML = `
-          You don't have any packages to book classes.
-          <br><br>
-          To book classes, you need to:
-          <br>• Purchase a tennis package to get credits
-          <br>• Contact us to set up your account
-        `;
-      }
-      
-      // Update the button text
-      const getCreditsButton = modal.querySelector('button[onclick*="booking.html"]');
-      if (getCreditsButton) {
-        getCreditsButton.innerHTML = `
-          <span class="flex items-center space-x-2">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
-            </svg>
-            <span>Purchase Package</span>
-          </span>
-        `;
-      } else {
-        console.log('🔍 [MODAL DEBUG] Get credits button not found');
-      }
-      
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      
-      // Add entrance animation
-      const modalContent = modal.querySelector('.relative');
-      modalContent.style.transform = 'scale(0.9)';
-      modalContent.style.opacity = '0';
-      
-      setTimeout(() => {
-        modalContent.style.transform = 'scale(1)';
-        modalContent.style.opacity = '1';
-      }, 10);
-    }
-
     // Close no credits modal
     function closeNoCreditsModal() {
       const modal = document.getElementById('noCreditsModal');
@@ -6698,7 +6638,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           selectedCard.style.opacity = '1';
           selectedCard.style.pointerEvents = 'auto';
           closeClassModal();
-          showNoPackagesModal();
+          showEnhancedNoCreditsModal();
           return;
         }
         
@@ -6767,9 +6707,13 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           // Store the original active package to restore later
           const originalActivePackage = currentPackage;
           
-          // Temporarily switch to the appropriate package
-          studentSchedulesState[currentActiveStudentId].activePackageId = appropriatePackage.id;
-          studentSchedulesState[currentActiveStudentId].remainingLessons = packageRemainingLessons[appropriatePackage.id];
+          // Handle package switching for both student and parent bookings
+          if (currentActiveStudentId !== null) {
+            // Student booking - update student state
+            studentSchedulesState[currentActiveStudentId].activePackageId = appropriatePackage.id;
+            studentSchedulesState[currentActiveStudentId].remainingLessons = packageRemainingLessons[appropriatePackage.id];
+          }
+          // For parent bookings, we don't need to update studentSchedulesState since it's null
           
           // Store the original package to restore after booking
           window.tempPackageSwitch = {
@@ -6815,8 +6759,15 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
     // Update book button state
     function updateBookButton() {
       const bookBtn = document.getElementById('book-class-btn');
-      if (selectedClass && currentActiveStudentId) {
-        // If we have a selected class and active student, the credit check has already passed
+      
+      // Check if we have a selected class and either an active student OR a parent package
+      const hasValidSelection = selectedClass && (
+        currentActiveStudentId || // Student is selected
+        (currentActiveStudentId === null && userPackagesData.some(pkg => pkg.student_id === null && calculateRemainingLessons(pkg) > 0)) // Parent package available
+      );
+      
+      if (hasValidSelection) {
+        // If we have a selected class and either active student or parent package, the credit check has already passed
         // so we can enable the book button
         bookBtn.disabled = false;
         bookBtn.innerHTML = `
@@ -6880,21 +6831,48 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       const classTypeElement = selectedCard.querySelector('h4');
       const classType = classTypeElement ? classTypeElement.textContent : '';
 
-      if (!currentActiveStudentId || !studentSchedulesState[currentActiveStudentId]) {
-        alert('Please select a student first');
-        return;
-      }
-
-      const studentState = studentSchedulesState[currentActiveStudentId];
-      if (!studentState) {
-        alert('Please select a student first');
-        return;
+      // Handle parent booking (currentActiveStudentId is null) or student booking
+      let studentState = null;
+      let targetStudentId = currentActiveStudentId;
+      
+      console.log('🔍 [BOOKING DEBUG] Starting booking process. currentActiveStudentId:', currentActiveStudentId);
+      
+      if (currentActiveStudentId === null) {
+        // Parent booking - find a parent package with remaining lessons
+        console.log('🔍 [BOOKING DEBUG] Parent booking detected, searching for parent packages...');
+        const parentPackages = userPackagesData.filter(pkg => pkg.student_id === null && calculateRemainingLessons(pkg) > 0);
+        console.log('🔍 [BOOKING DEBUG] Found parent packages:', parentPackages);
+        
+        if (parentPackages.length === 0) {
+          alert('No available parent packages found. Please contact support.');
+          return;
+        }
+        // Use the first available parent package
+        const parentPackage = parentPackages[0];
+        studentState = {
+          activePackageId: parentPackage.id,
+          remainingLessons: calculateRemainingLessons(parentPackage)
+        };
+        targetStudentId = null; // Parent booking
+        console.log('🔍 [BOOKING DEBUG] Using parent package:', parentPackage.id, 'with', studentState.remainingLessons, 'lessons remaining');
+      } else {
+        // Student booking
+        console.log('🔍 [BOOKING DEBUG] Student booking detected for student:', currentActiveStudentId);
+        if (!studentSchedulesState[currentActiveStudentId]) {
+          alert('Please select a student first');
+          return;
+        }
+        studentState = studentSchedulesState[currentActiveStudentId];
+        if (!studentState) {
+          alert('Please select a student first');
+          return;
+        }
       }
       
       // If no active package is set, try to find an appropriate package for this student
       if (!studentState.activePackageId) {
         console.log('🔍 [BOOKING DEBUG] No active package found, searching for appropriate package...');
-        const studentPackages = userPackagesData.filter(pkg => pkg.student_id === currentActiveStudentId);
+        const studentPackages = userPackagesData.filter(pkg => pkg.student_id === targetStudentId);
         
         if (studentPackages.length === 0) {
           alert('No packages found for this student. Please contact support.');
@@ -6921,7 +6899,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
 
       try {
         const bookingData = {
-          student_id: currentActiveStudentId,
+          student_id: targetStudentId,
           class_id: selectedClass,
           package_id: studentState.activePackageId
         };
@@ -6943,7 +6921,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           console.log('🔍 [BOOKING DEBUG] ==========================================');
           console.log('🔍 [BOOKING DEBUG] Booking successful, API response:', result);
           console.log('🔍 [BOOKING DEBUG] Current student state before update:', {
-            studentId: currentActiveStudentId,
+            studentId: targetStudentId,
             activePackageId: studentState.activePackageId,
             currentRemainingLessons: studentState.remainingLessons,
             packageRemainingLessons: packageRemainingLessons[studentState.activePackageId]
@@ -6967,15 +6945,20 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           
           showBookingSuccessModal(newRemainingLessons);
           
-          // Update the student's remaining lessons
-          studentState.remainingLessons = newRemainingLessons;
+          // Update the remaining lessons
+          if (targetStudentId !== null) {
+            // Student booking - update student state
+            studentState.remainingLessons = newRemainingLessons;
+          }
           if (studentState.activePackageId) {
             packageRemainingLessons[studentState.activePackageId] = newRemainingLessons;
             packageLastUpdate[studentState.activePackageId] = Date.now(); // Mark as recently updated
             
-                      // Force update the package card display immediately
-          console.log('🔍 [BOOKING DEBUG] Attempting to update package card for package ID:', studentState.activePackageId);
-          console.log('🔍 [BOOKING DEBUG] New remaining lessons:', newRemainingLessons);
+            console.log('🔍 [BOOKING DEBUG] Updated packageRemainingLessons for package', studentState.activePackageId, 'to', newRemainingLessons);
+            
+            // Force update the package card display immediately
+            console.log('🔍 [BOOKING DEBUG] Attempting to update package card for package ID:', studentState.activePackageId);
+            console.log('🔍 [BOOKING DEBUG] New remaining lessons:', newRemainingLessons);
           
           const packageCard = document.querySelector(`[data-package-id="${studentState.activePackageId}"]`);
           console.log('🔍 [BOOKING DEBUG] Found package card:', packageCard);
@@ -7008,7 +6991,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           
           // Mark the class as booked in localStorage for lock display
           if (selectedClass && selectedDate) {
-            console.log('🔍 [BOOKING DEBUG] About to mark class as booked (successful booking):', { selectedClass, selectedDate, currentActiveStudentId });
+            console.log('🔍 [BOOKING DEBUG] About to mark class as booked (successful booking):', { selectedClass, selectedDate, targetStudentId });
             const manualBookedClasses = JSON.parse(localStorage.getItem('manualBookedClasses') || '[]');
             console.log('🔍 [BOOKING DEBUG] Current manual booked classes:', manualBookedClasses);
             
@@ -7016,12 +6999,12 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
               classId: selectedClass,
               dateStr: selectedDate,
               timestamp: Date.now(),
-              studentId: currentActiveStudentId
+              studentId: targetStudentId
             };
             
             // Check if this class is already marked as booked
             const existingIndex = manualBookedClasses.findIndex(booking => 
-              booking.classId === selectedClass && booking.dateStr === selectedDate && booking.studentId === currentActiveStudentId
+              booking.classId === selectedClass && booking.dateStr === selectedDate && booking.studentId === targetStudentId
             );
             
             if (existingIndex === -1) {
@@ -7040,12 +7023,16 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             console.log('🔍 [BOOKING DEBUG] Cannot mark as booked - missing selectedClass or selectedDate:', { selectedClass, selectedDate });
           }
           
-          // Restore original package if we temporarily switched
-          if (window.tempPackageSwitch && window.tempPackageSwitch.studentId === currentActiveStudentId) {
+          // Restore original package if we temporarily switched (only for student bookings)
+          if (window.tempPackageSwitch && window.tempPackageSwitch.studentId === targetStudentId && targetStudentId !== null) {
             console.log('🔍 [BOOKING DEBUG] Restoring original package after successful booking');
             const originalPackage = window.tempPackageSwitch.originalPackage;
-            studentSchedulesState[currentActiveStudentId].activePackageId = originalPackage.id;
-            studentSchedulesState[currentActiveStudentId].remainingLessons = packageRemainingLessons[originalPackage.id] || 0;
+            studentSchedulesState[targetStudentId].activePackageId = originalPackage.id;
+            studentSchedulesState[targetStudentId].remainingLessons = packageRemainingLessons[originalPackage.id] || 0;
+            delete window.tempPackageSwitch;
+          } else if (window.tempPackageSwitch && window.tempPackageSwitch.studentId === null) {
+            // For parent bookings, just clean up the temporary switch
+            console.log('🔍 [BOOKING DEBUG] Cleaning up temporary package switch for parent booking');
             delete window.tempPackageSwitch;
           }
           
@@ -7065,6 +7052,10 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           // Force re-render the calendar to show the lock
           console.log('🔍 [BOOKING DEBUG] Force re-rendering calendar to show lock...');
           await renderNewCalendar();
+          
+          // Update package cards to reflect the new remaining lessons
+          console.log('🔍 [BOOKING DEBUG] Updating package cards after successful booking...');
+          updatePackageCards();
           
           console.log('🔍 [BOOKING DEBUG] Calendar data refreshed, updating package cards...');
           
@@ -7255,25 +7246,25 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             }
           }
           
-          // Restore original package if we temporarily switched
-          if (window.tempPackageSwitch && window.tempPackageSwitch.studentId === currentActiveStudentId) {
-            console.log('🔍 [BOOKING DEBUG] Restoring original package after failed booking');
-            const originalPackage = window.tempPackageSwitch.originalPackage;
-            studentSchedulesState[currentActiveStudentId].activePackageId = originalPackage.id;
-            studentSchedulesState[currentActiveStudentId].remainingLessons = packageRemainingLessons[originalPackage.id] || 0;
-            delete window.tempPackageSwitch;
-          }
+                  // Restore original package if we temporarily switched (only for student bookings)
+        if (window.tempPackageSwitch && window.tempPackageSwitch.studentId === targetStudentId && targetStudentId !== null) {
+          console.log('🔍 [BOOKING DEBUG] Restoring original package after failed booking');
+          const originalPackage = window.tempPackageSwitch.originalPackage;
+          studentSchedulesState[targetStudentId].activePackageId = originalPackage.id;
+          studentSchedulesState[targetStudentId].remainingLessons = packageRemainingLessons[originalPackage.id] || 0;
+          delete window.tempPackageSwitch;
+        }
         }
       } catch (error) {
         console.error('Error booking class:', error);
         alert('Error booking class. Please try again.');
         
-        // Restore original package if we temporarily switched
-        if (window.tempPackageSwitch && window.tempPackageSwitch.studentId === currentActiveStudentId) {
+        // Restore original package if we temporarily switched (only for student bookings)
+        if (window.tempPackageSwitch && window.tempPackageSwitch.studentId === targetStudentId && targetStudentId !== null) {
           console.log('🔍 [BOOKING DEBUG] Restoring original package after booking error');
           const originalPackage = window.tempPackageSwitch.originalPackage;
-          studentSchedulesState[currentActiveStudentId].activePackageId = originalPackage.id;
-          studentSchedulesState[currentActiveStudentId].remainingLessons = packageRemainingLessons[originalPackage.id] || 0;
+          studentSchedulesState[targetStudentId].activePackageId = originalPackage.id;
+          studentSchedulesState[targetStudentId].remainingLessons = packageRemainingLessons[originalPackage.id] || 0;
           delete window.tempPackageSwitch;
         }
       }
@@ -8305,6 +8296,11 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
     
     // --- Student Management Functions END ---
     
+    // Missing function definitions
+    function switchToPackages() {
+      setActivePage('dashboard');
+    }
+    
     // Add keyboard event handling for the add student modal
     document.addEventListener('keydown', function(event) {
       if (event.key === 'Escape') {
@@ -8365,4 +8361,5 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         </div>
       </div>
     </div>
+  </div>
 </html>
