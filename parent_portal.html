@@ -4067,6 +4067,8 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       preventAutoPackageSwitch = true; // Prevent automatic switching after manual selection
       packageSelectionLocked = true; // Lock the package selection to prevent any automatic deselection
       console.log('🔍 [PACKAGE SELECTION DEBUG] Package selection locked to prevent deselection');
+      console.log('🔍 [PACKAGE SELECTION DEBUG] preventAutoPackageSwitch set to:', preventAutoPackageSwitch);
+      console.log('🔍 [PACKAGE SELECTION DEBUG] packageSelectionLocked set to:', packageSelectionLocked);
       
       // Store the selection in session storage to persist across page reloads
       sessionStorage.setItem('selectedPackageId', packageId.toString());
@@ -7632,29 +7634,81 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       
       // If no active package is set, try to find an appropriate package for this student
       if (!studentState.activePackageId) {
-        console.log('🔍 [BOOKING DEBUG] No active package found, searching for appropriate package...');
-        const studentPackages = userPackagesData.filter(pkg => pkg.student_id === targetStudentId);
+        console.log('🔍 [BOOKING DEBUG] No active package found, checking for user-selected package...');
         
-        if (studentPackages.length === 0) {
-          alert('No packages found for this student. Please contact support.');
-          return;
+        // First, check if the user has explicitly selected a package
+        const userSelectedPackage = sessionStorage.getItem('selectedPackageId');
+        console.log('🔍 [BOOKING DEBUG] User selected package from session:', userSelectedPackage);
+        console.log('🔍 [BOOKING DEBUG] preventAutoPackageSwitch flag:', preventAutoPackageSwitch);
+        console.log('🔍 [BOOKING DEBUG] packageSelectionLocked flag:', packageSelectionLocked);
+        console.log('🔍 [BOOKING DEBUG] selectedPackageId global variable:', selectedPackageId);
+        console.log('🔍 [BOOKING DEBUG] All sessionStorage keys:', Object.keys(sessionStorage));
+        
+        if (userSelectedPackage && (preventAutoPackageSwitch || packageSelectionLocked)) {
+          const selectedPackageId = parseInt(userSelectedPackage);
+          const selectedPackage = userPackagesData.find(pkg => pkg.id === selectedPackageId && pkg.student_id === targetStudentId);
+          
+          if (selectedPackage) {
+            console.log('🔍 [BOOKING DEBUG] Using user-selected package:', selectedPackageId);
+            studentState.activePackageId = selectedPackageId;
+            studentState.remainingLessons = calculateRemainingLessons(selectedPackage);
+            
+            // Persist the change back to studentSchedulesState
+            if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId]) {
+              studentSchedulesState[currentActiveStudentId].activePackageId = selectedPackageId;
+              studentSchedulesState[currentActiveStudentId].remainingLessons = calculateRemainingLessons(selectedPackage);
+              console.log('🔍 [BOOKING DEBUG] Persisted user-selected package to studentSchedulesState:', selectedPackageId);
+            }
+          } else {
+            console.log('🔍 [BOOKING DEBUG] User-selected package not found for this student:', selectedPackageId);
+          }
+        } else {
+          console.log('🔍 [BOOKING DEBUG] No user-selected package or flags are false');
+          console.log('🔍 [BOOKING DEBUG] userSelectedPackage:', userSelectedPackage);
+          console.log('🔍 [BOOKING DEBUG] preventAutoPackageSwitch:', preventAutoPackageSwitch);
+          console.log('🔍 [BOOKING DEBUG] packageSelectionLocked:', packageSelectionLocked);
         }
         
-        // Find a package with remaining lessons
-        const packageWithCredits = studentPackages.find(pkg => {
-          const remaining = calculateRemainingLessons(pkg);
-          return remaining > 0;
-        });
-        
-        if (packageWithCredits) {
-          console.log('🔍 [BOOKING DEBUG] Found package with credits:', packageWithCredits.id);
-          studentState.activePackageId = packageWithCredits.id;
-          studentState.remainingLessons = calculateRemainingLessons(packageWithCredits);
-        } else {
-          // If no package has credits, use the first available package
-          console.log('🔍 [BOOKING DEBUG] No package with credits found, using first available package');
-          studentState.activePackageId = studentPackages[0].id;
-          studentState.remainingLessons = calculateRemainingLessons(studentPackages[0]);
+        // If still no active package, search for appropriate package
+        if (!studentState.activePackageId) {
+          console.log('🔍 [BOOKING DEBUG] No user-selected package found, searching for appropriate package...');
+          const studentPackages = userPackagesData.filter(pkg => pkg.student_id === targetStudentId);
+          
+          if (studentPackages.length === 0) {
+            alert('No packages found for this student. Please contact support.');
+            return;
+          }
+          
+          // Find a package with remaining lessons
+          const packageWithCredits = studentPackages.find(pkg => {
+            const remaining = calculateRemainingLessons(pkg);
+            return remaining > 0;
+          });
+          
+          if (packageWithCredits) {
+            console.log('🔍 [BOOKING DEBUG] Found package with credits:', packageWithCredits.id);
+            studentState.activePackageId = packageWithCredits.id;
+            studentState.remainingLessons = calculateRemainingLessons(packageWithCredits);
+            
+            // Persist the change back to studentSchedulesState
+            if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId]) {
+              studentSchedulesState[currentActiveStudentId].activePackageId = packageWithCredits.id;
+              studentSchedulesState[currentActiveStudentId].remainingLessons = calculateRemainingLessons(packageWithCredits);
+              console.log('🔍 [BOOKING DEBUG] Persisted auto-selected package to studentSchedulesState:', packageWithCredits.id);
+            }
+          } else {
+            // If no package has credits, use the first available package
+            console.log('🔍 [BOOKING DEBUG] No package with credits found, using first available package');
+            studentState.activePackageId = studentPackages[0].id;
+            studentState.remainingLessons = calculateRemainingLessons(studentPackages[0]);
+            
+            // Persist the change back to studentSchedulesState
+            if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId]) {
+              studentSchedulesState[currentActiveStudentId].activePackageId = studentPackages[0].id;
+              studentSchedulesState[currentActiveStudentId].remainingLessons = calculateRemainingLessons(studentPackages[0]);
+              console.log('🔍 [BOOKING DEBUG] Persisted fallback package to studentSchedulesState:', studentPackages[0].id);
+            }
+          }
         }
       } else {
         // Check if the current active package actually has credits
@@ -7665,8 +7719,25 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           console.log('🔍 [BOOKING DEBUG] Active package', studentState.activePackageId, 'has', currentCredits, 'credits');
           
           if (currentCredits <= 0) {
-            // Find a different package with credits
-            console.log('🔍 [BOOKING DEBUG] Active package has no credits, searching for alternative...');
+            // Check if the user explicitly selected this package
+            const userSelectedPackage = sessionStorage.getItem('selectedPackageId');
+            const isUserSelectedPackage = userSelectedPackage && parseInt(userSelectedPackage) === studentState.activePackageId;
+            
+            console.log('🔍 [BOOKING DEBUG] Active package has no credits. Checking if user-selected...');
+            console.log('🔍 [BOOKING DEBUG] userSelectedPackage:', userSelectedPackage);
+            console.log('🔍 [BOOKING DEBUG] studentState.activePackageId:', studentState.activePackageId);
+            console.log('🔍 [BOOKING DEBUG] isUserSelectedPackage:', isUserSelectedPackage);
+            console.log('🔍 [BOOKING DEBUG] preventAutoPackageSwitch:', preventAutoPackageSwitch);
+            console.log('🔍 [BOOKING DEBUG] packageSelectionLocked:', packageSelectionLocked);
+            
+            if (isUserSelectedPackage && (preventAutoPackageSwitch || packageSelectionLocked)) {
+              console.log('🔍 [BOOKING DEBUG] User explicitly selected this package but it has no credits. Showing error.');
+              alert('The selected package has no available credits. Please select a different package or purchase more credits.');
+              return;
+            }
+            
+            // Only auto-switch if this package was not explicitly selected by the user
+            console.log('🔍 [BOOKING DEBUG] Active package has no credits and was not user-selected, searching for alternative...');
             const studentPackages = userPackagesData.filter(pkg => pkg.student_id === targetStudentId);
             const packageWithCredits = studentPackages.find(pkg => {
               const remaining = calculateRemainingLessons(pkg);
@@ -7677,6 +7748,13 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
               console.log('🔍 [BOOKING DEBUG] Switching to package with credits:', packageWithCredits.id);
               studentState.activePackageId = packageWithCredits.id;
               studentState.remainingLessons = calculateRemainingLessons(packageWithCredits);
+              
+              // Persist the change back to studentSchedulesState
+              if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId]) {
+                studentSchedulesState[currentActiveStudentId].activePackageId = packageWithCredits.id;
+                studentSchedulesState[currentActiveStudentId].remainingLessons = calculateRemainingLessons(packageWithCredits);
+                console.log('🔍 [BOOKING DEBUG] Persisted auto-switched package to studentSchedulesState:', packageWithCredits.id);
+              }
             } else {
               alert('No packages with available credits found. Please purchase more credits.');
               return;
@@ -7687,6 +7765,13 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
 
       try {
         // Refresh the remaining lessons data before booking to ensure accuracy
+        console.log('🔍 [BOOKING DEBUG] ==========================================');
+        console.log('🔍 [BOOKING DEBUG] BEFORE REFRESH - studentState.activePackageId:', studentState.activePackageId);
+        console.log('🔍 [BOOKING DEBUG] BEFORE REFRESH - user selected package from session:', sessionStorage.getItem('selectedPackageId'));
+        console.log('🔍 [BOOKING DEBUG] BEFORE REFRESH - preventAutoPackageSwitch:', preventAutoPackageSwitch);
+        console.log('🔍 [BOOKING DEBUG] BEFORE REFRESH - packageSelectionLocked:', packageSelectionLocked);
+        console.log('🔍 [BOOKING DEBUG] ==========================================');
+        
         console.log('🔍 [BOOKING DEBUG] Refreshing remaining lessons before booking...');
         if (studentState.activePackageId) {
           try {
@@ -7708,8 +7793,21 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
               
               // Check if we actually have enough credits
               if (actualRemaining <= 0) {
-                console.log('🔍 [BOOKING DEBUG] Active package has no credits, checking other packages in group...');
+                console.log('🔍 [BOOKING DEBUG] Active package has no credits, checking if user explicitly selected this package...');
                 
+                // Check if the user explicitly selected this package (not auto-selected)
+                const userSelectedPackage = sessionStorage.getItem('selectedPackageId');
+                const isUserSelectedPackage = userSelectedPackage && parseInt(userSelectedPackage) === studentState.activePackageId;
+                
+                if (isUserSelectedPackage && (preventAutoPackageSwitch || packageSelectionLocked)) {
+                  console.log('🔍 [BOOKING DEBUG] User explicitly selected this package but it has no credits. Showing error.');
+                  alert('The selected package has no available credits. Please select a different package or purchase more credits.');
+                  return;
+                }
+                
+                console.log('🔍 [BOOKING DEBUG] Package was auto-selected, checking other packages in group...');
+                
+                // Only auto-switch if this package was not explicitly selected by the user
                 // Check if this is part of a grouped package and find one with credits
                 const studentPackages = userPackagesData.filter(pkg => pkg.student_id === targetStudentId);
                 let foundPackageWithCredits = false;
@@ -7732,6 +7830,14 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                           studentState.remainingLessons = groupCredits;
                           packageRemainingLessons[pkg.id] = groupCredits;
                           packageLastUpdate[pkg.id] = Date.now();
+                          
+                          // Persist the change back to studentSchedulesState
+                          if (currentActiveStudentId && studentSchedulesState[currentActiveStudentId]) {
+                            studentSchedulesState[currentActiveStudentId].activePackageId = pkg.id;
+                            studentSchedulesState[currentActiveStudentId].remainingLessons = groupCredits;
+                            console.log('🔍 [BOOKING DEBUG] Persisted auto-switched package to studentSchedulesState:', pkg.id);
+                          }
+                          
                           foundPackageWithCredits = true;
                           break;
                         }
@@ -7763,10 +7869,34 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           }
         }
         
+        console.log('🔍 [BOOKING DEBUG] ==========================================');
+        console.log('🔍 [BOOKING DEBUG] AFTER REFRESH - studentState.activePackageId:', studentState.activePackageId);
+        console.log('🔍 [BOOKING DEBUG] AFTER REFRESH - user selected package from session:', sessionStorage.getItem('selectedPackageId'));
+        console.log('🔍 [BOOKING DEBUG] AFTER REFRESH - preventAutoPackageSwitch:', preventAutoPackageSwitch);
+        console.log('🔍 [BOOKING DEBUG] AFTER REFRESH - packageSelectionLocked:', packageSelectionLocked);
+        console.log('🔍 [BOOKING DEBUG] AFTER REFRESH - studentSchedulesState[currentActiveStudentId]:', currentActiveStudentId ? studentSchedulesState[currentActiveStudentId] : 'N/A');
+        console.log('🔍 [BOOKING DEBUG] AFTER REFRESH - All packages for student:', userPackagesData.filter(pkg => pkg.student_id === currentActiveStudentId).map(pkg => ({id: pkg.id, program: pkg.program, remaining: packageRemainingLessons[pkg.id]})));
+        console.log('🔍 [BOOKING DEBUG] ==========================================');
+        
+        // Final check: if user has explicitly selected a package, use that package regardless of what's in studentState
+        const userSelectedPackage = sessionStorage.getItem('selectedPackageId');
+        const finalPackageId = userSelectedPackage && (preventAutoPackageSwitch || packageSelectionLocked) 
+          ? parseInt(userSelectedPackage) 
+          : studentState.activePackageId;
+        
+        console.log('🔍 [BOOKING DEBUG] ==========================================');
+        console.log('🔍 [BOOKING DEBUG] FINAL PACKAGE SELECTION:');
+        console.log('🔍 [BOOKING DEBUG] userSelectedPackage from session:', userSelectedPackage);
+        console.log('🔍 [BOOKING DEBUG] preventAutoPackageSwitch:', preventAutoPackageSwitch);
+        console.log('🔍 [BOOKING DEBUG] packageSelectionLocked:', packageSelectionLocked);
+        console.log('🔍 [BOOKING DEBUG] studentState.activePackageId:', studentState.activePackageId);
+        console.log('🔍 [BOOKING DEBUG] finalPackageId to be used for booking:', finalPackageId);
+        console.log('🔍 [BOOKING DEBUG] ==========================================');
+        
         const bookingData = {
           student_id: targetStudentId,
           class_id: selectedClass,
-          package_id: studentState.activePackageId
+          package_id: finalPackageId
         };
         
         console.log('🔍 [BOOKING DEBUG] Sending booking request with data:', bookingData);
@@ -7803,7 +7933,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           // Fallback: if API doesn't return remaining_lessons or returns invalid data, manually decrement
           if (newRemainingLessons === undefined || newRemainingLessons === null || newRemainingLessons < 0) {
             console.log('🔍 [BOOKING DEBUG] API response missing remaining_lessons, manually decrementing...');
-            const currentRemaining = studentState.remainingLessons || calculateRemainingLessons(userPackagesData.find(pkg => pkg.id === studentState.activePackageId));
+            const currentRemaining = studentState.remainingLessons || calculateRemainingLessons(userPackagesData.find(pkg => pkg.id === finalPackageId));
             newRemainingLessons = Math.max(0, currentRemaining - 1);
             console.log('🔍 [BOOKING DEBUG] Manually decremented from', currentRemaining, 'to', newRemainingLessons);
           }
@@ -7828,7 +7958,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                     packageRemaining = calculateRemainingLessons(groupPackage);
                   }
                   // If this is the package that was just used, subtract 1
-                  if (groupPackageId === studentState.activePackageId) {
+                  if (groupPackageId === finalPackageId) {
                     packageRemaining = Math.max(0, packageRemaining - 1);
                   }
                   totalRemainingCredits += packageRemaining;
@@ -7846,18 +7976,18 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             // Student booking - update student state
             studentState.remainingLessons = newRemainingLessons;
           }
-          if (studentState.activePackageId) {
-            packageRemainingLessons[studentState.activePackageId] = newRemainingLessons;
-            packageLastUpdate[studentState.activePackageId] = Date.now(); // Mark as recently updated
+          if (finalPackageId) {
+            packageRemainingLessons[finalPackageId] = newRemainingLessons;
+            packageLastUpdate[finalPackageId] = Date.now(); // Mark as recently updated
             
-            console.log('🔍 [BOOKING DEBUG] Updated packageRemainingLessons for package', studentState.activePackageId, 'to', newRemainingLessons);
+            console.log('🔍 [BOOKING DEBUG] Updated packageRemainingLessons for package', finalPackageId, 'to', newRemainingLessons);
             
                       // Force update the package card display immediately
-          console.log('🔍 [BOOKING DEBUG] Attempting to update package card for package ID:', studentState.activePackageId);
+          console.log('🔍 [BOOKING DEBUG] Attempting to update package card for package ID:', finalPackageId);
           console.log('🔍 [BOOKING DEBUG] New remaining lessons:', newRemainingLessons);
           
           // First try to find a grouped package card that contains this package
-          let packageCard = document.querySelector(`[data-group-package-ids*="${studentState.activePackageId}"]`);
+          let packageCard = document.querySelector(`[data-group-package-ids*="${finalPackageId}"]`);
           let isGroupedPackage = false;
           
           if (packageCard) {
@@ -7878,7 +8008,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                     packageRemaining = calculateRemainingLessons(groupPackage);
                   }
                   // If this is the package that was just used, subtract 1
-                  if (groupPackageId === studentState.activePackageId) {
+                  if (groupPackageId === finalPackageId) {
                     packageRemaining = Math.max(0, packageRemaining - 1);
                   }
                   totalGroupCredits += packageRemaining;
@@ -7904,7 +8034,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             }
           } else {
             // Fallback to individual package card
-            packageCard = document.querySelector(`[data-package-id="${studentState.activePackageId}"]`);
+            packageCard = document.querySelector(`[data-package-id="${finalPackageId}"]`);
             console.log('🔍 [BOOKING DEBUG] Found individual package card:', packageCard);
             
             if (packageCard) {
@@ -7981,11 +8111,11 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           console.log('🔍 [BOOKING DEBUG] Finished updatePackageCards(true)');
           
           // Force refresh the credit display for the current package
-          if (studentState.activePackageId) {
-            console.log('🔍 [BOOKING DEBUG] Force refreshing credit display for package', studentState.activePackageId);
+          if (finalPackageId) {
+            console.log('🔍 [BOOKING DEBUG] Force refreshing credit display for package', finalPackageId);
             
             // First try to find a grouped package card that contains this package
-            let packageCard = document.querySelector(`[data-group-package-ids*="${studentState.activePackageId}"]`);
+            let packageCard = document.querySelector(`[data-group-package-ids*="${finalPackageId}"]`);
             
             if (packageCard) {
               console.log('🔍 [BOOKING DEBUG] Found grouped package card for final refresh:', packageCard);
@@ -8004,7 +8134,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                       packageRemaining = calculateRemainingLessons(groupPackage);
                     }
                     // If this is the package that was just used, subtract 1
-                    if (groupPackageId === studentState.activePackageId) {
+                    if (groupPackageId === finalPackageId) {
                       packageRemaining = Math.max(0, packageRemaining - 1);
                     }
                     totalGroupCredits += packageRemaining;
@@ -8031,7 +8161,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
               }
             } else {
               // Fallback to individual package card
-              packageCard = document.querySelector(`[data-package-id="${studentState.activePackageId}"]`);
+              packageCard = document.querySelector(`[data-package-id="${finalPackageId}"]`);
               if (packageCard) {
                 const creditsText = packageCard.querySelector('.text-sm.font-medium');
                 if (creditsText) {
@@ -8088,13 +8218,13 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
               const newRemaining = Math.max(0, currentRemaining - 1);
               
               studentState.remainingLessons = newRemaining;
-              if (studentState.activePackageId) {
-                packageRemainingLessons[studentState.activePackageId] = newRemaining;
-                packageLastUpdate[studentState.activePackageId] = Date.now();
+              if (finalPackageId) {
+                packageRemainingLessons[finalPackageId] = newRemaining;
+                packageLastUpdate[finalPackageId] = Date.now();
                 
                 // Store the automatic update in localStorage to persist across page refreshes
                 const manualUpdates = JSON.parse(localStorage.getItem('manualCreditUpdates') || '{}');
-                manualUpdates[studentState.activePackageId] = {
+                manualUpdates[finalPackageId] = {
                   remainingLessons: newRemaining,
                   timestamp: Date.now(),
                   reason: 'auto_update_after_400_error'
@@ -8103,11 +8233,11 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                 console.log('🔍 [AUTO UPDATE] Stored automatic credit update in localStorage:', manualUpdates);
                 
                 // Force update the package card display immediately
-                console.log('🔍 [AUTO BOOKING DEBUG] Attempting to update package card for package ID:', studentState.activePackageId);
+                console.log('🔍 [AUTO BOOKING DEBUG] Attempting to update package card for package ID:', finalPackageId);
                 console.log('🔍 [AUTO BOOKING DEBUG] New remaining lessons:', newRemaining);
                 
                 // First try to find a grouped package card that contains this package
-                let packageCard = document.querySelector(`[data-group-package-ids*="${studentState.activePackageId}"]`);
+                let packageCard = document.querySelector(`[data-group-package-ids*="${finalPackageId}"]`);
                 let isGroupedPackage = false;
                 
                 if (packageCard) {
@@ -8127,12 +8257,12 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                         if (packageRemaining === undefined) {
                           packageRemaining = calculateRemainingLessons(groupPackage);
                         }
-                        // If this is the package that was just used, subtract 1
-                        if (groupPackageId === studentState.activePackageId) {
-                          packageRemaining = Math.max(0, packageRemaining - 1);
-                        }
-                        totalGroupCredits += packageRemaining;
-                        console.log(`🔍 [AUTO BOOKING DEBUG] Group package ${groupPackageId}: ${packageRemaining} credits (after booking)`);
+                                          // If this is the package that was just used, subtract 1
+                  if (groupPackageId === finalPackageId) {
+                    packageRemaining = Math.max(0, packageRemaining - 1);
+                  }
+                  totalGroupCredits += packageRemaining;
+                  console.log(`🔍 [AUTO BOOKING DEBUG] Group package ${groupPackageId}: ${packageRemaining} credits (after booking)`);
                       }
                     });
                     
@@ -8154,7 +8284,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                   }
                 } else {
                   // Fallback to individual package card
-                  packageCard = document.querySelector(`[data-package-id="${studentState.activePackageId}"]`);
+                  packageCard = document.querySelector(`[data-package-id="${finalPackageId}"]`);
                   console.log('🔍 [AUTO BOOKING DEBUG] Found individual package card:', packageCard);
                   
                   if (packageCard) {
@@ -8177,7 +8307,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                       console.log('🔍 [AUTO BOOKING DEBUG] Could not find credits text element in package card');
                     }
                   } else {
-                    console.log('🔍 [AUTO BOOKING DEBUG] Could not find package card with data-package-id:', studentState.activePackageId);
+                    console.log('🔍 [AUTO BOOKING DEBUG] Could not find package card with data-package-id:', finalPackageId);
                     console.log('🔍 [AUTO BOOKING DEBUG] All package cards on page:', document.querySelectorAll('.package-card'));
                     console.log('🔍 [AUTO BOOKING DEBUG] Package card data attributes:', Array.from(document.querySelectorAll('.package-card')).map(card => card.getAttribute('data-package-id')));
                   }
@@ -8223,11 +8353,11 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
               await updatePackageCards(true); // Force refresh to get latest data
               
               // Force refresh the credit display for the current package
-              if (studentState.activePackageId) {
-                console.log('🔍 [BOOKING DEBUG] Force refreshing credit display for package', studentState.activePackageId);
+              if (finalPackageId) {
+                console.log('🔍 [BOOKING DEBUG] Force refreshing credit display for package', finalPackageId);
                 
                 // First try to find a grouped package card that contains this package
-                let packageCard = document.querySelector(`[data-group-package-ids*="${studentState.activePackageId}"]`);
+                let packageCard = document.querySelector(`[data-group-package-ids*="${finalPackageId}"]`);
                 
                 if (packageCard) {
                   console.log('🔍 [BOOKING DEBUG] Found grouped package card for force refresh:', packageCard);
@@ -8246,7 +8376,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                           packageRemaining = calculateRemainingLessons(groupPackage);
                         }
                         // If this is the package that was just used, subtract 1
-                        if (groupPackageId === studentState.activePackageId) {
+                        if (groupPackageId === finalPackageId) {
                           packageRemaining = Math.max(0, packageRemaining - 1);
                         }
                         totalGroupCredits += packageRemaining;
@@ -8269,9 +8399,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                       console.log('🔍 [BOOKING DEBUG] Force refresh - Updated grouped package card to show', totalGroupCredits, 'credits');
                     }
                   }
-                } else {
-                  // Fallback to individual package card
-                  packageCard = document.querySelector(`[data-package-id="${studentState.activePackageId}"]`);
+                                  } else {
+                    // Fallback to individual package card
+                    packageCard = document.querySelector(`[data-package-id="${finalPackageId}"]`);
                   if (packageCard) {
                     const creditsText = packageCard.querySelector('.text-sm.font-medium');
                     if (creditsText) {
