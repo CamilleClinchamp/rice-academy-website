@@ -1,108 +1,158 @@
-const axios = require('axios');
+// Test script to verify webhook functionality
+const crypto = require('crypto');
 
-// Configuration
-const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
-const TEST_SESSION_ID = process.env.TEST_SESSION_ID;
+// Mock webhook secret (should match your actual webhook secret)
+const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET || 'whsec_test_secret';
 
-async function testWebhookHealth() {
-  console.log('🔍 Testing webhook health...');
-  try {
-    const response = await axios.get(`${BASE_URL}/api/webhook/health`);
-    console.log('✅ Webhook health check:', response.data);
-    return response.data;
-  } catch (error) {
-    console.error('❌ Webhook health check failed:', error.response?.data || error.message);
-    return null;
-  }
-}
-
-async function validateSession(sessionId) {
-  console.log(`🔍 Validating session: ${sessionId}`);
-  try {
-    const response = await axios.post(`${BASE_URL}/api/webhook/validate`, {
-      sessionId: sessionId
-    });
-    console.log('✅ Session validation:', response.data);
-    return response.data;
-  } catch (error) {
-    console.error('❌ Session validation failed:', error.response?.data || error.message);
-    return null;
-  }
-}
-
-async function testPackageCreation(sessionId) {
-  console.log(`🔍 Testing package creation for session: ${sessionId}`);
-  try {
-    const response = await axios.post(`${BASE_URL}/api/test-create-package`, {
-      sessionId: sessionId
-    });
-    console.log('✅ Package creation test:', response.data);
-    return response.data;
-  } catch (error) {
-    console.error('❌ Package creation test failed:', error.response?.data || error.message);
-    return null;
-  }
-}
-
-async function checkExistingPackages() {
-  console.log('🔍 Checking existing packages...');
-  try {
-    const response = await axios.get(`${BASE_URL}/api/packages`);
-    console.log(`✅ Found ${response.data.length} existing packages`);
-    return response.data;
-  } catch (error) {
-    console.error('❌ Failed to fetch packages:', error.response?.data || error.message);
-    return null;
-  }
-}
-
-async function runTests() {
-  console.log('🚀 Starting webhook tests...\n');
-
-  // Test 1: Health check
-  const health = await testWebhookHealth();
-  if (!health) {
-    console.log('❌ Health check failed. Stopping tests.');
-    return;
-  }
-
-  // Test 2: Check existing packages
-  await checkExistingPackages();
-
-  // Test 3: Validate session if provided
-  if (TEST_SESSION_ID) {
-    const validation = await validateSession(TEST_SESSION_ID);
-    if (validation) {
-      console.log('\n📊 Validation Summary:');
-      console.log(`- Session ID: ${validation.sessionId}`);
-      console.log(`- Status: ${validation.status}`);
-      console.log(`- Customer Email: ${validation.customerEmail}`);
-      console.log(`- Required Fields Present: ${validation.allRequiredPresent}`);
-      console.log(`- Missing Fields:`, Object.entries(validation.requiredFields)
-        .filter(([key, present]) => !present)
-        .map(([key]) => key)
-      );
+// Mock webhook event
+const mockWebhookEvent = {
+  id: 'evt_test_' + Date.now(),
+  type: 'checkout.session.completed',
+  data: {
+    object: {
+      id: 'cs_test_' + Date.now(),
+      mode: 'payment',
+      customer_details: {
+        email: 'test@example.com'
+      },
+      amount_total: 24000, // $240.00 in cents
+      currency: 'usd',
+      metadata: {
+        cart_items: JSON.stringify([
+          {
+            id: Date.now() + Math.random(),
+            program: 'High Performance',
+            packageName: '5 Classes / Week',
+            planPrice: 150.00,
+            totalLessons: 5,
+            studentName: 'John Doe',
+            timestamp: new Date().toISOString()
+          },
+          {
+            id: Date.now() + Math.random() + 1,
+            program: 'Kids Camp',
+            packageName: 'Kids Weekly Plan',
+            planPrice: 90.00,
+            totalLessons: 3,
+            studentName: 'Jane Doe',
+            timestamp: new Date().toISOString()
+          }
+        ]),
+        source: 'cart_checkout',
+        email: 'test@example.com',
+        phone: '123-456-7890'
+      }
     }
-
-    // Test 4: Test package creation
-    await testPackageCreation(TEST_SESSION_ID);
-  } else {
-    console.log('\n⚠️ No TEST_SESSION_ID provided. Skipping session-specific tests.');
-    console.log('To test with a session, set the TEST_SESSION_ID environment variable.');
   }
+};
 
-  console.log('\n✅ Tests completed!');
+// Create webhook signature
+const payload = JSON.stringify(mockWebhookEvent);
+const signature = crypto
+  .createHmac('sha256', webhookSecret)
+  .update(payload, 'utf8')
+  .digest('hex');
+
+const timestamp = Math.floor(Date.now() / 1000);
+const signedPayload = `${timestamp}.${payload}`;
+const webhookSignature = `t=${timestamp},v1=${signature}`;
+
+console.log('🧪 Testing webhook functionality...');
+console.log('📦 Mock webhook event:', mockWebhookEvent);
+console.log('🔐 Webhook signature:', webhookSignature);
+
+// Test webhook endpoint
+async function testWebhook() {
+  try {
+    const response = await fetch('http://localhost:3000/api/webhook', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Stripe-Signature': webhookSignature
+      },
+      body: payload
+    });
+    
+    console.log('📡 Webhook response status:', response.status);
+    console.log('📡 Webhook response ok:', response.ok);
+    
+    if (response.ok) {
+      const result = await response.json();
+      console.log('✅ Webhook processed successfully:', result);
+    } else {
+      const error = await response.text();
+      console.error('❌ Webhook failed:', error);
+    }
+  } catch (error) {
+    console.error('❌ Webhook test error:', error);
+  }
 }
 
-// Run tests if this file is executed directly
-if (require.main === module) {
-  runTests().catch(console.error);
+// Test cart checkout session creation
+async function testCartCheckout() {
+  try {
+    const mockCartItems = [
+      {
+        id: Date.now() + Math.random(),
+        program: 'High Performance',
+        packageName: '5 Classes / Week',
+        planPrice: 150.00,
+        totalLessons: 5,
+        studentName: 'John Doe',
+        timestamp: new Date().toISOString()
+      }
+    ];
+    
+    const lineItems = [
+      {
+        price: 'price_1Rl07TRwmEclK3zKETgLDa8v', // 5 Classes / Week
+        quantity: 1
+      }
+    ];
+    
+    const payload = {
+      lineItems: lineItems,
+      cartItems: mockCartItems,
+      email: 'test@example.com',
+      phone: '123-456-7890'
+    };
+    
+    console.log('🛒 Testing cart checkout session creation...');
+    console.log('📦 Payload:', payload);
+    
+    const response = await fetch('http://localhost:3000/api/create-cart-checkout-session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    
+    console.log('📡 Cart checkout response status:', response.status);
+    console.log('📡 Cart checkout response ok:', response.ok);
+    
+    if (response.ok) {
+      const result = await response.json();
+      console.log('✅ Cart checkout session created:', result);
+    } else {
+      const error = await response.text();
+      console.error('❌ Cart checkout failed:', error);
+    }
+  } catch (error) {
+    console.error('❌ Cart checkout test error:', error);
+  }
 }
 
-module.exports = {
-  testWebhookHealth,
-  validateSession,
-  testPackageCreation,
-  checkExistingPackages,
-  runTests
-}; 
+// Run tests
+console.log('\n🔍 Running webhook tests...');
+// testWebhook(); // Uncomment to test webhook endpoint
+testCartCheckout();
+
+console.log('\n💡 To test the actual cart checkout:');
+console.log('   1. Add items to cart in booking.html');
+console.log('   2. Complete checkout process');
+console.log('   3. Check server logs for webhook events');
+console.log('   4. Verify packages appear in parent_portal.html');
+console.log('\n🔧 Troubleshooting tips:');
+console.log('   - Check if Stripe webhook is configured correctly');
+console.log('   - Verify webhook secret is set in environment variables');
+console.log('   - Check if payment is completing successfully in Stripe');
+console.log('   - Look for webhook events in Stripe dashboard'); 

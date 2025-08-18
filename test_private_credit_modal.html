@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Private Credit Modal Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-8">
+    <div class="max-w-4xl mx-auto">
+        <h1 class="text-3xl font-bold mb-8">Private Credit Modal Test</h1>
+        
+        <div class="bg-white p-6 rounded-lg shadow-md mb-6">
+            <h2 class="text-xl font-semibold mb-4">Test Private Credit Modal</h2>
+            <p class="text-gray-600 mb-4">Click the button below to test the private credit modal functionality.</p>
+            <button onclick="testPrivateCreditModal()" class="bg-purple-600 text-white px-6 py-3 rounded-lg hover:bg-purple-700 transition-colors">
+                Test Private Credit Modal
+            </button>
+        </div>
+
+        <div class="bg-white p-6 rounded-lg shadow-md mb-6">
+            <h2 class="text-xl font-semibold mb-4">Test Private Credit Detection</h2>
+            <p class="text-gray-600 mb-4">Test the logic that detects private credits and shows the appropriate modal.</p>
+            <button onclick="testPrivateCreditDetection()" class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors">
+                Test Private Credit Detection
+            </button>
+        </div>
+
+        <div class="bg-white p-6 rounded-lg shadow-md">
+            <h2 class="text-xl font-semibold mb-4">Debug Information</h2>
+            <div id="debugInfo" class="text-sm text-gray-600">
+                <p>Click the test buttons above to see debug information here.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Private Credit Request Modal -->
+    <div id="privateCreditModal" class="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm overflow-y-auto h-full w-full hidden z-50 flex items-center justify-center p-4">
+        <div class="relative bg-white rounded-2xl shadow-2xl max-w-lg w-full transform transition-all">
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between p-6 border-b border-gray-100 bg-gradient-to-r from-purple-50 to-blue-50">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-purple-500 rounded-full flex items-center justify-center">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold text-gray-900">Request Private Lesson</h3>
+                        <p class="text-sm text-gray-600">Schedule your private session with your private credit</p>
+                    </div>
+                </div>
+                <button onclick="closePrivateCreditModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors duration-200">
+                    <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            
+            <!-- Modal Content -->
+            <div class="p-6">
+                <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-8 h-8 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                    </svg>
+                </div>
+                <h3 class="text-lg font-semibold text-gray-900 mb-4 text-center">Request Private Lesson</h3>
+                
+                <form id="privateCreditForm" class="space-y-4">
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-2">Preferred Coach *</label>
+                        <select id="privateCreditCoach" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" required>
+                            <option value="">Select a coach</option>
+                            <option value="Ricardo Carvajalino">Ricardo Carvajalino</option>
+                            <option value="Paula Carvajalino">Paula Carvajalino</option>
+                            <option value="Matthew Abbey">Matthew Abbey</option>
+                            <option value="Zachary Capone">Zachary Capone</option>
+                            <option value="Jacob Capone">Jacob Capone</option>
+                            <option value="Diana Carvajalino">Diana Carvajalino</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-2">Preferred Date *</label>
+                        <input type="date" id="privateCreditDate" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" required>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-2">Preferred Time *</label>
+                        <select id="privateCreditTime" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" required>
+                            <option value="">Select a time</option>
+                            <option value="9:00 AM">9:00 AM</option>
+                            <option value="10:00 AM">10:00 AM</option>
+                            <option value="11:00 AM">11:00 AM</option>
+                            <option value="12:00 PM">12:00 PM</option>
+                            <option value="1:00 PM">1:00 PM</option>
+                            <option value="2:00 PM">2:00 PM</option>
+                            <option value="3:00 PM">3:00 PM</option>
+                            <option value="4:00 PM">4:00 PM</option>
+                            <option value="5:00 PM">5:00 PM</option>
+                            <option value="6:00 PM">6:00 PM</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-2">Preferred Location *</label>
+                        <select id="privateCreditLocation" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" required>
+                            <option value="">Select a location</option>
+                            <option value="Grapevine High School">Grapevine High School</option>
+                            <option value="Colleyville Middle School">Colleyville Middle School</option>
+                            <option value="Colleyville City Park">Colleyville City Park</option>
+                            <option value="preferred">Preferred Location (Specify below)</option>
+                        </select>
+                    </div>
+                    
+                    <div id="preferredLocationInput" class="hidden">
+                        <label class="block text-gray-700 font-medium mb-2">Specify Preferred Location</label>
+                        <input type="text" id="preferredLocationText" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="Enter your preferred location...">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-gray-700 font-medium mb-2">Special Requirements (Optional)</label>
+                        <textarea id="privateCreditRequirements" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="Any specific requirements or notes..."></textarea>
+                    </div>
+                </form>
+            </div>
+            
+            <!-- Modal Footer -->
+            <div class="flex items-center justify-center p-6 border-t border-gray-100 bg-gray-50">
+                <div class="flex space-x-3">
+                    <button onclick="closePrivateCreditModal()" class="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 hover:border-gray-400 transition-all duration-200 font-medium">
+                        Cancel
+                    </button>
+                    <button onclick="submitPrivateCreditRequest()" class="px-6 py-2.5 bg-gradient-to-r from-purple-600 to-purple-700 text-white rounded-lg hover:from-purple-700 hover:to-purple-800 transition-all duration-200 font-medium shadow-lg hover:shadow-xl transform hover:scale-105">
+                        <span class="flex items-center space-x-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                            </svg>
+                            <span>Submit Request</span>
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Test function to show the private credit modal
+        function testPrivateCreditModal() {
+            console.log('🔍 [TEST] Opening private credit modal');
+            const modal = document.getElementById('privateCreditModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                
+                // Set minimum date to today
+                const today = new Date().toISOString().split('T')[0];
+                const dateInput = document.getElementById('privateCreditDate');
+                if (dateInput) {
+                    dateInput.min = today;
+                    dateInput.value = today;
+                }
+                
+                // Add event listener for location selection
+                const locationSelect = document.getElementById('privateCreditLocation');
+                if (locationSelect) {
+                    locationSelect.addEventListener('change', function() {
+                        const preferredLocationInput = document.getElementById('preferredLocationInput');
+                        if (this.value === 'preferred') {
+                            preferredLocationInput.classList.remove('hidden');
+                            document.getElementById('preferredLocationText').required = true;
+                        } else {
+                            preferredLocationInput.classList.add('hidden');
+                            document.getElementById('preferredLocationText').required = false;
+                        }
+                    });
+                }
+                
+                updateDebugInfo('Private credit modal opened successfully');
+            } else {
+                updateDebugInfo('ERROR: Private credit modal not found');
+            }
+        }
+
+        // Test function to simulate private credit detection
+        function testPrivateCreditDetection() {
+            console.log('🔍 [TEST] Testing private credit detection logic');
+            
+            // Simulate user packages data with a private credit
+            const mockUserPackagesData = [
+                {
+                    id: 1,
+                    program: 'Private Lesson Package',
+                    total_lessons: 10,
+                    student_id: 1
+                },
+                {
+                    id: 2,
+                    program: 'Group Lesson Package',
+                    total_lessons: 20,
+                    student_id: 1
+                }
+            ];
+            
+            // Simulate the detection logic
+            const hasPrivateCredits = mockUserPackagesData.some(pkg => {
+                const hasCredits = pkg.total_lessons > 0;
+                const isPrivateProgram = pkg.program && pkg.program.toLowerCase().includes('private');
+                console.log(`🔍 [TEST] Package ${pkg.id}: program="${pkg.program}", hasCredits=${hasCredits}, isPrivateProgram=${isPrivateProgram}`);
+                return hasCredits && isPrivateProgram;
+            });
+            
+            console.log('🔍 [TEST] User has private credits:', hasPrivateCredits);
+            
+            if (hasPrivateCredits) {
+                updateDebugInfo('✅ Private credit detected - would show private credit modal');
+                testPrivateCreditModal();
+            } else {
+                updateDebugInfo('❌ No private credits detected - would show regular private lesson modal');
+            }
+        }
+
+        // Function to close the private credit modal
+        function closePrivateCreditModal() {
+            console.log('🔍 [TEST] Closing private credit modal');
+            const modal = document.getElementById('privateCreditModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                // Reset form
+                document.getElementById('privateCreditForm').reset();
+                // Hide preferred location input
+                document.getElementById('preferredLocationInput').classList.add('hidden');
+                document.getElementById('preferredLocationText').required = false;
+            }
+        }
+
+        // Function to submit private credit request (mock)
+        function submitPrivateCreditRequest() {
+            console.log('🔍 [TEST] Submitting private credit request');
+            
+            const coach = document.getElementById('privateCreditCoach').value;
+            const date = document.getElementById('privateCreditDate').value;
+            const time = document.getElementById('privateCreditTime').value;
+            const location = document.getElementById('privateCreditLocation').value;
+            const preferredLocation = document.getElementById('preferredLocationText').value;
+            const requirements = document.getElementById('privateCreditRequirements').value;
+            
+            if (!coach || !date || !time || !location) {
+                alert('Please fill in all required fields.');
+                return;
+            }
+            
+            if (location === 'preferred' && !preferredLocation.trim()) {
+                alert('Please specify your preferred location.');
+                return;
+            }
+            
+            // Mock successful submission
+            alert('Private lesson request submitted successfully! (This is a test)');
+            closePrivateCreditModal();
+            updateDebugInfo('✅ Private credit request submitted successfully');
+        }
+
+        // Function to update debug information
+        function updateDebugInfo(message) {
+            const debugInfo = document.getElementById('debugInfo');
+            const timestamp = new Date().toLocaleTimeString();
+            debugInfo.innerHTML += `<p class="mb-2"><span class="font-mono text-xs text-gray-500">[${timestamp}]</span> ${message}</p>`;
+        }
+
+        // Close modal when clicking outside
+        document.addEventListener('click', (e) => {
+            const privateCreditModal = document.getElementById('privateCreditModal');
+            if (e.target === privateCreditModal) {
+                closePrivateCreditModal();
+            }
+        });
+
+        // Close modal with Escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const privateCreditModal = document.getElementById('privateCreditModal');
+                if (privateCreditModal && !privateCreditModal.classList.contains('hidden')) {
+                    closePrivateCreditModal();
+                }
+            }
+        });
+
+        // Initialize debug info
+        updateDebugInfo('Test page loaded. Click the test buttons above to begin testing.');
+    </script>
+</body>
+</html>

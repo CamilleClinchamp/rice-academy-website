@@ -1297,6 +1297,9 @@ async function handleCheckoutSessionCompleted(session) {
     currency: session.currency,
     metadata: session.metadata
   });
+  
+  console.log('🔍 [FULL DEBUG] Session metadata keys:', Object.keys(session.metadata || {}));
+  console.log('🔍 [FULL DEBUG] Session metadata values:', session.metadata);
 
   // Special handling for zero-amount payments (100% off coupons)
   if (session.amount_total === 0) {
@@ -1507,6 +1510,12 @@ async function handleCheckoutSessionCompleted(session) {
     // Check if this is a cart purchase
     const isCartPurchase = session.metadata?.source === 'cart_checkout';
     
+    console.log('🔍 [CART DEBUG] Cart purchase detection:', {
+      isCartPurchase,
+      source: session.metadata?.source,
+      hasCartItems: !!session.metadata?.cart_items
+    });
+    
     if (isCartPurchase) {
       console.log('🛒 Processing cart purchase...');
       
@@ -1531,10 +1540,27 @@ async function handleCheckoutSessionCompleted(session) {
       // Fallback to metadata cart_items if database retrieval failed
       if (cartItems.length === 0 && session.metadata?.cart_items) {
         try {
-          cartItems = JSON.parse(session.metadata.cart_items);
+          // Parse the cart_items JSON string
+          const cartItemsString = session.metadata.cart_items;
+          console.log(`📦 Raw cart_items string: ${cartItemsString}`);
+          
+          cartItems = JSON.parse(cartItemsString);
           console.log(`📦 Fallback: Processing ${cartItems.length} items from metadata cart_items`);
+          console.log(`📦 Parsed cart items:`, cartItems);
+          
+          // Transform the compressed format to the expected format
+          cartItems = cartItems.map(item => ({
+            program: item.p,           // "High Performance - 5 Classes / Week"
+            packageName: item.n,       // "5 Classes / Week"
+            planPrice: item.pr,        // 150
+            totalLessons: item.t,      // 5
+            studentName: item.s        // "Zachary Capone"
+          }));
+          
+          console.log(`📦 Transformed cart items:`, cartItems);
         } catch (parseError) {
           console.error('❌ Error parsing cart items from metadata:', parseError);
+          console.error('❌ Cart items string:', session.metadata.cart_items);
           cartItems = [];
         }
       }
@@ -1634,6 +1660,10 @@ async function handleCheckoutSessionCompleted(session) {
         }
       }
     } else {
+      console.log('🔍 [DEBUG] Not a cart purchase, processing as single item');
+      console.log('🔍 [DEBUG] Program from metadata:', program);
+      console.log('🔍 [DEBUG] Product info:', productInfo);
+      
       // Create package using the dedicated function for consistency
       // Now we have both metadata and line item information
       if (program || productInfo) {
@@ -4447,6 +4477,150 @@ app.post('/api/fix-user-names-from-stripe', async (req, res) => {
   }
 });
 
+// Manual package creation for failed session
+app.post('/api/manual-create-packages', async (req, res) => {
+  try {
+    const { sessionId } = req.body;
+    
+    if (sessionId !== 'cs_live_b1NYCs3QfrF8iLiOOduuF9EwjsRdNYkLrYVU7zz7X0Pz4abbwY6lV71GOK') {
+      return res.status(400).json({ error: 'This endpoint is only for the specific failed session' });
+    }
+    
+    console.log('🔧 Manually creating packages for failed session:', sessionId);
+    
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      
+      // The cart items from the session metadata
+      const cartItems = [
+        {
+          program: "High Performance - 5 Classes / Week",
+          packageName: "5 Classes / Week",
+          planPrice: 150,
+          totalLessons: 5,
+          studentName: "Zachary Capone"
+        },
+        {
+          program: "Kids Camp - Weekly (3/wk)",
+          packageName: "Kids Weekly Plan", 
+          planPrice: 90,
+          totalLessons: 3,
+          studentName: "Zachary Capone"
+        },
+        {
+          program: "Adult Clinic - Day Pass",
+          packageName: "Adult Clinic",
+          planPrice: 25,
+          totalLessons: 1,
+          studentName: "Zachary Capone"
+        },
+        {
+          program: "Private Lesson",
+          packageName: "Private",
+          planPrice: 80,
+          totalLessons: 1,
+          studentName: "Zachary Capone"
+        }
+      ];
+      
+      const customerEmail = 'zacharycapone@gmail.com';
+      const customerPhone = '2142186753';
+      
+      // Find or create user
+      let userId = null;
+      const userResult = await client.query('SELECT id FROM users WHERE email = $1', [customerEmail]);
+      if (userResult.rows.length > 0) {
+        userId = userResult.rows[0].id;
+        console.log(`👤 Found existing user ID: ${userId}`);
+      } else {
+        const newUserResult = await client.query(
+          'INSERT INTO users (email, full_name, phone) VALUES ($1, $2, $3) RETURNING id',
+          [customerEmail, 'Zachary Capone', customerPhone]
+        );
+        userId = newUserResult.rows[0].id;
+        console.log(`👤 Created new user ID: ${userId}`);
+      }
+      
+      // Create packages for each cart item
+      const results = [];
+      for (let i = 0; i < cartItems.length; i++) {
+        const item = cartItems[i];
+        console.log(`📦 Creating package ${i + 1}/${cartItems.length}: ${item.program}`);
+        
+        // Set package ending date
+        let packageEndingDate = null;
+        try {
+          const now = new Date();
+          now.setMonth(now.getMonth() + 1);
+          packageEndingDate = now.toISOString().slice(0, 10);
+        } catch (e) {
+          packageEndingDate = null;
+        }
+        
+        // Create package
+        const packageInsertQuery = `
+          INSERT INTO packages (
+            user_id, full_name, program, package, email, phone, date_of_purchase, total_lessons, classes_remaining, package_ending_date, stripe_payment_id, student_id
+          ) VALUES ($1, $2, $3, $4, $5, $6, CURRENT_DATE, $7, $8, $9, $10, $11)
+          RETURNING id;
+        `;
+        
+        const packageValues = [
+          userId,
+          item.studentName,
+          item.program,
+          item.packageName,
+          customerEmail,
+          customerPhone,
+          item.totalLessons,
+          item.totalLessons, // classes_remaining starts equal to total_lessons
+          packageEndingDate,
+          sessionId,
+          null // student_id - can be linked later if needed
+        ];
+        
+        const newPackageResult = await client.query(packageInsertQuery, packageValues);
+        const packageId = newPackageResult.rows[0].id;
+        
+        console.log(`✅ Created package ID ${packageId} for: ${item.program}`);
+        
+        results.push({
+          success: true,
+          packageId: packageId,
+          program: item.program,
+          totalLessons: item.totalLessons
+        });
+      }
+      
+      await client.query('COMMIT');
+      
+      res.json({
+        success: true,
+        message: `Successfully created ${cartItems.length} packages for session ${sessionId}`,
+        packages: results,
+        summary: {
+          sessionId: sessionId,
+          customerEmail: customerEmail,
+          totalPackages: cartItems.length,
+          totalLessons: cartItems.reduce((sum, item) => sum + item.totalLessons, 0)
+        }
+      });
+      
+    } catch (dbError) {
+      await client.query('ROLLBACK');
+      console.error('❌ Database error during manual package creation:', dbError);
+      res.status(500).json({ error: 'Database error', details: dbError.message });
+    } finally {
+      client.release();
+    }
+    
+  } catch (error) {
+    console.error('❌ Error in manual package creation:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // Manual fix for specific user names endpoint
 app.post('/api/fix-specific-user-names', async (req, res) => {
   try {
@@ -6401,29 +6575,91 @@ app.post('/api/test-create-package', async (req, res) => {
     try {
       await client.query('BEGIN');
 
-      // Extract metadata (same as webhook)
-      const {
-        studentName,
-        program,
-        coach,
-        date: lessonDate,
-        time: lessonTime,
-        email: metadataEmail,
-        phone: metadataPhone,
-        amount: metadataAmount,
-        student: metadataStudentId,
-        package_name: metadataPackageName,
-        package_price: metadataPackagePrice,
-        lesson_count: metadataLessonCount,
-        selectedStudentId: metadataSelectedStudentId,
-        actualStudentName: metadataActualStudentName,
-        packageId: metadataPackageId,
-        packageDescription: metadataPackageDescription,
-        packageDuration: metadataPackageDuration,
-        totalLessons: metadataTotalLessons
-      } = session.metadata || {};
+      // Check if this is a cart purchase
+      const isCartPurchase = session.metadata?.source === 'cart_checkout';
+      console.log('🔍 [TEST DEBUG] Cart purchase detection:', {
+        isCartPurchase,
+        source: session.metadata?.source,
+        hasCartItems: !!session.metadata?.cart_items,
+        metadataKeys: Object.keys(session.metadata || {})
+      });
+      
+      console.log('🔍 [TEST DEBUG] Full metadata:', session.metadata);
 
-      const customerEmail = session.customer_details?.email || metadataEmail;
+      if (isCartPurchase) {
+        console.log('🛒 Processing cart purchase in test endpoint...');
+        
+        // Parse cart items from metadata
+        let cartItems = [];
+        if (session.metadata?.cart_items) {
+          try {
+            const cartItemsString = session.metadata.cart_items;
+            console.log(`📦 Raw cart_items string: ${cartItemsString}`);
+            
+            cartItems = JSON.parse(cartItemsString);
+            console.log(`📦 Parsed ${cartItems.length} cart items:`, cartItems);
+            
+            // Transform the compressed format to the expected format
+            cartItems = cartItems.map(item => ({
+              program: item.p,           // "High Performance - 5 Classes / Week"
+              packageName: item.n,       // "5 Classes / Week"
+              planPrice: item.pr,        // 150
+              totalLessons: item.t,      // 5
+              studentName: item.s        // "Zachary Capone"
+            }));
+            
+            console.log(`📦 Transformed cart items:`, cartItems);
+          } catch (parseError) {
+            console.error('❌ Error parsing cart items:', parseError);
+            cartItems = [];
+          }
+        }
+        
+        // Process each cart item
+        const results = [];
+        for (let i = 0; i < cartItems.length; i++) {
+          const item = cartItems[i];
+          console.log(`📦 Processing cart item ${i + 1}/${cartItems.length}:`, item);
+          
+          // Create package for this item
+          const result = await createPackageForCartItem(session, client, item);
+          results.push(result);
+        }
+        
+        await client.query('COMMIT');
+        
+        return res.json({
+          success: true,
+          message: `Processed ${cartItems.length} cart items`,
+          results: results
+        });
+      }
+
+      // Only process single item if this is NOT a cart purchase
+      if (!isCartPurchase) {
+        // Extract metadata for single item (same as webhook)
+        const {
+          studentName,
+          program,
+          coach,
+          date: lessonDate,
+          time: lessonTime,
+          email: metadataEmail,
+          phone: metadataPhone,
+          amount: metadataAmount,
+          student: metadataStudentId,
+          package_name: metadataPackageName,
+          package_price: metadataPackagePrice,
+          lesson_count: metadataLessonCount,
+          selectedStudentId: metadataSelectedStudentId,
+          actualStudentName: metadataActualStudentName,
+          packageId: metadataPackageId,
+          packageDescription: metadataPackageDescription,
+          packageDuration: metadataPackageDuration,
+          totalLessons: metadataTotalLessons
+        } = session.metadata || {};
+
+        const customerEmail = session.customer_details?.email || metadataEmail;
       
       // Check if package already exists
       const existingPackageResult = await client.query(
@@ -6460,6 +6696,19 @@ app.post('/api/test-create-package', async (req, res) => {
 
       // Determine total lessons based on program name
       console.log(`🔍 [Test Package Creation Debug] Program: "${program}"`);
+      console.log(`🔍 [Test Package Creation Debug] Customer email: "${customerEmail}"`);
+      console.log(`🔍 [Test Package Creation Debug] Student name: "${studentName}"`);
+      
+      if (!program) {
+        console.error('❌ [Test Package Creation Debug] Program is null or undefined!');
+        console.error('❌ [Test Package Creation Debug] Full metadata:', session.metadata);
+        await client.query('ROLLBACK');
+        return res.status(400).json({ 
+          error: 'Missing program in metadata',
+          metadata: session.metadata
+        });
+      }
+      
       let totalLessons = calculateTotalLessonsFromProgram(program);
       console.log(`🔍 [Test Package Creation Debug] Calculated total lessons: ${totalLessons}`);
 
@@ -6513,6 +6762,7 @@ app.post('/api/test-create-package', async (req, res) => {
           linkedStudentIdToStore
         }
       });
+      } // End of single item processing
 
     } catch (dbError) {
       await client.query('ROLLBACK');
@@ -6825,6 +7075,98 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
   }
 }
 
+// Helper function to create package for a single cart item
+async function createPackageForCartItem(session, client, item) {
+  try {
+    console.log(`📦 Creating package for cart item:`, item);
+    console.log(`📦 Item program: "${item.program}"`);
+    console.log(`📦 Item packageName: "${item.packageName}"`);
+    console.log(`📦 Item studentName: "${item.studentName}"`);
+    
+    if (!item.program) {
+      console.error('❌ Cart item is missing program field!');
+      return {
+        success: false,
+        error: 'Cart item missing program field',
+        item: item
+      };
+    }
+    
+    const customerEmail = session.customer_details?.email || session.metadata?.email;
+    
+    if (!customerEmail) {
+      return { success: false, error: 'No customer email found' };
+    }
+    
+    // Find or create user
+    let userId = null;
+    const userResult = await client.query('SELECT id FROM users WHERE email = $1', [customerEmail]);
+    if (userResult.rows.length > 0) {
+      userId = userResult.rows[0].id;
+    } else {
+      const newUserResult = await client.query(
+        'INSERT INTO users (email, full_name, phone) VALUES ($1, $2, $3) RETURNING id',
+        [customerEmail, item.studentName || 'Unknown', session.metadata?.phone || null]
+      );
+      userId = newUserResult.rows[0].id;
+    }
+    
+    // Calculate total lessons
+    let totalLessons = calculateTotalLessonsFromProgram(item.program);
+    
+    // Set package ending date
+    let packageEndingDate = null;
+    try {
+      const now = new Date();
+      now.setMonth(now.getMonth() + 1);
+      packageEndingDate = now.toISOString().slice(0, 10);
+    } catch (e) {
+      packageEndingDate = null;
+    }
+    
+    // Create package
+    const packageInsertQuery = `
+      INSERT INTO packages (
+        user_id, full_name, program, package, email, phone, date_of_purchase, total_lessons, classes_remaining, package_ending_date, stripe_payment_id, student_id
+      ) VALUES ($1, $2, $3, $4, $5, $6, CURRENT_DATE, $7, $8, $9, $10, $11)
+      RETURNING id;
+    `;
+    
+    const packageValues = [
+      userId,
+      item.studentName || 'Unknown Student',
+      item.program,
+      item.packageName || item.program,
+      customerEmail,
+      session.metadata?.phone || null,
+      totalLessons,
+      totalLessons, // classes_remaining starts equal to total_lessons
+      packageEndingDate,
+      session.id,
+      null // student_id - can be linked later if needed
+    ];
+    
+    const newPackageResult = await client.query(packageInsertQuery, packageValues);
+    const packageId = newPackageResult.rows[0].id;
+    
+    console.log(`✅ Created package ID ${packageId} for item: ${item.program}`);
+    
+    return {
+      success: true,
+      packageId: packageId,
+      item: item
+    };
+    
+  } catch (error) {
+    console.error('❌ Error creating package for cart item:', error);
+    return {
+      success: false,
+      error: error.message,
+      item: item
+    };
+  }
+}
+
 // ---- Sample Backend Function for Manual Charging ----
 app.post('/api/charge-saved-card', async (req, res) => {
   const { userId, amount, currency } = req.body; // Expect userId, amount (in cents), and currency (e.g., 'usd')
@@ -7017,6 +7359,8 @@ app.post('/api/test/create-package', async (req, res) => {
       return res.status(400).json({ error: 'Session ID is required' });
     }
 
+    console.log('🔧 [TEST PACKAGE] Starting test for session:', sessionId);
+
     // Retrieve the session from Stripe
     const session = await stripe.checkout.sessions.retrieve(sessionId);
     
@@ -7024,18 +7368,25 @@ app.post('/api/test/create-package', async (req, res) => {
       return res.status(404).json({ error: 'Session not found' });
     }
 
-    const client = await pool.connect();
-    try {
-      const result = await createPackageFromStripeSession(session, client);
-      
-      if (result.success) {
-        res.json(result);
-      } else {
-        res.status(400).json(result);
+    console.log('🔧 [TEST PACKAGE] Retrieved session from Stripe');
+    console.log('🔧 [TEST PACKAGE] Session metadata:', session.metadata);
+    console.log('🔧 [TEST PACKAGE] Session source:', session.metadata?.source);
+    console.log('🔧 [TEST PACKAGE] Session cart_items:', session.metadata?.cart_items);
+
+    // For now, just return the session data for debugging
+    res.json({ 
+      success: true, 
+      message: 'Session retrieved successfully',
+      session: {
+        id: session.id,
+        status: session.status,
+        payment_status: session.payment_status,
+        amount_total: session.amount_total,
+        metadata: session.metadata,
+        metadata_keys: Object.keys(session.metadata || {})
       }
-    } finally {
-      client.release();
-    }
+    });
+    
   } catch (error) {
     console.error('Error in test package creation:', error);
     res.status(500).json({ error: error.message });
@@ -11240,11 +11591,12 @@ app.get('/api/admin/coach-camp-rates', async (req, res) => {
 });
 
 app.get('/api/coaches', async (req, res) => {
-    if (!req.session?.user?.isAdmin) {
-        return res.status(403).json({ message: 'Forbidden: Admin access required.' });
+    // Allow access for admin, coach, and parent users
+    if (!req.session?.user) {
+        return res.status(401).json({ message: 'Unauthorized: Login required.' });
     }
     try {
-        const { rows } = await pool.query('SELECT id, full_name as name FROM coaches ORDER BY full_name');
+        const { rows } = await pool.query('SELECT id, full_name FROM coaches ORDER BY full_name');
         res.json(rows);
     } catch (err) {
         console.error('Error fetching coaches:', err);
@@ -15833,6 +16185,39 @@ app.post('/api/validate-coupon', async (req, res) => {
   } catch (error) {
     console.error('Coupon validation error:', error);
     res.status(500).json({ valid: false, message: 'Error validating coupon' });
+  }
+});
+
+// Submit private credit request
+app.post('/api/submit-private-credit-request', async (req, res) => {
+  try {
+    const { studentId, packageId, coach, preferredDate, preferredTime, location, specialRequirements } = req.body;
+    
+    // Validate required fields
+    if (!studentId || !packageId || !coach || !preferredDate || !preferredTime || !location) {
+      return res.status(400).json({ message: 'Missing required fields' });
+    }
+    
+    // Insert the private credit request into the database
+    const result = await pool.query(
+      `INSERT INTO private_credit_requests 
+       (student_id, package_id, coach, preferred_date, preferred_time, location, special_requirements, status, created_at) 
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending', NOW()) 
+       RETURNING id`,
+      [studentId, packageId, coach, preferredDate, preferredTime, location, specialRequirements || null]
+    );
+    
+    console.log('Private credit request submitted:', result.rows[0]);
+    
+    res.json({ 
+      success: true, 
+      message: 'Private credit request submitted successfully',
+      requestId: result.rows[0].id 
+    });
+    
+  } catch (error) {
+    console.error('Error submitting private credit request:', error);
+    res.status(500).json({ message: 'Failed to submit private credit request' });
   }
 });
 
