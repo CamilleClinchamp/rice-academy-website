@@ -7237,7 +7237,7 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
     // Check if package already exists for this session (idempotency)
     // For cart purchases, we need to check if this specific item was already processed
     let existingPackageResult;
-    if (itemMetadata && itemMetadata.packageId) {
+    if (itemMetadata) {
       // For cart items, check if this specific package was already created
       // Use a more specific check that includes the program name to distinguish between different packages
       console.log(`🔍 [IDEMPOTENCY DEBUG] Checking for existing cart package:`, {
