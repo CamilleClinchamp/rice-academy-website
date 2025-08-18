@@ -4109,6 +4109,14 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       // Update calendar with selected package information
       await updateCalendarForSelectedPackage(packageId);
       
+      // Force refresh the calendar to recalculate locks based on new package
+      console.log('🔍 [PACKAGE SELECTION] Refreshing calendar to update locks for new package:', packageId);
+      
+      // Migrate any legacy bookings to include package information
+      migrateLegacyBookings();
+      
+      await renderNewCalendar();
+      
       // Update package cards to ensure they show current remaining credits
       await updatePackageCards();
       
@@ -4792,6 +4800,45 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           }
         }
         
+        // Check for manual bookings from localStorage (package-specific)
+        if (!isBooked && currentActiveStudentId && selectedPackageId) {
+          const manualBookedClasses = JSON.parse(localStorage.getItem('manualBookedClasses') || '[]');
+          console.log(`🔍 [MANUAL BOOKING DEBUG] Checking date ${dateStr} for package ${selectedPackageId}, manual bookings:`, manualBookedClasses);
+          
+          // First check for package-specific bookings
+          const hasManualBooking = manualBookedClasses.some(booking => 
+            booking.dateStr === dateStr && 
+            booking.studentId === currentActiveStudentId && 
+            booking.packageId === selectedPackageId
+          );
+          
+          if (hasManualBooking) {
+            isBooked = true;
+            console.log(`🔍 [MANUAL BOOKING] Date ${dateStr} marked as booked from manual booking data for package ${selectedPackageId}`);
+          } else {
+            // Check if there's a booking for this date with a different package
+            const bookingWithDifferentPackage = manualBookedClasses.find(booking => 
+              booking.dateStr === dateStr && 
+              booking.studentId === currentActiveStudentId && 
+              booking.packageId !== selectedPackageId
+            );
+            if (bookingWithDifferentPackage) {
+              console.log(`🔍 [MANUAL BOOKING DEBUG] Date ${dateStr} has booking with different package ${bookingWithDifferentPackage.packageId}, not marking as booked for current package ${selectedPackageId}`);
+            }
+            
+            // Check for legacy bookings without package information (from before package-specific system)
+            const legacyBooking = manualBookedClasses.find(booking => 
+              booking.dateStr === dateStr && 
+              booking.studentId === currentActiveStudentId && 
+              !booking.packageId
+            );
+            if (legacyBooking) {
+              console.log(`🔍 [MANUAL BOOKING DEBUG] Date ${dateStr} has legacy booking without package info, treating as booked for all packages`);
+              isBooked = true;
+            }
+          }
+        }
+        
         // Debug logging for all days to see booking status
         if (dateStr && dateStr.includes('2025-08-16')) {
           console.log(`🔍 [BOOKING DEBUG] Date ${dateStr} final booking status:`, {
@@ -5211,6 +5258,22 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           dayEl.addEventListener('click', () => {
             showBookedClassDetailsModal();
           });
+          
+          // Add package-specific tooltip for booked days
+          const manualBookedClasses = JSON.parse(localStorage.getItem('manualBookedClasses') || '[]');
+          const bookingForThisPackage = manualBookedClasses.find(booking => 
+            booking.dateStr === day.dateStr && 
+            booking.studentId === currentActiveStudentId && 
+            booking.packageId === selectedPackageId
+          );
+          
+          if (bookingForThisPackage) {
+            const packageInfo = userPackagesData.find(pkg => pkg.id === selectedPackageId);
+            const packageName = packageInfo ? packageInfo.package_name || `Package ${selectedPackageId}` : `Package ${selectedPackageId}`;
+            dayEl.title = `Booked with ${packageName} - Click to view details`;
+          } else {
+            dayEl.title = 'Booked with another package - Click to view details';
+          }
         }
         
                   // Add class indicators if there are classes on this day (only for non-past dates)
@@ -5219,8 +5282,8 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           const classes = calendarClassData[day.dateStr];
           console.log('🔍 [CALENDAR DEBUG] Adding classes for date', day.dateStr, ':', classes);
           
-          // Add class count badge if more than 3 classes
-          if (classes.length > 3) {
+          // Add class count badge if more than 3 classes (only if not booked)
+          if (classes.length > 3 && !day.isBooked) {
             const badgeEl = document.createElement("div");
             badgeEl.className = "class-count-badge";
             badgeEl.textContent = classes.length;
@@ -5231,8 +5294,8 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           const indicatorsEl = document.createElement("div");
           indicatorsEl.className = "class-indicators";
           
-          // Desktop: Show simple, elegant class indicators
-          if (window.innerWidth > 768) {
+          // Desktop: Show simple, elegant class indicators (only if not booked)
+          if (window.innerWidth > 768 && !day.isBooked) {
             // Create a simple class indicator
             const classIndicator = document.createElement("div");
             classIndicator.className = "simple-class-indicator";
@@ -5254,8 +5317,8 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                         dayEl.appendChild(classIndicator);
             
 
-          } else {
-            // Mobile: Show small color-coded dots
+          } else if (window.innerWidth <= 768 && !day.isBooked) {
+            // Mobile: Show small color-coded dots (only if not booked)
             console.log('🔍 [MOBILE DOTS DEBUG] Creating mobile indicators for date:', day.dateStr);
             const mobileIndicatorsEl = document.createElement("div");
             mobileIndicatorsEl.className = "mobile-class-indicators";
@@ -5295,7 +5358,12 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             console.log('🔍 [MOBILE DOTS DEBUG] Added mobile indicators container to day element');
           }
           
-          dayEl.title = `Click to view ${classes.length} available class${classes.length > 1 ? 'es' : ''}`;
+          // Only set title if not booked
+          if (!day.isBooked) {
+            const packageInfo = userPackagesData.find(pkg => pkg.id === selectedPackageId);
+            const packageName = packageInfo ? packageInfo.package_name || `Package ${selectedPackageId}` : `Package ${selectedPackageId}`;
+            dayEl.title = `Click to view ${classes.length} available class${classes.length > 1 ? 'es' : ''} with ${packageName}`;
+          }
         }
 
         // Add click handler for viewing classes (only for non-past dates)
@@ -5934,6 +6002,72 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       console.log('🔍 [MANUAL BOOKING] Cleared all manual bookings');
       renderNewCalendar();
     }
+    
+    // Function to migrate legacy bookings to include package information
+    function migrateLegacyBookings() {
+      const manualBookedClasses = JSON.parse(localStorage.getItem('manualBookedClasses') || '[]');
+      let migrated = false;
+      
+      manualBookedClasses.forEach(booking => {
+        if (!booking.packageId && currentActiveStudentId && selectedPackageId) {
+          booking.packageId = selectedPackageId;
+          migrated = true;
+          console.log(`🔍 [MIGRATION] Migrated legacy booking for date ${booking.dateStr} to package ${selectedPackageId}`);
+        }
+      });
+      
+      if (migrated) {
+        localStorage.setItem('manualBookedClasses', JSON.stringify(manualBookedClasses));
+        console.log('🔍 [MIGRATION] Updated localStorage with migrated bookings');
+        renderNewCalendar();
+      } else {
+        console.log('🔍 [MIGRATION] No legacy bookings found to migrate');
+      }
+    }
+    
+    // Function to debug and clear manual bookings
+    function debugManualBookings() {
+      const manualBookedClasses = JSON.parse(localStorage.getItem('manualBookedClasses') || '[]');
+      console.log('🔍 [DEBUG] Current manual bookings in localStorage:', manualBookedClasses);
+      
+      if (manualBookedClasses.length === 0) {
+        console.log('🔍 [DEBUG] No manual bookings found');
+        return;
+      }
+      
+      console.log('🔍 [DEBUG] Found', manualBookedClasses.length, 'manual bookings:');
+      manualBookedClasses.forEach((booking, index) => {
+        console.log(`🔍 [DEBUG] Booking ${index + 1}:`, {
+          date: booking.dateStr,
+          classId: booking.classId,
+          studentId: booking.studentId,
+          packageId: booking.packageId,
+          timestamp: new Date(booking.timestamp).toLocaleString()
+        });
+      });
+    }
+    
+    // Function to clear specific date booking
+    function clearDateBooking(dateStr) {
+      const manualBookedClasses = JSON.parse(localStorage.getItem('manualBookedClasses') || '[]');
+      const filteredBookings = manualBookedClasses.filter(booking => booking.dateStr !== dateStr);
+      
+      if (filteredBookings.length < manualBookedClasses.length) {
+        localStorage.setItem('manualBookedClasses', JSON.stringify(filteredBookings));
+        console.log(`🔍 [DEBUG] Cleared booking for date: ${dateStr}`);
+        console.log(`🔍 [DEBUG] Remaining bookings:`, filteredBookings);
+        renderNewCalendar();
+      } else {
+        console.log(`🔍 [DEBUG] No booking found for date: ${dateStr}`);
+      }
+    }
+    
+    // Function to clear all manual bookings
+    function clearAllManualBookings() {
+      localStorage.removeItem('manualBookedClasses');
+      console.log('🔍 [DEBUG] Cleared all manual bookings');
+      renderNewCalendar();
+    }
 
     // Function to test the automatic booking process for today's date
     function testAutomaticBooking() {
@@ -5949,12 +6083,13 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         classId: 40, // The class you booked
         dateStr: todayStr,
         timestamp: Date.now(),
-        studentId: currentActiveStudentId
+        studentId: currentActiveStudentId,
+        packageId: selectedPackageId // Add package information
       };
       
-      // Check if this class is already marked as booked
+      // Check if this class is already marked as booked (package-specific)
       const existingIndex = manualBookedClasses.findIndex(booking => 
-        booking.classId === 40 && booking.dateStr === todayStr && booking.studentId === currentActiveStudentId
+        booking.classId === 40 && booking.dateStr === todayStr && booking.studentId === currentActiveStudentId && booking.packageId === selectedPackageId
       );
       
       if (existingIndex === -1) {
@@ -6141,12 +6276,13 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         classId: 999, // Test class ID
         dateStr: todayStr,
         timestamp: Date.now(),
-        studentId: currentActiveStudentId
+        studentId: currentActiveStudentId,
+        packageId: selectedPackageId // Add package information
       };
       
-      // Check if this date is already marked as booked
+      // Check if this date is already marked as booked (package-specific)
       const existingIndex = manualBookedClasses.findIndex(booking => 
-        booking.dateStr === todayStr && booking.studentId === currentActiveStudentId
+        booking.dateStr === todayStr && booking.studentId === currentActiveStudentId && booking.packageId === selectedPackageId
       );
       
       if (existingIndex === -1) {
@@ -6176,12 +6312,13 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         classId: 999, // Test class ID
         dateStr: dateStr,
         timestamp: Date.now(),
-        studentId: currentActiveStudentId
+        studentId: currentActiveStudentId,
+        packageId: selectedPackageId // Add package information
       };
       
-      // Check if this date is already marked as booked
+      // Check if this date is already marked as booked (package-specific)
       const existingIndex = manualBookedClasses.findIndex(booking => 
-        booking.dateStr === dateStr && booking.studentId === currentActiveStudentId
+        booking.dateStr === dateStr && booking.studentId === currentActiveStudentId && booking.packageId === selectedPackageId
       );
       
       if (existingIndex === -1) {
@@ -8072,12 +8209,13 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                   classId: selectedClass,
                   dateStr: selectedDate,
                   timestamp: Date.now(),
-                  studentId: currentActiveStudentId
+                  studentId: currentActiveStudentId,
+                  packageId: selectedPackageId // Add package information to booking entry
                 };
                 
-                // Check if this class is already marked as booked
+                // Check if this class is already marked as booked (package-specific)
                 const existingIndex = manualBookedClasses.findIndex(booking => 
-                  booking.classId === selectedClass && booking.dateStr === selectedDate && booking.studentId === currentActiveStudentId
+                  booking.classId === selectedClass && booking.dateStr === selectedDate && booking.studentId === currentActiveStudentId && booking.packageId === selectedPackageId
                 );
                 
                 if (existingIndex === -1) {

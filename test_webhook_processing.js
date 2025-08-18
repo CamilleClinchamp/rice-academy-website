@@ -1,33 +1,26 @@
 // Test script to manually trigger webhook processing for debugging
 const fetch = require('node-fetch');
 
+// Test the webhook processing for the specific session
 async function testWebhookProcessing() {
-  const sessionId = 'cs_live_b1NYCs3QfrF8iLiOOduuF9EwjsRdNYkLrYVU7zz7X0Pz4abbwY6lV71GOK';
+  const sessionId = 'cs_live_b1YBZ6naxY4BN2VokUsmnjvDSDxQ2L1kFbRY52hH6rDpRuXcJovMW2d08v';
   
-  console.log('🔧 Testing webhook processing for session:', sessionId);
+  console.log(`🔧 Testing webhook processing for session: ${sessionId}`);
   
   try {
-    const response = await fetch('https://rice-academy-website-1.onrender.com/api/test/create-package', {
+    const response = await fetch('http://localhost:3000/api/test-process-session', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
       },
       body: JSON.stringify({ sessionId })
     });
     
     const result = await response.json();
-    
-    console.log('📋 Response status:', response.status);
-    console.log('📋 Response body:', JSON.stringify(result, null, 2));
-    
-    if (response.ok) {
-      console.log('✅ Webhook processing completed successfully');
-    } else {
-      console.log('❌ Webhook processing failed');
-    }
+    console.log('📋 Test result:', result);
     
   } catch (error) {
-    console.error('❌ Error testing webhook processing:', error);
+    console.error('❌ Test failed:', error);
   }
 }
 

@@ -1603,6 +1603,14 @@ async function handleCheckoutSessionCompleted(session) {
           console.log(`📦 Cart package ${i + 1} created with ID: ${packageResult.packageId}`);
         } else {
           console.warn(`⚠️ Cart package ${i + 1} creation failed: ${packageResult.error}`);
+          // Log more details about the failure
+          console.error(`❌ Cart item ${i + 1} failure details:`, {
+            item: item,
+            error: packageResult.error,
+            sessionId: session.id,
+            studentName: item.studentName,
+            program: item.program
+          });
         }
       }
     } else if (session.metadata?.bulkPurchase === 'true') {
@@ -2483,6 +2491,205 @@ app.get('/test-json', (req, res) => {
       shoppingcart: fs.existsSync(path.join(__dirname, 'images/shoppingcart.json'))
     }
   });
+});
+
+// Test endpoint to manually process a specific Stripe session
+app.post('/api/test-process-session', async (req, res) => {
+  try {
+    const { sessionId } = req.body;
+    
+    if (!sessionId) {
+      return res.status(400).json({ error: 'sessionId is required' });
+    }
+    
+    console.log(`🔧 [TEST] Manually processing session: ${sessionId}`);
+    
+    // Fetch the session from Stripe
+    const session = await stripe.checkout.sessions.retrieve(sessionId);
+    console.log(`📋 [TEST] Retrieved session:`, {
+      id: session.id,
+      metadata: session.metadata,
+      customer_details: session.customer_details
+    });
+    
+    // Process the session
+    await handleCheckoutSessionCompleted(session);
+    
+    res.json({ 
+      success: true, 
+      message: `Session ${sessionId} processed successfully`,
+      session: {
+        id: session.id,
+        metadata: session.metadata
+      }
+    });
+    
+  } catch (error) {
+    console.error('❌ [TEST] Error processing session:', error);
+    res.status(500).json({ 
+      error: 'Failed to process session', 
+      details: error.message 
+    });
+  }
+});
+
+// Endpoint to fix missing packages for a specific cart purchase
+app.post('/api/fix-cart-packages', async (req, res) => {
+  try {
+    const { sessionId } = req.body;
+    
+    if (!sessionId) {
+      return res.status(400).json({ error: 'sessionId is required' });
+    }
+    
+    console.log(`🔧 [FIX] Fixing missing packages for session: ${sessionId}`);
+    
+    const client = await pool.connect();
+    
+    try {
+      // Check what packages already exist for this session
+      const existingPackages = await client.query(
+        'SELECT * FROM packages WHERE stripe_payment_id = $1',
+        [sessionId]
+      );
+      
+      console.log(`📦 Found ${existingPackages.rows.length} existing packages for session ${sessionId}`);
+      
+      // For the specific session, we know what should be created
+      const expectedCartItems = [
+        {
+          program: "High Performance - 4 Classes / Week",
+          packageName: "4 Classes / Week",
+          planPrice: 136,
+          totalLessons: 4,
+          studentName: "Zachary Capone"
+        },
+        {
+          program: "Private Lesson",
+          packageName: "Private",
+          planPrice: 80,
+          totalLessons: 1,
+          studentName: "zach"
+        },
+        {
+          program: "Kids Camp - Weekly (3/wk)",
+          packageName: "Kids Weekly Plan",
+          planPrice: 90,
+          totalLessons: 3,
+          studentName: "Zachary Capone"
+        },
+        {
+          program: "Adult Clinic - Day Pass",
+          packageName: "Adult Clinic",
+          planPrice: 25,
+          totalLessons: 1,
+          studentName: "Zachary Capone"
+        }
+      ];
+      
+      // Find the user ID for Zachary Capone
+      const userResult = await client.query(
+        'SELECT id FROM users WHERE email = $1',
+        ['zacharycapone@gmail.com']
+      );
+      
+      if (userResult.rows.length === 0) {
+        throw new Error('User not found: zacharycapone@gmail.com');
+      }
+      
+      const userId = userResult.rows[0].id;
+      console.log(`👤 Found user ID: ${userId}`);
+      
+      // Create missing packages
+      let createdCount = 0;
+      const createdPackages = [];
+      
+      for (const item of expectedCartItems) {
+        // Check if this package already exists
+        const existingPackage = existingPackages.rows.find(pkg => 
+          pkg.program === item.program && pkg.full_name === item.studentName
+        );
+        
+        if (existingPackage) {
+          console.log(`✅ Package already exists: ${item.program} for ${item.studentName}`);
+          continue;
+        }
+        
+        // Find or create student
+        let studentId = null;
+        const studentResult = await client.query(
+          'SELECT id FROM students WHERE name = $1 AND parent_id = $2',
+          [item.studentName, userId]
+        );
+        
+        if (studentResult.rows.length > 0) {
+          studentId = studentResult.rows[0].id;
+        } else {
+          const newStudentResult = await client.query(
+            'INSERT INTO students (name, parent_id) VALUES ($1, $2) RETURNING id',
+            [item.studentName, userId]
+          );
+          studentId = newStudentResult.rows[0].id;
+          console.log(`👤 Created student: ${item.studentName} (ID: ${studentId})`);
+        }
+        
+        // Set package ending date to 1 month from now
+        const packageEndingDate = new Date();
+        packageEndingDate.setMonth(packageEndingDate.getMonth() + 1);
+        
+        // Insert the package
+        const packageResult = await client.query(
+          `INSERT INTO packages (
+            user_id, full_name, program, package, email, phone, 
+            date_of_purchase, total_lessons, classes_remaining, 
+            package_ending_date, stripe_payment_id, student_id, account_owner_name
+          ) VALUES ($1, $2, $3, $4, $5, $6, CURRENT_DATE, $7, $8, $9, $10, $11, $12)
+          RETURNING id`,
+          [
+            userId,                    // user_id
+            item.studentName,          // full_name
+            item.program,              // program
+            item.packageName,          // package
+            'zacharycapone@gmail.com', // email
+            '2142186753',              // phone
+            item.totalLessons,         // total_lessons
+            item.totalLessons,         // classes_remaining
+            packageEndingDate.toISOString().slice(0, 10), // package_ending_date
+            sessionId,                 // stripe_payment_id
+            studentId,                 // student_id
+            'Zachary Capone'           // account_owner_name
+          ]
+        );
+        
+        const packageId = packageResult.rows[0].id;
+        console.log(`✅ Created package: ${item.program} for ${item.studentName} (ID: ${packageId})`);
+        createdCount++;
+        createdPackages.push({
+          id: packageId,
+          program: item.program,
+          studentName: item.studentName,
+          totalLessons: item.totalLessons
+        });
+      }
+      
+      res.json({ 
+        success: true, 
+        message: `Successfully created ${createdCount} missing packages`,
+        createdPackages,
+        existingPackages: existingPackages.rows.length
+      });
+      
+    } finally {
+      client.release();
+    }
+    
+  } catch (error) {
+    console.error('❌ [FIX] Error fixing missing packages:', error);
+    res.status(500).json({ 
+      error: 'Failed to fix missing packages', 
+      details: error.message 
+    });
+  }
 });
 
 // Stripe coupon validation endpoint
@@ -6876,12 +7083,19 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
     let existingPackageResult;
     if (itemMetadata && itemMetadata.packageId) {
       // For cart items, check if this specific package was already created
+      // Use a more specific check that includes the program name to distinguish between different packages
+      console.log(`🔍 [IDEMPOTENCY DEBUG] Checking for existing cart package:`, {
+        sessionId: session.id,
+        program: itemMetadata.program,
+        studentName: itemMetadata.studentName
+      });
       existingPackageResult = await client.query(
-        'SELECT id FROM packages WHERE stripe_payment_id = $1 AND package = $2 AND full_name = $3',
-        [session.id, itemMetadata.packageName || itemMetadata.program, itemMetadata.studentName]
+        'SELECT id FROM packages WHERE stripe_payment_id = $1 AND program = $2 AND full_name = $3',
+        [session.id, itemMetadata.program, itemMetadata.studentName]
       );
     } else {
       // For single purchases, check if any package exists for this session
+      console.log(`🔍 [IDEMPOTENCY DEBUG] Checking for existing single package with session ID: ${session.id}`);
       existingPackageResult = await client.query(
         'SELECT id FROM packages WHERE stripe_payment_id = $1',
         [session.id]
@@ -6890,6 +7104,13 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
 
     if (existingPackageResult.rows.length > 0) {
       console.log(`ℹ️ Package already exists for session ${session.id}. Skipping duplicate insert.`);
+      console.log(`🔍 [IDEMPOTENCY DEBUG] Found existing package:`, {
+        sessionId: session.id,
+        program: itemMetadata?.program || program,
+        studentName: itemMetadata?.studentName || studentName,
+        existingPackageId: existingPackageResult.rows[0].id,
+        isCartItem: !!itemMetadata
+      });
       return { success: true, message: 'Package already exists', packageId: existingPackageResult.rows[0].id };
     }
 
