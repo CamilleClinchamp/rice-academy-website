@@ -1513,11 +1513,13 @@ async function handleCheckoutSessionCompleted(session) {
     console.log('🔍 [CART DEBUG] Cart purchase detection:', {
       isCartPurchase,
       source: session.metadata?.source,
-      hasCartItems: !!session.metadata?.cart_items
+      hasCartItems: !!session.metadata?.cart_items,
+      metadataKeys: Object.keys(session.metadata || {})
     });
     
     if (isCartPurchase) {
-      console.log('🛒 Processing cart purchase...');
+      console.log('🛒 [CART DEBUG] Processing cart purchase...');
+      console.log('🛒 [CART DEBUG] Session metadata:', JSON.stringify(session.metadata, null, 2));
       
       // Retrieve cart data from database using cart_id
       let cartItems = [];
@@ -1566,53 +1568,65 @@ async function handleCheckoutSessionCompleted(session) {
       }
       
       // Process each item in the cart purchase
+      console.log(`🔄 [CART DEBUG] Starting to process ${cartItems.length} cart items`);
+      
       for (let i = 0; i < cartItems.length; i++) {
         const item = cartItems[i];
-        console.log(`📦 Processing cart item ${i + 1}/${cartItems.length}:`, item);
+        console.log(`📦 [CART DEBUG] Processing cart item ${i + 1}/${cartItems.length}:`, JSON.stringify(item, null, 2));
         
-        // Create package for each cart item
-        const packageResult = await createPackageFromStripeSession(session, client, {
-          ...productInfo,
-          // Override with item-specific data
-          description: item.packageName || item.program,
-          amountTotal: item.planPrice * 100, // Convert to cents
-          quantity: 1,
-          // Add item-specific metadata
-          itemMetadata: {
-            ...session.metadata,
-            studentName: item.studentName,
-            actualStudentName: item.studentName, // Add this for proper student linking
-            program: item.program,
-            packageDescription: item.packageName,
-            packagePrice: item.planPrice,
-            packageDuration: item.totalLessons || 1,
-            totalLessons: item.totalLessons || 1,
-            packageId: item.id,
-            packageName: item.packageName,
-            programName: item.program,
-            attendeeName: item.studentName,
-            lessonCount: item.totalLessons || 1,
-            pricePerDay: item.planPrice,
-            stripePriceId: item.stripePriceId,
+        try {
+          // Create package for each cart item
+          console.log(`🔧 [CART DEBUG] Calling createPackageFromStripeSession for item ${i + 1}`);
+          
+          const packageResult = await createPackageFromStripeSession(session, client, {
+            ...productInfo,
+            // Override with item-specific data
+            description: item.packageName || item.program,
+            amountTotal: item.planPrice * 100, // Convert to cents
             quantity: 1,
-            totalPrice: item.planPrice,
-          }
-        });
-        
-        if (packageResult.success) {
-          console.log(`📦 Cart package ${i + 1} created with ID: ${packageResult.packageId}`);
-        } else {
-          console.warn(`⚠️ Cart package ${i + 1} creation failed: ${packageResult.error}`);
-          // Log more details about the failure
-          console.error(`❌ Cart item ${i + 1} failure details:`, {
-            item: item,
-            error: packageResult.error,
-            sessionId: session.id,
-            studentName: item.studentName,
-            program: item.program
+            // Add item-specific metadata
+            itemMetadata: {
+              ...session.metadata,
+              studentName: item.studentName,
+              actualStudentName: item.studentName, // Add this for proper student linking
+              program: item.program,
+              packageDescription: item.packageName,
+              packagePrice: item.planPrice,
+              packageDuration: item.totalLessons || 1,
+              totalLessons: item.totalLessons || 1,
+              packageId: item.id,
+              packageName: item.packageName,
+              programName: item.program,
+              attendeeName: item.studentName,
+              lessonCount: item.totalLessons || 1,
+              pricePerDay: item.planPrice,
+              stripePriceId: item.stripePriceId,
+              quantity: 1,
+              totalPrice: item.planPrice,
+            }
           });
+          
+          console.log(`📋 [CART DEBUG] Package result for item ${i + 1}:`, JSON.stringify(packageResult, null, 2));
+          
+          if (packageResult.success) {
+            console.log(`✅ [CART DEBUG] Cart package ${i + 1} created with ID: ${packageResult.packageId}`);
+          } else {
+            console.error(`❌ [CART DEBUG] Cart package ${i + 1} creation failed: ${packageResult.error}`);
+            console.error(`❌ [CART DEBUG] Cart item ${i + 1} failure details:`, {
+              item: item,
+              error: packageResult.error,
+              sessionId: session.id,
+              studentName: item.studentName,
+              program: item.program
+            });
+          }
+        } catch (error) {
+          console.error(`💥 [CART DEBUG] Exception during cart item ${i + 1} processing:`, error);
+          console.error(`💥 [CART DEBUG] Error stack:`, error.stack);
         }
       }
+      
+      console.log(`🏁 [CART DEBUG] Finished processing ${cartItems.length} cart items`);
     } else if (session.metadata?.bulkPurchase === 'true') {
       console.log('🛒 Processing bulk purchase...');
       
@@ -1946,8 +1960,20 @@ app.post('/api/webhook', express.raw({ type: 'application/json' }), async (req, 
           metadata_keys: event.data.object.metadata ? Object.keys(event.data.object.metadata) : []
         });
         
-        // Process the checkout session completion
-        await handleCheckoutSessionCompleted(event.data.object);
+        // Process the checkout session completion with better error handling
+        try {
+          await handleCheckoutSessionCompleted(event.data.object);
+          console.log('✅ Successfully processed checkout session:', event.data.object.id);
+        } catch (processingError) {
+          console.error('❌ Error processing checkout session:', {
+            sessionId: event.data.object.id,
+            error: processingError.message,
+            stack: processingError.stack
+          });
+          
+          // Don't fail the webhook, just log the error
+          // This prevents webhook retries and allows manual processing later
+        }
         break;
         
       case 'charge.succeeded':
@@ -2687,6 +2713,136 @@ app.post('/api/fix-cart-packages', async (req, res) => {
     console.error('❌ [FIX] Error fixing missing packages:', error);
     res.status(500).json({ 
       error: 'Failed to fix missing packages', 
+      details: error.message 
+    });
+  }
+});
+
+// Endpoint to process all pending sessions from Stripe
+app.post('/api/process-pending-sessions', async (req, res) => {
+  try {
+    console.log('🔧 [PENDING SESSIONS] Processing all pending sessions from Stripe...');
+    
+    // Get all checkout sessions from the last 24 hours
+    const oneDayAgo = Math.floor((Date.now() - 24 * 60 * 60 * 1000) / 1000);
+    
+    const sessions = await stripe.checkout.sessions.list({
+      created: { gte: oneDayAgo },
+      status: 'complete',
+      limit: 100
+    });
+    
+    console.log(`📋 Found ${sessions.data.length} completed sessions in the last 24 hours`);
+    
+    const processedSessions = [];
+    const failedSessions = [];
+    
+    for (const session of sessions.data) {
+      try {
+        console.log(`🔍 Processing session: ${session.id}`);
+        
+        // Check if this session has already been processed
+        const client = await pool.connect();
+        try {
+          const existingPayment = await client.query(
+            'SELECT id FROM payments WHERE stripe_session_id = $1',
+            [session.id]
+          );
+          
+          if (existingPayment.rows.length > 0) {
+            console.log(`ℹ️ Session ${session.id} already processed, skipping`);
+            continue;
+          }
+          
+          // Process the session
+          await handleCheckoutSessionCompleted(session);
+          processedSessions.push({
+            id: session.id,
+            customer_email: session.customer_details?.email,
+            amount_total: session.amount_total,
+            metadata: session.metadata
+          });
+          
+          console.log(`✅ Successfully processed session: ${session.id}`);
+          
+        } finally {
+          client.release();
+        }
+        
+      } catch (error) {
+        console.error(`❌ Failed to process session ${session.id}:`, error);
+        failedSessions.push({
+          id: session.id,
+          error: error.message
+        });
+      }
+    }
+    
+    res.json({
+      success: true,
+      message: `Processed ${processedSessions.length} sessions, ${failedSessions.length} failed`,
+      processedSessions,
+      failedSessions,
+      totalFound: sessions.data.length
+    });
+    
+  } catch (error) {
+    console.error('❌ [PENDING SESSIONS] Error processing pending sessions:', error);
+    res.status(500).json({ 
+      error: 'Failed to process pending sessions', 
+      details: error.message 
+    });
+  }
+});
+
+// Endpoint to check session processing status and manually process if needed
+app.post('/api/check-session-status', async (req, res) => {
+  try {
+    const { sessionId } = req.body;
+    
+    if (!sessionId) {
+      return res.status(400).json({ error: 'sessionId is required' });
+    }
+    
+    console.log(`🔍 Checking session status: ${sessionId}`);
+    
+    const client = await pool.connect();
+    try {
+      // Check if payment record exists
+      const paymentResult = await client.query(
+        'SELECT id, user_id, amount, status, created_at FROM payments WHERE stripe_session_id = $1',
+        [sessionId]
+      );
+      
+      // Check if packages exist
+      const packagesResult = await client.query(
+        'SELECT id, full_name, program, package, total_lessons, classes_remaining FROM packages WHERE stripe_payment_id = $1',
+        [sessionId]
+      );
+      
+      const status = {
+        sessionId,
+        paymentExists: paymentResult.rows.length > 0,
+        packagesCount: packagesResult.rows.length,
+        packages: packagesResult.rows,
+        payment: paymentResult.rows[0] || null
+      };
+      
+      console.log(`📋 Session status:`, status);
+      
+      res.json({
+        success: true,
+        status: status
+      });
+      
+    } finally {
+      client.release();
+    }
+    
+  } catch (error) {
+    console.error('❌ Error checking session status:', error);
+    res.status(500).json({ 
+      error: 'Failed to check session status', 
       details: error.message 
     });
   }
