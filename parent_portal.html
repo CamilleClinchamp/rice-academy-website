@@ -4767,7 +4767,8 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         currentDate.setHours(0, 0, 0, 0);
         const dayDate = new Date(dateStr);
         // Allow same-day bookings by checking if the date is strictly before today
-        const isPast = dayDate < currentDate;
+        // Use string comparison to avoid timezone issues
+        const isPast = dateStr < currentDate.toISOString().split('T')[0];
         
 
         const isSaved = currentSavedDates.includes(dateStr);
@@ -5212,18 +5213,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             // Add event listeners to the animation object
             animation.addEventListener('data_failed', (error) => {
               console.error('Failed to load Lottie animation:', error);
-              // Fallback: show a simple lock icon with styling
-              bookedAnimationEl.innerHTML = '🔒';
-              const isMobile = window.innerWidth <= 768;
-              bookedAnimationEl.style.cssText += `
-                font-size: ${isMobile ? '16px' : '32px'};
-                color: #ef4444;
-                background: rgba(255, 255, 255, 0.95);
-                border-radius: 50%;
-                box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-                border: 2px solid #ef4444;
-              `;
-              console.log('🔍 [LOCK DEBUG] Using fallback lock icon for date:', day.dateStr);
+              // Remove the fallback lock icon - only show animated JSON lock
+              bookedAnimationEl.remove();
+              console.log('🔍 [LOCK DEBUG] Removed fallback lock icon for date:', day.dateStr);
             });
             
             animation.addEventListener('data_ready', () => {
@@ -5233,17 +5225,8 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             // Fallback timeout to ensure lock icon is always visible
             setTimeout(() => {
               if (bookedAnimationEl.innerHTML === '') {
-                console.log('🔍 [LOCK DEBUG] Lottie animation timeout, using fallback for date:', day.dateStr);
-                bookedAnimationEl.innerHTML = '🔒';
-                const isMobile = window.innerWidth <= 768;
-                bookedAnimationEl.style.cssText += `
-                  font-size: ${isMobile ? '16px' : '32px'};
-                  color: #ef4444;
-                  background: rgba(255, 255, 255, 0.95);
-                  border-radius: 50%;
-                  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-                  border: 2px solid #ef4444;
-                `;
+                console.log('🔍 [LOCK DEBUG] Lottie animation timeout, removing fallback for date:', day.dateStr);
+                bookedAnimationEl.remove();
               }
             }, 1000);
           } else {
@@ -5389,8 +5372,10 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
     }
 
     function handleNewCalendarDateClick(day) {
-      // Don't allow clicking on past dates
-      if (day.isPast) {
+      // Don't allow clicking on past dates (but allow today)
+      const todayStr = new Date().toISOString().split('T')[0];
+      const isToday = day.dateStr === todayStr;
+      if (day.isPast && !isToday) {
         console.log("🔍 [DATE CLICK DEBUG] Past date clicked - not allowing access to class information");
         return;
       }
