@@ -8062,18 +8062,75 @@ app.post('/api/login', async (req, res) => {
 // Removed duplicate coach login endpoint - using the main one above
 
 app.post('/api/logout', (req, res) => {
+  console.log('🔍 [LOGOUT] Logout request received');
+  console.log('🔍 [LOGOUT] Session ID:', req.sessionID);
+  console.log('🔍 [LOGOUT] Session exists:', !!req.session);
+  
+  // Clear session data first
+  if (req.session) {
+    req.session.user = null;
+    req.session.adminSession = null;
+    req.session.coachSession = null;
+    console.log('🔍 [LOGOUT] Session data cleared');
+  }
+  
+  // Destroy session with better error handling
   req.session.destroy((err) => { 
     if (err) {
-      console.error('Failed to destroy session during logout:', err);
-      return res.status(500).send('Could not log out.');
+      console.error('❌ [LOGOUT] Failed to destroy session during logout:', err);
+      console.error('❌ [LOGOUT] Error details:', {
+        message: err.message,
+        code: err.code,
+        stack: err.stack
+      });
+      
+      // Even if session destruction fails, clear the cookie
+      res.clearCookie('sid');
+      res.clearCookie('connect.sid');
+      
+      return res.status(200).json({ 
+        message: 'Logged out (session cleanup may be incomplete)',
+        error: err.message 
+      });
     }
-    res.status(200).send('Logged out');
+    
+    console.log('✅ [LOGOUT] Session destroyed successfully');
+    res.status(200).json({ message: 'Logged out successfully' });
   });
 });
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'Server is running' });
+});
+
+// Session health check endpoint
+app.get('/api/session-health', (req, res) => {
+  const health = {
+    timestamp: new Date().toISOString(),
+    sessionStore: {
+      connected: !!sessionStore.client,
+      clientAvailable: !!sessionStore.client,
+      ready: sessionStoreReady,
+      type: sessionStore.constructor.name
+    },
+    session: {
+      id: req.sessionID,
+      exists: !!req.session,
+      keys: req.session ? Object.keys(req.session) : []
+    },
+    environment: {
+      nodeEnv: process.env.NODE_ENV,
+      forceHttps: process.env.FORCE_HTTPS,
+      cookieDomain: process.env.COOKIE_DOMAIN
+    },
+    cookies: {
+      header: req.headers.cookie,
+      parsed: req.cookies
+    }
+  };
+  
+  res.json(health);
 });
 
 // Configure multer for file uploads
