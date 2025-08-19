@@ -2683,18 +2683,57 @@
         console.log('🔍 [Cart Checkout] State currentUser:', state.currentUser);
         
         // Create a combined checkout session for all cart items
-        const lineItems = cart.map(item => ({
-          price_data: {
-            currency: 'usd',
-            product: getProductId(item.program, item.packageName),
-            unit_amount: Math.round(parseFloat(item.planPrice || 0) * 100), // Convert to cents
-            product_data: {
-              name: `${item.program} - ${item.packageName}`,
-              description: `${item.program} package for ${item.studentName}`
-            }
-          },
-          quantity: item.quantity || 1
-        })).filter(item => item.price_data.product); // Remove items without valid product IDs
+        const lineItems = cart.map(item => {
+          const unitPrice = parseFloat(item.planPrice || 0) / (item.quantity || 1);
+          const unitAmount = Math.round(unitPrice * 100);
+          const productId = getProductId(item.program, item.packageName);
+          
+          console.log('🔍 [DEBUG] Cart item:', {
+            program: item.program,
+            packageName: item.packageName,
+            planPrice: item.planPrice,
+            quantity: item.quantity,
+            unitPrice: unitPrice,
+            unitAmount: unitAmount,
+            productId: productId
+          });
+          
+          return {
+            price_data: {
+              currency: 'usd',
+              product: productId,
+              unit_amount: unitAmount // Convert to cents per unit
+            },
+            quantity: item.quantity || 1
+          };
+        }).filter(item => {
+          const hasProduct = item.price_data.product;
+          if (!hasProduct) {
+            console.log('🔍 [DEBUG] Filtering out item without product ID:', item);
+          }
+          return hasProduct;
+        }); // Remove items without valid product IDs
+        
+        // Calculate the subtotal
+        const subtotal = cart.reduce((sum, item) => sum + parseFloat(item.planPrice || 0), 0);
+        
+        // Calculate the processing fee
+        const stripeFee = Math.round((subtotal * 0.029 + 0.30) * 100); // Convert to cents
+        
+        // Add processing fee as a separate line item
+        if (stripeFee > 0) {
+          lineItems.push({
+            price_data: {
+              currency: 'usd',
+              product_data: {
+                name: 'Processing Fee',
+                description: 'Stripe processing fee (2.9% + $0.30)'
+              },
+              unit_amount: stripeFee
+            },
+            quantity: 1
+          });
+        }
         
         console.log('🔍 [Cart Checkout] Line items:', lineItems);
         
@@ -2754,28 +2793,29 @@
     }
     
                      function getProductId(program, packageName) {
-         // Map program and package to product ID using Stripe product IDs
-         const productMap = {
-           'High Performance': {
-             '5 Credits': 'prod_1Rl07TRwmEclK3zKETgLDa8v',
-             '4 Credits': 'prod_1RmIqjRwmEclK3zKDjZ80wov',
-             '2 Credits': 'prod_1Rl06FRwmEclK3zKNAhmD1IC',
-             'Single day': 'prod_1RgIFyRwmEclK3zKUiCAwiDI'
-           },
-           'Kids Camp': {
-             '3 classes/week': 'prod_1Rl08XRwmEclK3zKGoycEQev',
-             'Single day': 'prod_1RgIGhRwmEclK3zKHUoEg54B'
-           },
-           'Adult Clinic': {
-             'Adult Clinic': 'prod_1RgIGVRwmEclK3zKtNJavcXJ'
-         },
-           'Private': {
-             'Private': 'prod_1RhcHFRwmEclK3zKxIzrZlwb'
-           },
-           'Red Ball': {
-             'Red Ball': 'prod_1RgIGVRwmEclK3zKtNJavcXJ' // Using same product as Adult Clinic for now
-           }
-         };
+                   // Map program and package to product ID using Stripe product IDs
+          const productMap = {
+            'High Performance': {
+              '5 Credits': 'prod_SbVGOkyiFHZGx6',
+              '4 Credits': 'prod_SbVESvxdaHiyLQ',
+              '2 Credits': 'prod_SbVESvxdaHiyLQ', // Using 4 Credits product for now
+              'Single day': 'prod_SbVGu0vkOdb0CZ'
+            },
+            'Kids Camp': {
+              '3 classes/week': 'prod_SbVG8mVzhWBwoW',
+              'Single day': 'prod_SbVGu0vkOdb0CZ' // Using Single Day Drop-in product
+            },
+            'Adult Clinic': {
+              'Adult Clinic': 'prod_SbVH1ovJQ1Nl30'
+          },
+            'Private': {
+              'Private': 'prod_SbW198ekOyaQyR'
+            },
+            'Red Ball': {
+              'Red Ball': 'prod_SbVG8mVzhWBwoW', // 3 Credits Red Ball
+              'Single day': 'prod_SbVHZEGgnTYJ6E' // Red Ball single day drop in
+            }
+          };
          
          // Extract base program name from specific program name
          let baseProgram = program;
@@ -2791,12 +2831,45 @@
            baseProgram = 'Red Ball';
          }
          
+         // Clean up package name to remove common suffixes
+         let cleanPackageName = packageName;
+         if (packageName.includes(' - Day Pass')) {
+           cleanPackageName = packageName.replace(' - Day Pass', '');
+         }
+         
          console.log('🔍 [DEBUG] getProductId called with:', { program, packageName });
          console.log('🔍 [DEBUG] Base program extracted:', baseProgram);
          console.log('🔍 [DEBUG] Available programs:', Object.keys(productMap));
          console.log('🔍 [DEBUG] Available packages for', baseProgram + ':', productMap[baseProgram] ? Object.keys(productMap[baseProgram]) : 'Program not found');
-         const result = productMap[baseProgram]?.[packageName] || null;
-         console.log('🔍 [DEBUG] getProductId result:', result);
+         console.log('🔍 [DEBUG] Clean package name:', cleanPackageName);
+         
+         let result = productMap[baseProgram]?.[packageName] || productMap[baseProgram]?.[cleanPackageName] || null;
+         
+         // Fallback mappings for common variations
+         if (!result) {
+           console.log('🔍 [DEBUG] No exact match found, trying fallback mappings...');
+           
+           if (baseProgram === 'High Performance') {
+             if (packageName.includes('Single') || packageName.includes('Day') || packageName.includes('Drop')) {
+               result = productMap[baseProgram]['Single day'];
+               console.log('🔍 [DEBUG] Using High Performance Single day fallback');
+             } else if (packageName.includes('4') || packageName.includes('Four')) {
+               result = productMap[baseProgram]['4 Credits'];
+               console.log('🔍 [DEBUG] Using High Performance 4 Credits fallback');
+             } else if (packageName.includes('5') || packageName.includes('Five')) {
+               result = productMap[baseProgram]['5 Credits'];
+               console.log('🔍 [DEBUG] Using High Performance 5 Credits fallback');
+             } else if (packageName.includes('2') || packageName.includes('Two')) {
+               result = productMap[baseProgram]['2 Credits'];
+               console.log('🔍 [DEBUG] Using High Performance 2 Credits fallback');
+             }
+           } else if (baseProgram === 'Red Ball') {
+             result = productMap['Adult Clinic']['Adult Clinic'];
+             console.log('🔍 [DEBUG] Using Adult Clinic fallback for Red Ball');
+           }
+         }
+         
+         console.log('🔍 [DEBUG] getProductId final result:', result);
          return result;
        }
 
