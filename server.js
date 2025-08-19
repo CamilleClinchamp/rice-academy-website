@@ -1592,16 +1592,16 @@ async function handleCheckoutSessionCompleted(session) {
               program: item.program,
               packageDescription: item.packageName,
               packagePrice: item.planPrice,
-              packageDuration: item.totalLessons || 1,
-              totalLessons: item.totalLessons || 1,
+              packageDuration: (item.totalLessons || 1) * (item.quantity || 1),
+              totalLessons: (item.totalLessons || 1) * (item.quantity || 1),
               packageId: item.id,
               packageName: item.packageName,
               programName: item.program,
               attendeeName: item.studentName,
-              lessonCount: item.totalLessons || 1,
+              lessonCount: (item.totalLessons || 1) * (item.quantity || 1),
               pricePerDay: item.planPrice,
               stripePriceId: item.stripePriceId,
-              quantity: 1,
+              quantity: item.quantity || 1,
               totalPrice: item.planPrice,
             }
           });
@@ -12555,6 +12555,43 @@ app.post('/api/create-cart-checkout-session', async (req, res) => {
   } catch (error) {
     console.error('[create-cart-checkout-session] Error:', error);
     res.status(500).json({ error: 'Failed to create checkout session', details: error.message });
+  }
+});
+
+// ---- Manual Session Processing Endpoint ----
+
+// POST /api/manual-process-session - Manually process a Stripe session
+app.post('/api/manual-process-session', async (req, res) => {
+  try {
+    const { sessionId } = req.body;
+    
+    if (!sessionId) {
+      return res.status(400).json({ error: 'Session ID is required' });
+    }
+    
+    console.log(`🔧 [Manual Processing] Processing session: ${sessionId}`);
+    
+    // Retrieve the session from Stripe
+    const session = await stripe.checkout.sessions.retrieve(sessionId, {
+      expand: ['line_items']
+    });
+    
+    console.log(`🔧 [Manual Processing] Retrieved session:`, {
+      id: session.id,
+      status: session.status,
+      amount_total: session.amount_total,
+      metadata: session.metadata
+    });
+    
+    // Process the session as if it was a webhook
+    await handleCheckoutSessionCompleted(session);
+    
+    console.log(`✅ [Manual Processing] Successfully processed session: ${sessionId}`);
+    res.json({ success: true, message: 'Session processed successfully' });
+    
+  } catch (error) {
+    console.error(`❌ [Manual Processing] Error processing session:`, error);
+    res.status(500).json({ error: error.message });
   }
 });
 
