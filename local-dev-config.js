@@ -6,7 +6,7 @@ const config = {
   PRODUCTION_API_URL: 'https://rice-academy-website-1.onrender.com',
   
   // Local development settings
-  LOCAL_PORT: 3000,
+  LOCAL_PORT: 3001, // Changed from 3000 to avoid conflicts
   
   // Environment detection
   isDevelopment: process.env.NODE_ENV === 'development' || !process.env.NODE_ENV,
