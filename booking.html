@@ -107,6 +107,211 @@
     .scrollbar-thin::-webkit-scrollbar-thumb:hover {
       background: #94a3b8;
     }
+
+    /* Mobile Calendar Styles for Tutorial */
+    .mobile-calendar-day {
+      min-height: 85px;
+      padding: 10px 4px;
+      min-width: 40px;
+      width: 100%;
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .mobile-calendar-day.disabled {
+      color: #9ca3af;
+      cursor: not-allowed;
+    }
+
+    .mobile-calendar-day.available {
+      color: #374151;
+    }
+
+    .mobile-calendar-day.selected {
+      background: rgba(0, 122, 255, 0.3) !important;
+      color: white;
+    }
+
+    .mobile-calendar-day .date-number {
+      font-size: 16px;
+      margin-bottom: 32px;
+      font-weight: 500;
+      line-height: 1;
+    }
+
+    .mobile-class-indicators {
+      display: flex;
+      flex-direction: column;
+      flex-wrap: nowrap;
+      gap: 2px;
+      justify-content: center;
+      align-items: center;
+      max-width: 80%;
+      min-height: 14px;
+      padding: 2px;
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 5;
+      overflow: hidden;
+    }
+
+    .mobile-class-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      margin: 0px;
+      display: block;
+      position: relative;
+      z-index: 6;
+    }
+
+    /* Color coding for mobile class dots */
+    .mobile-class-dot.type-performance {
+      background: #3b82f6;
+    }
+
+    .mobile-class-dot.type-red-ball {
+      background: #ef4444;
+    }
+
+    .mobile-class-dot.type-private {
+      background: #8b5cf6;
+    }
+
+    .mobile-class-dot.type-adult {
+      background: #ffcc00;
+    }
+
+    .mobile-class-dot.type-default {
+      background: #6b7280;
+    }
+
+    /* Mobile Calendar Legend for Tutorial */
+    .mobile-calendar-legend-tutorial {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      padding: 12px 16px;
+      margin: 12px 4px 8px 4px;
+      font-size: 12px;
+      background: #f8fafc;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      flex-wrap: wrap;
+      max-width: 100%;
+    }
+
+    .mobile-legend-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      background: white;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      transition: all 0.15s ease-in-out;
+      position: relative;
+      text-align: center;
+      min-width: 70px;
+      max-width: 80px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      flex-shrink: 0;
+    }
+
+    .mobile-legend-item .legend-text {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 2px;
+    }
+
+    .mobile-legend-item .legend-text span {
+      font-size: 10px;
+      line-height: 1.2;
+      display: block;
+      font-weight: 500;
+      color: #374151;
+    }
+
+    .mobile-legend-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      min-width: 14px !important;
+      min-height: 14px !important;
+      border: 2px solid rgba(255, 255, 255, 0.8);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+    }
+
+    .mobile-legend-dot.adult-clinics {
+      background: #ffcc00 !important;
+    }
+
+    .mobile-legend-dot.high-performance {
+      background: #3b82f6 !important;
+    }
+
+    .mobile-legend-dot.red-ball {
+      background: #ef4444 !important;
+    }
+
+    /* Hide mobile calendar on desktop */
+    @media (min-width: 768px) {
+      .mobile-calendar-legend-tutorial {
+        display: none !important;
+      }
+    }
+
+    /* Ensure mobile calendar is visible on mobile */
+    @media (max-width: 767px) {
+      .mobile-calendar-legend-tutorial {
+        display: flex !important;
+      }
+    }
+
+    /* Extra small screens - make legend even more compact */
+    @media (max-width: 480px) {
+      .mobile-calendar-legend-tutorial {
+        gap: 4px;
+        padding: 10px 12px;
+        margin: 8px 2px 6px 2px;
+      }
+      
+      .mobile-legend-item {
+        min-width: 60px;
+        max-width: 70px;
+        padding: 6px 8px;
+        gap: 4px;
+      }
+      
+      .mobile-legend-item .legend-text span {
+        font-size: 9px;
+        line-height: 1.1;
+      }
+      
+      .mobile-legend-dot {
+        width: 12px;
+        height: 12px;
+        min-width: 12px !important;
+        min-height: 12px !important;
+      }
+    }
     
     /* Smooth transitions for cart modal */
     .cart-modal-transition {
@@ -120,6 +325,128 @@
     
     .btn-hover-effect:hover {
       transform: translateY(-1px);
+    }
+
+    /* Quantity selection animations */
+    .quantity-input-animation {
+      animation: pulse 0.3s ease-in-out;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+
+    .quick-quantity-btn {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .quick-quantity-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+    }
+
+    .quick-quantity-btn.active {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.25);
+    }
+
+    /* Gradient text effect */
+    .gradient-text {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Floating animation for icons */
+    .floating-icon {
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    /* Calendar styles matching parent portal */
+    .calendar-day {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 0.5rem 0.25rem 1rem 0.25rem;
+      min-height: 90px;
+      overflow: visible;
+      aspect-ratio: 1;
+    }
+
+    .calendar-day .date-number {
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+      font-size: 0.875rem;
+    }
+
+    /* Simple, elegant class indicator for desktop */
+    .simple-class-indicator {
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      max-width: 90%;
+      transition: all 0.3s ease;
+    }
+
+    .calendar-day:hover .simple-class-indicator {
+      transform: translateX(-50%) scale(1.02);
+    }
+
+    /* Individual class item */
+    .class-item {
+      font-size: 0.65rem;
+      font-weight: 500;
+      padding: 3px 8px;
+      border-radius: 6px;
+      color: white;
+      text-align: center;
+      white-space: nowrap;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(4px);
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Elegant color coding for class types */
+    .class-item.type-performance {
+      background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+    }
+
+    .class-item.type-red-ball {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    }
+
+    .class-item.type-private {
+      background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+    }
+
+    .class-item.type-adult {
+      background: linear-gradient(135deg, #ffcc00 0%, #e6b800 100%);
+    }
+
+    .class-item.type-default {
+      background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+    }
+
+    /* Hover effects for better interactivity */
+    .class-item:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
     }
   </style>
 </head>
@@ -256,8 +583,16 @@
 
   <div id="app" class="max-w-3xl mx-auto backdrop-blur-md bg-white/90 shadow-xl rounded-2xl overflow-hidden border border-gray-200 mt-20 mb-16">
     <div class="p-8 md:p-12">
-      <h1 class="text-4xl font-bold text-center text-gray-800 mb-8">Book a Tennis Session Today</h1>
-      <p class="text-lg text-center text-gray-600 mb-10">Book your tennis lesson or clinic today</p>
+      <div class="text-center mb-8">
+        <h1 class="text-4xl font-bold text-gray-800 mb-4">Book a Tennis Session Today</h1>
+        <p class="text-lg text-gray-600 mb-6">Book your tennis lesson or clinic today</p>
+        <button id="tutorial-btn" class="inline-flex items-center space-x-2 bg-blue-100 hover:bg-blue-200 text-blue-700 px-4 py-2 rounded-lg transition-all duration-200 text-sm font-medium">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+          <span>How it works</span>
+        </button>
+      </div>
 
       <!-- Step 1: Name -->
       <div id="step-1" class="animate-fadeIn">
@@ -283,7 +618,7 @@
 
       <!-- Step 2: Class Type -->
       <div id="step-2" class="hidden animate-fadeIn">
-        <h2 class="text-2xl font-semibold text-gray-700 mb-6">Select Class Type & Quantity</h2>
+        <h2 class="text-2xl font-semibold text-gray-700 mb-6">Select Class Type</h2>
         <div id="class-selection-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <!-- Classes will be dynamically loaded here -->
           <div class="flex items-center justify-center py-8">
@@ -314,8 +649,99 @@
         </div>
       </div>
 
-      <!-- Step 4: Contact Info -->
-      <form id="step-4" class="hidden animate-fadeIn">
+      <!-- Step 4: Quantity Selection -->
+      <div id="step-4" class="hidden animate-fadeIn">
+        <div class="text-center mb-8">
+          <h2 class="text-3xl font-bold text-gray-800 mb-2">Select Quantity</h2>
+          <p class="text-gray-600">Choose how many credits you'd like to purchase</p>
+        </div>
+
+        <!-- Package Summary Card -->
+        <div class="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl p-6 mb-8 border border-blue-100 shadow-sm">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+              <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center">
+                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+              </div>
+              <div>
+                <h3 class="text-xl font-bold text-gray-800" id="package-name-display">${state.classType}</h3>
+                <p class="text-gray-600" id="package-option-display">${state.selectedOption || 'Standard Package'}</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <p class="text-sm text-gray-500 font-medium">Base Price</p>
+              <p class="text-2xl font-bold text-gray-800" id="base-price-display">$0.00</p>
+              <p class="text-xs text-gray-500">per credit</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quantity Selector -->
+        <div class="bg-white rounded-2xl p-6 mb-6 border border-gray-200 shadow-lg">
+          <div class="text-center mb-4">
+            <h3 class="text-lg font-semibold text-gray-800 mb-1">How many credits?</h3>
+            <p class="text-sm text-gray-600">Select the quantity you'd like to purchase</p>
+          </div>
+          
+          <div class="flex items-center justify-center space-x-4 mb-6">
+            <button type="button" id="quantity-minus" 
+                    class="w-10 h-10 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center transition-all duration-200 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed">
+              <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path>
+              </svg>
+            </button>
+            
+            <div class="relative">
+              <input type="number" id="quantity-input" value="1" min="1" max="10" 
+                     class="w-20 h-12 text-center border-2 border-gray-200 rounded-lg text-2xl font-bold text-gray-800 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 transition-all duration-200">
+              <div class="absolute -bottom-6 left-1/2 transform -translate-x-1/2">
+                <span class="text-xs text-gray-500 font-medium">credits</span>
+              </div>
+            </div>
+            
+            <button type="button" id="quantity-plus" 
+                    class="w-10 h-10 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center transition-all duration-200 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed">
+              <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Quick Selection Buttons -->
+          <div class="grid grid-cols-5 gap-2">
+            <button type="button" class="quick-quantity-btn px-3 py-2 bg-gray-100 hover:bg-blue-100 border-2 border-transparent hover:border-blue-300 rounded-lg transition-all duration-200 text-sm font-medium" data-quantity="1">1</button>
+            <button type="button" class="quick-quantity-btn px-3 py-2 bg-gray-100 hover:bg-blue-100 border-2 border-transparent hover:border-blue-300 rounded-lg transition-all duration-200 text-sm font-medium" data-quantity="2">2</button>
+            <button type="button" class="quick-quantity-btn px-3 py-2 bg-gray-100 hover:bg-blue-100 border-2 border-transparent hover:border-blue-300 rounded-lg transition-all duration-200 text-sm font-medium" data-quantity="3">3</button>
+            <button type="button" class="quick-quantity-btn px-3 py-2 bg-gray-100 hover:bg-blue-100 border-2 border-transparent hover:border-blue-300 rounded-lg transition-all duration-200 text-sm font-medium" data-quantity="5">5</button>
+            <button type="button" class="quick-quantity-btn px-3 py-2 bg-gray-100 hover:bg-blue-100 border-2 border-transparent hover:border-blue-300 rounded-lg transition-all duration-200 text-sm font-medium" data-quantity="10">10</button>
+          </div>
+        </div>
+
+        <!-- Total Amount -->
+        <div class="mt-8 p-5 bg-blue-50 rounded-xl border border-blue-100">
+          <p class="text-gray-700">
+            Total Amount: <strong id="quantity-total-amount">$0.00</strong> (includes 2.9% + $0.30 card fee)
+          </p>
+        </div>
+        
+        <!-- Navigation -->
+        <div class="flex justify-between items-center">
+          <button id="back-step-4" class="text-gray-600 hover:text-gray-800 font-medium transition-colors duration-200">
+            Back
+          </button>
+          <button id="next-step-4" class="flex items-center space-x-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white px-8 py-3 rounded-xl text-lg font-semibold transition-all duration-200 transform hover:scale-105 shadow-lg mt-2">
+            <span>Continue</span>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 5: Contact Info -->
+      <form id="step-5" class="hidden animate-fadeIn">
         <h2 class="text-2xl font-semibold text-gray-700 mb-6">Contact Information</h2>
         <div class="space-y-5">
           <div>
@@ -330,21 +756,15 @@
                    class="w-full px-5 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                    required/>
           </div>
-
-        </div>
-        <div class="mt-8 p-5 bg-blue-50 rounded-xl border border-blue-100">
-          <p class="text-gray-700">
-            Total Amount: <strong id="total-amount">$0.00</strong> (includes 2.9% + $0.30 card fee)
-          </p>
         </div>
         <div class="flex justify-between mt-8">
-          <button type="button" id="back-step-4" class="text-gray-600 hover:text-gray-800 font-medium">Back</button>
+          <button type="button" id="back-step-5" class="text-gray-600 hover:text-gray-800 font-medium">Back</button>
           <div class="flex space-x-2 sm:space-x-3">
             <button type="button" id="add-to-cart-btn" class="bg-blue-600 text-white px-3 sm:px-6 py-2.5 sm:py-3 rounded-lg text-sm sm:text-lg font-semibold hover:bg-blue-700 transition-all">
               Add to Cart
             </button>
-            <button type="submit" class="bg-green-600 text-white px-3 sm:px-6 py-2.5 sm:py-3 rounded-lg text-sm sm:text-lg font-semibold hover:bg-green-700 transition-all">
-              Proceed to Payment
+            <button type="button" id="proceed-to-cart-btn" class="bg-green-600 text-white px-3 sm:px-6 py-2.5 sm:py-3 rounded-lg text-sm sm:text-lg font-semibold hover:bg-green-700 transition-all">
+              Proceed to Cart
             </button>
           </div>
         </div>
@@ -367,12 +787,12 @@
       selectedStudentId: null, // Added to store the ID of the selected student
       // selectedStudentName: "", // We can use state.name for this
       selectedStudentSource: 'input', // Added to track if name is from input or selection
-      privatePrice: 80,
-      adultDailyPrice: 25,
+              privatePrice: 80,
+              adultDailyPrice: 25,
       highPerformanceOptions: [
-        { label: "2 Classes / Week", price: 70, daily: 35 },
-        { label: "4 Classes / Week", price: 136, daily: 34 },
-        { label: "5 Classes / Week", price: 150, daily: 30 },
+        { label: "2 Credits", price: 70, daily: 35 },
+        { label: "4 Credits", price: 136, daily: 34 },
+        { label: "5 Credits", price: 150, daily: 30 },
         { label: "Single day", price: 40, daily: 40 }
       ],
       kidsCampOptions: [
@@ -415,8 +835,8 @@
 
       // Create buttons for each class
       state.offerClasses.forEach(classItem => {
-        const container = document.createElement('div');
-        container.className = 'border-2 border-gray-200 rounded-lg p-4 hover:border-blue-300 hover:bg-gray-50 transition-all';
+        const button = document.createElement('button');
+        button.className = 'px-5 py-4 rounded-lg border-2 border-gray-200 hover:border-blue-300 hover:bg-gray-50 text-left';
         
         // Set data attributes based on class name
         let packageId, price, description, duration;
@@ -453,118 +873,84 @@
             duration = '60';
         }
 
-        container.setAttribute('data-class', classItem.class_name);
-        container.setAttribute('data-package-id', packageId);
-        container.setAttribute('data-price', price);
-        container.setAttribute('data-description', description);
-        container.setAttribute('data-duration', duration);
+        button.setAttribute('data-class', classItem.class_name);
+        button.setAttribute('data-package-id', packageId);
+        button.setAttribute('data-price', price);
+        button.setAttribute('data-description', description);
+        button.setAttribute('data-duration', duration);
         
-        container.innerHTML = `
-          <div class="flex justify-between items-center mb-3">
-            <span class="font-medium text-lg">${classItem.class_name}</span>
-            <span class="text-gray-600 text-sm">$${price}</span>
-          </div>
-          <p class="text-sm text-gray-500 mb-4">${description}</p>
-          <div class="flex items-center justify-between">
-            <div class="flex items-center space-x-2">
-              <label class="text-sm font-medium text-gray-700">Quantity:</label>
-              <div class="flex items-center border border-gray-300 rounded-lg">
-                <button type="button" class="quantity-btn minus px-3 py-1 text-gray-600 hover:bg-gray-100 rounded-l-lg transition-colors" data-class="${classItem.class_name}">-</button>
-                <input type="number" class="quantity-input w-12 text-center border-0 focus:ring-0 text-sm" value="1" min="1" max="10" data-class="${classItem.class_name}">
-                <button type="button" class="quantity-btn plus px-3 py-1 text-gray-600 hover:bg-gray-100 rounded-r-lg transition-colors" data-class="${classItem.class_name}">+</button>
-              </div>
-            </div>
-            <button type="button" class="select-class-btn px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium" data-class="${classItem.class_name}">
-              Select
-            </button>
-          </div>
-        `;
+        button.innerHTML = `<span class="font-medium">${classItem.class_name}</span>`;
         
-        // Add click event listener for the select button
-        const selectBtn = container.querySelector('.select-class-btn');
-        selectBtn.addEventListener('click', () => {
-          const quantityInput = container.querySelector('.quantity-input');
-          const selectedQuantity = parseInt(quantityInput.value) || 1;
-          
+        // Add click event listener
+        button.addEventListener('click', () => {
+            console.log('🔍 [CLASS SELECTION DEBUG] Clicked on class:', classItem.class_name);
+            console.log('🔍 [CLASS SELECTION DEBUG] Previous state.classType:', state.classType);
+            
           state.classType = classItem.class_name;
-          state.selectedQuantity = selectedQuantity;
           state.packageId = packageId;
           state.packagePrice = price;
           state.packageDescription = classItem.class_name;
           state.packageDuration = duration;
+            
+            console.log('🔍 [CLASS SELECTION DEBUG] New state.classType:', state.classType);
+            console.log('🔍 [CLASS SELECTION DEBUG] New state.packagePrice:', state.packagePrice);
           
           // Reset selectedOption when changing class type
           state.selectedOption = "";
           
-          // Calculate totalLessons based on package type and quantity
-          let baseLessons = 1;
+          // Calculate totalLessons based on package type
           if (classItem.class_name === "High Performance") {
             if (state.packageDescription.includes("2 classes/week") || state.packageDescription.includes("2/wk")) {
-              baseLessons = 8; // 2 classes/week * 4 weeks
+              state.totalLessons = 8; // 2 classes/week * 4 weeks
             } else if (state.packageDescription.includes("4 classes/week") || state.packageDescription.includes("4/wk")) {
-              baseLessons = 16; // 4 classes/week * 4 weeks
+              state.totalLessons = 16; // 4 classes/week * 4 weeks
             } else if (state.packageDescription.includes("5 classes/week") || state.packageDescription.includes("5/wk")) {
-              baseLessons = 20; // 5 classes/week * 4 weeks
+              state.totalLessons = 20; // 5 classes/week * 4 weeks
             } else if (state.packageDescription.includes("Day Pass") || state.packageDescription.includes("Single Day")) {
-              baseLessons = 1;
+              state.totalLessons = 1;
             } else {
-              baseLessons = parseInt(state.packageDuration) || 1;
+              state.totalLessons = parseInt(state.packageDuration) || 1;
             }
           } else if (classItem.class_name === "Kids Camp") {
             if (state.packageDescription.includes("3 classes/week") || state.packageDescription.includes("Monthly (3/wk)")) {
-              baseLessons = 12; // 3 classes/week * 4 weeks
+              state.totalLessons = 12; // 3 classes/week * 4 weeks
             } else if (state.packageDescription.includes("Day Pass") || state.packageDescription.includes("Single Day")) {
-              baseLessons = 1;
+              state.totalLessons = 1;
             } else {
-              baseLessons = parseInt(state.packageDuration) || 1;
+              state.totalLessons = parseInt(state.packageDuration) || 1;
             }
           } else if (classItem.class_name === "Adult Clinic") {
-            baseLessons = 1; // Assuming day pass
+            state.totalLessons = 1; // Assuming day pass
           } else if (classItem.class_name === "Privates") {
-            baseLessons = 1;
+            state.totalLessons = 1;
           } else {
-            baseLessons = parseInt(state.packageDuration) || 1;
+            state.totalLessons = parseInt(state.packageDuration) || 1;
           }
-          
-          state.totalLessons = baseLessons * selectedQuantity;
           
           updateStep();
         });
         
-        // Add quantity button event listeners
-        const minusBtn = container.querySelector('.minus');
-        const plusBtn = container.querySelector('.plus');
-        const quantityInput = container.querySelector('.quantity-input');
-        
-        minusBtn.addEventListener('click', (e) => {
-          e.preventDefault();
-          const currentValue = parseInt(quantityInput.value) || 1;
-          if (currentValue > 1) {
-            quantityInput.value = currentValue - 1;
-          }
-        });
-        
-        plusBtn.addEventListener('click', (e) => {
-          e.preventDefault();
-          const currentValue = parseInt(quantityInput.value) || 1;
-          if (currentValue < 10) {
-            quantityInput.value = currentValue + 1;
-          }
-        });
-        
-        quantityInput.addEventListener('input', () => {
-          const value = parseInt(quantityInput.value) || 1;
-          if (value < 1) quantityInput.value = 1;
-          if (value > 10) quantityInput.value = 10;
-        });
-        
-        classGrid.appendChild(container);
+        classGrid.appendChild(button);
       });
     }
 
     function updateStep() {
       document.querySelectorAll("[id^='step-']").forEach(el => el.classList.add("hidden"));
       document.getElementById(`step-${state.step}`).classList.remove("hidden");
+
+      // Show/hide header based on step
+      const header = document.querySelector('h1');
+      const subtitle = document.querySelector('p');
+      
+      if (state.step === 4) {
+        // Hide header and subtitle for quantity selection step
+        if (header) header.style.display = 'none';
+        if (subtitle) subtitle.style.display = 'none';
+      } else {
+        // Show header and subtitle for all other steps
+        if (header) header.style.display = 'block';
+        if (subtitle) subtitle.style.display = 'block';
+      }
 
       const nameInput = document.getElementById("name");
       const studentDropdownArea = document.getElementById("student-selection-dropdown-area");
@@ -866,37 +1252,25 @@
             createClassButtons();
             // Highlight selected class if any
             if (state.classType) {
-              const activeContainer = document.querySelector(`[data-class="${state.classType}"]`);
-              if (activeContainer) {
-                activeContainer.classList.remove("border-gray-200", "hover:border-blue-300", "hover:bg-gray-50");
-                activeContainer.classList.add("border-blue-500", "bg-blue-50");
-                
-                // Update quantity input to show selected quantity
-                const quantityInput = activeContainer.querySelector('.quantity-input');
-                if (quantityInput) {
-                  quantityInput.value = state.selectedQuantity || 1;
-                }
+              const activeBtn = document.querySelector(`[data-class="${state.classType}"]`);
+              if (activeBtn) {
+                activeBtn.classList.remove("border-gray-200", "hover:border-blue-300", "hover:bg-gray-50");
+                activeBtn.classList.add("border-blue-500", "bg-blue-50", "text-blue-800");
               }
             }
           });
         } else {
           // Classes already loaded, just highlight selected class
-          document.querySelectorAll("[data-class]").forEach(container => {
-            container.classList.remove("border-blue-500", "bg-blue-50");
-            container.classList.add("border-gray-200", "hover:border-blue-300", "hover:bg-gray-50");
+          document.querySelectorAll("[data-class]").forEach(btn => {
+            btn.classList.remove("border-blue-500", "bg-blue-50", "text-blue-800");
+            btn.classList.add("border-gray-200", "hover:border-blue-300", "hover:bg-gray-50");
           });
 
           if (state.classType) {
-            const activeContainer = document.querySelector(`[data-class="${state.classType}"]`);
-            if (activeContainer) {
-              activeContainer.classList.remove("border-gray-200", "hover:border-blue-300", "hover:bg-gray-50");
-              activeContainer.classList.add("border-blue-500", "bg-blue-50");
-              
-              // Update quantity input to show selected quantity
-              const quantityInput = activeContainer.querySelector('.quantity-input');
-              if (quantityInput) {
-                quantityInput.value = state.selectedQuantity || 1;
-              }
+            const activeBtn = document.querySelector(`[data-class="${state.classType}"]`);
+            if (activeBtn) {
+              activeBtn.classList.remove("border-gray-200", "hover:border-blue-300", "hover:bg-gray-50");
+              activeBtn.classList.add("border-blue-500", "bg-blue-50", "text-blue-800");
             }
           }
         }
@@ -909,29 +1283,27 @@
 
         if (state.classType === "Privates") {
           // For private lessons, just show the package option without coach selection
-          const totalPrice = state.privatePrice * (state.selectedQuantity || 1);
           planOptions.innerHTML = `
             <div class="p-5 rounded-xl bg-gray-100 border border-gray-200 shadow-sm">
               <div class="flex justify-between items-center">
                 <span class="font-medium text-lg">Private Lesson Package</span>
-                <span class="bg-purple-100 text-purple-800 px-4 py-2 rounded-full font-semibold">$${totalPrice}</span>
+                <span class="bg-purple-100 text-purple-800 px-4 py-2 rounded-full font-semibold">$${state.privatePrice}</span>
               </div>
-              <small class="text-gray-500">$${state.privatePrice.toFixed(2)} per session × ${state.selectedQuantity || 1} sessions</small>
-              <p class="text-sm text-gray-600 mt-2">After purchase, you can request scheduling through the parent portal.</p>
+              <small class="text-gray-500">$${state.privatePrice.toFixed(2)} per session</small>
+              
             </div>
           `;
           // Set selectedOption for Private lessons so the Next button is enabled
           state.selectedOption = "Privates";
         } else if (state.classType === "Red Ball") {
           // For Red Ball, show single session option
-          const totalPrice = 25 * (state.selectedQuantity || 1);
           planOptions.innerHTML = `
             <div class="p-5 rounded-xl bg-gray-100 border border-gray-200 shadow-sm">
               <div class="flex justify-between items-center">
                 <span class="font-medium text-lg">Red Ball Session</span>
-                <span class="bg-purple-100 text-purple-800 px-4 py-2 rounded-full font-semibold">$${totalPrice}</span>
+                <span class="bg-purple-100 text-purple-800 px-4 py-2 rounded-full font-semibold">$25</span>
               </div>
-              <small class="text-gray-500">$25.00 per session × ${state.selectedQuantity || 1} sessions</small>
+              <small class="text-gray-500">$25.00 per session</small>
               <p class="text-sm text-gray-600 mt-2">Red ball tennis for young beginners.</p>
             </div>
           `;
@@ -948,30 +1320,34 @@
                 ? "border-blue-500 bg-blue-50 shadow-lg"
                 : "border-gray-200 hover:border-blue-300 hover:bg-gray-50"
             }`;
-            const totalPrice = option.price * (state.selectedQuantity || 1);
             div.innerHTML = `
               <div class="flex justify-between items-center">
                 <span class="font-medium text-lg">${option.label}</span>
-                <span class="bg-blue-100 text-blue-800 px-4 py-2 rounded-full font-semibold">${'$'}${totalPrice}</span>
+                <span class="bg-blue-100 text-blue-800 px-4 py-2 rounded-full font-semibold">${'$'}${option.price}</span>
               </div>
-              <small class="text-gray-500">${'$'}${option.daily.toFixed(2)} per session × ${state.selectedQuantity || 1} sessions</small>
+              <small class="text-gray-500">${'$'}${option.daily.toFixed(2)} per session</small>
             `;
             div.addEventListener("click", () => {
+                console.log('🔍 [PLAN SELECTION DEBUG] Clicked on option:', option.label);
+                console.log('🔍 [PLAN SELECTION DEBUG] Current state.classType:', state.classType);
+                console.log('🔍 [PLAN SELECTION DEBUG] Current state.selectedOption:', state.selectedOption);
+                
               state.selectedOption = option.label;
+                
+                console.log('🔍 [PLAN SELECTION DEBUG] New state.selectedOption:', state.selectedOption);
               updateStep();
             });
             planOptions.appendChild(div);
           });
 
           if (state.classType === "Adult Clinic") {
-            const totalPrice = state.adultDailyPrice * (state.selectedQuantity || 1);
             planOptions.innerHTML = `
               <div class="p-5 rounded-xl bg-gray-100 border border-gray-200 shadow-sm">
                 <div class="flex justify-between items-center">
                   <span class="font-medium text-lg">Adult Clinic</span>
-                  <span class="bg-purple-100 text-purple-800 px-4 py-2 rounded-full font-semibold">${'$'}${totalPrice}</span>
+                  <span class="bg-purple-100 text-purple-800 px-4 py-2 rounded-full font-semibold">${'$'}${state.adultDailyPrice}</span>
                 </div>
-                <small class="text-gray-500">${'$'}${state.adultDailyPrice.toFixed(2)} per session × ${state.selectedQuantity || 1} sessions</small>
+                <small class="text-gray-500">${'$'}${state.adultDailyPrice.toFixed(2)} per session</small>
               </div>
             `;
           }
@@ -979,9 +1355,53 @@
       }
 
       if (state.step === 4) {
+        // Update the quantity selection step
+        const basePriceDisplay = document.getElementById("base-price-display");
+        const quantityInput = document.getElementById("quantity-input");
+        const quantityTotalAmount = document.getElementById("quantity-total-amount");
+        const packageNameDisplay = document.getElementById("package-name-display");
+        const packageOptionDisplay = document.getElementById("package-option-display");
+        
+        // Update package display
+        packageNameDisplay.textContent = state.classType;
+        packageOptionDisplay.textContent = state.selectedOption || 'Standard Package';
+        
+        // Set the base price display
+        let basePrice = 0;
+        switch (state.classType) {
+          case "Privates":
+            basePrice = state.privatePrice;
+            break;
+          case "High Performance":
+            const hpOpt = state.highPerformanceOptions.find(opt => opt.label === state.selectedOption);
+            basePrice = hpOpt ? hpOpt.price : 0;
+            break;
+          case "Red Ball":
+            basePrice = 25;
+            break;
+          case "Adult Clinic":
+            basePrice = state.adultDailyPrice;
+            break;
+          default:
+            basePrice = 25;
+            break;
+        }
+        
+        basePriceDisplay.textContent = `$${basePrice.toFixed(2)}`;
+        
+        // Set quantity input to current selected quantity
+        quantityInput.value = state.selectedQuantity || 1;
+        
+        // Update total amount and breakdown
+        updateQuantityTotal();
+        
+        // Update quick selection buttons
+        updateQuickSelectionButtons();
+      }
+
+      if (state.step === 5) {
         document.getElementById("email").value = state.email;
         document.getElementById("phone").value = state.phone;
-        document.getElementById("total-amount").textContent = `$${parseFloat(calculateTotal()).toFixed(2)}`;
       }
 
       enableNextButtons();
@@ -1022,6 +1442,52 @@
     function updateTotalAmount() {
       document.getElementById("total-amount").textContent = `$${parseFloat(calculateTotal()).toFixed(2)}`;
     }
+
+    function updateQuantityTotal() {
+      const quantityInput = document.getElementById("quantity-input");
+      const quantityTotalAmount = document.getElementById("quantity-total-amount");
+      
+      if (quantityInput && quantityTotalAmount) {
+        const quantity = parseInt(quantityInput.value) || 1;
+        const basePrice = parseFloat(document.getElementById("base-price-display").textContent.replace('$', '')) || 0;
+        const totalBeforeFees = basePrice * quantity;
+        const processingFee = (totalBeforeFees * 0.029) + 0.30;
+        const totalWithFees = totalBeforeFees + processingFee;
+        
+        // Update total amount
+        quantityTotalAmount.textContent = `$${totalWithFees.toFixed(2)}`;
+      }
+    }
+
+    function updateQuickSelectionButtons() {
+      const currentQuantity = state.selectedQuantity || 1;
+      const quickButtons = document.querySelectorAll('.quick-quantity-btn');
+      
+      quickButtons.forEach(btn => {
+        const btnQuantity = parseInt(btn.dataset.quantity);
+        if (btnQuantity === currentQuantity) {
+          btn.classList.remove('bg-gray-100', 'hover:bg-blue-100', 'border-transparent', 'hover:border-blue-300');
+          btn.classList.add('bg-blue-500', 'text-white', 'border-blue-500');
+        } else {
+          btn.classList.remove('bg-blue-500', 'text-white', 'border-blue-500');
+          btn.classList.add('bg-gray-100', 'hover:bg-blue-100', 'border-transparent', 'hover:border-blue-300');
+        }
+      });
+    }
+
+    function updateButtonStates() {
+      const quantity = state.selectedQuantity || 1;
+      const minusBtn = document.getElementById("quantity-minus");
+      const plusBtn = document.getElementById("quantity-plus");
+      
+      if (minusBtn) {
+        minusBtn.disabled = quantity <= 1;
+      }
+      
+      if (plusBtn) {
+        plusBtn.disabled = quantity >= 10;
+      }
+    }
     
     function enableNextButtons() {
       const nextStep1Button = document.getElementById("next-step-1");
@@ -1032,9 +1498,8 @@
         : "mt-8 w-full py-3 px-6 rounded-lg text-white text-lg font-semibold transition-all bg-gray-400 cursor-not-allowed";
 
       const step2Btn = document.getElementById("next-step-2");
-      const hasClassAndQuantity = state.classType && state.selectedQuantity && state.selectedQuantity > 0;
-      step2Btn.disabled = !hasClassAndQuantity;
-      step2Btn.className = hasClassAndQuantity
+      step2Btn.disabled = !state.classType;
+      step2Btn.className = state.classType
         ? "py-3 px-6 rounded-lg text-white text-lg font-semibold transition-all bg-blue-600 hover:bg-blue-700"
         : "py-3 px-6 rounded-lg text-white text-lg font-semibold transition-all bg-gray-400 cursor-not-allowed";
 
@@ -1105,9 +1570,20 @@
     document.getElementById("next-step-3").addEventListener("click", () => {
       const hasSelection = state.classType === "Adult Clinic" || state.selectedOption;
       if (hasSelection) {
-        state.step = 4;
+        // Skip quantity selection step for High Performance
+        if (state.classType === "High Performance") {
+          state.step = 5; // Go directly to contact info
+          state.selectedQuantity = 1; // Set default quantity
+        } else {
+          state.step = 4; // Go to quantity selection for other classes
+        }
         updateStep();
       }
+    });
+
+    document.getElementById("next-step-4").addEventListener("click", () => {
+      state.step = 5;
+      updateStep();
     });
 
     document.getElementById("back-step-2").addEventListener("click", () => {
@@ -1125,6 +1601,17 @@
       updateStep();
     });
 
+    document.getElementById("back-step-5").addEventListener("click", () => {
+      // For High Performance, go back to step 3 (plan selection)
+      // For other classes, go back to step 4 (quantity selection)
+      if (state.classType === "High Performance") {
+        state.step = 3;
+      } else {
+        state.step = 4;
+      }
+      updateStep();
+    });
+
     document.getElementById("email").addEventListener("input", (e) => {
       state.email = e.target.value;
     });
@@ -1133,14 +1620,89 @@
       state.phone = e.target.value;
     });
 
+    // Quantity controls event listeners
+    document.getElementById("quantity-minus").addEventListener("click", () => {
+      const quantityInput = document.getElementById("quantity-input");
+      const currentValue = parseInt(quantityInput.value) || 1;
+      if (currentValue > 1) {
+        quantityInput.value = currentValue - 1;
+        state.selectedQuantity = currentValue - 1;
+        updateQuantityTotal();
+        updateQuickSelectionButtons();
+        updateButtonStates();
+      }
+    });
+
+    document.getElementById("quantity-plus").addEventListener("click", () => {
+      const quantityInput = document.getElementById("quantity-input");
+      const currentValue = parseInt(quantityInput.value) || 1;
+      if (currentValue < 10) {
+        quantityInput.value = currentValue + 1;
+        state.selectedQuantity = currentValue + 1;
+        updateQuantityTotal();
+        updateQuickSelectionButtons();
+        updateButtonStates();
+      }
+    });
+
+    document.getElementById("quantity-input").addEventListener("input", (e) => {
+      const value = parseInt(e.target.value) || 1;
+      if (value < 1) e.target.value = 1;
+      if (value > 10) e.target.value = 10;
+      state.selectedQuantity = parseInt(e.target.value) || 1;
+      
+      console.log('🔍 [QUANTITY DEBUG] Input changed - New quantity:', state.selectedQuantity);
+      console.log('🔍 [QUANTITY DEBUG] Current state:', {
+        classType: state.classType,
+        selectedOption: state.selectedOption,
+        selectedQuantity: state.selectedQuantity
+      });
+      
+      // Add animation
+      e.target.classList.add('quantity-input-animation');
+      setTimeout(() => e.target.classList.remove('quantity-input-animation'), 300);
+      
+      updateQuantityTotal();
+      updateQuickSelectionButtons();
+      updateButtonStates();
+    });
+
+    // Quick selection buttons
+    document.addEventListener('click', (e) => {
+      if (e.target.classList.contains('quick-quantity-btn')) {
+        const quantity = parseInt(e.target.dataset.quantity);
+        const quantityInput = document.getElementById("quantity-input");
+        quantityInput.value = quantity;
+        state.selectedQuantity = quantity;
+        
+        console.log('🔍 [QUANTITY DEBUG] Quick button clicked - New quantity:', quantity);
+        console.log('🔍 [QUANTITY DEBUG] Current state:', {
+          classType: state.classType,
+          selectedOption: state.selectedOption,
+          selectedQuantity: state.selectedQuantity
+        });
+        
+        // Add animation to input
+        quantityInput.classList.add('quantity-input-animation');
+        setTimeout(() => quantityInput.classList.remove('quantity-input-animation'), 300);
+        
+        updateQuantityTotal();
+        updateQuickSelectionButtons();
+        updateButtonStates();
+      }
+    });
+
     // Add to Cart button functionality
     document.getElementById("add-to-cart-btn").addEventListener("click", async () => {
       console.log("🔍 [ADD TO CART DEBUG] Adding booking to cart:", {
         name: state.name,
         classType: state.classType,
         selectedOption: state.selectedOption,
-        packagePrice: state.packagePrice
+        packagePrice: state.packagePrice,
+        selectedQuantity: state.selectedQuantity
       });
+      
+      console.log("🔍 [ADD TO CART DEBUG] Full state object:", state);
 
       // Prepare cart item data
       let program = state.classType;
@@ -1168,20 +1730,34 @@
         packageName = state.classType;
       }
       
-      // Get the price ID and actual Stripe price
-      console.log('🔍 [DEBUG] Program:', program);
-      console.log('🔍 [DEBUG] Package name:', packageName);
-      const priceId = getPriceId(program, packageName);
-      console.log('🔍 [DEBUG] Price ID:', priceId);
-      const basePriceInCents = getStripePriceAmount(priceId);
-      console.log('🔍 [DEBUG] Base price in cents:', basePriceInCents);
-      let basePrice = basePriceInCents / 100; // Convert cents to dollars
+      // Calculate the price using the existing logic (same as Proceed to Cart)
+      let basePrice = 0;
+      switch (state.classType) {
+        case "Privates":
+          basePrice = state.privatePrice;
+          break;
+        case "High Performance":
+          const hpOpt = state.highPerformanceOptions.find(opt => opt.label === state.selectedOption);
+          basePrice = hpOpt ? hpOpt.price : 0;
+          break;
+        case "Red Ball":
+          basePrice = 25; // Red Ball price
+          break;
+        case "Adult Clinic":
+          basePrice = state.adultDailyPrice;
+          break;
+        default:
+          basePrice = 25;
+          break;
+      }
       
-      // Use base price without individual Stripe fees - fees will be applied to total transaction
       let planPrice = basePrice * (state.selectedQuantity || 1);
       
-      console.log('Price calculation debug:', {
+      console.log('🔍 [PRICE DEBUG] Price calculation:', {
+        classType: state.classType,
+        selectedOption: state.selectedOption,
         basePrice: basePrice,
+        selectedQuantity: state.selectedQuantity,
         planPrice: planPrice
       });
 
@@ -1224,40 +1800,60 @@
         // Default to 1 lesson for any other class types
         totalLessons = 1;
       }
+      
+      console.log('🔍 [TOTAL LESSONS DEBUG] Before quantity multiplication:', {
+        program: program,
+        baseTotalLessons: totalLessons,
+        selectedQuantity: state.selectedQuantity
+      });
+      
+      // Multiply totalLessons by quantity
+      totalLessons = totalLessons * (state.selectedQuantity || 1);
+      
+      console.log('🔍 [TOTAL LESSONS DEBUG] After quantity multiplication:', {
+        finalTotalLessons: totalLessons
+      });
+
+      // Debug: Log the final cart item data
+      console.log("🔍 [ADD TO CART DEBUG] Final cart item data:", {
+        program: program,
+        packageName: packageName,
+        planPrice: planPrice,
+        totalLessons: totalLessons,
+        studentName: state.name,
+        quantity: state.selectedQuantity
+      });
 
       // Add to cart
       addToCart(program, packageName, planPrice, totalLessons, state.name, state.selectedQuantity);
 
-      // Show success message
+      // Show success message briefly
       const addToCartBtn = document.getElementById("add-to-cart-btn");
       const originalText = addToCartBtn.textContent;
       addToCartBtn.textContent = "Added to Cart!";
       addToCartBtn.disabled = true;
       
-      // Redirect to first page after adding to cart
-      setTimeout(() => {
-        addToCartBtn.textContent = originalText;
-        addToCartBtn.disabled = false;
-        
-        // Show redirect notification
+      // Show brief notification and redirect quickly
         const notification = document.createElement('div');
         notification.className = 'fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
-        notification.textContent = 'Item added to cart! Redirecting to booking page...';
+      notification.textContent = 'Item added to cart!';
         document.body.appendChild(notification);
         
+      // Redirect immediately after brief delay
         setTimeout(() => {
+        addToCartBtn.textContent = originalText;
+        addToCartBtn.disabled = false;
           notification.remove();
           // Redirect to the first page of booking.html
           window.location.href = 'booking.html';
-        }, 1500);
-      }, 2000);
+      }, 800);
     });
 
-    document.getElementById("step-4").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const submitButton = e.target.querySelector('button[type="submit"]');
-      submitButton.disabled = true;
-      submitButton.textContent = 'Processing...';
+    // Proceed to Cart button functionality
+    document.getElementById("proceed-to-cart-btn").addEventListener("click", async () => {
+      const proceedButton = document.getElementById("proceed-to-cart-btn");
+      proceedButton.disabled = true;
+      proceedButton.textContent = 'Adding to Cart...';
 
       console.log("🔍 [FORM SUBMISSION DEBUG] Final state before submission:", {
         name: state.name,
@@ -1335,154 +1931,110 @@
       console.log("Data being sent to /api/save-package:", packageData);
 
       try {
-        // Step 1: Save package details to our backend
-        // const savePackageRes = await fetch('/api/save-package', {
-        //   method: 'POST',
-        //   headers: { 'Content-Type': 'application/json' },
-        //   body: JSON.stringify(packageData)
-        // });
-
-        // if (!savePackageRes.ok) {
-        //   const errorData = await savePackageRes.json();
-        //   throw new Error(errorData.message || 'Error saving package details.');
-        // }
-        // console.log("Package details saved successfully.");
-
-        // Step 2: Proceed with Stripe payment
-        // Prepare data for the Stripe API (similar to existing logic)
-        let apiProgramName = ""; // This is used for Stripe's metadata/product lookup
-        let apiDate = new Date().toISOString().split('T')[0];
-        let apiTime = "12:00 PM"; // Placeholder time, can be adjusted if needed
-
-              if (state.classType === "Privates") {
-        apiProgramName = "Private Lesson";
+        // Add the current booking to cart
+        let program = state.classType;
+        let packageName;
+        
+        if (state.classType === "High Performance") {
+          packageName = state.selectedOption; // Use the actual option like "2 Credits", "4 Credits", etc.
+          program = "High Performance";
+        } else if (state.classType === "Privates") {
+          packageName = "Private";
+          program = "Private";
       } else if (state.classType === "Red Ball") {
-        apiProgramName = "Red Ball - Day Pass";
+          packageName = "Red Ball";
+          program = "Red Ball";
       } else if (state.classType === "Adult Clinic") {
-        apiProgramName = "Adult Clinic - Day Pass";
-      } else if (state.classType === "High Performance") {
-        if (state.selectedOption === "Single day") {
-          apiProgramName = "High Performance - Day Pass";
-        } else if (state.selectedOption === "2 Classes / Week") {
-          apiProgramName = "High Performance - 2 Classes / Week";
-        } else if (state.selectedOption === "4 Classes / Week") {
-          apiProgramName = "High Performance - 4 Classes / Week";
-        } else if (state.selectedOption === "5 Classes / Week") {
-          apiProgramName = "High Performance - 5 Classes / Week";
+          packageName = "Adult Clinic";
+          program = "Adult Clinic";
         } else {
-          alert("Selected High Performance option is not currently supported for Stripe submission.");
-          submitButton.disabled = false;
-          submitButton.textContent = 'Proceed to Payment';
-          return;
-        }
-      } else {
-        // For any other class types, use the class name as is
-        apiProgramName = `${state.classType} - Day Pass`;
-      }
-
-        if (!apiProgramName) {
-          alert("Could not determine the program name for Stripe. Booking aborted.");
-          submitButton.disabled = false;
-          submitButton.textContent = 'Proceed to Payment';
-          return;
+          packageName = state.classType;
+          program = state.classType;
         }
 
-        console.log("🔍 [STRIPE DEBUG] Current state before Stripe preparation:", {
-          name: state.name,
-          selectedStudentId: state.selectedStudentId,
-          selectedStudentSource: state.selectedStudentSource,
-          studentsList: state.studentsList
-        });
-
-        const bookingDataForStripe = {
-          studentName: state.name,
-          program: apiProgramName, // Use the specifically determined apiProgramName for Stripe
-          coach: "",
-          date: apiDate,
-          time: apiTime,
-          email: state.email,
-          phone: state.phone,
-          amount: parseFloat(calculateTotal()).toFixed(2),
-          // Add selectedStudentId and actualStudentName to Stripe metadata
-          selectedStudentId: state.selectedStudentId ? state.selectedStudentId.toString() : null, 
-          actualStudentName: state.name, // state.name should reflect the actual person being booked
-          packageId: state.packageId,
-          packagePrice: state.packagePrice,
-          packageDescription: state.packageDescription,
-          packageDuration: state.packageDuration,
-          totalLessons: state.totalLessons || 1, // Add totalLessons for webhook
-          quantity: state.selectedQuantity || 1, // Add quantity for webhook
-
-        };
+        // Calculate the price using the existing logic
+        let basePrice = 0;
+        switch (state.classType) {
+          case "Privates":
+            basePrice = state.privatePrice;
+            break;
+          case "High Performance":
+            const hpOpt = state.highPerformanceOptions.find(opt => opt.label === state.selectedOption);
+            basePrice = hpOpt ? hpOpt.price : 0;
+            break;
+          case "Red Ball":
+            basePrice = 25; // Red Ball price
+            break;
+          case "Adult Clinic":
+            basePrice = state.adultDailyPrice;
+            break;
+          default:
+            basePrice = 25;
+            break;
+        }
         
-        // Clean up metadata: ensure selectedStudentId is string or null
-        if (bookingDataForStripe.selectedStudentId !== null && typeof bookingDataForStripe.selectedStudentId !== 'string') {
-            bookingDataForStripe.selectedStudentId = String(bookingDataForStripe.selectedStudentId);
-        }
+        let planPrice = basePrice * (state.selectedQuantity || 1);
 
-
-        console.log("Data being sent to backend for Stripe session creation (metadata):", bookingDataForStripe);
-
-        const isMonthlyPlan = apiProgramName.toLowerCase().includes("monthly") ||
-                              apiProgramName.toLowerCase().includes("classes/week") ||
-                              state.classType === "High Performance";
-        const targetStripeUrl = isMonthlyPlan ? '/api/create-setup-intent-checkout-session' : '/api/create-checkout-session';
-        
-        // The entire bookingDataForStripe object is passed as payload, which then becomes metadata
-        const stripePayload = { ...bookingDataForStripe }; 
-
-        console.log("Jules's Debugging:");
-        console.log("apiProgramName:", apiProgramName);
-        console.log("isMonthlyPlan:", isMonthlyPlan);
-        console.log("targetStripeUrl:", targetStripeUrl);
-
-        console.log(`Target Stripe URL: ${targetStripeUrl}, Is Monthly: ${isMonthlyPlan}`);
-        // console.log("Payload for Stripe session (will become metadata):", stripePayload); // Redundant with earlier log
-
-        // Skip Stripe configuration fetch since we're using direct URL redirects
-        // The server-side checkout endpoints handle Stripe initialization internally
-
-        const stripeBackendRes = await fetch(targetStripeUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(stripePayload)
-        });
-
-        if (!stripeBackendRes.ok) {
-          let errorMsg = 'Payment setup failed. Please try again.';
-          try {
-            const errorData = await stripeBackendRes.json();
-            if (errorData && errorData.error) {
-              errorMsg = errorData.error;
-              if (errorData.details) errorMsg += ` Details: ${errorData.details}`;
-            } else if (stripeBackendRes.statusText) {
-              errorMsg = stripeBackendRes.statusText;
+        // Calculate totalLessons
+        let totalLessons = 0;
+        if (state.classType === "High Performance") {
+          // Debug: Log the selected option
+          console.log('🔍 [DEBUG] High Performance selectedOption:', state.selectedOption);
+          console.log('🔍 [DEBUG] High Performance selectedOption type:', typeof state.selectedOption);
+          
+          // Use the selected option to determine number of lessons
+          if (state.selectedOption === "5 Credits") totalLessons = 5;
+          else if (state.selectedOption === "4 Credits") totalLessons = 4;
+          else if (state.selectedOption === "2 Credits") totalLessons = 2;
+          else if (state.selectedOption === "Single day") totalLessons = 1;
+          else {
+            // Fallback: try to extract number from the option
+            console.log('🔍 [DEBUG] No exact match found, trying to extract number from:', state.selectedOption);
+            const match = state.selectedOption.match(/(\d+)/);
+            if (match) {
+              totalLessons = parseInt(match[1]);
+              console.log('🔍 [DEBUG] Extracted number:', totalLessons);
             }
-          } catch (parseErr) { /* ignore parsing error if backendRes.json() fails */ }
-          throw new Error(errorMsg);
+          }
+          
+          console.log('🔍 [DEBUG] High Performance totalLessons calculated:', totalLessons);
+        } else if (state.classType === "Red Ball") {
+          totalLessons = 1;
+        } else if (state.classType === "Adult Clinic") {
+          totalLessons = 1;
+        } else if (state.classType === "Privates") {
+          totalLessons = 1;
+        } else {
+          totalLessons = 1;
         }
 
-        const sessionData = await stripeBackendRes.json();
-        console.log('🔍 [Booking Checkout] Session data received:', sessionData);
+        // Add to cart
+        addToCart(program, packageName, planPrice, totalLessons, state.name, state.selectedQuantity);
+
+        // Show success message briefly
+        proceedButton.textContent = "Added to Cart!";
         
-        if (sessionData.url) {
-          console.log('🔍 [Booking Checkout] Using Stripe session URL:', sessionData.url);
-          // Use the session URL provided by Stripe (most reliable)
-          window.location.href = sessionData.url;
-        } else if (sessionData.sessionId) {
-          console.log('🔍 [Booking Checkout] Using constructed URL with session ID:', sessionData.sessionId);
-          // Fallback to constructed URL if session URL is not available
-          window.location.href = `https://checkout.stripe.com/pay/${sessionData.sessionId}`;
-        } else {
-          console.error('🔍 [Booking Checkout] No session URL or ID found in response');
-          throw new Error('Failed to get Stripe session URL or ID.');
-        }
+        // Open cart immediately and show brief notification
+        openCart();
+        
+        // Show brief success notification
+        const notification = document.createElement('div');
+        notification.className = 'fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+        notification.textContent = 'Item added to cart!';
+        document.body.appendChild(notification);
+        
+        // Reset button and remove notification after brief delay
+        setTimeout(() => {
+          proceedButton.textContent = "Proceed to Cart";
+          proceedButton.disabled = false;
+          notification.remove();
+        }, 1000);
 
       } catch (err) {
-        console.error('Overall booking process error:', err.message);
+        console.error('Error adding to cart:', err.message);
         alert('Error: ' + err.message);
-        submitButton.disabled = false; // Re-enable button on error
-        submitButton.textContent = 'Proceed to Payment';
+        proceedButton.disabled = false;
+        proceedButton.textContent = 'Proceed to Cart';
       }
     });
 
@@ -1979,6 +2531,30 @@
       }
       
       cartItemsContainer.innerHTML = cart.map(item => {
+        // Debug: Log each cart item
+        console.log('🔍 [CART ITEM DEBUG] Item:', item);
+        console.log('🔍 [CART ITEM DEBUG] totalLessons:', item.totalLessons);
+        console.log('🔍 [CART ITEM DEBUG] program:', item.program);
+        
+        // Fix totalLessons for existing cart items that have 0
+        if (item.totalLessons === 0 && item.program.includes('High Performance')) {
+          if (item.program.includes('5 Credits')) {
+            item.totalLessons = 5;
+            console.log('🔍 [FIX] Updated totalLessons to 5 for 5 Credits');
+          } else if (item.program.includes('4 Credits')) {
+            item.totalLessons = 4;
+            console.log('🔍 [FIX] Updated totalLessons to 4 for 4 Credits');
+          } else if (item.program.includes('2 Credits')) {
+            item.totalLessons = 2;
+            console.log('🔍 [FIX] Updated totalLessons to 2 for 2 Credits');
+          } else if (item.program.includes('Single day')) {
+            item.totalLessons = 1;
+            console.log('🔍 [FIX] Updated totalLessons to 1 for Single day');
+          }
+          // Save the updated cart to localStorage
+          localStorage.setItem('riceAcademyCart', JSON.stringify(cart));
+        }
+        
         // Extract primary class name (before the dash)
         const primaryClassName = item.program.split(' - ')[0];
         
@@ -1993,7 +2569,7 @@
               </div>
               <div>
                 <h4 class="font-bold text-gray-900 text-lg">${primaryClassName}</h4>
-                <p class="text-sm text-gray-600">credits: ${item.totalLessons} (${item.quantity} × ${Math.round(item.totalLessons / item.quantity)})</p>
+                <p class="text-sm text-gray-600">credits: ${item.totalLessons}</p>
               </div>
             </div>
             <div class="ml-11">
@@ -2108,9 +2684,17 @@
         
         // Create a combined checkout session for all cart items
         const lineItems = cart.map(item => ({
-          price: getPriceId(item.program, item.packageName),
+          price_data: {
+            currency: 'usd',
+            product: getProductId(item.program, item.packageName),
+            unit_amount: Math.round(parseFloat(item.planPrice || 0) * 100), // Convert to cents
+            product_data: {
+              name: `${item.program} - ${item.packageName}`,
+              description: `${item.program} package for ${item.studentName}`
+            }
+          },
           quantity: item.quantity || 1
-        })).filter(item => item.price); // Remove items without valid price IDs
+        })).filter(item => item.price_data.product); // Remove items without valid product IDs
         
         console.log('🔍 [Cart Checkout] Line items:', lineItems);
         
@@ -2169,24 +2753,27 @@
       }
     }
     
-                     function getPriceId(program, packageName) {
-         // Map program and package to price ID using actual Stripe prices
-         const priceMap = {
+                     function getProductId(program, packageName) {
+         // Map program and package to product ID using Stripe product IDs
+         const productMap = {
            'High Performance': {
-             '5 Classes / Week': 'price_1Rl07TRwmEclK3zKETgLDa8v',
-             '4 Classes / Week': 'price_1RmIqjRwmEclK3zKDjZ80wov',
-             '2 Classes / Week': 'price_1Rl06FRwmEclK3zKNAhmD1IC',
-             'Single Day Drop-in': 'price_1RgIFyRwmEclK3zKUiCAwiDI'
+             '5 Credits': 'prod_1Rl07TRwmEclK3zKETgLDa8v',
+             '4 Credits': 'prod_1RmIqjRwmEclK3zKDjZ80wov',
+             '2 Credits': 'prod_1Rl06FRwmEclK3zKNAhmD1IC',
+             'Single day': 'prod_1RgIFyRwmEclK3zKUiCAwiDI'
            },
            'Kids Camp': {
-             'Kids Weekly Plan': 'price_1Rl08XRwmEclK3zKGoycEQev',
-             'Kids Daily Rate': 'price_1RgIGhRwmEclK3zKHUoEg54B'
+             '3 classes/week': 'prod_1Rl08XRwmEclK3zKGoycEQev',
+             'Single day': 'prod_1RgIGhRwmEclK3zKHUoEg54B'
            },
            'Adult Clinic': {
-             'Adult Clinic': 'price_1RgIGVRwmEclK3zKtNJavcXJ'
+             'Adult Clinic': 'prod_1RgIGVRwmEclK3zKtNJavcXJ'
          },
            'Private': {
-             'Private': 'price_1RhcHFRwmEclK3zKxIzrZlwb'
+             'Private': 'prod_1RhcHFRwmEclK3zKxIzrZlwb'
+           },
+           'Red Ball': {
+             'Red Ball': 'prod_1RgIGVRwmEclK3zKtNJavcXJ' // Using same product as Adult Clinic for now
            }
          };
          
@@ -2200,14 +2787,16 @@
            baseProgram = 'Adult Clinic';
          } else if (program.includes('Private')) {
            baseProgram = 'Private';
+         } else if (program.includes('Red Ball')) {
+           baseProgram = 'Red Ball';
          }
          
-         console.log('🔍 [DEBUG] getPriceId called with:', { program, packageName });
+         console.log('🔍 [DEBUG] getProductId called with:', { program, packageName });
          console.log('🔍 [DEBUG] Base program extracted:', baseProgram);
-         console.log('🔍 [DEBUG] Available programs:', Object.keys(priceMap));
-         console.log('🔍 [DEBUG] Available packages for', baseProgram + ':', priceMap[baseProgram] ? Object.keys(priceMap[baseProgram]) : 'Program not found');
-         const result = priceMap[baseProgram]?.[packageName] || null;
-         console.log('🔍 [DEBUG] getPriceId result:', result);
+         console.log('🔍 [DEBUG] Available programs:', Object.keys(productMap));
+         console.log('🔍 [DEBUG] Available packages for', baseProgram + ':', productMap[baseProgram] ? Object.keys(productMap[baseProgram]) : 'Program not found');
+         const result = productMap[baseProgram]?.[packageName] || null;
+         console.log('🔍 [DEBUG] getProductId result:', result);
          return result;
        }
 
@@ -2554,5 +3143,768 @@
       </div>
     </div>
   </div>
+
+  <!-- Tutorial Modal -->
+  <div id="tutorial-modal" class="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm z-50 hidden">
+    <div class="flex items-center justify-center min-h-screen p-4">
+      <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full h-[90vh] max-h-[800px] flex flex-col transform transition-all duration-300 scale-95 opacity-0" id="tutorial-modal-content">
+        <!-- Header -->
+        <div class="flex items-center justify-between p-6 border-b border-gray-100 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-t-2xl">
+          <div class="flex items-center space-x-4">
+            <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center">
+              <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path>
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-2xl font-bold text-gray-900">How Booking Works</h2>
+              <p class="text-sm text-gray-600">Step-by-step guide to booking your tennis sessions</p>
+            </div>
+          </div>
+          <button onclick="closeTutorial()" class="w-10 h-10 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center transition-all duration-200">
+            <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+        
+        <!-- Tutorial Content -->
+        <div class="flex-1 overflow-y-auto px-6 py-6 min-h-0 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
+          <!-- Step 1: Choose Class -->
+          <div id="tutorial-step-1" class="tutorial-step">
+            <div class="text-center mb-8">
+              <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <span class="text-2xl font-bold text-blue-600">1</span>
+              </div>
+              <h3 class="text-2xl font-bold text-gray-900 mb-2">Choose Your Class</h3>
+              <p class="text-gray-600">Select from our variety of tennis programs</p>
+            </div>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+              <!-- Private Lessons -->
+              <button class="px-5 py-4 rounded-lg border-2 border-gray-200 hover:border-blue-300 hover:bg-gray-50 text-left transition-all duration-200">
+                <span class="font-medium text-gray-900">Privates</span>
+              </button>
+              
+              <!-- Red Ball -->
+              <button class="px-5 py-4 rounded-lg border-2 border-gray-200 hover:border-blue-300 hover:bg-gray-50 text-left transition-all duration-200">
+                <span class="font-medium text-gray-900">Red Ball</span>
+              </button>
+              
+              <!-- Adult Clinic -->
+              <button class="px-5 py-4 rounded-lg border-2 border-blue-500 bg-blue-50 text-left transition-all duration-200">
+                <span class="font-medium text-blue-900">Adult Clinic</span>
+              </button>
+              
+              <!-- High Performance -->
+              <button class="px-5 py-4 rounded-lg border-2 border-gray-200 hover:border-blue-300 hover:bg-gray-50 text-left transition-all duration-200">
+                <span class="font-medium text-gray-900">High Performance</span>
+              </button>
+            </div>
+            
+            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <div class="flex items-start space-x-3">
+                <svg class="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <div>
+                  <h4 class="font-semibold text-blue-900 mb-1">What to expect:</h4>
+                  <p class="text-sm text-blue-800">Choose from Private Lessons, Adult Clinics, Red Ball (for kids), or High Performance programs. Each option is designed for different skill levels and goals.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: Select Plan -->
+          <div id="tutorial-step-2" class="tutorial-step hidden">
+            <div class="text-center mb-8">
+              <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <span class="text-2xl font-bold text-green-600">2</span>
+              </div>
+              <h3 class="text-2xl font-bold text-gray-900 mb-2">Select Your Plan</h3>
+              <p class="text-gray-600">Choose the package that fits your schedule</p>
+            </div>
+            
+            <div class="space-y-4 mb-8">
+              <div class="bg-white border-2 border-green-200 rounded-xl p-6 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                  <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
+                      <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                      </svg>
+                    </div>
+                    <h4 class="font-bold text-gray-900">Single Session</h4>
+                  </div>
+                  <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-semibold">$25-80</span>
+                </div>
+                <p class="text-sm text-gray-600">Perfect for trying out tennis or occasional play</p>
+              </div>
+              
+              <div class="bg-white border-2 border-blue-200 rounded-xl p-6 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                  <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center">
+                      <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                      </svg>
+                    </div>
+                    <h4 class="font-bold text-gray-900">Multi-Session Packages</h4>
+                  </div>
+                  <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-semibold">$70-150</span>
+                </div>
+                <p class="text-sm text-gray-600">Save money with packages of 2-5 sessions</p>
+              </div>
+            </div>
+            
+            <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+              <div class="flex items-start space-x-3">
+                <svg class="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <div>
+                  <h4 class="font-semibold text-green-900 mb-1">Pro tip:</h4>
+                  <p class="text-sm text-green-800">Multi-session packages offer better value per session. Choose based on how often you plan to play!</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3: Choose Quantity -->
+          <div id="tutorial-step-3" class="tutorial-step hidden">
+            <div class="text-center mb-8">
+              <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <span class="text-2xl font-bold text-purple-600">3</span>
+              </div>
+              <h3 class="text-2xl font-bold text-gray-900 mb-2">Select Quantity</h3>
+              <p class="text-gray-600">How many credits would you like to purchase?</p>
+            </div>
+            
+            <div class="bg-gradient-to-br from-purple-50 to-pink-50 p-6 rounded-xl border border-purple-200 mb-8">
+              <div class="text-center mb-6">
+                <h4 class="font-bold text-gray-900 mb-2">Quick Selection</h4>
+                <div class="flex justify-center space-x-3">
+                  <button class="w-12 h-12 bg-purple-500 text-white rounded-lg font-bold hover:bg-purple-600 transition-colors">1</button>
+                  <button class="w-12 h-12 bg-gray-200 text-gray-700 rounded-lg font-bold hover:bg-purple-100 transition-colors">2</button>
+                  <button class="w-12 h-12 bg-gray-200 text-gray-700 rounded-lg font-bold hover:bg-purple-100 transition-colors">3</button>
+                  <button class="w-12 h-12 bg-gray-200 text-gray-700 rounded-lg font-bold hover:bg-purple-100 transition-colors">5</button>
+                  <button class="w-12 h-12 bg-gray-200 text-gray-700 rounded-lg font-bold hover:bg-purple-100 transition-colors">10</button>
+                </div>
+              </div>
+              
+              <div class="bg-white rounded-lg p-4 border border-purple-100">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-sm text-gray-600">Base Price:</span>
+                  <span class="font-bold text-gray-900">$25.00</span>
+                </div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-sm text-gray-600">Quantity:</span>
+                  <span class="font-bold text-gray-900">1 credit</span>
+                </div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-sm text-gray-600">Processing Fee:</span>
+                  <span class="font-bold text-gray-900">$1.03</span>
+                </div>
+                <div class="border-t border-gray-200 pt-2">
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold text-gray-900">Total:</span>
+                    <span class="text-xl font-bold text-purple-600">$26.03</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="bg-purple-50 border border-purple-200 rounded-lg p-4">
+              <div class="flex items-start space-x-3">
+                <svg class="w-5 h-5 text-purple-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <div>
+                  <h4 class="font-semibold text-purple-900 mb-1">Payment info:</h4>
+                  <p class="text-sm text-purple-800">We use secure Stripe payment processing. A small processing fee (2.9% + $0.30) is added to cover transaction costs.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 4: Calendar Selection -->
+          <div id="tutorial-step-4" class="tutorial-step hidden">
+            <div class="text-center mb-8">
+              <div class="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <span class="text-2xl font-bold text-orange-600">4</span>
+              </div>
+              <h3 class="text-2xl font-bold text-gray-900 mb-2">Choose Your Classes</h3>
+              <p class="text-gray-600">Select specific dates and times for your sessions</p>
+            </div>
+            
+            <div class="bg-gradient-to-br from-orange-50 to-yellow-50 p-6 rounded-xl border border-orange-200 mb-8">
+              <!-- Package Selection Section -->
+              <div class="mb-6">
+                <h4 class="font-bold text-gray-900 mb-4">Select Your Package</h4>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <!-- Package Card 1 - Selected -->
+                  <div class="package-card bg-blue-50 p-4 rounded-lg border-2 border-blue-500 shadow-md cursor-pointer transition-all duration-200">
+                    <div class="flex items-center mb-3">
+                      <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-6 h-6 mr-3">
+                      <span class="font-semibold text-blue-900">Adult Clinic</span>
+                    </div>
+                    <div class="mb-2">
+                      <p class="text-sm text-blue-700">John Doe</p>
+                    </div>
+                    <div class="text-right">
+                      <p class="text-sm font-medium text-blue-800">
+                        3 credits left
+                      </p>
+                    </div>
+                  </div>
+                  
+                  <!-- Package Card 2 -->
+                  <div class="package-card bg-white p-4 rounded-lg border-2 border-gray-200 hover:border-gray-300 cursor-pointer transition-all duration-200 hover:shadow-sm">
+                    <div class="flex items-center mb-3">
+                      <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-6 h-6 mr-3">
+                      <span class="font-semibold text-gray-900">Private Lesson</span>
+                    </div>
+                    <div class="mb-2">
+                      <p class="text-sm text-gray-600">John Doe</p>
+                    </div>
+                    <div class="text-right">
+                      <p class="text-sm font-medium text-green-600">
+                        1 credit left
+                      </p>
+                    </div>
+                  </div>
+                  
+                  <!-- Package Card 3 -->
+                  <div class="package-card bg-white p-4 rounded-lg border-2 border-gray-200 hover:border-gray-300 cursor-pointer transition-all duration-200 hover:shadow-sm">
+                    <div class="flex items-center mb-3">
+                      <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-6 h-6 mr-3">
+                      <span class="font-semibold text-gray-900">High Performance</span>
+                    </div>
+                    <div class="mb-2">
+                      <p class="text-sm text-gray-600">John Doe</p>
+                    </div>
+                    <div class="text-right">
+                      <p class="text-sm font-medium text-red-600">
+                        0 credits left
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Desktop Calendar View -->
+              <div class="w-full hidden md:block">
+                <div>
+                  <h4 class="font-bold text-gray-900 mb-4">Calendar View</h4>
+                  <div class="bg-white rounded-lg p-4 border border-orange-100">
+                    <!-- Calendar Header -->
+                    <div class="grid grid-cols-7 gap-1 text-center text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
+                      <div>Sun</div>
+                      <div>Mon</div>
+                      <div>Tue</div>
+                      <div>Wed</div>
+                      <div>Thu</div>
+                      <div>Fri</div>
+                      <div>Sat</div>
+                    </div>
+                    
+                    <!-- Calendar Grid -->
+                    <div class="grid grid-cols-7 gap-1 min-h-[320px]">
+                      <!-- Empty days for start of month -->
+                      <div class="calendar-day rounded-lg text-sm font-medium text-gray-400"></div>
+                      <div class="calendar-day rounded-lg text-sm font-medium text-gray-400"></div>
+                      
+                      <!-- Day 1 -->
+                      <div class="calendar-day rounded-lg text-sm font-medium bg-gray-50 text-gray-400 cursor-not-allowed">
+                        <div class="date-number">1</div>
+                      </div>
+                      
+                      <!-- Day 2 -->
+                      <div class="calendar-day rounded-lg text-sm font-medium bg-gray-50 text-gray-400 cursor-not-allowed">
+                        <div class="date-number">2</div>
+                      </div>
+                      
+                      <!-- Day 3 - Available with classes -->
+                      <div class="calendar-day rounded-lg text-sm font-medium bg-white hover:bg-gray-50 cursor-pointer transition-all duration-200 transform hover:scale-105 relative">
+                        <div class="date-number">3</div>
+                        <div class="simple-class-indicator">
+                          <div class="class-item type-adult">Adult</div>
+                          <div class="class-item type-performance">High Perf</div>
+                        </div>
+                      </div>
+                      
+                      <!-- Day 4 -->
+                      <div class="calendar-day rounded-lg text-sm font-medium bg-white hover:bg-gray-50 cursor-pointer transition-all duration-200 transform hover:scale-105">
+                        <div class="date-number">4</div>
+                      </div>
+                      
+                      <!-- Day 5 - Available with classes -->
+                      <div class="calendar-day rounded-lg text-sm font-medium bg-white hover:bg-gray-50 cursor-pointer transition-all duration-200 transform hover:scale-105 relative">
+                        <div class="date-number">5</div>
+                        <div class="simple-class-indicator">
+                          <div class="class-item type-red-ball">Red Ball</div>
+                        </div>
+                      </div>
+                      
+                      <!-- Day 6 -->
+                      <div class="calendar-day rounded-lg text-sm font-medium bg-white hover:bg-gray-50 cursor-pointer transition-all duration-200 transform hover:scale-105">
+                        <div class="date-number">6</div>
+                      </div>
+                      
+                      <!-- Day 7 -->
+                      <div class="calendar-day rounded-lg text-sm font-medium bg-white hover:bg-gray-50 cursor-pointer transition-all duration-200 transform hover:scale-105">
+                        <div class="date-number">7</div>
+                      </div>
+                      
+                      <!-- Day 8 -->
+                      <div class="calendar-day rounded-lg text-sm font-medium bg-white hover:bg-gray-50 cursor-pointer transition-all duration-200 transform hover:scale-105">
+                        <div class="date-number">8</div>
+                      </div>
+                      
+                      <!-- Day 9 -->
+                      <div class="calendar-day rounded-lg text-sm font-medium bg-white hover:bg-gray-50 cursor-pointer transition-all duration-200 transform hover:scale-105">
+                        <div class="date-number">9</div>
+                      </div>
+                      
+                      <!-- Day 10 - Selected -->
+                      <div class="calendar-day rounded-lg text-sm font-medium text-white cursor-pointer transition-all duration-200 transform hover:scale-105" style="background-color: rgba(0, 122, 255, 0.3);" onmouseover="this.style.backgroundColor='rgba(0, 122, 255, 0.6)'" onmouseout="this.style.backgroundColor='rgba(0, 122, 255, 0.3)'">
+                        <div class="date-number">10</div>
+                      </div>
+                      
+                      <!-- Day 11 -->
+                      <div class="calendar-day rounded-lg text-sm font-medium bg-white hover:bg-gray-50 cursor-pointer transition-all duration-200 transform hover:scale-105">
+                        <div class="date-number">11</div>
+                      </div>
+                      
+                      <!-- Day 12 -->
+                      <div class="calendar-day rounded-lg text-sm font-medium bg-white hover:bg-gray-50 cursor-pointer transition-all duration-200 transform hover:scale-105">
+                        <div class="date-number">12</div>
+                      </div>
+                      
+                      <!-- Day 13 -->
+                      <div class="calendar-day rounded-lg text-sm font-medium bg-white hover:bg-gray-50 cursor-pointer transition-all duration-200 transform hover:scale-105">
+                        <div class="date-number">13</div>
+                      </div>
+                      
+                      <!-- Day 14 -->
+                      <div class="calendar-day rounded-lg text-sm font-medium bg-white hover:bg-gray-50 cursor-pointer transition-all duration-200 transform hover:scale-105">
+                        <div class="date-number">14</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Mobile Calendar View -->
+              <div class="w-full md:hidden">
+                <div>
+                  <h4 class="font-bold text-gray-900 mb-4">Mobile Calendar View</h4>
+                  <div class="bg-white rounded-lg p-4 border border-orange-100">
+                    <!-- Calendar Header -->
+                    <div class="grid grid-cols-7 gap-1 text-center text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
+                      <div>Sun</div>
+                      <div>Mon</div>
+                      <div>Tue</div>
+                      <div>Wed</div>
+                      <div>Thu</div>
+                      <div>Fri</div>
+                      <div>Sat</div>
+                    </div>
+                    
+                    <!-- Mobile Calendar Grid -->
+                    <div class="grid grid-cols-7 gap-1 min-h-[320px]">
+                      <!-- Empty days for start of month -->
+                      <div class="mobile-calendar-day"></div>
+                      <div class="mobile-calendar-day"></div>
+                      
+                      <!-- Day 1 -->
+                      <div class="mobile-calendar-day disabled">
+                        <div class="date-number">1</div>
+                      </div>
+                      
+                      <!-- Day 2 -->
+                      <div class="mobile-calendar-day disabled">
+                        <div class="date-number">2</div>
+                      </div>
+                      
+                      <!-- Day 3 - Available with classes -->
+                      <div class="mobile-calendar-day available">
+                        <div class="date-number">3</div>
+                        <div class="mobile-class-indicators">
+                          <div class="mobile-class-dot type-adult"></div>
+                          <div class="mobile-class-dot type-performance"></div>
+                        </div>
+                      </div>
+                      
+                      <!-- Day 4 -->
+                      <div class="mobile-calendar-day available">
+                        <div class="date-number">4</div>
+                      </div>
+                      
+                      <!-- Day 5 - Available with classes -->
+                      <div class="mobile-calendar-day available">
+                        <div class="date-number">5</div>
+                        <div class="mobile-class-indicators">
+                          <div class="mobile-class-dot type-red-ball"></div>
+                        </div>
+                      </div>
+                      
+                      <!-- Day 6 -->
+                      <div class="mobile-calendar-day available">
+                        <div class="date-number">6</div>
+                      </div>
+                      
+                      <!-- Day 7 -->
+                      <div class="mobile-calendar-day available">
+                        <div class="date-number">7</div>
+                      </div>
+                      
+                      <!-- Day 8 -->
+                      <div class="mobile-calendar-day available">
+                        <div class="date-number">8</div>
+                      </div>
+                      
+                      <!-- Day 9 -->
+                      <div class="mobile-calendar-day available">
+                        <div class="date-number">9</div>
+                      </div>
+                      
+                      <!-- Day 10 - Selected -->
+                      <div class="mobile-calendar-day selected">
+                        <div class="date-number">10</div>
+                      </div>
+                      
+                      <!-- Day 11 -->
+                      <div class="mobile-calendar-day available">
+                        <div class="date-number">11</div>
+                      </div>
+                      
+                      <!-- Day 12 -->
+                      <div class="mobile-calendar-day available">
+                        <div class="date-number">12</div>
+                      </div>
+                      
+                      <!-- Day 13 -->
+                      <div class="mobile-calendar-day available">
+                        <div class="date-number">13</div>
+                      </div>
+                      
+                      <!-- Day 14 -->
+                      <div class="mobile-calendar-day available">
+                        <div class="date-number">14</div>
+                      </div>
+                    </div>
+
+                    <!-- Mobile Calendar Legend -->
+                    <div class="mobile-calendar-legend-tutorial">
+                      <div class="mobile-legend-item">
+                        <div class="mobile-legend-dot adult-clinics"></div>
+                        <div class="legend-text">
+                          <span>Adult</span>
+                          <span>Clinics</span>
+                        </div>
+                      </div>
+                      <div class="mobile-legend-item">
+                        <div class="mobile-legend-dot high-performance"></div>
+                        <div class="legend-text">
+                          <span>High</span>
+                          <span>Performance</span>
+                        </div>
+                      </div>
+                      <div class="mobile-legend-item">
+                        <div class="mobile-legend-dot red-ball"></div>
+                        <div class="legend-text">
+                          <span>Red</span>
+                          <span>Ball</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="bg-orange-50 border border-orange-200 rounded-lg p-4">
+              <div class="flex items-start space-x-3">
+                <svg class="w-5 h-5 text-orange-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <div>
+                  <h4 class="font-semibold text-orange-900 mb-1">Scheduling tip:</h4>
+                  <p class="text-sm text-orange-800">First select your package from the cards above, then choose your preferred dates and times. Book your sessions in advance to secure your preferred times. You can reschedule up to 24 hours before your session.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 5: View Booked Classes -->
+          <div id="tutorial-step-5" class="tutorial-step hidden">
+            <div class="text-center mb-8">
+              <div class="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <span class="text-2xl font-bold text-indigo-600">5</span>
+              </div>
+              <h3 class="text-2xl font-bold text-gray-900 mb-2">View Your Booked Classes</h3>
+              <p class="text-gray-600">Track your upcoming sessions and progress</p>
+            </div>
+            
+            <div class="bg-gradient-to-br from-indigo-50 to-blue-50 p-6 rounded-xl border border-indigo-200 mb-8">
+              <div class="space-y-4">
+                <div class="bg-white rounded-lg p-4 border border-indigo-100 shadow-sm">
+                  <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center space-x-3">
+                      <div class="w-10 h-10 bg-indigo-500 rounded-lg flex items-center justify-center">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                      </div>
+                      <div>
+                        <h4 class="font-bold text-gray-900">Adult Clinic</h4>
+                        <p class="text-sm text-gray-600">Tomorrow, 4:00 PM - 5:00 PM</p>
+                      </div>
+                    </div>
+                    <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-semibold">Confirmed</span>
+                  </div>
+                  <div class="flex items-center space-x-4 text-sm text-gray-600">
+                    <span>Coach: Zach</span>
+                    <span>Court: 1</span>
+                    <span>Credits: 1</span>
+                  </div>
+                </div>
+                
+                <div class="bg-white rounded-lg p-4 border border-indigo-100 shadow-sm">
+                  <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center space-x-3">
+                      <div class="w-10 h-10 bg-indigo-500 rounded-lg flex items-center justify-center">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                      </div>
+                      <div>
+                        <h4 class="font-bold text-gray-900">Private Lesson</h4>
+                        <p class="text-sm text-gray-600">Friday, 6:00 PM - 7:00 PM</p>
+                      </div>
+                    </div>
+                    <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-semibold">Scheduled</span>
+                  </div>
+                  <div class="flex items-center space-x-4 text-sm text-gray-600">
+                    <span>Coach: Ricardo</span>
+                    <span>Court: 2</span>
+                    <span>Credits: 1</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-4">
+              <div class="flex items-start space-x-3">
+                <svg class="w-5 h-5 text-indigo-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <div>
+                  <h4 class="font-semibold text-indigo-900 mb-1">Stay organized:</h4>
+                  <p class="text-sm text-indigo-800">Access your booked classes anytime from your account dashboard. You can view upcoming sessions, track your progress, and manage your schedule.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Footer with Navigation -->
+        <div class="p-6 border-t border-gray-100 bg-gradient-to-r from-gray-50 to-blue-50 rounded-b-2xl">
+          <div class="flex items-center justify-between">
+            <button id="tutorial-prev" onclick="previousTutorialStep()" class="flex items-center space-x-2 px-4 py-2 text-gray-600 hover:text-gray-800 font-medium transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+              </svg>
+              <span>Previous</span>
+            </button>
+            
+            <div class="flex space-x-2">
+              <div class="w-2 h-2 bg-blue-500 rounded-full tutorial-dot" data-step="1"></div>
+              <div class="w-2 h-2 bg-gray-300 rounded-full tutorial-dot" data-step="2"></div>
+              <div class="w-2 h-2 bg-gray-300 rounded-full tutorial-dot" data-step="3"></div>
+              <div class="w-2 h-2 bg-gray-300 rounded-full tutorial-dot" data-step="4"></div>
+              <div class="w-2 h-2 bg-gray-300 rounded-full tutorial-dot" data-step="5"></div>
+            </div>
+            
+            <button id="tutorial-next" onclick="nextTutorialStep()" class="flex items-center space-x-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white px-6 py-2 rounded-lg font-semibold transition-all duration-200 transform hover:scale-105">
+              <span>Next</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tutorial Modal JavaScript -->
+  <script>
+    let currentTutorialStep = 1;
+    const totalTutorialSteps = 5;
+
+    // Open tutorial modal
+    function openTutorial() {
+      const tutorialModal = document.getElementById('tutorial-modal');
+      const tutorialModalContent = document.getElementById('tutorial-modal-content');
+      
+      if (tutorialModal && tutorialModalContent) {
+        tutorialModal.classList.remove('hidden');
+        
+        // Animate modal opening
+        setTimeout(() => {
+          tutorialModalContent.classList.remove('scale-95', 'opacity-0');
+          tutorialModalContent.classList.add('scale-100', 'opacity-100');
+        }, 10);
+        
+        // Reset to first step
+        currentTutorialStep = 1;
+        showTutorialStep(currentTutorialStep);
+        updateTutorialNavigation();
+      }
+    }
+
+    // Close tutorial modal
+    function closeTutorial() {
+      const tutorialModal = document.getElementById('tutorial-modal');
+      const tutorialModalContent = document.getElementById('tutorial-modal-content');
+      
+      if (tutorialModal && tutorialModalContent) {
+        // Animate modal closing
+        tutorialModalContent.classList.remove('scale-100', 'opacity-100');
+        tutorialModalContent.classList.add('scale-95', 'opacity-0');
+        
+        setTimeout(() => {
+          tutorialModal.classList.add('hidden');
+        }, 300);
+      }
+    }
+
+    // Show specific tutorial step
+    function showTutorialStep(step) {
+      // Hide all tutorial steps
+      document.querySelectorAll('.tutorial-step').forEach(el => {
+        el.classList.add('hidden');
+      });
+      
+      // Show the current step
+      const currentStepElement = document.getElementById(`tutorial-step-${step}`);
+      if (currentStepElement) {
+        currentStepElement.classList.remove('hidden');
+      }
+      
+      // Update step indicators
+      updateTutorialDots();
+    }
+
+    // Update tutorial navigation buttons
+    function updateTutorialNavigation() {
+      const prevBtn = document.getElementById('tutorial-prev');
+      const nextBtn = document.getElementById('tutorial-next');
+      
+      if (prevBtn) {
+        prevBtn.disabled = currentTutorialStep === 1;
+        prevBtn.style.opacity = currentTutorialStep === 1 ? '0.5' : '1';
+        prevBtn.style.cursor = currentTutorialStep === 1 ? 'not-allowed' : 'pointer';
+      }
+      
+      if (nextBtn) {
+        if (currentTutorialStep === totalTutorialSteps) {
+          nextBtn.innerHTML = `
+            <span>Get Started</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+            </svg>
+          `;
+        } else {
+          nextBtn.innerHTML = `
+            <span>Next</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+            </svg>
+          `;
+        }
+      }
+    }
+
+    // Update tutorial dots
+    function updateTutorialDots() {
+      document.querySelectorAll('.tutorial-dot').forEach((dot, index) => {
+        if (index + 1 === currentTutorialStep) {
+          dot.classList.remove('bg-gray-300');
+          dot.classList.add('bg-blue-500');
+        } else {
+          dot.classList.remove('bg-blue-500');
+          dot.classList.add('bg-gray-300');
+        }
+      });
+    }
+
+    // Navigate to next tutorial step
+    function nextTutorialStep() {
+      if (currentTutorialStep === totalTutorialSteps) {
+        // Close tutorial and start booking
+        closeTutorial();
+        // Optionally scroll to the booking form
+        document.getElementById('app').scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+      
+      currentTutorialStep++;
+      showTutorialStep(currentTutorialStep);
+      updateTutorialNavigation();
+    }
+
+    // Navigate to previous tutorial step
+    function previousTutorialStep() {
+      if (currentTutorialStep > 1) {
+        currentTutorialStep--;
+        showTutorialStep(currentTutorialStep);
+        updateTutorialNavigation();
+      }
+    }
+
+    // Add click event listeners for tutorial dots
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('.tutorial-dot').forEach((dot, index) => {
+        dot.addEventListener('click', () => {
+          currentTutorialStep = index + 1;
+          showTutorialStep(currentTutorialStep);
+          updateTutorialNavigation();
+        });
+      });
+    });
+
+    // Add event listener for tutorial button
+    document.addEventListener('DOMContentLoaded', () => {
+      const tutorialBtn = document.getElementById('tutorial-btn');
+      if (tutorialBtn) {
+        tutorialBtn.addEventListener('click', openTutorial);
+      }
+    });
+
+    // Close tutorial when clicking outside
+    document.addEventListener('DOMContentLoaded', () => {
+      const tutorialModal = document.getElementById('tutorial-modal');
+      if (tutorialModal) {
+        tutorialModal.addEventListener('click', (e) => {
+          if (e.target === tutorialModal) {
+            closeTutorial();
+          }
+        });
+      }
+    });
+
+    // Close tutorial with Escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const tutorialModal = document.getElementById('tutorial-modal');
+        if (tutorialModal && !tutorialModal.classList.contains('hidden')) {
+          closeTutorial();
+        }
+      }
+    });
+  </script>
 </body>
 </html>

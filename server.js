@@ -12461,9 +12461,13 @@ app.post('/api/create-cart-checkout-session', async (req, res) => {
     // Validate line items structure
     for (let i = 0; i < lineItems.length; i++) {
       const item = lineItems[i];
-      if (!item.price || typeof item.price !== 'string') {
+      if (!item.price_data || !item.price_data.product || typeof item.price_data.product !== 'string') {
         console.error(`[create-cart-checkout-session] Invalid line item at index ${i}:`, item);
-        return res.status(400).json({ error: `Invalid line item at index ${i}: missing or invalid price ID` });
+        return res.status(400).json({ error: `Invalid line item at index ${i}: missing or invalid product ID` });
+      }
+      if (!item.price_data.unit_amount || typeof item.price_data.unit_amount !== 'number') {
+        console.error(`[create-cart-checkout-session] Invalid unit amount at index ${i}:`, item);
+        return res.status(400).json({ error: `Invalid unit amount at index ${i}` });
       }
       if (!item.quantity || item.quantity < 1) {
         console.error(`[create-cart-checkout-session] Invalid quantity at index ${i}:`, item);
