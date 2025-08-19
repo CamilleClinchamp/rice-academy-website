@@ -1569,13 +1569,15 @@ async function handleCheckoutSessionCompleted(session) {
           console.log(`📦 Fallback: Processing ${cartItems.length} items from metadata cart_items`);
           console.log(`📦 Parsed cart items:`, cartItems);
           
-          // Transform the compressed format to the expected format
+          // Transform the cart items to the expected format
           cartItems = cartItems.map(item => ({
-            program: item.p,           // "High Performance - 5 Classes / Week"
-            packageName: item.n,       // "5 Classes / Week"
-            planPrice: item.pr,        // 150
-            totalLessons: item.t,      // 5
-            studentName: item.s        // "Zachary Capone"
+            program: item.program || item.p,           // "High Performance - 5 Classes / Week"
+            packageName: item.packageName || item.n,   // "5 Classes / Week"
+            planPrice: item.planPrice || item.pr,      // 150
+            totalLessons: item.totalLessons || item.t, // 5
+            studentName: item.studentName || item.s,   // "Zachary Capone"
+            quantity: item.quantity || 1,
+            id: item.id
           }));
           
           console.log(`📦 Transformed cart items:`, cartItems);
