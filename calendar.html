@@ -606,11 +606,11 @@
           console.error('Failed to load coaches:', response.status, response.statusText);
           // Create default coaches if API fails
           coaches = [
-            { id: 1, name: 'Coach 1' },
-            { id: 2, name: 'Coach 2' },
-            { id: 3, name: 'Coach 3' },
-            { id: 4, name: 'Coach 4' },
-            { id: 5, name: 'Coach 5' }
+            { id: 1, full_name: 'Coach 1' },
+            { id: 2, full_name: 'Coach 2' },
+            { id: 3, full_name: 'Coach 3' },
+            { id: 4, full_name: 'Coach 4' },
+            { id: 5, full_name: 'Coach 5' }
           ];
           window.coaches = coaches;
           populateCoachCheckboxes();
@@ -619,11 +619,11 @@
         console.error('Error loading coaches:', error);
         // Create default coaches if API fails
         coaches = [
-          { id: 1, name: 'Coach 1' },
-          { id: 2, name: 'Coach 2' },
-          { id: 3, name: 'Coach 3' },
-          { id: 4, name: 'Coach 4' },
-          { id: 5, name: 'Coach 5' }
+          { id: 1, full_name: 'Coach 1' },
+          { id: 2, full_name: 'Coach 2' },
+          { id: 3, full_name: 'Coach 3' },
+          { id: 4, full_name: 'Coach 4' },
+          { id: 5, full_name: 'Coach 5' }
         ];
         window.coaches = coaches;
         populateCoachCheckboxes();
@@ -640,7 +640,7 @@
         checkboxItem.className = 'coach-checkbox-item';
         checkboxItem.innerHTML = `
           <input type="checkbox" id="coach_${coach.id}" value="${coach.id}" class="coach-checkbox">
-          <label for="coach_${coach.id}">${coach.name}</label>
+          <label for="coach_${coach.id}">${coach.full_name}</label>
         `;
         container.appendChild(checkboxItem);
       });
@@ -893,7 +893,7 @@
         const ids = Array.isArray(coachIds) ? coachIds : JSON.parse(coachIds);
         const coachNames = ids.map(id => {
           const coach = coaches.find(c => c.id === id);
-          return coach ? coach.name : `Coach ${id}`;
+          return coach ? coach.full_name : `Coach ${id}`;
         });
         return coachNames.join(', ');
       } catch (e) {

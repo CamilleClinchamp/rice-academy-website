@@ -16598,6 +16598,17 @@ app.post('/api/submit-private-credit-request', async (req, res) => {
   }
 });
 
+// API endpoint to fetch offer classes
+app.get('/api/offer-classes', async (req, res) => {
+  try {
+    const result = await pool.query('SELECT id, class_name FROM offer_classes ORDER BY id');
+    res.json(result.rows);
+  } catch (err) {
+    console.error('Error fetching offer classes:', err);
+    res.status(500).json({ error: 'Failed to fetch offer classes' });
+  }
+});
+
 // Financials API endpoint
 app.get('/api/financials', async (req, res) => {
   const { start, end } = req.query;
@@ -16693,5 +16704,162 @@ app.get('/api/financials', async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Payroll Data API endpoint
+app.post('/api/payroll-data', async (req, res) => {
+  const { startDate, endDate } = req.body;
+  
+  if (!startDate || !endDate) {
+    return res.status(400).json({ error: 'startDate and endDate are required' });
+  }
+
+  try {
+    // Get all coaches and their rates
+    const coachesQuery = `
+      SELECT c.id, c.full_name as name, cr.camp_name as program, 
+             COALESCE(cr.rate_value, 90) as rate
+      FROM coaches c
+      LEFT JOIN coach_camp_rates cr ON c.id = cr.coach_id
+      WHERE cr.camp_name IS NOT NULL
+      ORDER BY c.full_name, cr.camp_name
+    `;
+    const coachesResult = await pool.query(coachesQuery);
+    
+    // Get class attendance data
+    const attendanceQuery = `
+      SELECT 
+        up.selected_date,
+        up.program,
+        up.coach_name,
+        COUNT(up.id) as attendance,
+        CAST(p.package AS numeric) as class_revenue,
+        c.id as coach_id,
+        COALESCE(cr.rate_value, 90) as coach_rate
+      FROM user_package_dates up
+      JOIN packages p ON up.package_id = p.id
+      JOIN coaches c ON c.full_name = up.coach_name
+      LEFT JOIN coach_camp_rates cr ON cr.coach_id = c.id AND cr.camp_name = up.program
+      WHERE up.selected_date BETWEEN $1 AND $2
+      GROUP BY up.selected_date, up.program, up.coach_name, p.package, c.id, cr.rate_value
+      ORDER BY up.selected_date, up.program
+    `;
+    const attendanceResult = await pool.query(attendanceQuery, [startDate, endDate]);
+
+    // Calculate weekly breakdown
+    const weeks = { 1: {}, 2: {}, 3: {}, 4: {} };
+    const coachData = {};
+    let totalRevenue = 0;
+    let totalPayroll = 0;
+    let totalClasses = 0;
+    let totalAttendance = 0;
+
+    attendanceResult.rows.forEach(row => {
+      const date = new Date(row.selected_date);
+      const weekOfMonth = Math.ceil(date.getDate() / 7);
+      const week = Math.min(weekOfMonth, 4);
+      
+      const classRevenue = parseFloat(row.class_revenue);
+      const coachPay = classRevenue * (parseFloat(row.coach_rate) / 100);
+      
+      totalRevenue += classRevenue;
+      totalPayroll += coachPay;
+      totalClasses++;
+      totalAttendance += parseInt(row.attendance);
+
+      // Initialize week data
+      if (!weeks[week].classes) weeks[week].classes = [];
+      if (!weeks[week].totalRevenue) weeks[week].totalRevenue = 0;
+      if (!weeks[week].totalClasses) weeks[week].totalClasses = 0;
+
+      // Add class to week
+      weeks[week].classes.push({
+        date: row.selected_date,
+        time: 'TBD', // You might want to add time to your database
+        program: row.program,
+        coach: row.coach_name,
+        attendance: parseInt(row.attendance),
+        capacity: 10, // Default capacity - you might want to make this dynamic
+        revenue: classRevenue,
+        coachPay: coachPay,
+        coachRate: parseFloat(row.coach_rate)
+      });
+
+      weeks[week].totalRevenue += classRevenue;
+      weeks[week].totalClasses++;
+
+      // Initialize coach data
+      const coachKey = `${row.coach_id}-${row.program}`;
+      if (!coachData[coachKey]) {
+        coachData[coachKey] = {
+          id: row.coach_id,
+          name: row.coach_name,
+          program: row.program,
+          rate: parseFloat(row.coach_rate),
+          weeks: { 1: { classes: 0, totalPay: 0 }, 2: { classes: 0, totalPay: 0 }, 3: { classes: 0, totalPay: 0 }, 4: { classes: 0, totalPay: 0 } }
+        };
+      }
+
+      coachData[coachKey].weeks[week].classes++;
+      coachData[coachKey].weeks[week].totalPay += coachPay;
+    });
+
+    // Convert coach data to array
+    const coaches = Object.values(coachData);
+
+    res.json({
+      totalRevenue: totalRevenue,
+      totalPayroll: totalPayroll,
+      totalClasses: totalClasses,
+      avgAttendance: totalClasses > 0 ? totalAttendance / totalClasses : 0,
+      weeks: weeks,
+      coaches: coaches
+    });
+
+  } catch (err) {
+    console.error('Error fetching payroll data:', err);
+    res.status(500).json({ error: 'Failed to fetch payroll data' });
+  }
+});
+
+// Update Coach Rate API endpoint
+app.post('/api/update-coach-rate', async (req, res) => {
+  const { coachId, program, rate } = req.body;
+  
+  if (!coachId || !program || rate === undefined) {
+    return res.status(400).json({ error: 'coachId, program, and rate are required' });
+  }
+
+  try {
+    // Check if rate exists for this coach and program
+    const checkQuery = `
+      SELECT id FROM coach_camp_rates 
+      WHERE coach_id = $1 AND camp_name = $2
+    `;
+    const checkResult = await pool.query(checkQuery, [coachId, program]);
+
+    if (checkResult.rows.length > 0) {
+      // Update existing rate
+      const updateQuery = `
+        UPDATE coach_camp_rates 
+        SET rate_value = $1, updated_at = NOW()
+        WHERE coach_id = $2 AND camp_name = $3
+      `;
+      await pool.query(updateQuery, [rate, coachId, program]);
+    } else {
+      // Insert new rate
+      const insertQuery = `
+        INSERT INTO coach_camp_rates (coach_id, camp_name, rate_type, rate_value, created_at)
+        VALUES ($1, $2, 'percent', $3, NOW())
+      `;
+      await pool.query(insertQuery, [coachId, program, rate]);
+    }
+
+    res.json({ success: true, message: 'Coach rate updated successfully' });
+
+  } catch (err) {
+    console.error('Error updating coach rate:', err);
+    res.status(500).json({ error: 'Failed to update coach rate' });
   }
 });

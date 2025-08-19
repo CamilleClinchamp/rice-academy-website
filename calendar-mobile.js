@@ -83,7 +83,7 @@ function populateCoachCheckboxes() {
     checkboxItem.className = 'coach-checkbox-item';
     checkboxItem.innerHTML = `
       <input type="checkbox" id="coach_${coach.id}" value="${coach.id}" class="coach-checkbox">
-      <label for="coach_${coach.id}">${coach.name}</label>
+      <label for="coach_${coach.id}">${coach.full_name}</label>
     `;
     container.appendChild(checkboxItem);
   });
@@ -181,7 +181,7 @@ function getCoachNames(coachIds) {
     const ids = Array.isArray(coachIds) ? coachIds : JSON.parse(coachIds);
     const coachNames = ids.map(id => {
       const coach = coaches.find(c => c.id === id);
-      return coach ? coach.name : `Coach ${id}`;
+      return coach ? coach.full_name : `Coach ${id}`;
     });
     return coachNames.join(', ');
   } catch (e) {

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iframe Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .iframe-container {
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-top: 20px;
+        }
+        iframe {
+            width: 100%;
+            height: 600px;
+            border: none;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Iframe Test - Coach Payroll</h1>
+        <p>Testing if the coach_payroll.html loads properly in an iframe.</p>
+        
+        <div id="status" class="status">Loading...</div>
+        
+        <div class="iframe-container">
+            <iframe 
+                id="testIframe"
+                src="coach_payroll.html"
+                onload="iframeLoaded()"
+                onerror="iframeError()">
+                <p>Your browser does not support iframes.</p>
+            </iframe>
+        </div>
+        
+        <div style="margin-top: 20px;">
+            <button onclick="reloadIframe()">Reload Iframe</button>
+            <button onclick="checkIframeContent()">Check Content</button>
+        </div>
+    </div>
+
+    <script>
+        function iframeLoaded() {
+            document.getElementById('status').innerHTML = '<div class="success">✅ Iframe loaded successfully!</div>';
+            console.log('Iframe loaded successfully');
+        }
+        
+        function iframeError() {
+            document.getElementById('status').innerHTML = '<div class="error">❌ Iframe failed to load</div>';
+            console.error('Iframe failed to load');
+        }
+        
+        function reloadIframe() {
+            const iframe = document.getElementById('testIframe');
+            iframe.src = iframe.src;
+            document.getElementById('status').innerHTML = '<div class="status">🔄 Reloading iframe...</div>';
+        }
+        
+        function checkIframeContent() {
+            const iframe = document.getElementById('testIframe');
+            try {
+                const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+                const title = iframeDoc.title;
+                document.getElementById('status').innerHTML = `<div class="success">✅ Iframe content accessible. Title: ${title}</div>`;
+            } catch (e) {
+                document.getElementById('status').innerHTML = `<div class="error">❌ Cannot access iframe content: ${e.message}</div>`;
+            }
+        }
+        
+        // Auto-check after 3 seconds
+        setTimeout(() => {
+            const iframe = document.getElementById('testIframe');
+            if (iframe.contentDocument) {
+                iframeLoaded();
+            } else {
+                iframeError();
+            }
+        }, 3000);
+    </script>
+</body>
+</html>

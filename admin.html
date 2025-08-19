@@ -399,6 +399,12 @@
           </svg>
           <span class="ml-3">Coach Pay</span></button></li>
 
+        <li><button onclick="setActivePage('coach-payroll', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+          </svg>
+          <span class="ml-3">Coach Payroll</span></button></li>
+
         <li><a href="admin-test-calendar.html" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors text-yellow-300 border-l-4 border-yellow-300">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
@@ -906,6 +912,61 @@
   </div>
 </div>
 
+      <div id="coach-payroll" class="hidden space-y-6">
+        <div class="max-w-7xl mx-auto">
+          <h1 class="text-3xl font-bold text-gray-800 mb-6">Coach Payroll Management</h1>
+          
+          <div class="bg-white shadow-lg rounded-lg overflow-hidden">
+            <div class="p-4 border-b border-gray-200">
+              <div class="flex justify-between items-center">
+                <h2 class="text-xl font-semibold text-gray-700">Payroll Dashboard</h2>
+                <div class="flex space-x-2">
+                  <button onclick="refreshPayrollFrame()" class="px-3 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 transition-colors">
+                    <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                    Refresh
+                  </button>
+                  <a href="coach_payroll.html" target="_blank" class="px-3 py-1 bg-gray-600 text-white text-sm rounded hover:bg-gray-700 transition-colors">
+                    <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                    </svg>
+                    Open in New Tab
+                  </a>
+                </div>
+              </div>
+            </div>
+            <div class="w-full h-screen relative">
+              <iframe 
+                id="payrollFrame"
+                src="coach_payroll.html" 
+                style="width:100%;height:100%;border:none;"
+                title="Coach Payroll Dashboard"
+                onload="console.log('Payroll iframe loaded successfully'); hideIframeFallback();"
+                onerror="console.error('Payroll iframe failed to load'); showIframeFallback();">
+              </iframe>
+              <div id="iframeFallback" class="absolute inset-0 bg-gray-100 flex items-center justify-center hidden">
+                <div class="text-center">
+                  <svg class="w-16 h-16 mx-auto mb-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                  </svg>
+                  <h3 class="text-lg font-medium text-gray-900 mb-2">Payroll Dashboard Loading...</h3>
+                  <p class="text-gray-600 mb-4">If the dashboard doesn't load, try refreshing the page.</p>
+                  <div class="space-x-2">
+                    <button onclick="refreshPayrollFrame()" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+                      Refresh
+                    </button>
+                    <a href="coach_payroll.html" target="_blank" class="px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700">
+                      Open in New Tab
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
 
 
 <script>
@@ -932,7 +993,7 @@
               coachPay_coaches.forEach(coach => {
                 const option = document.createElement('option');
                 option.value = coach.id;
-                option.textContent = coach.name;
+                option.textContent = coach.full_name;
                 coachSelect.appendChild(option);
               });
             } catch (error) {
@@ -1090,7 +1151,7 @@
 
   <!-- Script -->
   <script>
-    const pages = ['dashboard', 'lessons', 'create', 'create-drill', 'drills', 'finances', 'students', 'users', 'history', 'attendance', 'coach-scheduler', 'coach-pay', 'schedule'];
+    const pages = ['dashboard', 'lessons', 'create', 'create-drill', 'drills', 'finances', 'students', 'users', 'history', 'attendance', 'coach-scheduler', 'coach-pay', 'coach-payroll', 'schedule'];
     let activePage = 'dashboard'; // Keep track of the content div
     let currentActiveButton = null; // Keep track of the active button
     let isReactAppInitialized = false; // Flag for lesson planner app
@@ -1154,6 +1215,9 @@
             // This was added later, ensure it's called if 'lessons' is the initial page
             // For now, 'dashboard' is initial, so loadMyLessons is called by the overridden setActivePage.
         }
+        
+        // Setup coach payroll auto-load
+        setupCoachPayrollAutoLoad();
     });
 
     function toggleSidebar() {
@@ -1170,6 +1234,68 @@
         }
         overlay.classList.toggle('hidden', !isOpen);
         document.body.style.overflow = isOpen ? 'hidden' : '';
+      }
+    }
+
+    function refreshPayrollFrame() {
+      const iframe = document.getElementById('payrollFrame');
+      if (iframe) {
+        iframe.src = iframe.src;
+      }
+    }
+
+    function showIframeFallback() {
+      const fallback = document.getElementById('iframeFallback');
+      if (fallback) {
+        fallback.classList.remove('hidden');
+      }
+    }
+
+    function hideIframeFallback() {
+      const fallback = document.getElementById('iframeFallback');
+      if (fallback) {
+        fallback.classList.add('hidden');
+      }
+    }
+
+    // Add timeout for iframe loading
+    function setupIframeTimeout() {
+      setTimeout(() => {
+        const iframe = document.getElementById('payrollFrame');
+        const fallback = document.getElementById('iframeFallback');
+        if (iframe && fallback && !iframe.contentDocument) {
+          console.log('Iframe timeout - showing fallback');
+          fallback.classList.remove('hidden');
+        }
+      }, 5000); // 5 second timeout
+    }
+
+    // Auto-load demo data when coach-payroll tab is shown
+    function setupCoachPayrollAutoLoad() {
+      const coachPayrollSection = document.getElementById('coach-payroll');
+      if (coachPayrollSection) {
+        const observer = new MutationObserver((mutations) => {
+          mutations.forEach((mutation) => {
+            if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
+              if (!coachPayrollSection.classList.contains('hidden')) {
+                console.log('Coach payroll section shown - setting up auto-load');
+                setTimeout(() => {
+                  const iframe = document.getElementById('payrollFrame');
+                  if (iframe && iframe.contentWindow) {
+                    try {
+                      // Try to trigger demo data load in iframe
+                      iframe.contentWindow.postMessage({ action: 'loadDemoData' }, '*');
+                    } catch (e) {
+                      console.log('Could not communicate with iframe:', e);
+                    }
+                  }
+                }, 1000);
+              }
+            }
+          });
+        });
+        
+        observer.observe(coachPayrollSection, { attributes: true });
       }
     }
 
@@ -4266,7 +4392,7 @@ Admin Status Check:
         coaches.forEach(coach => {
           const option = document.createElement('option');
           option.value = coach.id;
-          option.textContent = coach.name;
+          option.textContent = coach.full_name;
           coachSelect.appendChild(option);
         });
 

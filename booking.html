@@ -283,24 +283,13 @@
 
       <!-- Step 2: Class Type -->
       <div id="step-2" class="hidden animate-fadeIn">
-        <h2 class="text-2xl font-semibold text-gray-700 mb-6">Select Class Type</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <button data-class="Private" data-package-id="private" data-price="80" data-description="Private lesson with a certified coach" data-duration="60"
-                  class="px-5 py-4 rounded-lg border-2 border-gray-200 hover:border-blue-300 hover:bg-gray-50 text-left">
-            <span class="font-medium">Private</span>
-          </button>
-          <button data-class="High Performance" data-package-id="high-performance" data-price="100" data-description="Elite training for advanced players" data-duration="90"
-                  class="px-5 py-4 rounded-lg border-2 border-gray-200 hover:border-blue-300 hover:bg-gray-50 text-left">
-            <span class="font-medium">High Performance</span>
-          </button>
-          <button data-class="Kids Camp" data-package-id="kids-camp" data-price="90" data-description="Fun camp for kids" data-duration="60"
-                  class="px-5 py-4 rounded-lg border-2 border-gray-200 hover:border-blue-300 hover:bg-gray-50 text-left">
-            <span class="font-medium">Kids Camp</span>
-          </button>
-          <button data-class="Adult Clinic" data-package-id="adult-clinic" data-price="25" data-description="Group clinic for adults" data-duration="60"
-                  class="px-5 py-4 rounded-lg border-2 border-gray-200 hover:border-blue-300 hover:bg-gray-50 text-left">
-            <span class="font-medium">Adult Clinic</span>
-          </button>
+        <h2 class="text-2xl font-semibold text-gray-700 mb-6">Select Class Type & Quantity</h2>
+        <div id="class-selection-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Classes will be dynamically loaded here -->
+          <div class="flex items-center justify-center py-8">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            <span class="ml-2 text-gray-600">Loading classes...</span>
+          </div>
         </div>
         <div class="flex justify-between mt-8">
           <button id="back-step-2" class="text-gray-600 hover:text-gray-800 font-medium">Back</button>
@@ -370,6 +359,7 @@
       email: "",
       phone: "",
       classType: "",
+      selectedQuantity: 1, // Added to track selected quantity
 
       selectedOption: "",
       currentUser: null, // Added to store logged-in user's info
@@ -393,8 +383,184 @@
       packageId: null,
       packagePrice: null,
       packageDescription: null,
-      packageDuration: null
+      packageDuration: null,
+      offerClasses: [] // Store the fetched classes from database
     };
+
+    // Function to fetch classes from the database
+    async function fetchOfferClasses() {
+      try {
+        const response = await fetch('/api/offer-classes');
+        if (response.ok) {
+          const classes = await response.json();
+          state.offerClasses = classes;
+          return classes;
+        } else {
+          console.error('Failed to fetch offer classes:', response.statusText);
+          return [];
+        }
+      } catch (error) {
+        console.error('Error fetching offer classes:', error);
+        return [];
+      }
+    }
+
+    // Function to create class buttons dynamically
+    function createClassButtons() {
+      const classGrid = document.getElementById('class-selection-grid');
+      if (!classGrid) return;
+
+      // Clear loading spinner
+      classGrid.innerHTML = '';
+
+      // Create buttons for each class
+      state.offerClasses.forEach(classItem => {
+        const container = document.createElement('div');
+        container.className = 'border-2 border-gray-200 rounded-lg p-4 hover:border-blue-300 hover:bg-gray-50 transition-all';
+        
+        // Set data attributes based on class name
+        let packageId, price, description, duration;
+        
+        switch(classItem.class_name) {
+          case 'Privates':
+            packageId = 'private';
+            price = '80';
+            description = 'Private lesson with a certified coach';
+            duration = '60';
+            break;
+          case 'Red Ball':
+            packageId = 'red-ball';
+            price = '25';
+            description = 'Red ball tennis for young beginners';
+            duration = '60';
+            break;
+          case 'Adult Clinic':
+            packageId = 'adult-clinic';
+            price = '25';
+            description = 'Group clinic for adults';
+            duration = '60';
+            break;
+          case 'High Performance':
+            packageId = 'high-performance';
+            price = '100';
+            description = 'Elite training for advanced players';
+            duration = '90';
+            break;
+          default:
+            packageId = classItem.class_name.toLowerCase().replace(/\s+/g, '-');
+            price = '25';
+            description = `${classItem.class_name} class`;
+            duration = '60';
+        }
+
+        container.setAttribute('data-class', classItem.class_name);
+        container.setAttribute('data-package-id', packageId);
+        container.setAttribute('data-price', price);
+        container.setAttribute('data-description', description);
+        container.setAttribute('data-duration', duration);
+        
+        container.innerHTML = `
+          <div class="flex justify-between items-center mb-3">
+            <span class="font-medium text-lg">${classItem.class_name}</span>
+            <span class="text-gray-600 text-sm">$${price}</span>
+          </div>
+          <p class="text-sm text-gray-500 mb-4">${description}</p>
+          <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+              <label class="text-sm font-medium text-gray-700">Quantity:</label>
+              <div class="flex items-center border border-gray-300 rounded-lg">
+                <button type="button" class="quantity-btn minus px-3 py-1 text-gray-600 hover:bg-gray-100 rounded-l-lg transition-colors" data-class="${classItem.class_name}">-</button>
+                <input type="number" class="quantity-input w-12 text-center border-0 focus:ring-0 text-sm" value="1" min="1" max="10" data-class="${classItem.class_name}">
+                <button type="button" class="quantity-btn plus px-3 py-1 text-gray-600 hover:bg-gray-100 rounded-r-lg transition-colors" data-class="${classItem.class_name}">+</button>
+              </div>
+            </div>
+            <button type="button" class="select-class-btn px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium" data-class="${classItem.class_name}">
+              Select
+            </button>
+          </div>
+        `;
+        
+        // Add click event listener for the select button
+        const selectBtn = container.querySelector('.select-class-btn');
+        selectBtn.addEventListener('click', () => {
+          const quantityInput = container.querySelector('.quantity-input');
+          const selectedQuantity = parseInt(quantityInput.value) || 1;
+          
+          state.classType = classItem.class_name;
+          state.selectedQuantity = selectedQuantity;
+          state.packageId = packageId;
+          state.packagePrice = price;
+          state.packageDescription = classItem.class_name;
+          state.packageDuration = duration;
+          
+          // Reset selectedOption when changing class type
+          state.selectedOption = "";
+          
+          // Calculate totalLessons based on package type and quantity
+          let baseLessons = 1;
+          if (classItem.class_name === "High Performance") {
+            if (state.packageDescription.includes("2 classes/week") || state.packageDescription.includes("2/wk")) {
+              baseLessons = 8; // 2 classes/week * 4 weeks
+            } else if (state.packageDescription.includes("4 classes/week") || state.packageDescription.includes("4/wk")) {
+              baseLessons = 16; // 4 classes/week * 4 weeks
+            } else if (state.packageDescription.includes("5 classes/week") || state.packageDescription.includes("5/wk")) {
+              baseLessons = 20; // 5 classes/week * 4 weeks
+            } else if (state.packageDescription.includes("Day Pass") || state.packageDescription.includes("Single Day")) {
+              baseLessons = 1;
+            } else {
+              baseLessons = parseInt(state.packageDuration) || 1;
+            }
+          } else if (classItem.class_name === "Kids Camp") {
+            if (state.packageDescription.includes("3 classes/week") || state.packageDescription.includes("Monthly (3/wk)")) {
+              baseLessons = 12; // 3 classes/week * 4 weeks
+            } else if (state.packageDescription.includes("Day Pass") || state.packageDescription.includes("Single Day")) {
+              baseLessons = 1;
+            } else {
+              baseLessons = parseInt(state.packageDuration) || 1;
+            }
+          } else if (classItem.class_name === "Adult Clinic") {
+            baseLessons = 1; // Assuming day pass
+          } else if (classItem.class_name === "Privates") {
+            baseLessons = 1;
+          } else {
+            baseLessons = parseInt(state.packageDuration) || 1;
+          }
+          
+          state.totalLessons = baseLessons * selectedQuantity;
+          
+          updateStep();
+        });
+        
+        // Add quantity button event listeners
+        const minusBtn = container.querySelector('.minus');
+        const plusBtn = container.querySelector('.plus');
+        const quantityInput = container.querySelector('.quantity-input');
+        
+        minusBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          const currentValue = parseInt(quantityInput.value) || 1;
+          if (currentValue > 1) {
+            quantityInput.value = currentValue - 1;
+          }
+        });
+        
+        plusBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          const currentValue = parseInt(quantityInput.value) || 1;
+          if (currentValue < 10) {
+            quantityInput.value = currentValue + 1;
+          }
+        });
+        
+        quantityInput.addEventListener('input', () => {
+          const value = parseInt(quantityInput.value) || 1;
+          if (value < 1) quantityInput.value = 1;
+          if (value > 10) quantityInput.value = 10;
+        });
+        
+        classGrid.appendChild(container);
+      });
+    }
 
     function updateStep() {
       document.querySelectorAll("[id^='step-']").forEach(el => el.classList.add("hidden"));
@@ -694,16 +860,44 @@
 
 
       } else if (state.step === 2) {
-        document.querySelectorAll("[data-class]").forEach(btn => {
-          btn.classList.remove("border-blue-500", "bg-blue-50", "text-blue-800");
-          btn.classList.add("border-gray-200", "hover:border-blue-300", "hover:bg-gray-50");
-        });
+        // Load classes if not already loaded
+        if (state.offerClasses.length === 0) {
+          fetchOfferClasses().then(() => {
+            createClassButtons();
+            // Highlight selected class if any
+            if (state.classType) {
+              const activeContainer = document.querySelector(`[data-class="${state.classType}"]`);
+              if (activeContainer) {
+                activeContainer.classList.remove("border-gray-200", "hover:border-blue-300", "hover:bg-gray-50");
+                activeContainer.classList.add("border-blue-500", "bg-blue-50");
+                
+                // Update quantity input to show selected quantity
+                const quantityInput = activeContainer.querySelector('.quantity-input');
+                if (quantityInput) {
+                  quantityInput.value = state.selectedQuantity || 1;
+                }
+              }
+            }
+          });
+        } else {
+          // Classes already loaded, just highlight selected class
+          document.querySelectorAll("[data-class]").forEach(container => {
+            container.classList.remove("border-blue-500", "bg-blue-50");
+            container.classList.add("border-gray-200", "hover:border-blue-300", "hover:bg-gray-50");
+          });
 
-        if (state.classType) {
-          const activeBtn = document.querySelector(`[data-class="${state.classType}"]`);
-          if (activeBtn) {
-            activeBtn.classList.remove("border-gray-200", "hover:border-blue-300", "hover:bg-gray-50");
-            activeBtn.classList.add("border-blue-500", "bg-blue-50", "text-blue-800");
+          if (state.classType) {
+            const activeContainer = document.querySelector(`[data-class="${state.classType}"]`);
+            if (activeContainer) {
+              activeContainer.classList.remove("border-gray-200", "hover:border-blue-300", "hover:bg-gray-50");
+              activeContainer.classList.add("border-blue-500", "bg-blue-50");
+              
+              // Update quantity input to show selected quantity
+              const quantityInput = activeContainer.querySelector('.quantity-input');
+              if (quantityInput) {
+                quantityInput.value = state.selectedQuantity || 1;
+              }
+            }
           }
         }
       }
@@ -713,24 +907,39 @@
         const planOptions = document.getElementById("plan-options");
         planOptions.innerHTML = "";
 
-        if (state.classType === "Private") {
+        if (state.classType === "Privates") {
           // For private lessons, just show the package option without coach selection
+          const totalPrice = state.privatePrice * (state.selectedQuantity || 1);
           planOptions.innerHTML = `
             <div class="p-5 rounded-xl bg-gray-100 border border-gray-200 shadow-sm">
               <div class="flex justify-between items-center">
                 <span class="font-medium text-lg">Private Lesson Package</span>
-                <span class="bg-purple-100 text-purple-800 px-4 py-2 rounded-full font-semibold">$${state.privatePrice}</span>
+                <span class="bg-purple-100 text-purple-800 px-4 py-2 rounded-full font-semibold">$${totalPrice}</span>
               </div>
-              <small class="text-gray-500">$${state.privatePrice.toFixed(2)} per session</small>
+              <small class="text-gray-500">$${state.privatePrice.toFixed(2)} per session × ${state.selectedQuantity || 1} sessions</small>
               <p class="text-sm text-gray-600 mt-2">After purchase, you can request scheduling through the parent portal.</p>
             </div>
           `;
           // Set selectedOption for Private lessons so the Next button is enabled
-          state.selectedOption = "Private";
+          state.selectedOption = "Privates";
+        } else if (state.classType === "Red Ball") {
+          // For Red Ball, show single session option
+          const totalPrice = 25 * (state.selectedQuantity || 1);
+          planOptions.innerHTML = `
+            <div class="p-5 rounded-xl bg-gray-100 border border-gray-200 shadow-sm">
+              <div class="flex justify-between items-center">
+                <span class="font-medium text-lg">Red Ball Session</span>
+                <span class="bg-purple-100 text-purple-800 px-4 py-2 rounded-full font-semibold">$${totalPrice}</span>
+              </div>
+              <small class="text-gray-500">$25.00 per session × ${state.selectedQuantity || 1} sessions</small>
+              <p class="text-sm text-gray-600 mt-2">Red ball tennis for young beginners.</p>
+            </div>
+          `;
+          // Set selectedOption for Red Ball so the Next button is enabled
+          state.selectedOption = "Red Ball";
         } else {
           let options = [];
           if (state.classType === "High Performance") options = state.highPerformanceOptions;
-          if (state.classType === "Kids Camp") options = state.kidsCampOptions;
 
           options.forEach(option => {
             const div = document.createElement("div");
@@ -739,12 +948,13 @@
                 ? "border-blue-500 bg-blue-50 shadow-lg"
                 : "border-gray-200 hover:border-blue-300 hover:bg-gray-50"
             }`;
+            const totalPrice = option.price * (state.selectedQuantity || 1);
             div.innerHTML = `
               <div class="flex justify-between items-center">
                 <span class="font-medium text-lg">${option.label}</span>
-                <span class="bg-blue-100 text-blue-800 px-4 py-2 rounded-full font-semibold">${'$'}${option.price}</span>
+                <span class="bg-blue-100 text-blue-800 px-4 py-2 rounded-full font-semibold">${'$'}${totalPrice}</span>
               </div>
-              <small class="text-gray-500">${'$'}${option.daily.toFixed(2)} per session</small>
+              <small class="text-gray-500">${'$'}${option.daily.toFixed(2)} per session × ${state.selectedQuantity || 1} sessions</small>
             `;
             div.addEventListener("click", () => {
               state.selectedOption = option.label;
@@ -754,13 +964,14 @@
           });
 
           if (state.classType === "Adult Clinic") {
+            const totalPrice = state.adultDailyPrice * (state.selectedQuantity || 1);
             planOptions.innerHTML = `
               <div class="p-5 rounded-xl bg-gray-100 border border-gray-200 shadow-sm">
                 <div class="flex justify-between items-center">
                   <span class="font-medium text-lg">Adult Clinic</span>
-                  <span class="bg-purple-100 text-purple-800 px-4 py-2 rounded-full font-semibold">${'$'}${state.adultDailyPrice}</span>
+                  <span class="bg-purple-100 text-purple-800 px-4 py-2 rounded-full font-semibold">${'$'}${totalPrice}</span>
                 </div>
-                <small class="text-gray-500">${'$'}${state.adultDailyPrice.toFixed(2)} per session</small>
+                <small class="text-gray-500">${'$'}${state.adultDailyPrice.toFixed(2)} per session × ${state.selectedQuantity || 1} sessions</small>
               </div>
             `;
           }
@@ -779,27 +990,33 @@
     function calculateTotal() {
       let basePrice = 0;
       switch (state.classType) {
-        case "Private":
+        case "Privates":
           basePrice = state.privatePrice;
           break;
         case "High Performance":
           const hpOpt = state.highPerformanceOptions.find(opt => opt.label === state.selectedOption);
           basePrice = hpOpt ? hpOpt.price : 0;
           break;
-        case "Kids Camp":
-          const kcOpt = state.kidsCampOptions.find(opt => opt.label === state.selectedOption);
-          basePrice = kcOpt ? kcOpt.price : 0;
+        case "Red Ball":
+          basePrice = 25; // Red Ball price
           break;
         case "Adult Clinic":
           basePrice = state.adultDailyPrice;
           break;
+        default:
+          // For any other class types, use a default price
+          basePrice = 25;
+          break;
       }
       
+      // Multiply by selected quantity
+      const totalBeforeFees = basePrice * (state.selectedQuantity || 1);
+      
       // Apply Stripe fee: 2.9% + $0.30
-      if (basePrice > 0) { // Only apply fee if there's a price
-        return (basePrice * 1.029) + 0.30;
+      if (totalBeforeFees > 0) { // Only apply fee if there's a price
+        return (totalBeforeFees * 1.029) + 0.30;
       }
-      return basePrice; // Return 0 if basePrice is 0
+      return totalBeforeFees; // Return 0 if basePrice is 0
     }
 
     function updateTotalAmount() {
@@ -815,13 +1032,14 @@
         : "mt-8 w-full py-3 px-6 rounded-lg text-white text-lg font-semibold transition-all bg-gray-400 cursor-not-allowed";
 
       const step2Btn = document.getElementById("next-step-2");
-      step2Btn.disabled = !state.classType;
-      step2Btn.className = state.classType
+      const hasClassAndQuantity = state.classType && state.selectedQuantity && state.selectedQuantity > 0;
+      step2Btn.disabled = !hasClassAndQuantity;
+      step2Btn.className = hasClassAndQuantity
         ? "py-3 px-6 rounded-lg text-white text-lg font-semibold transition-all bg-blue-600 hover:bg-blue-700"
         : "py-3 px-6 rounded-lg text-white text-lg font-semibold transition-all bg-gray-400 cursor-not-allowed";
 
       const step3Btn = document.getElementById("next-step-3");
-      const hasSelection = state.classType === "Adult Clinic" || state.selectedOption;
+      const hasSelection = state.classType === "Adult Clinic" || state.classType === "Privates" || state.classType === "Red Ball" || state.selectedOption;
       step3Btn.disabled = !hasSelection;
       step3Btn.className = hasSelection
         ? "py-3 px-6 rounded-lg text-white font-semibold text-lg transition-all bg-blue-600 hover:bg-blue-700"
@@ -853,49 +1071,7 @@
       enableNextButtons();
     });
 
-    document.querySelectorAll('[data-class]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.classType = btn.getAttribute('data-class');
-        state.packageId = btn.dataset.packageId;
-        state.packagePrice = btn.dataset.price;
-        // Use data-class for program name instead of data-description
-        state.packageDescription = btn.getAttribute('data-class');
-        state.packageDuration = btn.dataset.duration;
-        
-        // Reset selectedOption when changing class type
-        state.selectedOption = "";
-      
-      // Calculate totalLessons based on package type
-      if (state.classType === "High Performance") {
-        if (state.packageDescription.includes("2 classes/week") || state.packageDescription.includes("2/wk")) {
-          state.totalLessons = 8; // 2 classes/week * 4 weeks
-        } else if (state.packageDescription.includes("4 classes/week") || state.packageDescription.includes("4/wk")) {
-          state.totalLessons = 16; // 4 classes/week * 4 weeks
-        } else if (state.packageDescription.includes("5 classes/week") || state.packageDescription.includes("5/wk")) {
-          state.totalLessons = 20; // 5 classes/week * 4 weeks
-        } else if (state.packageDescription.includes("Day Pass") || state.packageDescription.includes("Single Day")) {
-          state.totalLessons = 1;
-        } else {
-          state.totalLessons = parseInt(state.packageDuration) || 1;
-        }
-      } else if (state.classType === "Kids Camp") {
-        if (state.packageDescription.includes("3 classes/week") || state.packageDescription.includes("Monthly (3/wk)")) {
-          state.totalLessons = 12; // 3 classes/week * 4 weeks
-        } else if (state.packageDescription.includes("Day Pass") || state.packageDescription.includes("Single Day")) {
-          state.totalLessons = 1;
-        } else {
-          state.totalLessons = parseInt(state.packageDuration) || 1;
-        }
-      } else if (state.classType === "Adult Clinic") {
-        state.totalLessons = 1; // Assuming day pass
-      } else if (state.classType === "Private") {
-        state.totalLessons = 1;
-      } else {
-        state.totalLessons = parseInt(state.packageDuration) || 1;
-      }
-        updateStep();
-      });
-    });
+
 
     document.getElementById("next-step-1").addEventListener("click", () => {
       if (state.name && state.name.trim()) {
@@ -1002,7 +1178,7 @@
       let basePrice = basePriceInCents / 100; // Convert cents to dollars
       
       // Use base price without individual Stripe fees - fees will be applied to total transaction
-      let planPrice = basePrice;
+      let planPrice = basePrice * (state.selectedQuantity || 1);
       
       console.log('Price calculation debug:', {
         basePrice: basePrice,
@@ -1017,25 +1193,18 @@
           packageName = state.selectedOption;
           program = `High Performance - ${state.selectedOption}`; // Use specific program name
         }
-      } else if (state.classType === "Kids Camp") {
-        if (state.selectedOption === "3 classes/week") {
-          packageName = "Kids Weekly Plan";
-          program = "Kids Camp - Weekly (3/wk)"; // Use specific program name
-        } else if (state.selectedOption === "Single day") {
-          packageName = "Kids Daily Rate";
-          program = "Kids Camp - Day Pass"; // Use specific program name
-        } else {
-          packageName = state.selectedOption;
-          program = `Kids Camp - ${state.selectedOption}`; // Use specific program name
-        }
-      } else if (state.classType === "Private") {
+      } else if (state.classType === "Privates") {
         packageName = "Private";
         program = "Private Lesson"; // Use specific program name
+      } else if (state.classType === "Red Ball") {
+        packageName = "Red Ball";
+        program = "Red Ball - Day Pass"; // Use specific program name
       } else if (state.classType === "Adult Clinic") {
         packageName = "Adult Clinic";
         program = "Adult Clinic - Day Pass"; // Use specific program name
       } else {
         packageName = state.classType;
+        program = `${state.classType} - Day Pass`; // Use specific program name
       }
 
       // Calculate totalLessons
@@ -1045,17 +1214,19 @@
         else if (program.includes("4 Classes") || program.includes("4/wk") || program.includes("4 per week")) totalLessons = 4;
         else if (program.includes("2 Classes") || program.includes("2/wk") || program.includes("2 per week")) totalLessons = 2;
         else if (program.includes("Day Pass") || program.includes("Single day")) totalLessons = 1;
-      } else if (program.includes("Kids Camp")) {
-        if (program.includes("Weekly") || program.includes("3/wk") || program.includes("3 per week")) totalLessons = 3;
-        else if (program.includes("Day Pass") || program.includes("Single day")) totalLessons = 1;
+      } else if (program.includes("Red Ball")) {
+        totalLessons = 1;
       } else if (program.includes("Adult Clinic")) {
         totalLessons = 1;
       } else if (program.includes("Private")) {
         totalLessons = 1;
+      } else {
+        // Default to 1 lesson for any other class types
+        totalLessons = 1;
       }
 
       // Add to cart
-      addToCart(program, packageName, planPrice, totalLessons, state.name);
+      addToCart(program, packageName, planPrice, totalLessons, state.name, state.selectedQuantity);
 
       // Show success message
       const addToCartBtn = document.getElementById("add-to-cart-btn");
@@ -1111,25 +1282,18 @@
           packageName = state.selectedOption;
           program = `High Performance - ${state.selectedOption}`; // Use specific program name
         }
-      } else if (state.classType === "Kids Camp") {
-        if (state.selectedOption === "3 classes/week") {
-          packageName = "Kids Weekly Plan";
-          program = "Kids Camp - Weekly (3/wk)"; // Use specific program name
-        } else if (state.selectedOption === "Single day") {
-          packageName = "Kids Daily Rate";
-          program = "Kids Camp - Day Pass"; // Use specific program name
-        } else {
-          packageName = state.selectedOption;
-          program = `Kids Camp - ${state.selectedOption}`; // Use specific program name
-        }
-      } else if (state.classType === "Private") {
+      } else if (state.classType === "Privates") {
         packageName = "Private";
         program = "Private Lesson"; // Use specific program name
+      } else if (state.classType === "Red Ball") {
+        packageName = "Red Ball";
+        program = "Red Ball - Day Pass"; // Use specific program name
       } else if (state.classType === "Adult Clinic") {
         packageName = "Adult Clinic";
         program = "Adult Clinic - Day Pass"; // Use specific program name
       } else {
         packageName = state.classType;
+        program = `${state.classType} - Day Pass`; // Use specific program name
       }
 
 
@@ -1156,12 +1320,14 @@
         else if (program.includes("4 Classes") || program.includes("4/wk") || program.includes("4 per week")) totalLessons = 4;
         else if (program.includes("2 Classes") || program.includes("2/wk") || program.includes("2 per week")) totalLessons = 2;
         else if (program.includes("Day Pass") || program.includes("Single day")) totalLessons = 1;
-      } else if (program.includes("Kids Camp")) {
-        if (program.includes("Weekly") || program.includes("3/wk") || program.includes("3 per week")) totalLessons = 3;
-        else if (program.includes("Day Pass") || program.includes("Single day")) totalLessons = 1;
+      } else if (program.includes("Red Ball")) {
+        totalLessons = 1;
       } else if (program.includes("Adult Clinic")) {
         totalLessons = 1;
       } else if (program.includes("Private")) {
+        totalLessons = 1;
+      } else {
+        // Default to 1 lesson for any other class types
         totalLessons = 1;
       }
       packageData.totalLessons = totalLessons;
@@ -1188,42 +1354,31 @@
         let apiDate = new Date().toISOString().split('T')[0];
         let apiTime = "12:00 PM"; // Placeholder time, can be adjusted if needed
 
-        if (state.classType === "Private") {
-          apiProgramName = "Private Lesson";
-        } else if (state.classType === "Kids Camp") {
-          if (state.selectedOption === "Single day") {
-            apiProgramName = "Kids Camp - Day Pass";
-          } else if (state.selectedOption === "3 classes/week") {
-            apiProgramName = "Kids Camp - Weekly (3/wk)";
-          } else {
-            alert("Selected Kids Camp option is not recognized for Stripe submission.");
-            submitButton.disabled = false;
-            submitButton.textContent = 'Proceed to Payment';
-            return;
-          }
-        } else if (state.classType === "Adult Clinic") {
-          apiProgramName = "Adult Clinic - Day Pass";
-        } else if (state.classType === "High Performance") {
-          if (state.selectedOption === "Single day") {
-            apiProgramName = "High Performance - Day Pass";
-          } else if (state.selectedOption === "2 Classes / Week") {
-            apiProgramName = "High Performance - 2 Classes / Week";
-          } else if (state.selectedOption === "4 Classes / Week") {
-            apiProgramName = "High Performance - 4 Classes / Week";
-          } else if (state.selectedOption === "5 Classes / Week") {
-            apiProgramName = "High Performance - 5 Classes / Week";
-          } else {
-            alert("Selected High Performance option is not currently supported for Stripe submission.");
-            submitButton.disabled = false;
-            submitButton.textContent = 'Proceed to Payment';
-            return;
-          }
+              if (state.classType === "Privates") {
+        apiProgramName = "Private Lesson";
+      } else if (state.classType === "Red Ball") {
+        apiProgramName = "Red Ball - Day Pass";
+      } else if (state.classType === "Adult Clinic") {
+        apiProgramName = "Adult Clinic - Day Pass";
+      } else if (state.classType === "High Performance") {
+        if (state.selectedOption === "Single day") {
+          apiProgramName = "High Performance - Day Pass";
+        } else if (state.selectedOption === "2 Classes / Week") {
+          apiProgramName = "High Performance - 2 Classes / Week";
+        } else if (state.selectedOption === "4 Classes / Week") {
+          apiProgramName = "High Performance - 4 Classes / Week";
+        } else if (state.selectedOption === "5 Classes / Week") {
+          apiProgramName = "High Performance - 5 Classes / Week";
         } else {
-          alert("Selected class type is not recognized for Stripe submission.");
+          alert("Selected High Performance option is not currently supported for Stripe submission.");
           submitButton.disabled = false;
           submitButton.textContent = 'Proceed to Payment';
           return;
         }
+      } else {
+        // For any other class types, use the class name as is
+        apiProgramName = `${state.classType} - Day Pass`;
+      }
 
         if (!apiProgramName) {
           alert("Could not determine the program name for Stripe. Booking aborted.");
@@ -1256,6 +1411,7 @@
           packageDescription: state.packageDescription,
           packageDuration: state.packageDuration,
           totalLessons: state.totalLessons || 1, // Add totalLessons for webhook
+          quantity: state.selectedQuantity || 1, // Add quantity for webhook
 
         };
         
@@ -1505,6 +1661,11 @@
     document.addEventListener('DOMContentLoaded', async () => {
       await updateNavLinks(); // Ensure nav links are updated first
       await prefillUserInfo(); // Prefill user info and fetch students
+      
+      // Load offer classes
+      await fetchOfferClasses();
+      createClassButtons();
+      
       // Initial call to updateStep will be triggered at the end of prefillUserInfo/fetchUserStudents
     });
 
@@ -1622,8 +1783,8 @@
     // ---- Cart System ----
     let cart = JSON.parse(localStorage.getItem('riceAcademyCart')) || [];
     
-    function addToCart(program, packageName, planPrice, totalLessons, studentNameForStripePayload) {
-      console.log('Adding to cart:', { program, packageName, planPrice, totalLessons, studentNameForStripePayload });
+    function addToCart(program, packageName, planPrice, totalLessons, studentNameForStripePayload, quantity = 1) {
+      console.log('Adding to cart:', { program, packageName, planPrice, totalLessons, studentNameForStripePayload, quantity });
       
       const cartItem = {
         id: Date.now() + Math.random(), // Unique ID
@@ -1632,6 +1793,7 @@
         planPrice: planPrice,
         totalLessons: totalLessons,
         studentName: studentNameForStripePayload,
+        quantity: quantity,
         timestamp: new Date().toISOString()
       };
       
@@ -1831,7 +1993,7 @@
               </div>
               <div>
                 <h4 class="font-bold text-gray-900 text-lg">${primaryClassName}</h4>
-                <p class="text-sm text-gray-600">credits: ${item.totalLessons}</p>
+                <p class="text-sm text-gray-600">credits: ${item.totalLessons} (${item.quantity} × ${Math.round(item.totalLessons / item.quantity)})</p>
               </div>
             </div>
             <div class="ml-11">
@@ -1947,7 +2109,7 @@
         // Create a combined checkout session for all cart items
         const lineItems = cart.map(item => ({
           price: getPriceId(item.program, item.packageName),
-          quantity: 1
+          quantity: item.quantity || 1
         })).filter(item => item.price); // Remove items without valid price IDs
         
         console.log('🔍 [Cart Checkout] Line items:', lineItems);
@@ -2080,6 +2242,7 @@
         email: '',
         phone: '',
         classType: '',
+        selectedQuantity: 1,
         selectedOption: '',
         packagePrice: 0,
         selectedStudentId: null,
