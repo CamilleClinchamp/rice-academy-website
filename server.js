@@ -7362,8 +7362,16 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
 
     // Determine total lessons from metadata or fallback
     console.log(`🔍 [Package Creation Debug] Final program: "${finalProgram}"`);
-    let totalLessons = calculateTotalLessonsFromProgram(finalProgram);
-    console.log(`🔍 [Package Creation Debug] Calculated total lessons: ${totalLessons}`);
+    
+    // For cart items, use the totalLessons from metadata
+    let totalLessons;
+    if (itemMetadata && itemMetadata.totalLessons) {
+      totalLessons = parseInt(itemMetadata.totalLessons, 10);
+      console.log(`🔍 [Package Creation Debug] Using totalLessons from cart metadata: ${totalLessons}`);
+    } else {
+      totalLessons = calculateTotalLessonsFromProgram(finalProgram);
+      console.log(`🔍 [Package Creation Debug] Calculated total lessons from program: ${totalLessons}`);
+    }
 
     // Set classes_remaining equal to total_lessons at creation
     let classesRemaining = totalLessons;
