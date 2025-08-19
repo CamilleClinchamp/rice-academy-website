@@ -1365,7 +1365,7 @@ async function handleCheckoutSessionCompleted(session) {
     // For zero-amount sessions, check if packages were already created instead of payments
     if (session.amount_total === 0) {
       const existingPackages = await client.query(
-        'SELECT id FROM packages WHERE stripe_payment_id = $1',
+        'SELECT id FROM packages WHERE stripe_payment_id = $1 AND deleted_at IS NULL',
         [session.id]
       );
       
@@ -4209,7 +4209,7 @@ app.post('/api/process-charge-manual', async (req, res) => {
 
       // Check if package already exists for this charge
       const existingPackage = await client.query(
-        'SELECT id FROM packages WHERE stripe_payment_id = $1',
+        'SELECT id FROM packages WHERE stripe_payment_id = $1 AND deleted_at IS NULL',
         [chargeId]
       );
 
@@ -4361,7 +4361,7 @@ app.post('/api/sync-packages-from-stripe', async (req, res) => {
       const existingPackagesQuery = `
         SELECT stripe_payment_id 
         FROM packages 
-        WHERE stripe_payment_id IS NOT NULL
+        WHERE stripe_payment_id IS NOT NULL AND deleted_at IS NULL
       `;
       const existingPackages = await client.query(existingPackagesQuery);
       const existingChargeIds = new Set(existingPackages.rows.map(p => p.stripe_payment_id));
@@ -4488,7 +4488,7 @@ app.get('/api/missing-packages-summary', async (req, res) => {
       const existingPackagesQuery = `
         SELECT stripe_payment_id 
         FROM packages 
-        WHERE stripe_payment_id IS NOT NULL
+        WHERE stripe_payment_id IS NOT NULL AND deleted_at IS NULL
       `;
       const existingPackages = await client.query(existingPackagesQuery);
       const existingChargeIds = new Set(existingPackages.rows.map(p => p.stripe_payment_id));
@@ -7265,14 +7265,14 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
         studentName: itemMetadata.studentName
       });
       existingPackageResult = await client.query(
-        'SELECT id FROM packages WHERE stripe_payment_id = $1 AND program = $2 AND full_name = $3',
+        'SELECT id FROM packages WHERE stripe_payment_id = $1 AND program = $2 AND full_name = $3 AND deleted_at IS NULL',
         [session.id, itemMetadata.program, itemMetadata.studentName]
       );
     } else {
       // For single purchases, check if any package exists for this session
       console.log(`🔍 [IDEMPOTENCY DEBUG] Checking for existing single package with session ID: ${session.id}`);
       existingPackageResult = await client.query(
-        'SELECT id FROM packages WHERE stripe_payment_id = $1',
+        'SELECT id FROM packages WHERE stripe_payment_id = $1 AND deleted_at IS NULL',
         [session.id]
       );
     }
@@ -13867,58 +13867,18 @@ app.delete('/api/packages/:id', async (req, res) => {
 
   const client = await pool.connect();
   try {
-    // Before deleting from 'packages', you might need to handle related records
-    // in 'user_package_dates' if there's a foreign key constraint.
-    // Option 1: Delete related records first (if cascading delete is not set up)
-    // await client.query('DELETE FROM user_package_dates WHERE package_id = $1', [packageId]);
-
-    // Option 2: Rely on `ON DELETE CASCADE` if the FK in `user_package_dates` is set up that way.
-    // If `user_package_dates.package_id` references `packages.id` with `ON DELETE CASCADE`,
-    // then deleting from `packages` will automatically delete corresponding rows in `user_package_dates`.
-    // Assuming ON DELETE CASCADE is NOT set up, and we need to manually delete from user_package_dates first.
-    
-    // Check if 'user_package_dates' table exists before trying to delete from it
-    const checkTableQuery = "SELECT to_regclass('public.user_package_dates');";
-    const tableExistsResult = await client.query(checkTableQuery);
-
-    if (tableExistsResult.rows.length > 0 && tableExistsResult.rows[0].to_regclass !== null) {
-        // Table exists, so delete related records
-        const deleteRelatedQuery = 'DELETE FROM user_package_dates WHERE package_id = $1';
-        const deleteRelatedResult = await client.query(deleteRelatedQuery, [packageId]);
-        console.log(`Deleted ${deleteRelatedResult.rowCount} related entries from user_package_dates for package ID ${packageId}.`);
-    } else {
-        console.log('Table user_package_dates does not exist, skipping deletion of related records.');
-    }
-
-    // Check if 'private_credit_requests' table exists and delete related records
-    const checkPrivateCreditTableQuery = "SELECT to_regclass('public.private_credit_requests');";
-    const privateCreditTableExistsResult = await client.query(checkPrivateCreditTableQuery);
-
-    if (privateCreditTableExistsResult.rows.length > 0 && privateCreditTableExistsResult.rows[0].to_regclass !== null) {
-        // Table exists, so delete related records
-        const deletePrivateCreditQuery = 'DELETE FROM private_credit_requests WHERE package_id = $1';
-        const deletePrivateCreditResult = await client.query(deletePrivateCreditQuery, [packageId]);
-        console.log(`Deleted ${deletePrivateCreditResult.rowCount} related entries from private_credit_requests for package ID ${packageId}.`);
-    } else {
-        console.log('Table private_credit_requests does not exist, skipping deletion of related records.');
-    }
-
-
-    const deletePackageQuery = 'DELETE FROM packages WHERE id = $1';
-    const result = await client.query(deletePackageQuery, [packageId]);
+    // Instead of hard deleting, mark as deleted to prevent webhook recreation
+    const markDeletedQuery = 'UPDATE packages SET deleted_at = CURRENT_TIMESTAMP WHERE id = $1';
+    const result = await client.query(markDeletedQuery, [packageId]);
 
     if (result.rowCount === 0) {
       return res.status(404).json({ message: 'Package not found.' });
     }
 
-    res.status(200).json({ message: 'Package deleted successfully.' });
+    res.status(200).json({ message: 'Package marked as deleted successfully.' });
   } catch (err) {
-    console.error(`Error deleting package with ID ${packageId}:`, err);
-    // Check for foreign key violation if related records were not handled
-    if (err.code === '23503') { // Foreign key violation error code in PostgreSQL
-        return res.status(409).json({ message: 'Cannot delete package. It may have related records (e.g., selected dates) that need to be removed first or database constraints prevent deletion.' });
-    }
-    res.status(500).json({ message: 'Failed to delete package due to a server error.' });
+    console.error(`Error marking package with ID ${packageId} as deleted:`, err);
+    res.status(500).json({ message: 'Failed to mark package as deleted due to a server error.' });
   } finally {
     client.release();
   }
