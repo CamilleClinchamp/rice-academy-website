@@ -4852,7 +4852,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         }
         
         // Debug logging for specific dates we're looking for
-        if (dateStr === '2025-08-12' || dateStr === '2025-08-13' || dateStr === '2025-08-14' || dateStr === '2025-08-15' || dateStr === '2025-08-16') {
+        if (dateStr === '2025-08-12' || dateStr === '2025-08-13' || dateStr === '2025-08-14' || dateStr === '2025-08-15' || dateStr === '2025-08-16' || dateStr === '2025-08-22') {
           console.log(`🔍 [GENERATE CALENDAR DAYS DEBUG] Date ${dateStr}:`, {
             isSelected,
             isSaved,
@@ -4862,8 +4862,16 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             isPast,
             currentSavedDates,
             currentActiveStudentId,
+            selectedPackageId,
             manualBookedClasses: JSON.parse(localStorage.getItem('manualBookedClasses') || '[]')
           });
+        }
+        
+        // Special debug for 2025-08-22
+        if (dateStr === '2025-08-22') {
+          console.log(`🔍 [LOCK DEBUG] Date 2025-08-22 final isBooked value:`, isBooked);
+          console.log(`🔍 [LOCK DEBUG] Date 2025-08-22 currentActiveStudentId:`, currentActiveStudentId);
+          console.log(`🔍 [LOCK DEBUG] Date 2025-08-22 selectedPackageId:`, selectedPackageId);
         }
 
         days.push({
@@ -4969,6 +4977,101 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           
           dayEl.appendChild(dateNumberEl);
           
+          // Add "Booked" animation for booked days
+          console.log(`🔍 [LOCK DEBUG] Checking day ${day.dateStr}: isBooked = ${day.isBooked}`);
+          if (day.isBooked) {
+            console.log('🔍 [LOCK DEBUG] Adding lock animation for booked date:', day.dateStr);
+            // Check if animation already exists to prevent duplicates
+            const existingAnimation = document.getElementById(`booked-animation-${day.dateStr}`);
+            if (!existingAnimation) {
+              const bookedAnimationEl = document.createElement("div");
+              bookedAnimationEl.className = "booked-animation";
+              bookedAnimationEl.id = `booked-animation-${day.dateStr}`;
+              // Don't add fallback immediately - let Lottie animation load first
+              bookedAnimationEl.style.cssText = `
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                z-index: 100;
+                width: 60px;
+                height: 60px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+              `;
+              
+              // Mobile responsive sizing
+              if (window.innerWidth <= 768) {
+                bookedAnimationEl.style.width = '30px';
+                bookedAnimationEl.style.height = '30px';
+              }
+              dayEl.appendChild(bookedAnimationEl);
+              
+              console.log('🔍 [LOCK DEBUG] Lock element added to DOM for date:', day.dateStr);
+              console.log('🔍 [LOCK DEBUG] Lock element:', bookedAnimationEl);
+              console.log('🔍 [LOCK DEBUG] Loading Lottie animation for date:', day.dateStr);
+              // Load the Lottie animation
+              const animation = lottie.loadAnimation({
+                container: bookedAnimationEl,
+                renderer: 'svg',
+                loop: false,
+                autoplay: true,
+                path: '/images/Lock.json'
+              });
+              
+              // Add event listeners to the animation object
+              animation.addEventListener('data_failed', (error) => {
+                console.error('Failed to load Lottie animation:', error);
+                // Add a simple CSS-based lock icon as fallback
+                bookedAnimationEl.innerHTML = `
+                  <div style="
+                    width: 100%;
+                    height: 100%;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    background: #3b82f6;
+                    border-radius: 50%;
+                    color: white;
+                    font-size: 16px;
+                    font-weight: bold;
+                  ">
+                    🔒
+                  </div>
+                `;
+                console.log('🔍 [LOCK DEBUG] Added CSS fallback lock icon for date:', day.dateStr);
+              });
+              
+              animation.addEventListener('data_ready', () => {
+                console.log('🔍 [LOCK DEBUG] Lottie animation loaded successfully for date:', day.dateStr);
+              });
+              
+              // Fallback timeout to ensure lock icon is always visible
+              setTimeout(() => {
+                if (bookedAnimationEl.innerHTML === '') {
+                  console.log('🔍 [LOCK DEBUG] Lottie animation timeout, adding CSS fallback for date:', day.dateStr);
+                  bookedAnimationEl.innerHTML = `
+                    <div style="
+                      width: 100%;
+                      height: 100%;
+                      display: flex;
+                      align-items: center;
+                      justify-content: center;
+                      background: #3b82f6;
+                      border-radius: 50%;
+                      color: white;
+                      font-size: 16px;
+                      font-weight: bold;
+                    ">
+                      🔒
+                    </div>
+                  `;
+                }
+              }, 1000);
+            }
+          }
+          
           // Add click handler for booked days
           if (day.isBooked) {
             dayEl.addEventListener('click', () => {
@@ -4976,17 +5079,18 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             });
           }
           
-          // Add class indicators if there are classes on this day (only for non-past dates)
-          console.log('🔍 [CALENDAR DEBUG] Checking date:', day.dateStr, 'Has date:', !!day.date, 'Has dateStr:', !!day.dateStr, 'Has class data:', !!calendarClassData[day.dateStr], 'Is past:', day.isPast);
+          // Add class indicators if there are classes on this day (only for non-past dates and non-booked dates)
+          console.log('🔍 [CALENDAR DEBUG] Checking date:', day.dateStr, 'Has date:', !!day.date, 'Has dateStr:', !!day.dateStr, 'Has class data:', !!calendarClassData[day.dateStr], 'Is past:', day.isPast, 'Is booked:', day.isBooked);
           console.log('🔍 [CALENDAR DEBUG] Class data for date', day.dateStr, ':', calendarClassData[day.dateStr]);
           console.log('🔍 [CALENDAR DEBUG] Condition check for date', day.dateStr, ':', {
             hasDate: !!day.date,
             hasDateStr: !!day.dateStr,
             hasClassData: !!calendarClassData[day.dateStr],
             isPast: day.isPast,
-            conditionMet: day.date && day.dateStr && calendarClassData[day.dateStr] && !day.isPast
+            isBooked: day.isBooked,
+            conditionMet: day.date && day.dateStr && calendarClassData[day.dateStr] && !day.isPast && !day.isBooked
           });
-          if (day.date && day.dateStr && calendarClassData[day.dateStr] && !day.isPast) {
+          if (day.date && day.dateStr && calendarClassData[day.dateStr] && !day.isPast && !day.isBooked) {
             const classes = calendarClassData[day.dateStr];
             console.log('🔍 [CALENDAR DEBUG] Adding classes for date', day.dateStr, ':', classes);
             
@@ -5002,27 +5106,35 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             const indicatorsEl = document.createElement("div");
             indicatorsEl.className = "class-indicators";
             
-                      // Desktop: Show individual colored dots
+                      // Desktop: Show simple, elegant class indicators
           console.log('🔍 [CALENDAR DEBUG] Window width:', window.innerWidth, 'Is mobile:', window.innerWidth <= 768);
           if (window.innerWidth > 768) {
-            // Sort classes according to legend order
+            // Create a simple class indicator
+            const classIndicator = document.createElement("div");
+            classIndicator.className = "simple-class-indicator";
+            
+            // Sort classes according to legend order and show in a clean list format
             const sortedClasses = sortClassesByLegendOrder([...classes]);
             const classesToShow = sortedClasses.slice(0, 3);
             
             console.log('🔍 [DESKTOP DEBUG] Date:', day.dateStr, 'All classes:', classes.map(cls => cls.type));
             console.log('🔍 [DESKTOP DEBUG] Date:', day.dateStr, 'Sorted classes:', sortedClasses.map(cls => cls.type));
             console.log('🔍 [DESKTOP DEBUG] Date:', day.dateStr, 'Classes to show:', classesToShow.map(cls => cls.type));
-            classesToShow.forEach(cls => {
-                console.log('🔍 [DESKTOP INDICATOR DEBUG] Creating indicator for class:', cls.type);
-                const indicatorEl = document.createElement("div");
-                const indicatorClass = getClassIndicatorClass(cls.type);
-                indicatorEl.className = `class-indicator ${indicatorClass}`;
-                indicatorEl.textContent = cls.type;
-                indicatorEl.title = `${cls.type} (${convertTo12HourFormat(cls.start_time)} - ${convertTo12HourFormat(cls.end_time)})`;
-                console.log('🔍 [DESKTOP INDICATOR DEBUG] Class type:', cls.type, 'Indicator class:', indicatorClass);
-                indicatorsEl.appendChild(indicatorEl);
-              });
-              dayEl.appendChild(indicatorsEl);
+            
+            classesToShow.forEach((cls, index) => {
+              console.log('🔍 [DESKTOP INDICATOR DEBUG] Creating indicator for class:', cls.type);
+              const classItem = document.createElement("div");
+              classItem.className = `class-item ${getClassTypeClass(cls.type)}`;
+              classItem.textContent = cls.type;
+              classItem.title = `${cls.type} at ${convertTo12HourFormat(cls.start_time)}`;
+              
+              // Add subtle animation delay for staggered appearance
+              classItem.style.animationDelay = `${index * 0.1}s`;
+              
+              classIndicator.appendChild(classItem);
+            });
+            
+            dayEl.appendChild(classIndicator);
               
 
               
@@ -5097,6 +5209,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       calendarGridEl.innerHTML = ""; // Clear previous grid
 
       days.forEach((day) => {
+        console.log(`🔍 [RENDER LOOP] Processing day: ${day.dateStr}`);
         const dayEl = document.createElement("div");
         let dayClasses = `calendar-day aspect-square rounded-lg text-sm font-medium transition-all duration-200 transform`;
 
@@ -5171,6 +5284,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         dayEl.appendChild(dateNumberEl);
         
         // Add "Booked" animation for booked days
+        console.log(`🔍 [LOCK DEBUG] Checking day ${day.dateStr}: isBooked = ${day.isBooked}`);
         if (day.isBooked) {
           console.log('🔍 [LOCK DEBUG] Adding lock animation for booked date:', day.dateStr);
           // Check if animation already exists to prevent duplicates
@@ -5215,9 +5329,24 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             // Add event listeners to the animation object
             animation.addEventListener('data_failed', (error) => {
               console.error('Failed to load Lottie animation:', error);
-              // Remove the fallback lock icon - only show animated JSON lock
-              bookedAnimationEl.remove();
-              console.log('🔍 [LOCK DEBUG] Removed fallback lock icon for date:', day.dateStr);
+              // Add a simple CSS-based lock icon as fallback
+              bookedAnimationEl.innerHTML = `
+                <div style="
+                  width: 100%;
+                  height: 100%;
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  background: #3b82f6;
+                  border-radius: 50%;
+                  color: white;
+                  font-size: 16px;
+                  font-weight: bold;
+                ">
+                  🔒
+                </div>
+              `;
+              console.log('🔍 [LOCK DEBUG] Added CSS fallback lock icon for date:', day.dateStr);
             });
             
             animation.addEventListener('data_ready', () => {
@@ -5227,8 +5356,23 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             // Fallback timeout to ensure lock icon is always visible
             setTimeout(() => {
               if (bookedAnimationEl.innerHTML === '') {
-                console.log('🔍 [LOCK DEBUG] Lottie animation timeout, removing fallback for date:', day.dateStr);
-                bookedAnimationEl.remove();
+                console.log('🔍 [LOCK DEBUG] Lottie animation timeout, adding CSS fallback for date:', day.dateStr);
+                bookedAnimationEl.innerHTML = `
+                  <div style="
+                    width: 100%;
+                    height: 100%;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    background: #3b82f6;
+                    border-radius: 50%;
+                    color: white;
+                    font-size: 16px;
+                    font-weight: bold;
+                  ">
+                    🔒
+                  </div>
+                `;
               }
             }, 1000);
           } else {
@@ -5261,9 +5405,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           }
         }
         
-                  // Add class indicators if there are classes on this day (only for non-past dates)
-          console.log('🔍 [CALENDAR DEBUG] Checking date for class indicators:', day.dateStr, 'Has date:', !!day.date, 'Has dateStr:', !!day.dateStr, 'Has class data:', !!calendarClassData[day.dateStr], 'Is past:', day.isPast);
-          if (day.date && day.dateStr && calendarClassData[day.dateStr] && !day.isPast) {
+                  // Add class indicators if there are classes on this day (only for non-past dates and non-booked dates)
+          console.log('🔍 [CALENDAR DEBUG] Checking date for class indicators:', day.dateStr, 'Has date:', !!day.date, 'Has dateStr:', !!day.dateStr, 'Has class data:', !!calendarClassData[day.dateStr], 'Is past:', day.isPast, 'Is booked:', day.isBooked);
+          if (day.date && day.dateStr && calendarClassData[day.dateStr] && !day.isPast && !day.isBooked) {
           const classes = calendarClassData[day.dateStr];
           console.log('🔍 [CALENDAR DEBUG] Adding classes for date', day.dateStr, ':', classes);
           
@@ -5354,15 +5498,31 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         // Add click handler for viewing classes (only for non-past dates)
         // For users with packages: allow clicking even if no student is selected (they'll see insufficient credits modal)
         // For users without packages: always allow clicking to view classes
-        const hasPackages = userPackagesData && userPackagesData.length > 0;
-        const canClickForViewing = day.date && !day.isPast;
-        const canClickForBooking = !day.isBooked && !day.isSaved && !(day.isDisabled && !day.isSelected);
+        console.log(`🔍 [CLICK SECTION] Reached click event section for date: ${day.dateStr}`);
         
-        // Allow clicking for all non-past dates, regardless of package status
-        // Users with packages but no active student will see the insufficient credits modal
-        if (canClickForViewing) {
-          dayEl.addEventListener("click", () => handleNewCalendarDateClick(day));
+        // Debug the canClickForViewing condition
+        const canClickForViewing = day.date && !day.isPast;
+        if (day.dateStr && day.dateStr.includes('2025-08-2')) {
+          console.log(`🔍 [CLICK CONDITION DEBUG] Date ${day.dateStr}:`, {
+            dayDate: day.date,
+            dayIsPast: day.isPast,
+            canClickForViewing: canClickForViewing
+          });
         }
+        
+        console.log(`🔍 [CLICK DEBUG] Date ${day.dateStr}: canClickForViewing = ${canClickForViewing}, day.date = ${day.date}, day.isPast = ${day.isPast}`);
+        if (canClickForViewing) {
+          dayEl.addEventListener("click", () => {
+            console.log(`🔍 [CLICK HANDLER] Date ${day.dateStr} clicked!`);
+            handleNewCalendarDateClick(day);
+          });
+          console.log(`🔍 [CLICK DEBUG] Click event attached for date ${day.dateStr}`);
+        } else {
+          console.log(`🔍 [CLICK DEBUG] Click event NOT attached for date ${day.dateStr} - canClickForViewing = false`);
+        }
+        
+        const hasPackages = userPackagesData && userPackagesData.length > 0;
+        const canClickForBooking = !day.isBooked && !day.isSaved && !(day.isDisabled && !day.isSelected);
         
 
         calendarGridEl.appendChild(dayEl);
@@ -5399,16 +5559,27 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       console.log('🔍 [DATE CLICK DEBUG] Checking if selected package is private');
       console.log('🔍 [DATE CLICK DEBUG] Selected package ID:', selectedPackageId);
       console.log('🔍 [DATE CLICK DEBUG] Current active student ID:', currentActiveStudentId);
+      console.log('🔍 [DATE CLICK DEBUG] All user packages:', userPackagesData);
       
       // Find the currently selected package
       const selectedPackage = userPackagesData.find(pkg => pkg.id === selectedPackageId);
       console.log('🔍 [DATE CLICK DEBUG] Selected package:', selectedPackage);
       
-      const isPrivatePackage = selectedPackage && 
-          selectedPackage.program && 
-          selectedPackage.program.toLowerCase().includes('private') &&
-          selectedPackage.student_id === currentActiveStudentId &&
-          calculateRemainingLessons(selectedPackage) > 0;
+      // Check each condition separately for debugging
+      const hasPackage = !!selectedPackage;
+      const hasProgram = selectedPackage && selectedPackage.program;
+      const isPrivateProgram = hasProgram && selectedPackage.program.toLowerCase().includes('private');
+      const studentMatches = selectedPackage && selectedPackage.student_id === currentActiveStudentId;
+      const hasRemainingLessons = selectedPackage && calculateRemainingLessons(selectedPackage) > 0;
+      
+      console.log('🔍 [DATE CLICK DEBUG] Private package conditions:');
+      console.log('  - Has package:', hasPackage);
+      console.log('  - Has program:', hasProgram);
+      console.log('  - Is private program:', isPrivateProgram);
+      console.log('  - Student matches:', studentMatches);
+      console.log('  - Has remaining lessons:', hasRemainingLessons);
+      
+      const isPrivatePackage = hasPackage && hasProgram && isPrivateProgram && studentMatches && hasRemainingLessons;
       
       console.log('🔍 [DATE CLICK DEBUG] Is private package:', isPrivatePackage);
       console.log('🔍 [DATE CLICK DEBUG] Package program:', selectedPackage ? selectedPackage.program : 'no package');
@@ -8202,281 +8373,44 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           
           alert(errorMessage);
           
-          // For 400 errors, automatically handle the booking success scenario
+          // For 400 errors, check if it's because student is already booked
           if (response.status === 400) {
-            console.log('🔍 [BOOKING DEBUG] 400 error received, checking if this might be a successful booking...');
+            console.log('🔍 [BOOKING DEBUG] 400 error received, checking error message...');
             
-            // Check if we have credits and the class is available - if so, assume booking was successful
-            const currentRemaining = studentState.remainingLessons || 1;
-            const hasCredits = currentRemaining > 0;
-            const classExists = selectedClass && selectedDate;
-            
-            if (hasCredits && classExists) {
-              console.log('🔍 [BOOKING DEBUG] Assuming booking was successful (has credits and class exists), auto-updating...');
+            // Check if the error is "already booked" - this means the booking already exists
+            if (errorData && errorData.message && errorData.message.includes('already booked')) {
+              console.log('🔍 [BOOKING DEBUG] Student is already booked for this date - this is expected behavior');
               
-              // Automatically decrement the credit count
-              const newRemaining = Math.max(0, currentRemaining - 1);
+              // Mark the class as booked in the UI since it's already booked
+              const manualBookedClasses = JSON.parse(localStorage.getItem('manualBookedClasses') || '[]');
+              const existingBooking = manualBookedClasses.find(booking => 
+                booking.classId === selectedClass && 
+                booking.dateStr === selectedDate &&
+                booking.studentId === currentActiveStudentId
+              );
               
-              studentState.remainingLessons = newRemaining;
-              if (finalPackageId) {
-                packageRemainingLessons[finalPackageId] = newRemaining;
-                packageLastUpdate[finalPackageId] = Date.now();
-                
-                // Store the automatic update in localStorage to persist across page refreshes
-                const manualUpdates = JSON.parse(localStorage.getItem('manualCreditUpdates') || '{}');
-                manualUpdates[finalPackageId] = {
-                  remainingLessons: newRemaining,
-                  timestamp: Date.now(),
-                  reason: 'auto_update_after_400_error'
-                };
-                localStorage.setItem('manualCreditUpdates', JSON.stringify(manualUpdates));
-                console.log('🔍 [AUTO UPDATE] Stored automatic credit update in localStorage:', manualUpdates);
-                
-                // Force update the package card display immediately
-                console.log('🔍 [AUTO BOOKING DEBUG] Attempting to update package card for package ID:', finalPackageId);
-                console.log('🔍 [AUTO BOOKING DEBUG] New remaining lessons:', newRemaining);
-                
-                // First try to find a grouped package card that contains this package
-                let packageCard = document.querySelector(`[data-group-package-ids*="${finalPackageId}"]`);
-                let isGroupedPackage = false;
-                
-                if (packageCard) {
-                  isGroupedPackage = true;
-                  console.log('🔍 [AUTO BOOKING DEBUG] Found grouped package card:', packageCard);
-                  
-                  // Calculate total remaining credits for the group
-                  const groupPackageIds = packageCard.getAttribute('data-group-package-ids');
-                  if (groupPackageIds) {
-                    const packageIds = groupPackageIds.split(',').map(id => parseInt(id));
-                    let totalGroupCredits = 0;
-                    
-                    packageIds.forEach(groupPackageId => {
-                      const groupPackage = userPackagesData.find(pkg => pkg.id === groupPackageId);
-                      if (groupPackage) {
-                        let packageRemaining = packageRemainingLessons[groupPackageId];
-                        if (packageRemaining === undefined) {
-                          packageRemaining = calculateRemainingLessons(groupPackage);
-                        }
-                                          // If this is the package that was just used, subtract 1
-                  if (groupPackageId === finalPackageId) {
-                    packageRemaining = Math.max(0, packageRemaining - 1);
-                  }
-                  totalGroupCredits += packageRemaining;
-                  console.log(`🔍 [AUTO BOOKING DEBUG] Group package ${groupPackageId}: ${packageRemaining} credits (after booking)`);
-                      }
-                    });
-                    
-                    console.log('🔍 [AUTO BOOKING DEBUG] Total group credits after booking:', totalGroupCredits);
-                    
-                    const creditsText = packageCard.querySelector('.text-sm.font-medium');
-                    if (creditsText) {
-                      const oldText = creditsText.textContent;
-                      creditsText.textContent = `${totalGroupCredits} credits left`;
-                      // Update color based on remaining credits
-                      creditsText.classList.remove('text-green-600', 'text-red-600', 'text-blue-800');
-                      if (totalGroupCredits > 0) {
-                        creditsText.classList.add('text-green-600');
-                      } else {
-                        creditsText.classList.add('text-red-600');
-                      }
-                      console.log('🔍 [AUTO BOOKING DEBUG] Updated grouped package card display from', oldText, 'to', `${totalGroupCredits} credits left`);
-                    }
-                  }
-                } else {
-                  // Fallback to individual package card
-                  packageCard = document.querySelector(`[data-package-id="${finalPackageId}"]`);
-                  console.log('🔍 [AUTO BOOKING DEBUG] Found individual package card:', packageCard);
-                  
-                  if (packageCard) {
-                    const creditsText = packageCard.querySelector('.text-sm.font-medium');
-                    console.log('🔍 [AUTO BOOKING DEBUG] Found credits text element:', creditsText);
-                    console.log('🔍 [AUTO BOOKING DEBUG] Current credits text content:', creditsText ? creditsText.textContent : 'null');
-                    
-                    if (creditsText) {
-                      const oldText = creditsText.textContent;
-                      creditsText.textContent = `${newRemaining} credits left`;
-                      // Update color based on remaining credits
-                      creditsText.classList.remove('text-green-600', 'text-red-600', 'text-blue-800');
-                      if (newRemaining > 0) {
-                        creditsText.classList.add('text-green-600');
-                      } else {
-                        creditsText.classList.add('text-red-600');
-                      }
-                      console.log('🔍 [AUTO BOOKING DEBUG] Updated individual package card display from', oldText, 'to', `${newRemaining} credits left`);
-                    } else {
-                      console.log('🔍 [AUTO BOOKING DEBUG] Could not find credits text element in package card');
-                    }
-                  } else {
-                    console.log('🔍 [AUTO BOOKING DEBUG] Could not find package card with data-package-id:', finalPackageId);
-                    console.log('🔍 [AUTO BOOKING DEBUG] All package cards on page:', document.querySelectorAll('.package-card'));
-                    console.log('🔍 [AUTO BOOKING DEBUG] Package card data attributes:', Array.from(document.querySelectorAll('.package-card')).map(card => card.getAttribute('data-package-id')));
-                  }
-                }
-              }
-              
-              // Automatically mark the class as booked
-              if (selectedClass && selectedDate) {
-                console.log('🔍 [BOOKING DEBUG] About to mark class as booked:', { selectedClass, selectedDate, currentActiveStudentId });
-                const manualBookedClasses = JSON.parse(localStorage.getItem('manualBookedClasses') || '[]');
-                console.log('🔍 [BOOKING DEBUG] Current manual booked classes:', manualBookedClasses);
-                
-                const bookingEntry = {
+              if (!existingBooking) {
+                const newBooking = {
                   classId: selectedClass,
                   dateStr: selectedDate,
                   timestamp: Date.now(),
                   studentId: currentActiveStudentId,
-                  packageId: selectedPackageId // Add package information to booking entry
+                  packageId: selectedPackageId
                 };
-                
-                // Check if this class is already marked as booked (package-specific)
-                const existingIndex = manualBookedClasses.findIndex(booking => 
-                  booking.classId === selectedClass && booking.dateStr === selectedDate && booking.studentId === currentActiveStudentId && booking.packageId === selectedPackageId
-                );
-                
-                if (existingIndex === -1) {
-                  manualBookedClasses.push(bookingEntry);
-                  localStorage.setItem('manualBookedClasses', JSON.stringify(manualBookedClasses));
-                  console.log('🔍 [AUTO BOOKING] Class automatically marked as booked:', bookingEntry);
-                  console.log('🔍 [BOOKING DEBUG] Updated manual booked classes in localStorage:', manualBookedClasses);
-                  
-                  // Verify the data was stored
-                  const verifyData = JSON.parse(localStorage.getItem('manualBookedClasses') || '[]');
-                  console.log('🔍 [BOOKING DEBUG] Verification - manual booked classes in localStorage after storage:', verifyData);
-                } else {
-                  console.log('🔍 [BOOKING DEBUG] Class already marked as booked, skipping duplicate');
-                }
-              } else {
-                console.log('🔍 [BOOKING DEBUG] Cannot mark as booked - missing selectedClass or selectedDate:', { selectedClass, selectedDate });
+                manualBookedClasses.push(newBooking);
+                localStorage.setItem('manualBookedClasses', JSON.stringify(manualBookedClasses));
+                console.log('🔍 [BOOKING DEBUG] Added existing booking to manual booked classes:', newBooking);
               }
               
-              // Update the UI
-              await updatePackageCards(true); // Force refresh to get latest data
-              
-              // Force refresh the credit display for the current package
-              if (finalPackageId) {
-                console.log('🔍 [BOOKING DEBUG] Force refreshing credit display for package', finalPackageId);
-                
-                // First try to find a grouped package card that contains this package
-                let packageCard = document.querySelector(`[data-group-package-ids*="${finalPackageId}"]`);
-                
-                if (packageCard) {
-                  console.log('🔍 [BOOKING DEBUG] Found grouped package card for force refresh:', packageCard);
-                  
-                  // Calculate total remaining credits for the group
-                  const groupPackageIds = packageCard.getAttribute('data-group-package-ids');
-                  if (groupPackageIds) {
-                    const packageIds = groupPackageIds.split(',').map(id => parseInt(id));
-                    let totalGroupCredits = 0;
-                    
-                    packageIds.forEach(groupPackageId => {
-                      const groupPackage = userPackagesData.find(pkg => pkg.id === groupPackageId);
-                      if (groupPackage) {
-                        let packageRemaining = packageRemainingLessons[groupPackageId];
-                        if (packageRemaining === undefined) {
-                          packageRemaining = calculateRemainingLessons(groupPackage);
-                        }
-                        // If this is the package that was just used, subtract 1
-                        if (groupPackageId === finalPackageId) {
-                          packageRemaining = Math.max(0, packageRemaining - 1);
-                        }
-                        totalGroupCredits += packageRemaining;
-                        console.log(`🔍 [BOOKING DEBUG] Force refresh - Group package ${groupPackageId}: ${packageRemaining} credits`);
-                      }
-                    });
-                    
-                    console.log('🔍 [BOOKING DEBUG] Force refresh - Total group credits:', totalGroupCredits);
-                    
-                    const creditsText = packageCard.querySelector('.text-sm.font-medium');
-                    if (creditsText) {
-                      creditsText.textContent = `${totalGroupCredits} credits left`;
-                      // Update color based on remaining credits
-                      creditsText.classList.remove('text-green-600', 'text-red-600', 'text-blue-800');
-                      if (totalGroupCredits > 0) {
-                        creditsText.classList.add('text-green-600');
-                      } else {
-                        creditsText.classList.add('text-red-600');
-                      }
-                      console.log('🔍 [BOOKING DEBUG] Force refresh - Updated grouped package card to show', totalGroupCredits, 'credits');
-                    }
-                  }
-                                  } else {
-                    // Fallback to individual package card
-                    packageCard = document.querySelector(`[data-package-id="${finalPackageId}"]`);
-                  if (packageCard) {
-                    const creditsText = packageCard.querySelector('.text-sm.font-medium');
-                    if (creditsText) {
-                      creditsText.textContent = `${newRemaining} credits left`;
-                      // Update color based on remaining credits
-                      creditsText.classList.remove('text-green-600', 'text-red-600', 'text-blue-800');
-                      if (newRemaining > 0) {
-                        creditsText.classList.add('text-green-600');
-                      } else {
-                        creditsText.classList.add('text-red-600');
-                      }
-                      console.log('🔍 [BOOKING DEBUG] Force refresh - Updated individual package card to show', newRemaining, 'credits');
-                    }
-                  }
-                }
-              }
-              
-              // Calculate total remaining credits for grouped packages
-              let totalRemainingCredits = newRemaining;
-              
-              // Check if the current package is part of a grouped package card
-              const packageCard = document.querySelector(`[data-group-package-ids*="${studentState.activePackageId}"]`);
-              if (packageCard) {
-                const groupPackageIds = packageCard.getAttribute('data-group-package-ids');
-                if (groupPackageIds) {
-                  const packageIds = groupPackageIds.split(',').map(id => parseInt(id));
-                  totalRemainingCredits = 0;
-                  
-                  // Calculate total remaining credits for all packages in the group
-                  packageIds.forEach(groupPackageId => {
-                    const groupPackage = userPackagesData.find(pkg => pkg.id === groupPackageId);
-                    if (groupPackage) {
-                      let packageRemaining = packageRemainingLessons[groupPackageId];
-                      if (packageRemaining === undefined) {
-                        packageRemaining = calculateRemainingLessons(groupPackage);
-                      }
-                      // If this is the package that was just used, subtract 1
-                      if (groupPackageId === studentState.activePackageId) {
-                        packageRemaining = Math.max(0, packageRemaining - 1);
-                      }
-                      totalRemainingCredits += packageRemaining;
-                      console.log(`🔍 [SUCCESS MODAL DEBUG] Group package ${groupPackageId}: ${packageRemaining} credits (after booking)`);
-                    }
-                  });
-                  console.log(`🔍 [SUCCESS MODAL DEBUG] Total remaining credits for group: ${totalRemainingCredits}`);
-                }
-              }
-              
-              // Show success message and refresh calendar
-              showBookingSuccessModal(totalRemainingCredits);
-              closeClassModal();
-              
-              // Wait a moment for the database transaction to complete
-              await new Promise(resolve => setTimeout(resolve, 500));
-              
-              // Refresh calendar data to show the booked class
-              console.log('🔍 [BOOKING DEBUG] About to refresh calendar data for student:', currentActiveStudentId);
-              console.log('🔍 [BOOKING DEBUG] Manual booked classes before calendar refresh:', JSON.parse(localStorage.getItem('manualBookedClasses') || '[]'));
-              await initializeCalendarData(currentActiveStudentId);
-              
-              console.log('🔍 [AUTO BOOKING] Booking automatically processed successfully');
-            } else {
-              // If no credits or no class selected, show the original error
-              alert(errorMessage);
+              // Show success message since the student is already booked
+              showBookingSuccessModal(1); // Show with 1 remaining credit since we didn't actually use one
+              return;
             }
+            
+            // For other 400 errors, show the actual error message
+            console.log('🔍 [BOOKING DEBUG] 400 error is not "already booked" - showing error message');
+            // The error message is already shown above, so we don't need to do anything else here
           }
-          
-                  // Restore original package if we temporarily switched (only for student bookings)
-        if (window.tempPackageSwitch && window.tempPackageSwitch.studentId === targetStudentId && targetStudentId !== null) {
-          console.log('🔍 [BOOKING DEBUG] Restoring original package after failed booking');
-          const originalPackage = window.tempPackageSwitch.originalPackage;
-          studentSchedulesState[targetStudentId].activePackageId = originalPackage.id;
-          studentSchedulesState[targetStudentId].remainingLessons = packageRemainingLessons[originalPackage.id] || 0;
-          delete window.tempPackageSwitch;
-        }
         }
       } catch (error) {
         console.error('Error booking class:', error);
