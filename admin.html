@@ -3997,10 +3997,10 @@ Admin Status Check:
                         <div class="mb-4 flex justify-between items-center">
                             <div class="flex items-center space-x-4">
                                 <label class="flex items-center">
-                                    <input type="checkbox" id="select-all-packages" class="mr-2 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                    <input type="checkbox" id="select-all-packages" class="mr-2 rounded border-gray-300 text-blue-600 focus:ring-blue-500" onchange="window.handleSelectAllChange && window.handleSelectAllChange()">
                                     <span class="text-sm font-medium text-gray-700">Select All</span>
                                 </label>
-                                <button id="delete-selected-packages" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                                <button id="delete-selected-packages" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md text-sm font-medium" onclick="window.deleteSelectedPackages()">
                                     Delete Selected (<span id="selected-count">0</span>)
                                 </button>
                                 <button id="test-enable-delete" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium ml-2">
@@ -4009,6 +4009,10 @@ Admin Status Check:
                                 <button id="force-enable-delete" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium ml-2">
                                     Force Enable Delete
                                 </button>
+                                <button onclick="testDeleteWithoutSessionCheck()" class="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded-md text-sm font-medium ml-2">
+                                    Test Delete (Skip Session)
+                                </button>
+
                             </div>
                         </div>
                         <div class="table-scroll-container max-h-[500px] overflow-y-auto border border-gray-300 rounded-lg">
@@ -4016,7 +4020,7 @@ Admin Status Check:
                                 <thead class="bg-gray-100">
                                     <tr>
                                         <th class="px-4 py-2 text-left text-xs font-medium text-gray-600 uppercase tracking-wider w-8">
-                                            <input type="checkbox" id="select-all-packages-header" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                            <input type="checkbox" id="select-all-packages-header" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500" onchange="window.handleHeaderSelectAllChange && window.handleHeaderSelectAllChange()">
                                         </th>
                                         <th class="px-4 py-2 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Full Name</th>
                                         <th class="px-4 py-2 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Program</th>
@@ -4170,6 +4174,10 @@ Admin Status Check:
                 selectAllCheckbox.checked = isChecked;
                 updateSelectAllState();
             }
+
+            // Make functions globally accessible
+            window.handleSelectAllChange = handleSelectAllChange;
+            window.handleHeaderSelectAllChange = handleHeaderSelectAllChange;
 
             // Delete selected packages
             async function deleteSelectedPackages() {
@@ -4338,6 +4346,246 @@ Admin Status Check:
         };
         
         showBookingsTable_history(); // Default view
+
+        // Fallback global function (in case setup hasn't run yet)
+        if (!window.deleteSelectedPackages) {
+            window.deleteSelectedPackages = async function() {
+                console.log('Fallback deleteSelectedPackages called');
+                alert('Multi-select setup not ready yet. Please wait a moment and try again.');
+            };
+        }
+
+        // Test function that skips session check
+        window.testDeleteWithoutSessionCheck = async function() {
+            console.log('Test delete without session check called');
+            const selectedCheckboxes = document.querySelectorAll('.package-checkbox:checked');
+            const selectedIds = Array.from(selectedCheckboxes).map(cb => cb.dataset.packageId);
+            
+            console.log('Selected packages:', selectedIds);
+            
+            if (selectedIds.length === 0) {
+                alert('No packages selected for deletion.');
+                return;
+            }
+
+            const confirmMessage = selectedIds.length === 1 
+                ? `Are you sure you want to delete 1 package?`
+                : `Are you sure you want to delete ${selectedIds.length} packages?`;
+            
+            if (!confirm(confirmMessage)) {
+                return;
+            }
+
+            try {
+                // Show loading state
+                const deleteBtn = document.getElementById('delete-selected-packages');
+                if (deleteBtn) {
+                    deleteBtn.disabled = true;
+                    deleteBtn.textContent = 'Deleting...';
+                }
+                
+                // Delete packages one by one
+                const deletePromises = selectedIds.map(async (id) => {
+                    console.log(`Attempting to delete package ${id}...`);
+                    const response = await fetch(`/api/packages/${id}`, {
+                        method: 'DELETE',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                    });
+                    
+                    console.log(`Package ${id} delete response:`, response.status, response.statusText);
+                    console.log(`Response headers:`, Object.fromEntries(response.headers.entries()));
+                    
+                    if (!response.ok) {
+                        let errorMessage = response.statusText;
+                        let errorDetails = '';
+                        try {
+                            const errorData = await response.json();
+                            errorMessage = errorData.message || errorData.error || response.statusText;
+                            errorDetails = JSON.stringify(errorData, null, 2);
+                        } catch (e) {
+                            console.log('Could not parse error response as JSON');
+                        }
+                        console.error(`Package ${id} deletion failed:`, {
+                            status: response.status,
+                            statusText: response.statusText,
+                            errorMessage: errorMessage,
+                            errorDetails: errorDetails
+                        });
+                        throw new Error(`Failed to delete package ${id}: ${errorMessage} (Status: ${response.status})`);
+                    }
+                    
+                    return id;
+                });
+
+                const results = await Promise.allSettled(deletePromises);
+                
+                // Count successful and failed deletions
+                const successful = results.filter(r => r.status === 'fulfilled').length;
+                const failed = results.filter(r => r.status === 'rejected').length;
+                
+                if (failed > 0) {
+                    const failedIds = results
+                        .map((r, i) => r.status === 'rejected' ? selectedIds[i] : null)
+                        .filter(id => id !== null);
+                    alert(`Successfully deleted ${successful} packages. Failed to delete ${failed} packages: ${failedIds.join(', ')}`);
+                } else {
+                    alert(`Successfully deleted ${successful} packages.`);
+                }
+                
+                // Refresh the packages table
+                if (typeof packagesTablePopulated !== 'undefined') {
+                    packagesTablePopulated = false;
+                    if (typeof showPackagesTable_history === 'function') {
+                        showPackagesTable_history();
+                    }
+                }
+                
+            } catch (error) {
+                console.error('Error deleting selected packages:', error);
+                alert('An error occurred while deleting packages. See console for details.');
+            } finally {
+                // Reset button state
+                const deleteBtn = document.getElementById('delete-selected-packages');
+                if (deleteBtn) {
+                    deleteBtn.disabled = false;
+                    deleteBtn.innerHTML = 'Delete Selected (<span id="selected-count">0</span>)';
+                }
+            }
+        };
+
+        // Global function for deleting selected packages
+        window.deleteSelectedPackages = async function() {
+            console.log('Global deleteSelectedPackages called');
+            
+            // Check if user is logged in as admin
+            try {
+                const sessionResponse = await fetch('/api/check-session');
+                const sessionData = await sessionResponse.json();
+                console.log('Session data:', sessionData);
+                console.log('User object:', sessionData.user);
+                console.log('Is admin check:', sessionData.user?.isAdmin);
+                console.log('Is admin check (boolean):', Boolean(sessionData.user?.isAdmin));
+                
+                // Check multiple possible admin flags
+                const isAdmin = sessionData.user?.isAdmin || 
+                               sessionData.user?.is_admin || 
+                               sessionData.user?.admin ||
+                               sessionData.isAdmin ||
+                               sessionData.is_admin ||
+                               sessionData.isCoach === false && sessionData.isAdmin === true;
+                
+                console.log('Final admin check:', isAdmin);
+                
+                if (!sessionData.loggedIn || !sessionData.isAdmin) {
+                    alert(`Error: You must be logged in as an admin to delete packages.\n\nSession data: ${JSON.stringify(sessionData, null, 2)}`);
+                    return;
+                }
+                
+                console.log('Admin access confirmed!');
+            } catch (error) {
+                console.error('Error checking session:', error);
+                alert('Error: Could not verify admin access. Please log in as admin.');
+                return;
+            }
+            
+            const selectedCheckboxes = document.querySelectorAll('.package-checkbox:checked');
+            const selectedIds = Array.from(selectedCheckboxes).map(cb => cb.dataset.packageId);
+            
+            console.log('Selected packages:', selectedIds);
+            
+            if (selectedIds.length === 0) {
+                alert('No packages selected for deletion.');
+                return;
+            }
+
+            const confirmMessage = selectedIds.length === 1 
+                ? `Are you sure you want to delete 1 package?`
+                : `Are you sure you want to delete ${selectedIds.length} packages?`;
+            
+            if (!confirm(confirmMessage)) {
+                return;
+            }
+
+            try {
+                // Show loading state
+                const deleteBtn = document.getElementById('delete-selected-packages');
+                if (deleteBtn) {
+                    deleteBtn.disabled = true;
+                    deleteBtn.textContent = 'Deleting...';
+                }
+                
+                // Delete packages one by one
+                const deletePromises = selectedIds.map(async (id) => {
+                    console.log(`Attempting to delete package ${id}...`);
+                    const response = await fetch(`/api/packages/${id}`, {
+                        method: 'DELETE',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                    });
+                    
+                    console.log(`Package ${id} delete response:`, response.status, response.statusText);
+                    console.log(`Response headers:`, Object.fromEntries(response.headers.entries()));
+                    
+                    if (!response.ok) {
+                        let errorMessage = response.statusText;
+                        let errorDetails = '';
+                        try {
+                            const errorData = await response.json();
+                            errorMessage = errorData.message || errorData.error || response.statusText;
+                            errorDetails = JSON.stringify(errorData, null, 2);
+                        } catch (e) {
+                            console.log('Could not parse error response as JSON');
+                        }
+                        console.error(`Package ${id} deletion failed:`, {
+                            status: response.status,
+                            statusText: response.statusText,
+                            errorMessage: errorMessage,
+                            errorDetails: errorDetails
+                        });
+                        throw new Error(`Failed to delete package ${id}: ${errorMessage} (Status: ${response.status})`);
+                    }
+                    
+                    return id;
+                });
+
+                const results = await Promise.allSettled(deletePromises);
+                
+                // Count successful and failed deletions
+                const successful = results.filter(r => r.status === 'fulfilled').length;
+                const failed = results.filter(r => r.status === 'rejected').length;
+                
+                if (failed > 0) {
+                    const failedIds = results
+                        .map((r, i) => r.status === 'rejected' ? selectedIds[i] : null)
+                        .filter(id => id !== null);
+                    alert(`Successfully deleted ${successful} packages. Failed to delete ${failed} packages: ${failedIds.join(', ')}`);
+                } else {
+                    alert(`Successfully deleted ${successful} packages.`);
+                }
+                
+                // Refresh the packages table
+                if (typeof packagesTablePopulated !== 'undefined') {
+                    packagesTablePopulated = false;
+                    if (typeof showPackagesTable_history === 'function') {
+                        showPackagesTable_history();
+                    }
+                }
+                
+            } catch (error) {
+                console.error('Error deleting selected packages:', error);
+                alert('An error occurred while deleting packages. See console for details.');
+            } finally {
+                // Reset button state
+                const deleteBtn = document.getElementById('delete-selected-packages');
+                if (deleteBtn) {
+                    deleteBtn.disabled = false;
+                    deleteBtn.innerHTML = 'Delete Selected (<span id="selected-count">0</span>)';
+                }
+            }
+        }
 
         async function deletePackageEntry(packageId) {
           if (!packageId) {

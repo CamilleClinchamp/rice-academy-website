@@ -13890,6 +13890,19 @@ app.delete('/api/packages/:id', async (req, res) => {
         console.log('Table user_package_dates does not exist, skipping deletion of related records.');
     }
 
+    // Check if 'private_credit_requests' table exists and delete related records
+    const checkPrivateCreditTableQuery = "SELECT to_regclass('public.private_credit_requests');";
+    const privateCreditTableExistsResult = await client.query(checkPrivateCreditTableQuery);
+
+    if (privateCreditTableExistsResult.rows.length > 0 && privateCreditTableExistsResult.rows[0].to_regclass !== null) {
+        // Table exists, so delete related records
+        const deletePrivateCreditQuery = 'DELETE FROM private_credit_requests WHERE package_id = $1';
+        const deletePrivateCreditResult = await client.query(deletePrivateCreditQuery, [packageId]);
+        console.log(`Deleted ${deletePrivateCreditResult.rowCount} related entries from private_credit_requests for package ID ${packageId}.`);
+    } else {
+        console.log('Table private_credit_requests does not exist, skipping deletion of related records.');
+    }
+
 
     const deletePackageQuery = 'DELETE FROM packages WHERE id = $1';
     const result = await client.query(deletePackageQuery, [packageId]);
