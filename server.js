@@ -1362,15 +1362,30 @@ async function handleCheckoutSessionCompleted(session) {
     });
 
     // Check if this session has already been processed (idempotency)
-    const existingPayment = await client.query(
-      'SELECT id FROM payments WHERE stripe_session_id = $1',
-      [session.id]
-    );
+    // For zero-amount sessions, check if packages were already created instead of payments
+    if (session.amount_total === 0) {
+      const existingPackages = await client.query(
+        'SELECT id FROM packages WHERE stripe_payment_id = $1',
+        [session.id]
+      );
+      
+      if (existingPackages.rows.length > 0) {
+        console.log(`⚠️ Session ${session.id} has already been processed (packages exist). Skipping.`);
+        await client.query('ROLLBACK');
+        return;
+      }
+    } else {
+      // For paid sessions, check payments table
+      const existingPayment = await client.query(
+        'SELECT id FROM payments WHERE stripe_session_id = $1',
+        [session.id]
+      );
 
-    if (existingPayment.rows.length > 0) {
-      console.log(`⚠️ Session ${session.id} has already been processed. Skipping.`);
-      await client.query('ROLLBACK');
-      return;
+      if (existingPayment.rows.length > 0) {
+        console.log(`⚠️ Session ${session.id} has already been processed (payment exists). Skipping.`);
+        await client.query('ROLLBACK');
+        return;
+      }
     }
 
     // Find or create user
@@ -1393,33 +1408,37 @@ async function handleCheckoutSessionCompleted(session) {
       console.log(`👤 Created new user ID: ${userId}`);
     }
 
-    // Insert payment record with proper error handling
-    console.log('💳 Creating payment record with amount:', session.amount_total);
-    const paymentResult = await client.query(
-      `INSERT INTO payments (
-        user_id, 
-        stripe_session_id, 
-        amount, 
-        currency, 
-        status, 
-        metadata
-      ) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-      [
-        userId,
-        session.id,
-        session.amount_total,
-        session.currency,
-        'completed',
-        JSON.stringify(session.metadata)
-      ]
-    );
+    // Insert payment record only for actual payments (not zero-amount sessions)
+    if (session.amount_total > 0) {
+      console.log('💳 Creating payment record with amount:', session.amount_total);
+      const paymentResult = await client.query(
+        `INSERT INTO payments (
+          user_id, 
+          stripe_session_id, 
+          amount, 
+          currency, 
+          status, 
+          metadata
+        ) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+        [
+          userId,
+          session.id,
+          session.amount_total,
+          session.currency,
+          'completed',
+          JSON.stringify(session.metadata)
+        ]
+      );
 
-    console.log(`💳 Payment record created with ID: ${paymentResult.rows[0].id}`);
-    console.log('💳 Payment details stored:', {
-      amount: session.amount_total,
-      currency: session.currency,
-      status: 'completed'
-    });
+      console.log(`💳 Payment record created with ID: ${paymentResult.rows[0].id}`);
+      console.log('💳 Payment details stored:', {
+        amount: session.amount_total,
+        currency: session.currency,
+        status: 'completed'
+      });
+    } else {
+      console.log('💳 Skipping payment record creation for zero-amount session');
+    }
 
     // Log original price information for zero-amount payments
     if (session.amount_total === 0 && session.total_details) {
