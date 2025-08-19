@@ -2070,6 +2070,7 @@ app.use(cors({
     
     const allowedOrigins = [
       'http://localhost:3000',                    // React front-end (dev)
+      'http://localhost:3001',                    // React front-end (dev, alternative port)
       'http://localhost:8080',                    // Admin portal (dev)
       'https://rice-academy-website-1.onrender.com', // Deployed site
       'https://www.c2tennisacademy.com',          // Added current site origin
@@ -2078,6 +2079,7 @@ app.use(cors({
       'exp://localhost:19000',                    // Expo Go
       'http://192.168.1.108:19006',              // Local network (your actual IP)
       'http://192.168.1.108:3000',               // Local backend (your actual IP)
+      'http://192.168.1.108:3001',               // Local backend (your actual IP, alternative port)
       // Additional React Native origins
       'exp://192.168.1.108:19000',               // Expo Go on local network
       'http://localhost:19000',                   // Expo Go localhost
