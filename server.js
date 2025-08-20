@@ -8511,8 +8511,8 @@ app.get('/api/parent-students', async (req, res) => {
   if (!req.session.user || !req.session.user.id) {
     return res.status(401).json({ message: 'Unauthorized: User not logged in.' });
   }
-  // Ensure this endpoint is for parent users, not admins or coaches
-  if (req.session.user.isAdmin || req.session.user.isCoach) {
+  // Ensure this endpoint is for parent users, not admins or coaches (unless impersonating)
+  if ((req.session.user.isAdmin || req.session.user.isCoach) && !req.session.user.isImpersonated) {
     // For now, coaches or admins trying to access this might not be an error,
     // but they wouldn't typically have linked students in the same way a parent does.
     // Depending on use case, could return empty array or a specific message.
@@ -8981,7 +8981,8 @@ app.get('/api/parent/student-remaining-lessons/:studentId', async (req, res) => 
     return res.status(401).json({ message: 'Unauthorized: Please log in.' });
   }
   
-  if (req.session.user.isAdmin || req.session.user.isCoach) {
+  // Allow admin impersonation - if user is impersonated, treat them as the impersonated user
+  if ((req.session.user.isAdmin || req.session.user.isCoach) && !req.session.user.isImpersonated) {
     return res.status(403).json({ message: 'Forbidden: This endpoint is for parent users only.' });
   }
 
@@ -9072,7 +9073,8 @@ app.get('/api/parent/remaining-lessons', async (req, res) => {
   if (!req.session.user || !req.session.user.id || !req.session.user.email) {
     return res.status(401).json({ message: 'Unauthorized: Please log in.' });
   }
-  if (req.session.user.isAdmin || req.session.coachId) {
+  // Allow admin impersonation - if user is impersonated, treat them as the impersonated user
+  if ((req.session.user.isAdmin || req.session.coachId) && !req.session.user.isImpersonated) {
     return res.status(403).json({ message: 'Forbidden: This endpoint is for parent users only.', packages: [] });
   }
   const userEmail = req.session.user.email;
@@ -9106,7 +9108,8 @@ app.get('/api/parent/upcoming-lessons', async (req, res) => {
   if (!req.session.user || !req.session.user.id) { // Removed email check as parentUserId is used
     return res.status(401).json({ message: 'Unauthorized: Please log in.' });
   }
-  if (req.session.user.isAdmin || req.session.coachId) {
+  // Allow admin impersonation - if user is impersonated, treat them as the impersonated user
+  if ((req.session.user.isAdmin || req.session.coachId) && !req.session.user.isImpersonated) {
     return res.status(403).json({ message: 'Forbidden: This endpoint is for parent users only.' });
   }
 
@@ -16544,6 +16547,11 @@ app.post('/api/admin/stop-impersonation', async (req, res) => {
 app.get('/api/parent/booked-classes', async (req, res) => {
   if (!req.session.user || !req.session.user.email) {
     return res.status(401).json({ message: 'Unauthorized: Please log in to view your booked classes.' });
+  }
+  
+  // Allow admin impersonation - if user is impersonated, treat them as the impersonated user
+  if ((req.session.user.isAdmin || req.session.user.isCoach) && !req.session.user.isImpersonated) {
+    return res.status(403).json({ message: 'Forbidden: This endpoint is for parent users only.' });
   }
 
   const userEmail = req.session.user.email;

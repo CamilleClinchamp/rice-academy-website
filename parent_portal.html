@@ -4793,9 +4793,15 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         
         // Check for booked classes from API (same source as booked classes section)
         if (!isBooked && currentActiveStudentId && window.bookedClassesData) {
+          console.log(`🔍 [API BOOKING DEBUG] Checking date ${dateStr} against ${window.bookedClassesData.length} booked classes`);
+          console.log(`🔍 [API BOOKING DEBUG] Booked classes data:`, window.bookedClassesData);
           const hasBookedClass = window.bookedClassesData.some(booking => {
             const bookingDate = new Date(booking.class_date).toISOString().split('T')[0];
-            return bookingDate === dateStr && booking.student_id === currentActiveStudentId;
+            const matches = bookingDate === dateStr && booking.student_id === currentActiveStudentId;
+            if (matches) {
+              console.log(`🔍 [API BOOKING DEBUG] Found matching booking for date ${dateStr}:`, booking);
+            }
+            return matches;
           });
           if (hasBookedClass) {
             isBooked = true;
@@ -6134,7 +6140,8 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         classId: classId,
         dateStr: dateStr,
         timestamp: Date.now(),
-        studentId: currentActiveStudentId
+        studentId: currentActiveStudentId,
+        packageId: selectedPackageId
       };
       
       // Check if this class is already marked as booked
