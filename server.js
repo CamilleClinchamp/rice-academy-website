@@ -13875,7 +13875,7 @@ app.get('/api/parent/my-packages', async (req, res) => {
         TO_CHAR(package_ending_date, 'YYYY-MM-DD') AS package_ending_date,
         total_lessons
       FROM packages
-      WHERE email = $1 -- Still filtered by parent's email
+      WHERE email = $1 AND deleted_at IS NULL -- Still filtered by parent's email, exclude deleted packages
       ORDER BY date_of_purchase DESC;
     `;
     const { rows } = await client.query(query, [userEmail]);
@@ -13896,7 +13896,7 @@ app.get('/api/parent/my-packages', async (req, res) => {
           TO_CHAR(package_ending_date, 'YYYY-MM-DD') AS package_ending_date,
           total_lessons
         FROM packages
-        WHERE user_id = $1
+        WHERE user_id = $1 AND deleted_at IS NULL
         ORDER BY date_of_purchase DESC;
       `;
       const userRows = await client.query(userQuery, [req.session.user.id]);
@@ -15196,7 +15196,7 @@ app.get('/api/user-package-dates', async (req, res) => {
         u.full_name AS user_full_name
       FROM user_package_dates upd
       LEFT JOIN students s ON upd.student_id = s.id
-      LEFT JOIN packages p ON upd.package_id = p.id
+      LEFT JOIN packages p ON upd.package_id = p.id AND p.deleted_at IS NULL
       LEFT JOIN users u ON s.parent_id = u.id
       WHERE 1=1
     `;
@@ -15502,6 +15502,7 @@ app.get('/api/get-active-package-id', async (req, res) => {
       INNER JOIN students s ON p.student_id = s.id
       WHERE s.parent_id = $1 -- Filter by parent's user ID through students
         AND (p.package_ending_date IS NULL OR p.package_ending_date >= CURRENT_DATE)
+        AND p.deleted_at IS NULL -- Exclude deleted packages
     `;
     const queryParams = [parentUserId];
 
@@ -15575,7 +15576,7 @@ app.post('/api/save-selected-dates', async (req, res) => {
       SELECT p.id, p.total_lessons, p.program 
       FROM packages p
       INNER JOIN students s ON p.student_id = s.id
-      WHERE p.id = $1 AND s.parent_id = $2 AND (p.package_ending_date IS NULL OR p.package_ending_date >= CURRENT_DATE);
+      WHERE p.id = $1 AND s.parent_id = $2 AND (p.package_ending_date IS NULL OR p.package_ending_date >= CURRENT_DATE) AND p.deleted_at IS NULL;
     `;
     const verifyResult = await client.query(verifyPackageQuery, [packageId, req.session.user.id]);
     if (verifyResult.rows.length === 0) {
