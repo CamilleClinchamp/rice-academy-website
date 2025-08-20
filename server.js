@@ -1604,7 +1604,7 @@ async function handleCheckoutSessionCompleted(session) {
             // Override with item-specific data
             description: item.packageName || item.program,
             amountTotal: item.planPrice * 100, // Convert to cents
-            quantity: 1,
+            quantity: item.quantity || 1,
             // Add item-specific metadata
             itemMetadata: {
               ...session.metadata,
@@ -1613,13 +1613,14 @@ async function handleCheckoutSessionCompleted(session) {
               program: item.program,
               packageDescription: item.packageName,
               packagePrice: item.planPrice,
-              packageDuration: (item.totalLessons || 1) * (item.quantity || 1),
-              totalLessons: (item.totalLessons || 1) * (item.quantity || 1),
+              // Use per-unit lesson count; quantity will be applied server-side
+              packageDuration: (item.totalLessons || 1),
+              totalLessons: (item.totalLessons || 1),
               packageId: item.id,
               packageName: item.packageName,
               programName: item.program,
               attendeeName: item.studentName,
-              lessonCount: (item.totalLessons || 1) * (item.quantity || 1),
+              lessonCount: (item.totalLessons || 1),
               pricePerDay: item.planPrice,
               stripePriceId: item.stripePriceId,
               quantity: item.quantity || 1,
@@ -10605,6 +10606,7 @@ app.post('/api/create-checkout-session', async (req, res) => {
       line_items: [
         {
           price: priceId, // Use the priceId from PRICE_IDS map
+          // Always 1 here; total lessons are controlled by metadata
           quantity: 1,
         },
       ],
@@ -10626,7 +10628,8 @@ app.post('/api/create-checkout-session', async (req, res) => {
         student: studentId, // Student ID for webhook
         package_name: packageName, // Package name for webhook
         package_price: packagePriceValue, // Package price for webhook
-        lesson_count: lessonCount, // Lesson count for webhook
+        // Ensure lesson_count is per-unit lessons, not multiplied by UI quantity
+        lesson_count: lessonCount,
         
         // Additional metadata for enhanced functionality
         selectedStudentId: studentId,
@@ -10644,6 +10647,7 @@ app.post('/api/create-checkout-session', async (req, res) => {
         packageName: req.body.packageName || '',
         programName: req.body.program || '', // Use program instead of programName
         attendeeName: req.body.attendeeName || '',
+        // Ensure per-unit lesson count
         lessonCount: req.body.lessonCount || lessonCount,
         pricePerDay: req.body.pricePerDay || ''
       },
