@@ -13682,6 +13682,7 @@ app.get('/api/packages', async (req, res) => {
         package_ends, 
         TO_CHAR(package_ending_date, 'YYYY-MM-DD') AS package_ending_date
       FROM packages
+      WHERE deleted_at IS NULL
       ORDER BY date_of_purchase DESC, id DESC;
     `;
     const result = await client.query(query);
@@ -14091,7 +14092,7 @@ app.get('/api/debug/parent-data', async (req, res) => {
     const studentsResult = await client.query(studentsQuery, [parentUserId]);
     
     // Get all packages for this parent
-    const packagesQuery = `SELECT id, student_id, user_id, package_ending_date, total_lessons, program, full_name FROM packages WHERE user_id = $1`;
+    const packagesQuery = `SELECT id, student_id, user_id, package_ending_date, total_lessons, program, full_name FROM packages WHERE user_id = $1 AND deleted_at IS NULL`;
     const packagesResult = await client.query(packagesQuery, [parentUserId]);
     
     res.json({
@@ -14131,7 +14132,7 @@ app.get('/api/parent-active-students', async (req, res) => {
     console.log(`🔍 [PARENT ACTIVE STUDENTS DEBUG] Students for parent ${parentUserId}:`, studentsResult.rows);
     
     // Check what packages exist for this parent
-    const packagesQuery = `SELECT id, student_id, package_ending_date, total_lessons FROM packages WHERE user_id = $1`;
+    const packagesQuery = `SELECT id, student_id, package_ending_date, total_lessons FROM packages WHERE user_id = $1 AND deleted_at IS NULL`;
     const packagesResult = await client.query(packagesQuery, [parentUserId]);
     console.log(`🔍 [PARENT ACTIVE STUDENTS DEBUG] Packages for parent ${parentUserId}:`, packagesResult.rows);
     
@@ -14145,6 +14146,7 @@ app.get('/api/parent-active-students', async (req, res) => {
       INNER JOIN packages p ON s.id = p.student_id
       WHERE (s.parent_id = $1 OR s.user_id = $1) -- students.parent_id OR user_id is the parent's user ID
         AND (p.package_ending_date >= CURRENT_DATE OR p.package_ending_date IS NULL) -- Ensure package_ending_date is not in the past
+        AND p.deleted_at IS NULL -- Exclude deleted packages
       ORDER BY s.name ASC;
     `;
     // - s.user_id = $1: Filters for students of the logged-in parent. (req.session.user.id)
@@ -14429,7 +14431,7 @@ app.post('/api/student-schedule', async (req, res) => {
         COUNT(upd.selected_date) as booked_lessons
       FROM packages p
       LEFT JOIN user_package_dates upd ON p.id = upd.package_id
-      WHERE p.id = $1
+      WHERE p.id = $1 AND p.deleted_at IS NULL
       GROUP BY p.id, p.total_lessons
     `;
     const remainingLessonsResult = await client.query(remainingLessonsQuery, [packageId]);
@@ -14630,7 +14632,7 @@ app.post('/api/book-student-into-class', async (req, res) => {
     const classData = classResult.rows[0];
 
     // 2. Verify the package exists and belongs to the student
-    const packageQuery = 'SELECT * FROM packages WHERE id = $1 AND student_id = $2';
+    const packageQuery = 'SELECT * FROM packages WHERE id = $1 AND student_id = $2 AND deleted_at IS NULL';
     const packageResult = await client.query(packageQuery, [package_id, student_id]);
     
     if (packageResult.rows.length === 0) {
@@ -14647,7 +14649,7 @@ app.post('/api/book-student-into-class', async (req, res) => {
         COUNT(upd.selected_date) as booked_lessons
       FROM packages p
       LEFT JOIN user_package_dates upd ON p.id = upd.package_id
-      WHERE p.id = $1
+      WHERE p.id = $1 AND p.deleted_at IS NULL
       GROUP BY p.id, p.total_lessons
     `;
     const remainingResult = await client.query(remainingLessonsQuery, [package_id]);
@@ -14915,7 +14917,7 @@ app.post('/api/submit-private-lesson-request', async (req, res) => {
     await client.query('BEGIN');
 
     // 1. Verify the package exists and belongs to the student
-    const packageQuery = 'SELECT * FROM packages WHERE id = $1 AND student_id = $2';
+    const packageQuery = 'SELECT * FROM packages WHERE id = $1 AND student_id = $2 AND deleted_at IS NULL';
     const packageResult = await client.query(packageQuery, [packageId, studentId]);
     
     if (packageResult.rows.length === 0) {
@@ -14932,7 +14934,7 @@ app.post('/api/submit-private-lesson-request', async (req, res) => {
         COUNT(upd.selected_date) as booked_lessons
       FROM packages p
       LEFT JOIN user_package_dates upd ON p.id = upd.package_id
-      WHERE p.id = $1
+      WHERE p.id = $1 AND p.deleted_at IS NULL
       GROUP BY p.id, p.total_lessons
     `;
     const remainingResult = await client.query(remainingLessonsQuery, [packageId]);

@@ -4003,15 +4003,6 @@ Admin Status Check:
                                 <button id="delete-selected-packages" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md text-sm font-medium" onclick="window.deleteSelectedPackages()">
                                     Delete Selected (<span id="selected-count">0</span>)
                                 </button>
-                                <button id="test-enable-delete" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium ml-2">
-                                    Test Enable
-                                </button>
-                                <button id="force-enable-delete" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium ml-2">
-                                    Force Enable Delete
-                                </button>
-                                <button onclick="testDeleteWithoutSessionCheck()" class="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded-md text-sm font-medium ml-2">
-                                    Test Delete (Skip Session)
-                                </button>
 
                             </div>
                         </div>
@@ -4258,39 +4249,6 @@ Admin Status Check:
             
             console.log('Event listeners added for multi-select');
             
-            // Add test enable button functionality
-            const testEnableBtn = document.getElementById('test-enable-delete');
-            if (testEnableBtn) {
-                testEnableBtn.addEventListener('click', function() {
-                    console.log('Test enable button clicked');
-                    deleteSelectedBtn.disabled = false;
-                    selectedCountSpan.textContent = '1';
-                    console.log('Button enabled manually for testing');
-                });
-            }
-            
-            // Add force enable button functionality
-            const forceEnableBtn = document.getElementById('force-enable-delete');
-            if (forceEnableBtn) {
-                forceEnableBtn.addEventListener('click', function() {
-                    console.log('Force enable button clicked');
-                    deleteSelectedBtn.disabled = false;
-                    selectedCountSpan.textContent = '1';
-                    
-                    // Also enable all checkboxes for testing
-                    const checkboxes = document.querySelectorAll('.package-checkbox');
-                    checkboxes.forEach(checkbox => {
-                        checkbox.checked = true;
-                    });
-                    
-                    // Update select all checkboxes
-                    if (selectAllCheckbox) selectAllCheckbox.checked = true;
-                    if (selectAllHeaderCheckbox) selectAllHeaderCheckbox.checked = true;
-                    
-                    console.log('Button and checkboxes enabled for testing');
-                });
-            }
-            
             // Add event listeners to individual checkboxes (delegated)
             packagesTableContainerEl.addEventListener('change', function(e) {
                 if (e.target.classList.contains('package-checkbox')) {
@@ -4319,30 +4277,31 @@ Admin Status Check:
             setTimeout(setupPackagesMultiSelect, 100);
             
             // Add a visible indicator for debugging
-            setTimeout(() => {
-                const container = document.getElementById('packages-table-container');
-                if (container) {
-                    const debugDiv = document.createElement('div');
-                    debugDiv.style.cssText = 'background: yellow; padding: 10px; margin: 10px 0; border: 2px solid red;';
-                    debugDiv.innerHTML = '🔍 DEBUG: Multi-select setup attempted. Check console for details.';
-                    container.insertBefore(debugDiv, container.firstChild);
-                    
-                    // Add manual override button
-                    const overrideBtn = document.createElement('button');
-                    overrideBtn.style.cssText = 'background: orange; color: white; padding: 8px 16px; margin: 10px 0; border: none; border-radius: 4px; cursor: pointer;';
-                    overrideBtn.innerHTML = '🚨 MANUAL OVERRIDE: Enable Delete Button';
-                    overrideBtn.onclick = function() {
-                        const deleteBtn = document.getElementById('delete-selected-packages');
-                        if (deleteBtn) {
-                            deleteBtn.disabled = false;
-                            deleteBtn.style.opacity = '1';
-                            deleteBtn.style.cursor = 'pointer';
-                            console.log('Manual override: Delete button enabled');
-                        }
-                    };
-                    container.insertBefore(overrideBtn, container.firstChild);
-                }
-            }, 200);
+            // Debug messages removed - multi-select functionality is working properly
+            // setTimeout(() => {
+            //     const container = document.getElementById('packages-table-container');
+            //     if (container) {
+            //         const debugDiv = document.createElement('div');
+            //         debugDiv.style.cssText = 'background: yellow; padding: 10px; margin: 10px 0; border: 2px solid red;';
+            //         debugDiv.innerHTML = '🔍 DEBUG: Multi-select setup attempted. Check console for details.';
+            //         container.insertBefore(debugDiv, container.firstChild);
+            //         
+            //         // Add manual override button
+            //         const overrideBtn = document.createElement('button');
+            //         overrideBtn.style.cssText = 'background: orange; color: white; padding: 8px 16px; margin: 10px 0; border: none; border-radius: 4px; cursor: pointer;';
+            //         overrideBtn.innerHTML = '🚨 MANUAL OVERRIDE: Enable Delete Button';
+            //         overrideBtn.onclick = function() {
+            //             const deleteBtn = document.getElementById('delete-selected-packages');
+            //             if (deleteBtn) {
+            //                 deleteBtn.disabled = false;
+            //                 overrideBtn.style.opacity = '1';
+            //                 overrideBtn.style.cursor = 'pointer';
+            //                 console.log('Manual override: Delete button enabled');
+            //             }
+            //         };
+            //         container.insertBefore(overrideBtn, container.firstChild);
+            //     }
+            // }, 200);
         };
         
         showBookingsTable_history(); // Default view
@@ -4355,105 +4314,7 @@ Admin Status Check:
             };
         }
 
-        // Test function that skips session check
-        window.testDeleteWithoutSessionCheck = async function() {
-            console.log('Test delete without session check called');
-            const selectedCheckboxes = document.querySelectorAll('.package-checkbox:checked');
-            const selectedIds = Array.from(selectedCheckboxes).map(cb => cb.dataset.packageId);
-            
-            console.log('Selected packages:', selectedIds);
-            
-            if (selectedIds.length === 0) {
-                alert('No packages selected for deletion.');
-                return;
-            }
 
-            const confirmMessage = selectedIds.length === 1 
-                ? `Are you sure you want to delete 1 package?`
-                : `Are you sure you want to delete ${selectedIds.length} packages?`;
-            
-            if (!confirm(confirmMessage)) {
-                return;
-            }
-
-            try {
-                // Show loading state
-                const deleteBtn = document.getElementById('delete-selected-packages');
-                if (deleteBtn) {
-                    deleteBtn.disabled = true;
-                    deleteBtn.textContent = 'Deleting...';
-                }
-                
-                // Delete packages one by one
-                const deletePromises = selectedIds.map(async (id) => {
-                    console.log(`Attempting to delete package ${id}...`);
-                    const response = await fetch(`/api/packages/${id}`, {
-                        method: 'DELETE',
-                        headers: {
-                            'Content-Type': 'application/json',
-                        },
-                    });
-                    
-                    console.log(`Package ${id} delete response:`, response.status, response.statusText);
-                    console.log(`Response headers:`, Object.fromEntries(response.headers.entries()));
-                    
-                    if (!response.ok) {
-                        let errorMessage = response.statusText;
-                        let errorDetails = '';
-                        try {
-                            const errorData = await response.json();
-                            errorMessage = errorData.message || errorData.error || response.statusText;
-                            errorDetails = JSON.stringify(errorData, null, 2);
-                        } catch (e) {
-                            console.log('Could not parse error response as JSON');
-                        }
-                        console.error(`Package ${id} deletion failed:`, {
-                            status: response.status,
-                            statusText: response.statusText,
-                            errorMessage: errorMessage,
-                            errorDetails: errorDetails
-                        });
-                        throw new Error(`Failed to delete package ${id}: ${errorMessage} (Status: ${response.status})`);
-                    }
-                    
-                    return id;
-                });
-
-                const results = await Promise.allSettled(deletePromises);
-                
-                // Count successful and failed deletions
-                const successful = results.filter(r => r.status === 'fulfilled').length;
-                const failed = results.filter(r => r.status === 'rejected').length;
-                
-                if (failed > 0) {
-                    const failedIds = results
-                        .map((r, i) => r.status === 'rejected' ? selectedIds[i] : null)
-                        .filter(id => id !== null);
-                    alert(`Successfully deleted ${successful} packages. Failed to delete ${failed} packages: ${failedIds.join(', ')}`);
-                } else {
-                    alert(`Successfully deleted ${successful} packages.`);
-                }
-                
-                // Refresh the packages table
-                if (typeof packagesTablePopulated !== 'undefined') {
-                    packagesTablePopulated = false;
-                    if (typeof showPackagesTable_history === 'function') {
-                        showPackagesTable_history();
-                    }
-                }
-                
-            } catch (error) {
-                console.error('Error deleting selected packages:', error);
-                alert('An error occurred while deleting packages. See console for details.');
-            } finally {
-                // Reset button state
-                const deleteBtn = document.getElementById('delete-selected-packages');
-                if (deleteBtn) {
-                    deleteBtn.disabled = false;
-                    deleteBtn.innerHTML = 'Delete Selected (<span id="selected-count">0</span>)';
-                }
-            }
-        };
 
         // Global function for deleting selected packages
         window.deleteSelectedPackages = async function() {

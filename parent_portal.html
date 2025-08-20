@@ -5122,7 +5122,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             console.log('🔍 [DESKTOP DEBUG] Date:', day.dateStr, 'Classes to show:', classesToShow.map(cls => cls.type));
             
             classesToShow.forEach((cls, index) => {
-              console.log('🔍 [DESKTOP INDICATOR DEBUG] Creating indicator for class:', cls.type);
+                console.log('🔍 [DESKTOP INDICATOR DEBUG] Creating indicator for class:', cls.type);
               const classItem = document.createElement("div");
               classItem.className = `class-item ${getClassTypeClass(cls.type)}`;
               classItem.textContent = cls.type;
@@ -8382,7 +8382,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
               console.log('🔍 [BOOKING DEBUG] Student is already booked for this date - this is expected behavior');
               
               // Mark the class as booked in the UI since it's already booked
-              const manualBookedClasses = JSON.parse(localStorage.getItem('manualBookedClasses') || '[]');
+                const manualBookedClasses = JSON.parse(localStorage.getItem('manualBookedClasses') || '[]');
               const existingBooking = manualBookedClasses.find(booking => 
                 booking.classId === selectedClass && 
                 booking.dateStr === selectedDate &&
@@ -8398,7 +8398,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                   packageId: selectedPackageId
                 };
                 manualBookedClasses.push(newBooking);
-                localStorage.setItem('manualBookedClasses', JSON.stringify(manualBookedClasses));
+                  localStorage.setItem('manualBookedClasses', JSON.stringify(manualBookedClasses));
                 console.log('🔍 [BOOKING DEBUG] Added existing booking to manual booked classes:', newBooking);
               }
               
@@ -8410,7 +8410,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             // For other 400 errors, show the actual error message
             console.log('🔍 [BOOKING DEBUG] 400 error is not "already booked" - showing error message');
             // The error message is already shown above, so we don't need to do anything else here
-          }
+        }
         }
       } catch (error) {
         console.error('Error booking class:', error);
