@@ -4796,10 +4796,21 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           console.log(`🔍 [API BOOKING DEBUG] Checking date ${dateStr} against ${window.bookedClassesData.length} booked classes`);
           console.log(`🔍 [API BOOKING DEBUG] Booked classes data:`, window.bookedClassesData);
           const hasBookedClass = window.bookedClassesData.some(booking => {
-            const bookingDate = new Date(booking.class_date).toISOString().split('T')[0];
-            const matches = bookingDate === dateStr && booking.student_id === currentActiveStudentId;
+            // Handle different possible date field names
+            const bookingDateField = booking.class_date || booking.selected_date || booking.date;
+            if (!bookingDateField) {
+              console.log(`🔍 [API BOOKING DEBUG] No date field found in booking:`, booking);
+              return false;
+            }
+            
+            const bookingDate = new Date(bookingDateField).toISOString().split('T')[0];
+            const studentIdField = booking.student_id || booking.studentId;
+            const matches = bookingDate === dateStr && studentIdField === currentActiveStudentId;
+            
             if (matches) {
               console.log(`🔍 [API BOOKING DEBUG] Found matching booking for date ${dateStr}:`, booking);
+            } else {
+              console.log(`🔍 [API BOOKING DEBUG] No match for date ${dateStr}: bookingDate=${bookingDate}, studentId=${studentIdField}, currentStudent=${currentActiveStudentId}`);
             }
             return matches;
           });
@@ -4813,6 +4824,20 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         if (!isBooked && currentActiveStudentId && selectedPackageId) {
           const manualBookedClasses = JSON.parse(localStorage.getItem('manualBookedClasses') || '[]');
           console.log(`🔍 [MANUAL BOOKING DEBUG] Checking date ${dateStr} for package ${selectedPackageId}, manual bookings:`, manualBookedClasses);
+          
+          // Also check if this date is in the booked classes data (API data)
+          if (window.bookedClassesData) {
+            const apiBookingForThisDate = window.bookedClassesData.find(booking => {
+              const bookingDateField = booking.class_date || booking.selected_date || booking.date;
+              if (!bookingDateField) return false;
+              const bookingDate = new Date(bookingDateField).toISOString().split('T')[0];
+              return bookingDate === dateStr;
+            });
+            if (apiBookingForThisDate) {
+              console.log(`🔍 [MANUAL BOOKING DEBUG] Found API booking for date ${dateStr}:`, apiBookingForThisDate);
+              isBooked = true;
+            }
+          }
           
           // First check for package-specific bookings
           const hasManualBooking = manualBookedClasses.some(booking => 
@@ -5688,6 +5713,12 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         
         // Store in window object for calendar to access
         window.bookedClassesData = bookedClassesData;
+        
+        // Refresh package cards to update remaining credits based on new booking data
+        if (bookedClassesData && bookedClassesData.length > 0) {
+          console.log('🔍 [FETCH BOOKED CLASSES] Refreshing package cards with new booking data');
+          await updatePackageCards();
+        }
         
         return bookedClassesData;
       } catch (error) {
@@ -8821,6 +8852,24 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         return result;
       }
       
+      // Third, calculate remaining lessons based on actual bookings in window.bookedClassesData
+      if (window.bookedClassesData && window.bookedClassesData.length > 0) {
+        const bookingsForThisPackage = window.bookedClassesData.filter(booking => {
+          const studentIdField = booking.student_id || booking.studentId;
+          return studentIdField === pkg.student_id;
+        });
+        
+        console.log(`🔍 [CALCULATE DEBUG] Found ${bookingsForThisPackage.length} bookings for package ${pkg.id} (student ${pkg.student_id})`);
+        
+        if (bookingsForThisPackage.length > 0) {
+          const totalBookings = bookingsForThisPackage.length;
+          const remainingLessons = Math.max(0, (pkg.total_lessons || 0) - totalBookings);
+          console.log(`🔍 [CALCULATE DEBUG] Package ${pkg.id}: calculated from bookings: ${pkg.total_lessons} - ${totalBookings} = ${remainingLessons}`);
+          console.log(`🔍 [CALCULATE DEBUG] ==========================================`);
+          return remainingLessons;
+        }
+      }
+      
       // Fallback: use total lessons if we don't have the actual data
       console.log(`🔍 [CALCULATE DEBUG] Package ${pkg.id}: no packageRemainingLessons data, using total_lessons = ${pkg.total_lessons || 0}`);
       console.log(`🔍 [CALCULATE DEBUG] ==========================================`);
@@ -9632,4 +9681,25 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         </div>
     </div>
   </div>
+  
+  <script>
+    // Function to manually refresh booking display (for testing)
+    function refreshBookingDisplay() {
+      console.log('🔍 [REFRESH] Refreshing booking display...');
+      fetchBookedClassesData().then(() => {
+        updatePackageCards();
+        renderNewCalendar();
+        console.log('🔍 [REFRESH] Booking display refreshed');
+      });
+    }
+    
+    // Function to check current booking status
+    function checkBookingStatus() {
+      console.log('🔍 [STATUS] Current booking status:');
+      console.log('🔍 [STATUS] window.bookedClassesData:', window.bookedClassesData);
+      console.log('🔍 [STATUS] currentActiveStudentId:', currentActiveStudentId);
+      console.log('🔍 [STATUS] selectedPackageId:', selectedPackageId);
+      console.log('🔍 [STATUS] packageRemainingLessons:', packageRemainingLessons);
+    }
+  </script>
 </html>
