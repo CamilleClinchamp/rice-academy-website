@@ -5091,37 +5091,53 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
               console.log('🔍 [LOCK DEBUG] Lock element added to DOM for date:', day.dateStr);
               console.log('🔍 [LOCK DEBUG] Lock element:', bookedAnimationEl);
               console.log('🔍 [LOCK DEBUG] Loading Lottie animation for date:', day.dateStr);
-              // Load the Lottie animation
-              const animation = lottie.loadAnimation({
-                container: bookedAnimationEl,
-                renderer: 'svg',
-                loop: false,
-                autoplay: true,
-                path: '/images/Lock.json'
-              });
-              
-              // Add event listeners to the animation object
-              animation.addEventListener('data_failed', (error) => {
-                console.error('Failed to load Lottie animation:', error);
-                // Remove the element to avoid any fallback visuals
-                if (bookedAnimationEl && bookedAnimationEl.parentNode) {
-                  bookedAnimationEl.remove();
-                }
-              });
-              
-              animation.addEventListener('data_ready', () => {
-                console.log('🔍 [LOCK DEBUG] Lottie animation loaded successfully for date:', day.dateStr);
-              });
-              
-              // If animation doesn't render quickly, remove to avoid showing a fallback
-              setTimeout(() => {
-                if (bookedAnimationEl && bookedAnimationEl.innerHTML === '') {
-                  console.log('🔍 [LOCK DEBUG] Lottie animation timeout, removing lock element for date:', day.dateStr);
-                  if (bookedAnimationEl.parentNode) {
+
+              // Create a cached loader for Lock.json if not already present
+              if (!window.getLockAnimationData) {
+                window.getLockAnimationData = (function() {
+                  let cachedData = null;
+                  let pending = null;
+                  return function() {
+                    if (cachedData) return Promise.resolve(cachedData);
+                    if (pending) return pending;
+                    pending = fetch('/images/Lock.json', { cache: 'force-cache' })
+                      .then(r => r.json())
+                      .then(d => { cachedData = d; return d; })
+                      .catch(err => { pending = null; throw err; });
+                    return pending;
+                  };
+                })();
+              }
+
+              // Load the Lottie animation using cached animationData
+              window.getLockAnimationData()
+                .then((animationData) => {
+                  const animation = lottie.loadAnimation({
+                    container: bookedAnimationEl,
+                    renderer: 'svg',
+                    loop: false,
+                    autoplay: true,
+                    animationData,
+                    rendererSettings: { preserveAspectRatio: 'xMidYMid meet', progressiveLoad: true }
+                  });
+
+                  animation.addEventListener('data_failed', (error) => {
+                    console.error('Failed to load Lottie animation:', error);
+                    if (bookedAnimationEl && bookedAnimationEl.parentNode) {
+                      bookedAnimationEl.remove();
+                    }
+                  });
+
+                  animation.addEventListener('data_ready', () => {
+                    console.log('🔍 [LOCK DEBUG] Lottie animation loaded successfully for date:', day.dateStr);
+                  });
+                })
+                .catch((error) => {
+                  console.error('Failed to fetch cached Lock.json:', error);
+                  if (bookedAnimationEl && bookedAnimationEl.parentNode) {
                     bookedAnimationEl.remove();
                   }
-                }
-              }, 1000);
+                });
             }
           }
           
@@ -5370,35 +5386,53 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             console.log('🔍 [LOCK DEBUG] Lock element added to DOM for date:', day.dateStr);
             console.log('🔍 [LOCK DEBUG] Lock element:', bookedAnimationEl);
             console.log('🔍 [LOCK DEBUG] Loading Lottie animation for date:', day.dateStr);
-            // Load the Lottie animation
-            const animation = lottie.loadAnimation({
-              container: bookedAnimationEl,
-              renderer: 'svg',
-              loop: false,
-              autoplay: true,
-              path: '/images/Lock.json'
-            });
-            
-            // Add event listeners to the animation object
-            animation.addEventListener('data_failed', (error) => {
-              console.error('Failed to load Lottie animation:', error);
-              if (bookedAnimationEl && bookedAnimationEl.parentNode) {
-                bookedAnimationEl.remove();
-              }
-            });
-            
-            animation.addEventListener('data_ready', () => {
-              console.log('🔍 [LOCK DEBUG] Lottie animation loaded successfully for date:', day.dateStr);
-            });
-            
-            // If animation doesn't render, remove the element to avoid showing any fallback
-            setTimeout(() => {
-              if (bookedAnimationEl && bookedAnimationEl.innerHTML === '') {
-                if (bookedAnimationEl.parentNode) {
+
+            // Create a cached loader for Lock.json if not already present
+            if (!window.getLockAnimationData) {
+              window.getLockAnimationData = (function() {
+                let cachedData = null;
+                let pending = null;
+                return function() {
+                  if (cachedData) return Promise.resolve(cachedData);
+                  if (pending) return pending;
+                  pending = fetch('/images/Lock.json', { cache: 'force-cache' })
+                    .then(r => r.json())
+                    .then(d => { cachedData = d; return d; })
+                    .catch(err => { pending = null; throw err; });
+                  return pending;
+                };
+              })();
+            }
+
+            // Load the Lottie animation using cached animationData
+            window.getLockAnimationData()
+              .then((animationData) => {
+                const animation = lottie.loadAnimation({
+                  container: bookedAnimationEl,
+                  renderer: 'svg',
+                  loop: false,
+                  autoplay: true,
+                  animationData,
+                  rendererSettings: { preserveAspectRatio: 'xMidYMid meet', progressiveLoad: true }
+                });
+
+                animation.addEventListener('data_failed', (error) => {
+                  console.error('Failed to load Lottie animation:', error);
+                  if (bookedAnimationEl && bookedAnimationEl.parentNode) {
+                    bookedAnimationEl.remove();
+                  }
+                });
+
+                animation.addEventListener('data_ready', () => {
+                  console.log('🔍 [LOCK DEBUG] Lottie animation loaded successfully for date:', day.dateStr);
+                });
+              })
+              .catch((error) => {
+                console.error('Failed to fetch cached Lock.json:', error);
+                if (bookedAnimationEl && bookedAnimationEl.parentNode) {
                   bookedAnimationEl.remove();
                 }
-              }
-            }, 1000);
+              });
           } else {
             console.log('🔍 [LOCK DEBUG] Lock animation already exists for date:', day.dateStr);
           }

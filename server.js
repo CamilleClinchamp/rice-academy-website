@@ -13932,18 +13932,30 @@ app.delete('/api/packages/:id', async (req, res) => {
 
   const client = await pool.connect();
   try {
+    await client.query('BEGIN');
+
     // Instead of hard deleting, mark as deleted to prevent webhook recreation
     const markDeletedQuery = 'UPDATE packages SET deleted_at = CURRENT_TIMESTAMP WHERE id = $1';
-    const result = await client.query(markDeletedQuery, [packageId]);
+    const markDeletedResult = await client.query(markDeletedQuery, [packageId]);
 
-    if (result.rowCount === 0) {
+    if (markDeletedResult.rowCount === 0) {
+      await client.query('ROLLBACK');
       return res.status(404).json({ message: 'Package not found.' });
     }
 
-    res.status(200).json({ message: 'Package marked as deleted successfully.' });
+    // Also remove any booked dates associated with this package
+    const deleteDatesQuery = 'DELETE FROM user_package_dates WHERE package_id = $1';
+    const deleteDatesResult = await client.query(deleteDatesQuery, [packageId]);
+
+    await client.query('COMMIT');
+    res.status(200).json({ 
+      message: 'Package marked as deleted and related user_package_dates removed successfully.',
+      removed_user_package_dates: deleteDatesResult.rowCount
+    });
   } catch (err) {
-    console.error(`Error marking package with ID ${packageId} as deleted:`, err);
-    res.status(500).json({ message: 'Failed to mark package as deleted due to a server error.' });
+    try { await client.query('ROLLBACK'); } catch (_) {}
+    console.error(`Error deleting package ${packageId} and its dates:`, err);
+    res.status(500).json({ message: 'Failed to delete package and its dates due to a server error.' });
   } finally {
     client.release();
   }
