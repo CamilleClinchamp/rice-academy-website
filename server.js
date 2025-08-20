@@ -9008,35 +9008,31 @@ app.get('/api/parent/student-remaining-lessons/:studentId', async (req, res) => 
     let query, result;
     
     if (package_id) {
-      // Get the specified package
+      // Get the specified package using classes_remaining field
       query = `
         SELECT 
           p.id as package_id,
           p.total_lessons,
+          p.classes_remaining,
           p.program,
-          p.package_ending_date,
-          COUNT(upd.selected_date) as booked_lessons
+          p.package_ending_date
         FROM packages p
-        LEFT JOIN user_package_dates upd ON p.id = upd.package_id
         WHERE p.id = $1 AND p.student_id = $2
           AND (p.package_ending_date >= CURRENT_DATE OR p.package_ending_date IS NULL)
-        GROUP BY p.id, p.total_lessons, p.program, p.package_ending_date
       `;
       result = await client.query(query, [package_id, studentId]);
     } else {
-      // Get the most recent active package
+      // Get the most recent active package using classes_remaining field
       query = `
         SELECT 
           p.id as package_id,
           p.total_lessons,
+          p.classes_remaining,
           p.program,
-          p.package_ending_date,
-          COUNT(upd.selected_date) as booked_lessons
+          p.package_ending_date
         FROM packages p
-        LEFT JOIN user_package_dates upd ON p.id = upd.package_id
         WHERE p.student_id = $1
           AND (p.package_ending_date >= CURRENT_DATE OR p.package_ending_date IS NULL)
-        GROUP BY p.id, p.total_lessons, p.program, p.package_ending_date
         ORDER BY p.package_ending_date DESC NULLS LAST, p.date_of_purchase DESC, p.id DESC
         LIMIT 1;
       `;
@@ -9049,8 +9045,8 @@ app.get('/api/parent/student-remaining-lessons/:studentId', async (req, res) => 
     
     const package = result.rows[0];
     const totalLessons = package.total_lessons || 0;
-    const bookedLessons = parseInt(package.booked_lessons) || 0;
-    const remainingLessons = Math.max(0, totalLessons - bookedLessons);
+    const remainingLessons = parseInt(package.classes_remaining) || 0;
+    const bookedLessons = Math.max(0, totalLessons - remainingLessons);
     
     res.status(200).json({
       package_id: package.package_id,
@@ -14645,23 +14641,13 @@ app.post('/api/book-student-into-class', async (req, res) => {
     
     const packageData = packageResult.rows[0];
 
-    // 3. Check if student already has remaining lessons
-    const remainingLessonsQuery = `
-      SELECT 
-        p.total_lessons,
-        COUNT(upd.selected_date) as booked_lessons
-      FROM packages p
-      LEFT JOIN user_package_dates upd ON p.id = upd.package_id
-      WHERE p.id = $1 AND p.deleted_at IS NULL
-      GROUP BY p.id, p.total_lessons
-    `;
+    // 3. Check if student already has remaining lessons using classes_remaining field
+    const remainingLessonsQuery = 'SELECT classes_remaining FROM packages WHERE id = $1';
     const remainingResult = await client.query(remainingLessonsQuery, [package_id]);
     
     let remainingLessons = 0;
     if (remainingResult.rows.length > 0) {
-      const totalLessons = remainingResult.rows[0].total_lessons || 0;
-      const bookedLessons = parseInt(remainingResult.rows[0].booked_lessons) || 0;
-      remainingLessons = Math.max(0, totalLessons - bookedLessons);
+      remainingLessons = parseInt(remainingResult.rows[0].classes_remaining) || 0;
     }
     
     if (remainingLessons <= 0) {
@@ -14727,6 +14713,10 @@ app.post('/api/book-student-into-class', async (req, res) => {
     
     const updateClassQuery = 'UPDATE classes SET students = $1 WHERE id = $2';
     await client.query(updateClassQuery, [currentStudents, class_id]);
+
+    // 7. Decrement the classes_remaining field
+    const updatePackageQuery = 'UPDATE packages SET classes_remaining = classes_remaining - 1 WHERE id = $1';
+    await client.query(updatePackageQuery, [package_id]);
 
     await client.query('COMMIT');
     
