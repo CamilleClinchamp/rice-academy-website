@@ -4762,7 +4762,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(i).padStart(2, "0")}`;
         const currentDayObj = new Date(year, month, i);
         const dayOfWeek = currentDayObj.getDay();
-        const isWeekend = dayOfWeek === 0; // Only Sunday is considered a weekend now
+        const isWeekend = false; // Sundays are now accessible
         const isSelected = currentSelectedDays.includes(dateStr);
         // Allow same-day bookings by using < (excludes today, so today is bookable)
         const currentDate = new Date();
