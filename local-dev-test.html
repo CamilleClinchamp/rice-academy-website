@@ -10,18 +10,42 @@
             max-width: 800px;
             margin: 0 auto;
             padding: 20px;
-            line-height: 1.6;
+            background-color: #f5f5f5;
         }
-        .status {
-            padding: 10px;
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ddd;
             border-radius: 5px;
-            margin: 10px 0;
         }
-        .success { background-color: #d4edda; color: #155724; }
-        .error { background-color: #f8d7da; color: #721c24; }
-        .info { background-color: #d1ecf1; color: #0c5460; }
+        .test-section h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        .success {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .error {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        .warning {
+            color: #ffc107;
+            font-weight: bold;
+        }
+        .info {
+            color: #17a2b8;
+            font-weight: bold;
+        }
         button {
-            background-color: #007bff;
+            background: #007bff;
             color: white;
             border: none;
             padding: 10px 20px;
@@ -29,126 +53,263 @@
             cursor: pointer;
             margin: 5px;
         }
-        button:hover { background-color: #0056b3; }
-        .test-results {
-            margin-top: 20px;
-            padding: 15px;
-            border: 1px solid #ddd;
-            border-radius: 5px;
+        button:hover {
+            background: #0056b3;
         }
+        .result {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 5px;
+            background: #f8f9fa;
+        }
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 3px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .status.success { background: #d4edda; color: #155724; }
+        .status.error { background: #f8d7da; color: #721c24; }
+        .status.warning { background: #fff3cd; color: #856404; }
+        .status.info { background: #d1ecf1; color: #0c5460; }
     </style>
 </head>
 <body>
-    <h1>🚀 Local Development Test</h1>
-    <p>This page tests your local development setup with live backend data.</p>
-    
-    <div class="status info">
-        <strong>How it works:</strong><br>
-        1. This HTML file is served locally by your development server<br>
-        2. API requests are proxied to your live backend on Render<br>
-        3. You can test frontend changes without deploying
+    <div class="container">
+        <h1>🚀 Local Development Test</h1>
+        <p>This page helps you verify your local development setup is working correctly.</p>
+
+        <div class="test-section">
+            <h3>📋 Current Configuration</h3>
+            <div id="config-info">
+                <p>Loading configuration...</p>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h3>🔍 Health Check</h3>
+            <button onclick="testHealth()">Test Health Endpoint</button>
+            <div id="health-result" class="result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>🌐 API Connection Test</h3>
+            <button onclick="testApiConnection()">Test API Connection</button>
+            <div id="api-result" class="result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>📊 Database Connection Test</h3>
+            <button onclick="testDatabase()">Test Database Connection</button>
+            <div id="db-result" class="result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>🧪 Session Test</h3>
+            <button onclick="testSession()">Test Session</button>
+            <div id="session-result" class="result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>🎯 Run All Tests</h3>
+            <button onclick="runAllTests()" style="background: #28a745;">Run All Tests</button>
+            <div id="all-tests-result" class="result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>📝 Test Results Summary</h3>
+            <div id="summary"></div>
+        </div>
     </div>
-
-    <h2>Test Your Setup</h2>
-    
-    <button onclick="testHealthCheck()">Test Health Check</button>
-    <button onclick="testSessionCheck()">Test Session Check</button>
-    <button onclick="testPackagesAPI()">Test Packages API</button>
-    <button onclick="testAll()">Run All Tests</button>
-
-    <div id="results" class="test-results">
-        <h3>Test Results:</h3>
-        <div id="test-output">Click a test button to see results...</div>
-    </div>
-
-    <h2>Quick Links</h2>
-    <p><a href="parent_portal.html" target="_blank">Parent Portal</a> - Test the main parent portal</p>
-    <p><a href="login.html" target="_blank">Login Page</a> - Test authentication</p>
-    <p><a href="booking.html" target="_blank">Booking Page</a> - Test booking functionality</p>
 
     <script>
-        const API_BASE = '/api'; // This will be proxied to your live backend
-        
-        function log(message, type = 'info') {
-            const output = document.getElementById('test-output');
-            const timestamp = new Date().toLocaleTimeString();
-            const className = type === 'error' ? 'error' : type === 'success' ? 'success' : 'info';
-            
-            output.innerHTML += `<div class="status ${className}">
-                <strong>[${timestamp}]</strong> ${message}
-            </div>`;
+        let testResults = {};
+
+        // Load configuration info
+        async function loadConfig() {
+            try {
+                const response = await fetch('/dev-info');
+                const config = await response.json();
+                
+                document.getElementById('config-info').innerHTML = `
+                    <p><strong>Mode:</strong> <span class="status ${config.mode === 'local' ? 'success' : 'info'}">${config.mode}</span></p>
+                    <p><strong>Backend:</strong> ${config.backend}</p>
+                    <p><strong>Database:</strong> <span class="status ${config.database === 'Local' ? 'warning' : 'info'}">${config.database}</span></p>
+                    <p><strong>Environment:</strong> ${config.environment}</p>
+                    <p><strong>Frontend:</strong> ${config.frontend}</p>
+                `;
+            } catch (error) {
+                document.getElementById('config-info').innerHTML = `
+                    <p class="error">Failed to load configuration: ${error.message}</p>
+                `;
+            }
         }
 
-        async function testHealthCheck() {
+        // Test health endpoint
+        async function testHealth() {
+            const resultDiv = document.getElementById('health-result');
+            resultDiv.innerHTML = '<p>Testing health endpoint...</p>';
+            
             try {
-                log('Testing health check endpoint...');
                 const response = await fetch('/health');
                 const data = await response.json();
                 
                 if (response.ok) {
-                    log(`✅ Health check passed! Environment: ${data.environment}, Backend: ${data.backend}`, 'success');
+                    resultDiv.innerHTML = `
+                        <p class="success">✅ Health check passed!</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                    testResults.health = 'success';
                 } else {
-                    log(`❌ Health check failed: ${response.status}`, 'error');
+                    resultDiv.innerHTML = `
+                        <p class="error">❌ Health check failed: ${response.status}</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                    testResults.health = 'error';
                 }
             } catch (error) {
-                log(`❌ Health check error: ${error.message}`, 'error');
+                resultDiv.innerHTML = `
+                    <p class="error">❌ Health check error: ${error.message}</p>
+                `;
+                testResults.health = 'error';
             }
         }
 
-        async function testSessionCheck() {
+        // Test API connection
+        async function testApiConnection() {
+            const resultDiv = document.getElementById('api-result');
+            resultDiv.innerHTML = '<p>Testing API connection...</p>';
+            
             try {
-                log('Testing session check endpoint...');
-                const response = await fetch(`${API_BASE}/check-session`, {
-                    credentials: 'include'
-                });
+                const response = await fetch('/api/session/health');
+                const data = await response.json();
                 
                 if (response.ok) {
-                    const data = await response.json();
-                    log(`✅ Session check successful! Logged in: ${data.loggedIn}`, 'success');
+                    resultDiv.innerHTML = `
+                        <p class="success">✅ API connection successful!</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                    testResults.api = 'success';
                 } else {
-                    log(`❌ Session check failed: ${response.status}`, 'error');
+                    resultDiv.innerHTML = `
+                        <p class="error">❌ API connection failed: ${response.status}</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                    testResults.api = 'error';
                 }
             } catch (error) {
-                log(`❌ Session check error: ${error.message}`, 'error');
+                resultDiv.innerHTML = `
+                    <p class="error">❌ API connection error: ${error.message}</p>
+                `;
+                testResults.api = 'error';
             }
         }
 
-        async function testPackagesAPI() {
+        // Test database connection
+        async function testDatabase() {
+            const resultDiv = document.getElementById('db-result');
+            resultDiv.innerHTML = '<p>Testing database connection...</p>';
+            
             try {
-                log('Testing packages API endpoint...');
-                const response = await fetch(`${API_BASE}/packages`);
+                const response = await fetch('/api/test-db');
+                const data = await response.json();
                 
                 if (response.ok) {
-                    const data = await response.json();
-                    log(`✅ Packages API successful! Found ${data.length} packages`, 'success');
+                    resultDiv.innerHTML = `
+                        <p class="success">✅ Database connection successful!</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                    testResults.database = 'success';
                 } else {
-                    log(`❌ Packages API failed: ${response.status}`, 'error');
+                    resultDiv.innerHTML = `
+                        <p class="error">❌ Database connection failed: ${response.status}</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                    testResults.database = 'error';
                 }
             } catch (error) {
-                log(`❌ Packages API error: ${error.message}`, 'error');
+                resultDiv.innerHTML = `
+                    <p class="error">❌ Database connection error: ${error.message}</p>
+                `;
+                testResults.database = 'error';
             }
         }
 
-        async function testAll() {
-            log('🧪 Running all tests...', 'info');
-            document.getElementById('test-output').innerHTML = '';
+        // Test session
+        async function testSession() {
+            const resultDiv = document.getElementById('session-result');
+            resultDiv.innerHTML = '<p>Testing session...</p>';
             
-            await testHealthCheck();
-            await new Promise(resolve => setTimeout(resolve, 1000));
-            
-            await testSessionCheck();
-            await new Promise(resolve => setTimeout(resolve, 1000));
-            
-            await testPackagesAPI();
-            
-            log('🎉 All tests completed!', 'success');
+            try {
+                const response = await fetch('/api/session/debug');
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <p class="success">✅ Session test successful!</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                    testResults.session = 'success';
+                } else {
+                    resultDiv.innerHTML = `
+                        <p class="error">❌ Session test failed: ${response.status}</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                    testResults.session = 'error';
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <p class="error">❌ Session test error: ${error.message}</p>
+                `;
+                testResults.session = 'error';
+            }
         }
 
-        // Auto-run health check on page load
-        window.addEventListener('load', () => {
-            log('🚀 Local development server loaded successfully!', 'success');
-            testHealthCheck();
-        });
+        // Run all tests
+        async function runAllTests() {
+            const resultDiv = document.getElementById('all-tests-result');
+            resultDiv.innerHTML = '<p>Running all tests...</p>';
+            
+            testResults = {};
+            
+            // Run tests sequentially
+            await testHealth();
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            
+            await testApiConnection();
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            
+            await testDatabase();
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            
+            await testSession();
+            
+            // Show summary
+            updateSummary();
+            
+            resultDiv.innerHTML = '<p class="success">✅ All tests completed!</p>';
+        }
+
+        // Update summary
+        function updateSummary() {
+            const summaryDiv = document.getElementById('summary');
+            const totalTests = Object.keys(testResults).length;
+            const passedTests = Object.values(testResults).filter(r => r === 'success').length;
+            const failedTests = totalTests - passedTests;
+            
+            summaryDiv.innerHTML = `
+                <p><strong>Total Tests:</strong> ${totalTests}</p>
+                <p><strong>Passed:</strong> <span class="success">${passedTests}</span></p>
+                <p><strong>Failed:</strong> <span class="error">${failedTests}</span></p>
+                <p><strong>Success Rate:</strong> ${totalTests > 0 ? Math.round((passedTests / totalTests) * 100) : 0}%</p>
+            `;
+        }
+
+        // Load configuration on page load
+        window.onload = function() {
+            loadConfig();
+        };
     </script>
 </body>
 </html> 

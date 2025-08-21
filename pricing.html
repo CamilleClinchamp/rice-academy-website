@@ -64,6 +64,15 @@
         transform: scale(1.05);
         opacity: 0.8;
       }
+      
+      /* Hide scrollbar for mobile horizontal scrolling */
+      .scrollbar-hide {
+        -ms-overflow-style: none;  /* Internet Explorer 10+ */
+        scrollbar-width: none;  /* Firefox */
+      }
+      .scrollbar-hide::-webkit-scrollbar {
+        display: none;  /* Safari and Chrome */
+      }
     </style>
   </head>
   <body class="bg-white text-gray-800 font-sans">
@@ -215,35 +224,37 @@
 </section>
 
     <!-- Tabs Navigation -->
-    <div class="max-w-7xl mx-auto px-6 py-6 flex justify-center space-x-4 border-b">
+    <div class="max-w-7xl mx-auto px-6 py-6 border-b">
+      <div class="flex overflow-x-auto scrollbar-hide space-x-2 sm:space-x-4 justify-start sm:justify-center pb-2">
       <button
         onclick="setActiveTab('adult')"
         id="tab-adult"
-        class="px-6 py-2 rounded-full font-semibold transition-colors bg-purple-600 text-white"
+        class="px-3 py-1 sm:px-6 sm:py-2 text-xs sm:text-base rounded-full font-semibold transition-colors bg-purple-600 text-white"
       >
         High performance 
       </button>
       <button
         onclick="setActiveTab('kids')"
         id="tab-kids"
-        class="px-6 py-2 rounded-full font-semibold transition-colors bg-gray-200 hover:bg-gray-300"
+        class="px-3 py-1 sm:px-6 sm:py-2 text-xs sm:text-base rounded-full font-semibold transition-colors bg-gray-200 hover:bg-gray-300"
       >
         Kids Camp
       </button>
       <button
         onclick="setActiveTab('clinic')"
         id="tab-clinic"
-        class="px-6 py-2 rounded-full font-semibold transition-colors bg-gray-200 hover:bg-gray-300"
+        class="px-3 py-1 sm:px-6 sm:py-2 text-xs sm:text-base rounded-full font-semibold transition-colors bg-gray-200 hover:bg-gray-300"
       >
-        Women Adult Clinic 
+        Adult League
       </button>
       <button
         onclick="setActiveTab('private')"
         id="tab-private"
-        class="px-6 py-2 rounded-full font-semibold transition-colors bg-gray-200 hover:bg-gray-300"
+        class="px-3 py-1 sm:px-6 sm:py-2 text-xs sm:text-base rounded-full font-semibold transition-colors bg-gray-200 hover:bg-gray-300"
       >
         Private Lesson
       </button>
+      </div>
     </div>
 
     <!-- Pricing Cards -->
@@ -398,7 +409,7 @@
 
         const activeTabButton = document.getElementById(`tab-${tab}`);
         if (activeTabButton && plans[tab] && plans[tab][0]) { // Check if elements and data exist
-            activeTabButton.className = `px-6 py-2 rounded-full font-semibold transition-colors bg-${plans[tab][0].color}-600 text-white`;
+            activeTabButton.className = `px-3 py-1 sm:px-6 sm:py-2 text-xs sm:text-base rounded-full font-semibold transition-colors bg-${plans[tab][0].color}-600 text-white`;
         }
 
 

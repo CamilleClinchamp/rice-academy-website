@@ -2976,7 +2976,16 @@ app.get('/api/validate-coupon/:couponCode', async (req, res) => {
     
     // Handle specific Stripe errors
     if (error.type === 'StripeInvalidRequestError' && error.code === 'resource_missing') {
-      console.log(`🔍 [COUPON VALIDATION] Promotion code not found in Stripe: ${stripeCouponId}`);
+      // Get the coupon code from request params since stripeCouponId might not be in scope
+      const { couponCode } = req.params;
+      const couponCodeMapping = {
+        '100': 'promo_1Rovk9RwmEclK3zKTLT5vO2j', // Your actual Stripe promotion code ID
+        'WELCOME10': 'promo_WELCOME10', // Example - replace with actual Stripe promotion code ID
+        'SAVE5': 'promo_SAVE5', // Example - replace with actual Stripe promotion code ID
+        // Add more mappings here as needed
+      };
+      
+      console.log(`🔍 [COUPON VALIDATION] Promotion code not found in Stripe: ${couponCode}`);
       
       // Check if this is a mapped promotion code that doesn't exist in Stripe
       if (couponCodeMapping[couponCode.trim().toUpperCase()]) {
@@ -3640,7 +3649,7 @@ app.post('/api/process-stripe-charge', async (req, res) => {
       const studentName = charge.metadata?.actualStudentName || charge.metadata?.studentName;
       const program = charge.metadata?.program;
       const packageDescription = charge.metadata?.packageDescription || charge.metadata?.package_name;
-      const totalLessons = parseInt(charge.metadata?.totalLessons || charge.metadata?.lesson_count || '0', 10);
+      const totalLessons = parseFloat(charge.metadata?.totalLessons || charge.metadata?.lesson_count || '0');
       const phone = charge.metadata?.phone;
 
       if (!customerEmail) {
@@ -4406,7 +4415,7 @@ app.post('/api/sync-packages-from-stripe', async (req, res) => {
           const studentName = charge.metadata?.actualStudentName || charge.metadata?.studentName;
           const program = charge.metadata?.program;
           const packageDescription = charge.metadata?.packageDescription || charge.metadata?.package_name;
-          const totalLessons = parseInt(charge.metadata?.totalLessons || charge.metadata?.lesson_count || '1', 10);
+          const totalLessons = parseFloat(charge.metadata?.totalLessons || charge.metadata?.lesson_count || '1');
           const phone = charge.metadata?.phone;
           
           // Skip if missing essential data
@@ -7096,8 +7105,9 @@ app.post('/api/test-create-package', async (req, res) => {
         });
       }
       
-      let totalLessons = calculateTotalLessonsFromProgram(program);
-      console.log(`🔍 [Test Package Creation Debug] Calculated total lessons: ${totalLessons}`);
+      // Use totalLessons from metadata if available, otherwise calculate from program
+      let totalLessons = metadataTotalLessons ? parseFloat(metadataTotalLessons) : calculateTotalLessonsFromProgram(program);
+      console.log(`🔍 [Test Package Creation Debug] Total lessons from metadata: ${metadataTotalLessons}, calculated: ${totalLessons}`);
 
       // Set package ending date
       let packageEndingDate = null;
@@ -7390,7 +7400,7 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
     // For cart items, use the totalLessons from metadata
     let totalLessons;
     if (itemMetadata && itemMetadata.totalLessons) {
-      totalLessons = parseInt(itemMetadata.totalLessons, 10);
+              totalLessons = parseFloat(itemMetadata.totalLessons);
       console.log(`🔍 [Package Creation Debug] Using totalLessons from cart metadata: ${totalLessons}`);
     } else {
       totalLessons = calculateTotalLessonsFromProgram(finalProgram);
@@ -7520,8 +7530,8 @@ async function createPackageForCartItem(session, client, item) {
       userId = newUserResult.rows[0].id;
     }
     
-    // Calculate total lessons
-    let totalLessons = calculateTotalLessonsFromProgram(item.program);
+    // Use totalLessons from cart item if available, otherwise calculate from program
+    let totalLessons = item.totalLessons ? parseFloat(item.totalLessons) : calculateTotalLessonsFromProgram(item.program);
     
     // Set package ending date
     let packageEndingDate = null;
@@ -9046,7 +9056,7 @@ app.get('/api/parent/student-remaining-lessons/:studentId', async (req, res) => 
     
     const package = result.rows[0];
     const totalLessons = package.total_lessons || 0;
-    const remainingLessons = parseInt(package.classes_remaining) || 0;
+    const remainingLessons = parseFloat(package.classes_remaining) || 0;
     const bookedLessons = Math.max(0, totalLessons - remainingLessons);
     
     res.status(200).json({
@@ -13345,17 +13355,25 @@ async function ensurePackagesTable() {
 
     // Check and add 'classes_remaining' column if it doesn't exist
     const checkClassesRemainingColumnQuery = `
-      SELECT column_name
+      SELECT column_name, data_type
       FROM information_schema.columns
       WHERE table_schema = 'public' AND table_name='packages' AND column_name='classes_remaining';
     `;
     const { rows: classesRemainingRows } = await client.query(checkClassesRemainingColumnQuery);
     if (classesRemainingRows.length === 0) {
       console.log('"classes_remaining" column not found in "packages" table. Attempting to add it...');
-      await client.query('ALTER TABLE packages ADD COLUMN classes_remaining INTEGER;');
+      await client.query('ALTER TABLE packages ADD COLUMN classes_remaining NUMERIC(10,2);');
       console.log('"classes_remaining" column added successfully to "packages" table.');
     } else {
-      console.log('"classes_remaining" column already exists in "packages" table.');
+      // Check if the column is INTEGER and needs to be converted to NUMERIC
+      const columnInfo = classesRemainingRows[0];
+      if (columnInfo.data_type === 'integer') {
+        console.log('Converting "classes_remaining" column from INTEGER to NUMERIC to support decimal values...');
+        await client.query('ALTER TABLE packages ALTER COLUMN classes_remaining TYPE NUMERIC(10,2);');
+        console.log('"classes_remaining" column converted to NUMERIC successfully.');
+      } else {
+        console.log('"classes_remaining" column already exists in "packages" table with correct type.');
+      }
     }
 
     // Check and add 'stripe_payment_id' column if it doesn't exist
@@ -13765,9 +13783,9 @@ app.post('/api/save-package', async (req, res) => {
     return res.status(400).json({ message: 'Missing required fields: fullName, program, packageName.' });
   }
 
-  const totalLessonsInt = totalLessons !== undefined ? parseInt(totalLessons, 10) : null;
-  if (totalLessons !== undefined && (isNaN(totalLessonsInt) || totalLessonsInt < 0)) {
-    return res.status(400).json({ message: 'Invalid totalLessons value. Must be a non-negative integer.' });
+      const totalLessonsFloat = totalLessons !== undefined ? parseFloat(totalLessons) : null;
+      if (totalLessons !== undefined && (isNaN(totalLessonsFloat) || totalLessonsFloat < 0)) {
+          return res.status(400).json({ message: 'Invalid totalLessons value. Must be a non-negative number.' });
   }
 
   // Validate receivedStudentId if provided
@@ -14663,7 +14681,7 @@ app.post('/api/book-student-into-class', async (req, res) => {
     
     let remainingLessons = 0;
     if (remainingResult.rows.length > 0) {
-      remainingLessons = parseInt(remainingResult.rows[0].classes_remaining) || 0;
+      remainingLessons = parseFloat(remainingResult.rows[0].classes_remaining) || 0;
     }
     
     if (remainingLessons <= 0) {
@@ -14730,9 +14748,16 @@ app.post('/api/book-student-into-class', async (req, res) => {
     const updateClassQuery = 'UPDATE classes SET students = $1 WHERE id = $2';
     await client.query(updateClassQuery, [currentStudents, class_id]);
 
-    // 7. Decrement the classes_remaining field
-    const updatePackageQuery = 'UPDATE packages SET classes_remaining = classes_remaining - 1 WHERE id = $1';
-    await client.query(updatePackageQuery, [package_id]);
+    // 7. Decrement the classes_remaining field based on program type
+    let decrementAmount = 1; // Default for regular lessons
+    
+    // For private lessons, decrement by 0.5 (assuming 1.5 hours = 1.5 credits)
+    if (packageData.program && packageData.program.toLowerCase().includes('private')) {
+      decrementAmount = 0.5;
+    }
+    
+    const updatePackageQuery = 'UPDATE packages SET classes_remaining = classes_remaining - $1 WHERE id = $2';
+    await client.query(updatePackageQuery, [decrementAmount, package_id]);
 
     await client.query('COMMIT');
     
@@ -14741,7 +14766,7 @@ app.post('/api/book-student-into-class', async (req, res) => {
       class_id: class_id,
       student_id: student_id,
       package_id: package_id,
-      remaining_lessons: remainingLessons - 1
+      remaining_lessons: remainingLessons - decrementAmount
     });
 
   } catch (err) {

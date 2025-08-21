@@ -1475,8 +1475,7 @@
         </button>
         <div class="flex items-center space-x-4">
           <div class="flex items-center space-x-2">
-            <img src="https://picsum.photos/seed/user/100/100 " alt="Profile" class="w-8 h-8 rounded-full" />
-            <span class="hidden md:inline">Hi, Parent!</span>
+            <span class="hidden md:inline">Welcome back, ${userName}!</span>
           </div>
           <!-- Impersonation indicator and return button -->
           <div id="impersonation-indicator" class="hidden">
@@ -1598,6 +1597,39 @@
     }
     // const welcomeMessageElement = document.querySelector('main#pageContent h2.text-2xl.font-bold'); // Welcome message is now dynamic within renderPage
     const sidebarCloseButton = document.getElementById('sidebarCloseButton');
+
+    // Scroll Arrow Functions
+    function scrollToCalendar() {
+      const calendarSection = document.querySelector('.tennis-scheduler-mobile');
+      if (calendarSection) {
+        calendarSection.scrollIntoView({ 
+          behavior: 'smooth',
+          block: 'start'
+        });
+      }
+    }
+
+    function handleScroll() {
+      const scrollArrow = document.getElementById('scroll-arrow');
+      if (scrollArrow) {
+        const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+        const threshold = 100; // Hide arrow after scrolling 100px
+        
+        if (scrollTop > threshold) {
+          scrollArrow.style.opacity = '0';
+          scrollArrow.style.transform = 'translate(-50%, -20px)';
+          setTimeout(() => {
+            scrollArrow.style.display = 'none';
+          }, 500);
+        }
+        // Removed the else clause so arrow doesn't reappear when scrolling back up
+      }
+    }
+
+    // Add scroll event listener when page loads
+    document.addEventListener('DOMContentLoaded', () => {
+      window.addEventListener('scroll', handleScroll);
+    });
 
 
     let activePage = 'dashboard';
@@ -2045,7 +2077,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             if (userData.firstName) {
               userName = userData.firstName;
               if (greetingElement) {
-                greetingElement.textContent = `Hi, ${userName}!`;
+                greetingElement.textContent = `Welcome back, ${userName}!`;
               }
             }
             
@@ -2370,16 +2402,14 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         html = `
           <div class="space-y-6">
             <div class="flex flex-col md:flex-row md:items-center md:justify-between text-center md:text-left">
-              <h2 class="text-2xl font-bold">Welcome back, ${userName}!</h2>
-              <a href="booking.html" id="register-package-btn" class="mt-4 md:mt-0 md:-ml-4 inline-block bg-black hover:bg-gray-800 text-white font-bold py-2 px-4 rounded-xl shadow-lg hover:shadow-xl text-base transition-all duration-300 ease-in-out transform hover:scale-105">Register for a Package</a>
+              <a href="booking.html" id="register-package-btn" class="mt-4 md:mt-0 md:-ml-4 inline-block bg-black hover:bg-gray-800 text-white font-bold py-2 px-4 rounded-xl shadow-lg hover:shadow-xl text-base transition-all duration-300 ease-in-out transform hover:scale-105 md:hidden">Register for a Package</a>
             </div>
             
 
             
             <!-- Package Selection Cards -->
             <div class="mb-6 text-center md:text-left">
-              <h3 class="text-lg font-bold text-gray-900 mb-4">Select Package for Scheduling</h3>
-              <p class="text-sm text-gray-600 mb-2">Showing all packages </p>
+              <h3 class="text-2xl font-bold text-gray-900 mb-4">Click on a Package to Schedule your class</h3>
               <div class="horizontal-scroll-container border border-gray-200 rounded-lg bg-gray-50 p-4">
                 <div id="studentFilterButtonsContainer" class="horizontal-scroll-content">
                   <!-- Package cards will be injected here by renderPage -->
@@ -2397,9 +2427,17 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
               </div>
             </div>
 
-
-            
-
+            <!-- Scroll Down Arrow Animation -->
+            <div id="scroll-arrow" class="fixed bottom-8 left-1/2 transform -translate-x-1/2 z-40 transition-all duration-500 ease-in-out">
+              <div class="flex flex-col items-center space-y-2 text-gray-400 hover:text-gray-600 cursor-pointer" onclick="scrollToCalendar()">
+                <span class="text-sm font-medium">Scroll to Calendar</span>
+                <div class="animate-bounce">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
+                  </svg>
+                </div>
+              </div>
+            </div>
 
             <!-- NEW Tennis Class Scheduler Start (based on standalone example) -->
             <div class="bg-white p-6 md:p-6 p-0 rounded-lg shadow-md mb-6 tennis-scheduler-mobile">
@@ -2954,7 +2992,22 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             })));
           
           if (groupedPackages.length > 0) {
-            let packageCardsHTML = '';
+            // Create the "Register for a Package" card for desktop only
+            const registerPackageCard = `
+              <div class="package-card bg-gradient-to-br from-blue-50 to-indigo-50 p-4 rounded-lg border-2 border-dashed border-gray-300 cursor-pointer transition-all duration-200 hover:shadow-md hover:from-blue-100 hover:to-indigo-100 hidden md:block" onclick="window.location.href='booking.html'">
+                <div class="flex flex-col items-center justify-center h-full text-center">
+                  <div class="w-12 h-12 bg-blue-600 rounded-full flex items-center justify-center mb-3 hover:bg-blue-700 transition-colors duration-200">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                    </svg>
+                  </div>
+                  <div class="font-semibold text-gray-900 mb-1">Register for a Package</div>
+                  <div class="text-sm text-gray-600">Get new credits</div>
+                </div>
+              </div>
+            `;
+            
+            let packageCardsHTML = registerPackageCard;
             groupedPackages.forEach((group, index) => {
               const primaryPackageId = getPrimaryPackageId(group);
               const isSelected = group.package_ids.includes(selectedPackageId);
@@ -3005,11 +3058,41 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             
 
           } else {
-            studentFilterButtonsContainer.innerHTML = '<p class="text-sm text-gray-500 col-span-full">No packages available for scheduling.</p>';
+            // Create the "Register for a Package" card for desktop only, even when no packages exist
+            const registerPackageCard = `
+              <div class="package-card bg-gradient-to-br from-blue-50 to-indigo-50 p-4 rounded-lg border-2 border-dashed border-gray-300 cursor-pointer transition-all duration-200 hover:shadow-md hover:from-blue-100 hover:to-indigo-100 hidden md:block" onclick="window.location.href='booking.html'">
+                <div class="flex flex-col items-center justify-center h-full text-center">
+                  <div class="w-12 h-12 bg-blue-600 rounded-full flex items-center justify-center mb-3 hover:bg-blue-700 transition-colors duration-200">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                    </svg>
+                  </div>
+                  <div class="font-semibold text-gray-900 mb-1">Register for a Package</div>
+                  <div class="text-sm text-gray-600">Get new credits</div>
+                </div>
+              </div>
+            `;
+            
+            studentFilterButtonsContainer.innerHTML = registerPackageCard + '<p class="text-sm text-gray-500 col-span-full md:hidden">No packages available for scheduling.</p>';
 
           }
         } else if (studentFilterButtonsContainer) {
-          studentFilterButtonsContainer.innerHTML = '<p class="text-sm text-gray-500 col-span-full">No packages data available.</p>';
+          // Create the "Register for a Package" card for desktop only, even when no packages data is available
+          const registerPackageCard = `
+            <div class="package-card bg-gradient-to-br from-blue-50 to-indigo-50 p-4 rounded-lg border-2 border-dashed border-gray-300 cursor-pointer transition-all duration-200 hover:shadow-md hover:from-blue-100 hover:to-indigo-100 hidden md:block" onclick="window.location.href='booking.html'">
+              <div class="flex flex-col items-center justify-center h-full text-center">
+                <div class="w-12 h-12 bg-blue-600 rounded-full flex items-center justify-center mb-3 hover:bg-blue-700 transition-colors duration-200">
+                  <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                  </svg>
+                </div>
+                <div class="font-semibold text-gray-900 mb-1">Register for a Package</div>
+                <div class="text-sm text-gray-600">Get new credits</div>
+              </div>
+            </div>
+          `;
+          
+          studentFilterButtonsContainer.innerHTML = registerPackageCard + '<p class="text-sm text-gray-500 col-span-full md:hidden">No packages data available.</p>';
         }
 
               // Initialize selected package if not already set (use filtered/sorted packages)
@@ -3335,7 +3418,18 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                     </div>
                   `;
                 }).join('') : `
-                  <div class="package-card p-4 rounded-lg border-2 border-gray-200 bg-gray-50">
+                  <div class="package-card p-4 rounded-lg border-2 border-dashed border-gray-300 bg-gradient-to-br from-blue-50 to-indigo-50 hover:from-blue-100 hover:to-indigo-100 cursor-pointer transition-all duration-200 hover:shadow-md hidden md:block" onclick="window.location.href='booking.html'">
+                    <div class="flex flex-col items-center justify-center h-full text-center">
+                      <div class="w-12 h-12 bg-blue-600 rounded-full flex items-center justify-center mb-3 hover:bg-blue-700 transition-colors duration-200">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                        </svg>
+                      </div>
+                      <div class="font-semibold text-gray-900 mb-1">Register for a Package</div>
+                      <div class="text-sm text-gray-600">Get new credits</div>
+                    </div>
+                  </div>
+                  <div class="package-card p-4 rounded-lg border-2 border-gray-200 bg-gray-50 md:hidden">
                     <p class="text-gray-500 text-center">No packages available</p>
                   </div>
                 `}
@@ -4208,7 +4302,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             creditsText.classList.add('text-blue-800');
           } else {
             creditsText.classList.remove('text-blue-800');
-            const remainingLessons = parseInt(creditsText.textContent);
+            const remainingLessons = parseFloat(creditsText.textContent);
             if (remainingLessons > 0) {
               creditsText.classList.add('text-green-600');
             } else {
@@ -9017,7 +9111,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         if (owner) owner.classList.add('text-gray-500');
         if (credits) credits.classList.remove('text-blue-800');
         if (credits) {
-          const remainingLessons = parseInt(credits.textContent);
+          const remainingLessons = parseFloat(credits.textContent);
           credits.classList.remove('text-blue-800');
           credits.classList.add(remainingLessons > 0 ? 'text-green-600' : 'text-red-600');
         }
@@ -9278,7 +9372,22 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         return bTotalRemaining - aTotalRemaining;
       });
       
-      container.innerHTML = groupedPackages.map((group, index) => {
+      // Create the "Register for a Package" card for desktop only
+      const registerPackageCard = `
+        <div class="package-card flex-shrink-0 w-64 p-4 rounded-lg border-2 border-dashed border-gray-300 bg-gradient-to-br from-blue-50 to-indigo-50 hover:from-blue-100 hover:to-indigo-100 cursor-pointer transition-all duration-200 hover:shadow-md hidden md:block" onclick="window.location.href='booking.html'">
+          <div class="flex flex-col items-center justify-center h-full text-center">
+            <div class="w-12 h-12 bg-blue-600 rounded-full flex items-center justify-center mb-3 hover:bg-blue-700 transition-colors duration-200">
+              <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+              </svg>
+            </div>
+            <div class="font-semibold text-gray-900 mb-1">Register for a Package</div>
+            <div class="text-sm text-gray-600">Get new credits</div>
+          </div>
+        </div>
+      `;
+      
+      container.innerHTML = registerPackageCard + groupedPackages.map((group, index) => {
         const primaryPackageId = getPrimaryPackageId(group);
         const isSelected = group.package_ids.includes(selectedPackageId);
         
