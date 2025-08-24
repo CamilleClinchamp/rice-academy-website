@@ -8,6 +8,8 @@
   <script src="https://cdn.tailwindcss.com "></script>
   <!-- Lottie Animation Library -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.10.1/lottie.min.js"></script>
+  <!-- Lottie Player -->
+  <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
   <style>
     /* Optional: Smooth transitions */
     .transition-transform {
@@ -1402,6 +1404,89 @@
     .scroll-indicator.right {
       right: 10px;
     }
+
+    /* Payment Success Modal Animations */
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes fadeInDelay {
+      0% {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      50% {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-fade-in {
+      animation: fadeIn 0.6s ease-out forwards;
+    }
+
+    .animate-fade-in-delay {
+      animation: fadeInDelay 1s ease-out forwards;
+    }
+
+    /* Step hover animations */
+    .step-item {
+      transition: all 0.3s ease;
+    }
+
+    .step-item:hover {
+      transform: translateX(8px);
+    }
+
+    /* Modal entrance animation */
+    #paymentSuccessModalContent {
+      transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Floating animation for background elements */
+    @keyframes float {
+      0%, 100% {
+        transform: translateY(0px);
+      }
+      50% {
+        transform: translateY(-10px);
+      }
+    }
+
+    .animate-float {
+      animation: float 3s ease-in-out infinite;
+    }
+
+    /* Pulse animation for success icon */
+    @keyframes successPulse {
+      0% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7);
+      }
+      70% {
+        transform: scale(1.05);
+        box-shadow: 0 0 0 10px rgba(255, 255, 255, 0);
+      }
+      100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
+      }
+    }
+
+    .animate-success-pulse {
+      animation: successPulse 2s infinite;
+    }
   </style>
 </head>
 <body class="min-h-screen bg-gray-100 flex">
@@ -1647,6 +1732,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
     let selectedPackageId = null; // ID of the currently selected package
     let preventAutoPackageSwitch = false; // Flag to prevent automatic package switching
     let packageSelectionLocked = false; // Flag to prevent any automatic deselection once a package is selected
+    let studentAutoSelected = false; // Flag to indicate if student was auto-selected from package
     
     // No test data for student schedules state
     const testStudentSchedulesState = {};
@@ -1788,6 +1874,11 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       
       // Return the original name if no normalization applies
       return normalized;
+    }
+
+    // Function to group packages by student and program (alias for groupPackagesByStudentAndType)
+    function groupPackagesByStudentAndProgram(packages) {
+      return groupPackagesByStudentAndType(packages);
     }
 
     // Function to group packages by student and class type
@@ -2036,10 +2127,10 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       const savedPackageId = sessionStorage.getItem('selectedPackageId');
       const savedPackageSelectionLocked = sessionStorage.getItem('packageSelectionLocked');
       if (savedPackageId && savedPackageSelectionLocked === 'true') {
-        selectedPackageId = parseInt(savedPackageId);
-        packageSelectionLocked = true;
-        preventAutoPackageSwitch = true;
-        console.log('🔍 [SESSION RESTORE] Restored package selection from session storage:', selectedPackageId);
+        // We'll validate this package ID after loading the packages
+        const tempSelectedPackageId = parseInt(savedPackageId);
+        console.log('🔍 [SESSION RESTORE] Found saved package selection in session storage:', tempSelectedPackageId);
+        // Don't set selectedPackageId yet - we'll validate it after loading packages
       }
       
       // Set initial active tab
@@ -2090,6 +2181,70 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                 if (userPackagesResponse.ok) {
                   userPackagesData = await userPackagesResponse.json();
                    console.log("User packages loaded:", userPackagesData); // Keep this log from the second block
+                   
+                   // Validate saved package selection from session storage
+                   if (savedPackageId && savedPackageSelectionLocked === 'true') {
+                     const tempSelectedPackageId = parseInt(savedPackageId);
+                     const savedPackageExists = userPackagesData.some(pkg => pkg.id === tempSelectedPackageId);
+                     
+                     if (savedPackageExists) {
+                       selectedPackageId = tempSelectedPackageId;
+                       packageSelectionLocked = true;
+                       preventAutoPackageSwitch = true;
+                       console.log('🔍 [SESSION RESTORE] Validated and restored package selection from session storage:', selectedPackageId);
+                       
+                       // Set the current active student ID for the calendar
+                       const selectedPackage = userPackagesData.find(pkg => pkg.id === selectedPackageId);
+                       if (selectedPackage && selectedPackage.student_id) {
+                         currentActiveStudentId = selectedPackage.student_id;
+                         studentAutoSelected = true;
+                         console.log('🔍 [SESSION RESTORE] Set currentActiveStudentId to:', currentActiveStudentId);
+                       }
+                     } else {
+                       console.log('🔍 [SESSION RESTORE] Saved package no longer exists, will auto-select leftmost package');
+                       // Clear invalid session storage
+                       sessionStorage.removeItem('selectedPackageId');
+                       sessionStorage.removeItem('packageSelectionLocked');
+                     }
+                   }
+                   
+                   // Auto-select the leftmost package (most remaining credits) if none is selected and packages are available
+                   if (userPackagesData && userPackagesData.length > 0 && !selectedPackageId) {
+                     console.log('🔍 [DOMCONTENTLOADED DEBUG] Auto-selecting leftmost package after loading user packages');
+                     
+                     // Group packages by student and program to find the leftmost package
+                     const groupedPackages = groupPackagesByStudentAndProgram(userPackagesData);
+                     if (groupedPackages && groupedPackages.length > 0) {
+                       // Select the first group's primary package (leftmost)
+                       selectedPackageId = getPrimaryPackageId(groupedPackages[0]);
+                       console.log('🔍 [DOMCONTENTLOADED DEBUG] Auto-selected leftmost package:', selectedPackageId);
+                       
+                       // Also set the current active student ID for the calendar
+                       const selectedPackage = userPackagesData.find(pkg => pkg.id === selectedPackageId);
+                       if (selectedPackage && selectedPackage.student_id) {
+                         currentActiveStudentId = selectedPackage.student_id;
+                         studentAutoSelected = true; // Mark that student was auto-selected
+                         console.log('🔍 [DOMCONTENTLOADED DEBUG] Set currentActiveStudentId to:', currentActiveStudentId);
+                       }
+                     } else {
+                       // Fallback to first package if grouping fails
+                       selectedPackageId = userPackagesData[0].id;
+                       console.log('🔍 [DOMCONTENTLOADED DEBUG] Fallback auto-selected package:', selectedPackageId);
+                       
+                       const selectedPackage = userPackagesData[0];
+                       if (selectedPackage.student_id) {
+                         currentActiveStudentId = selectedPackage.student_id;
+                         studentAutoSelected = true;
+                         console.log('🔍 [DOMCONTENTLOADED DEBUG] Set currentActiveStudentId to:', currentActiveStudentId);
+                       }
+                     }
+                   }
+                   
+                   // Update package card styles to show the selected package if one was auto-selected
+                   if (selectedPackageId) {
+                     console.log('🔍 [DOMCONTENTLOADED DEBUG] Updating package card styles for auto-selected package:', selectedPackageId);
+                     // The package cards will be updated when renderPage is called
+                   }
                    
                    // Clear calendar data cache since packages have changed
                    clearCalendarDataCache();
@@ -2399,10 +2554,54 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         console.log('🔍 [DASHBOARD TAB DEBUG] Filtered packages for dashboard:', dashboardFilteredPackages);
         console.log('🔍 [DASHBOARD TAB DEBUG] ==========================================');
         
+        // Ensure a package is selected if packages are available
+        if (dashboardFilteredPackages && dashboardFilteredPackages.length > 0 && !selectedPackageId) {
+          console.log('🔍 [DASHBOARD RENDER DEBUG] No package selected, auto-selecting first available package');
+          selectedPackageId = dashboardFilteredPackages[0].id;
+          console.log('🔍 [DASHBOARD RENDER DEBUG] Auto-selected package:', selectedPackageId);
+          
+          // Also set the current active student ID for the calendar
+          const selectedPackage = dashboardFilteredPackages[0];
+          if (selectedPackage.student_id) {
+            currentActiveStudentId = selectedPackage.student_id;
+            studentAutoSelected = true; // Mark that student was auto-selected
+            console.log('🔍 [DASHBOARD RENDER DEBUG] Set currentActiveStudentId to:', currentActiveStudentId);
+            console.log('🔍 [DASHBOARD RENDER DEBUG] Selected package details:', selectedPackage);
+            
+            // Save the active student ID to session storage
+            sessionStorage.setItem('lastActiveStudentId', currentActiveStudentId);
+            console.log('🔍 [SESSION SAVE] Saved currentActiveStudentId to session storage:', currentActiveStudentId);
+            
+            // Initialize student schedules state for this student if not already done
+            if (!studentSchedulesState[currentActiveStudentId]) {
+              studentSchedulesState[currentActiveStudentId] = {
+                selectedDays: [],
+                previouslySavedDates: [],
+                activePackageId: selectedPackageId,
+                remainingLessons: calculateRemainingLessons(selectedPackage)
+              };
+              console.log('🔍 [DASHBOARD RENDER DEBUG] Initialized studentSchedulesState for student:', currentActiveStudentId);
+            } else {
+              // Update the active package for this student
+              studentSchedulesState[currentActiveStudentId].activePackageId = selectedPackageId;
+              studentSchedulesState[currentActiveStudentId].remainingLessons = calculateRemainingLessons(selectedPackage);
+              console.log('🔍 [DASHBOARD RENDER DEBUG] Updated studentSchedulesState for student:', currentActiveStudentId);
+            }
+          }
+        }
+        
         html = `
           <div class="space-y-6">
             <div class="flex flex-col md:flex-row md:items-center md:justify-between text-center md:text-left">
-              <a href="booking.html" id="register-package-btn" class="mt-4 md:mt-0 md:-ml-4 inline-block bg-black hover:bg-gray-800 text-white font-bold py-2 px-4 rounded-xl shadow-lg hover:shadow-xl text-base transition-all duration-300 ease-in-out transform hover:scale-105 md:hidden">Register for a Package</a>
+              <!-- How It Works Button -->
+              <div class="mb-4 md:mb-0">
+                <button onclick="showHowItWorksModal()" class="inline-flex items-center px-4 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white text-sm font-semibold rounded-lg shadow-md hover:from-blue-600 hover:to-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 transition-all duration-200 transform hover:scale-105">
+                  <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                  </svg>
+                  How It Works
+                </button>
+              </div>
             </div>
             
 
@@ -2904,11 +3103,21 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         if (dynamicWelcomeMessageElement) {
             dynamicWelcomeMessageElement.textContent = `Welcome back, ${userName}!`;
         }
+        
+        // Ensure a package is selected if packages are available (for dashboard)
+        if (activePage === 'dashboard' && userPackagesData && userPackagesData.length > 0 && !selectedPackageId) {
+          console.log('🔍 [RENDERPAGE FINAL DEBUG] No package selected after HTML set, auto-selecting first package');
+          selectedPackageId = userPackagesData[0].id;
+          console.log('🔍 [RENDERPAGE FINAL DEBUG] Auto-selected package:', selectedPackageId);
+        }
 
         // Populate Package Cards for Tennis Class Scheduler
         const studentFilterButtonsContainer = document.getElementById('studentFilterButtonsContainer');
         console.log('🔍 [RENDERPAGE DEBUG] About to populate package cards');
         console.log('[RenderPage] Populating package cards. activeParentStudents:', JSON.parse(JSON.stringify(activeParentStudents))); // DEBUG LOG
+        
+        // Define groupedPackages at a higher scope so it can be used later
+        let groupedPackages = [];
         
         // Use test data if no real data available
         if (!userPackagesData || userPackagesData.length === 0) {
@@ -2952,7 +3161,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             });
             
             // Group packages by student and class type
-            const groupedPackages = groupPackagesByStudentAndType(dashboardFilteredPackages);
+            groupedPackages = groupPackagesByStudentAndType(dashboardFilteredPackages);
             console.log('🔍 [GROUPING DEBUG] Grouped packages:', groupedPackages);
             
             // Sort grouped packages: prioritize groups with booked days, then by total remaining credits
@@ -2992,8 +3201,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             })));
           
           if (groupedPackages.length > 0) {
-            // Create the "Register for a Package" card for desktop only
+            // Create the "Register for a Package" card for both desktop and mobile
             const registerPackageCard = `
+              <!-- Desktop version -->
               <div class="package-card bg-gradient-to-br from-blue-50 to-indigo-50 p-4 rounded-lg border-2 border-dashed border-gray-300 cursor-pointer transition-all duration-200 hover:shadow-md hover:from-blue-100 hover:to-indigo-100 hidden md:block" onclick="window.location.href='booking.html'">
                 <div class="flex flex-col items-center justify-center h-full text-center">
                   <div class="w-12 h-12 bg-blue-600 rounded-full flex items-center justify-center mb-3 hover:bg-blue-700 transition-colors duration-200">
@@ -3003,6 +3213,18 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                   </div>
                   <div class="font-semibold text-gray-900 mb-1">Register for a Package</div>
                   <div class="text-sm text-gray-600">Get new credits</div>
+                </div>
+              </div>
+              <!-- Mobile version -->
+              <div class="package-card bg-gradient-to-br from-blue-50 to-indigo-50 p-3 rounded-lg border-2 border-dashed border-gray-300 cursor-pointer transition-all duration-200 hover:shadow-md hover:from-blue-100 hover:to-indigo-100 md:hidden" onclick="window.location.href='booking.html'" style="min-width: 120px; max-width: 120px;">
+                <div class="flex flex-col items-center justify-center text-center">
+                  <div class="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center mb-2 hover:bg-blue-700 transition-colors duration-200">
+                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                    </svg>
+                  </div>
+                  <div class="font-semibold text-gray-900 mb-1 text-xs">Register</div>
+                  <div class="text-xs text-gray-600">Package</div>
                 </div>
               </div>
             `;
@@ -3058,8 +3280,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             
 
           } else {
-            // Create the "Register for a Package" card for desktop only, even when no packages exist
+            // Create the "Register for a Package" card for both desktop and mobile, even when no packages exist
             const registerPackageCard = `
+              <!-- Desktop version -->
               <div class="package-card bg-gradient-to-br from-blue-50 to-indigo-50 p-4 rounded-lg border-2 border-dashed border-gray-300 cursor-pointer transition-all duration-200 hover:shadow-md hover:from-blue-100 hover:to-indigo-100 hidden md:block" onclick="window.location.href='booking.html'">
                 <div class="flex flex-col items-center justify-center h-full text-center">
                   <div class="w-12 h-12 bg-blue-600 rounded-full flex items-center justify-center mb-3 hover:bg-blue-700 transition-colors duration-200">
@@ -3071,14 +3294,27 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                   <div class="text-sm text-gray-600">Get new credits</div>
                 </div>
               </div>
+              <!-- Mobile version -->
+              <div class="package-card bg-gradient-to-br from-blue-50 to-indigo-50 p-3 rounded-lg border-2 border-dashed border-gray-300 cursor-pointer transition-all duration-200 hover:shadow-md hover:from-blue-100 hover:to-indigo-100 md:hidden" onclick="window.location.href='booking.html'" style="min-width: 120px; max-width: 120px;">
+                <div class="flex flex-col items-center justify-center text-center">
+                  <div class="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center mb-2 hover:bg-blue-700 transition-colors duration-200">
+                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                    </svg>
+                  </div>
+                  <div class="font-semibold text-gray-900 mb-1 text-xs">Register</div>
+                  <div class="text-xs text-gray-600">Package</div>
+                </div>
+              </div>
             `;
             
             studentFilterButtonsContainer.innerHTML = registerPackageCard + '<p class="text-sm text-gray-500 col-span-full md:hidden">No packages available for scheduling.</p>';
 
           }
         } else if (studentFilterButtonsContainer) {
-          // Create the "Register for a Package" card for desktop only, even when no packages data is available
+          // Create the "Register for a Package" card for both desktop and mobile, even when no packages data is available
           const registerPackageCard = `
+            <!-- Desktop version -->
             <div class="package-card bg-gradient-to-br from-blue-50 to-indigo-50 p-4 rounded-lg border-2 border-dashed border-gray-300 cursor-pointer transition-all duration-200 hover:shadow-md hover:from-blue-100 hover:to-indigo-100 hidden md:block" onclick="window.location.href='booking.html'">
               <div class="flex flex-col items-center justify-center h-full text-center">
                 <div class="w-12 h-12 bg-blue-600 rounded-full flex items-center justify-center mb-3 hover:bg-blue-700 transition-colors duration-200">
@@ -3090,106 +3326,51 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                 <div class="text-sm text-gray-600">Get new credits</div>
               </div>
             </div>
+            <!-- Mobile version -->
+            <div class="package-card bg-gradient-to-br from-blue-50 to-indigo-50 p-3 rounded-lg border-2 border-dashed border-gray-300 cursor-pointer transition-all duration-200 hover:shadow-md hover:from-blue-100 hover:to-indigo-100 md:hidden" onclick="window.location.href='booking.html'" style="min-width: 120px; max-width: 120px;">
+              <div class="flex flex-col items-center justify-center text-center">
+                <div class="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center mb-2 hover:bg-blue-700 transition-colors duration-200">
+                  <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                  </svg>
+                </div>
+                <div class="font-semibold text-gray-900 mb-1 text-xs">Register</div>
+                <div class="text-xs text-gray-600">Package</div>
+              </div>
+            </div>
           `;
           
           studentFilterButtonsContainer.innerHTML = registerPackageCard + '<p class="text-sm text-gray-500 col-span-full md:hidden">No packages data available.</p>';
         }
 
-              // Initialize selected package if not already set (use filtered/sorted packages)
-      console.log('🔍 [DASHBOARD INIT DEBUG] ==========================================');
-      console.log('🔍 [DASHBOARD INIT DEBUG] Checking initialization conditions:');
-      console.log('🔍 [DASHBOARD INIT DEBUG] dashboardLogicInitialized:', dashboardLogicInitialized);
-      console.log('🔍 [DASHBOARD INIT DEBUG] selectedPackageId:', selectedPackageId);
-      console.log('🔍 [DASHBOARD INIT DEBUG] preventAutoPackageSwitch:', preventAutoPackageSwitch);
-      console.log('🔍 [DASHBOARD INIT DEBUG] packageSelectionLocked:', packageSelectionLocked);
-      console.log('🔍 [DASHBOARD INIT DEBUG] dashboardFilteredPackages length:', dashboardFilteredPackages ? dashboardFilteredPackages.length : 'undefined');
-      console.log('🔍 [DASHBOARD INIT DEBUG] ==========================================');
-      
-      // If package selection is locked and we have a selected package, skip all initialization logic
-      if (packageSelectionLocked && selectedPackageId) {
-        console.log('🔍 [DASHBOARD DEBUG] Package selection is locked with selected package:', selectedPackageId);
-        console.log('🔍 [DASHBOARD DEBUG] Skipping all dashboard initialization logic to preserve selection');
-        // Don't return early - we still need to render the page, just skip the auto-selection logic
-        // The package cards will be rendered with the current selection preserved
-      }
-      
-      if (!dashboardLogicInitialized && !selectedPackageId && !preventAutoPackageSwitch && !packageSelectionLocked && groupedPackages && groupedPackages.length > 0) {
-        // Set the flag immediately to prevent race conditions
-        console.log('🔍 [DASHBOARD INIT DEBUG] Setting dashboardLogicInitialized to true immediately (first branch)');
-        dashboardLogicInitialized = true;
-        // First, try to find a group that contains package 200 (which has the 4 booked days for student 119)
-        const groupWithPackage200 = groupedPackages.find(group => group.package_ids.includes(200));
-        if (groupWithPackage200 && !packageSelectionLocked) {
-          selectedPackageId = getPrimaryPackageId(groupWithPackage200);
-          console.log('🔍 [DASHBOARD DEBUG] Found group with package 200, selecting primary package:', selectedPackageId);
-        } else if (!packageSelectionLocked) {
-          selectedPackageId = getPrimaryPackageId(groupedPackages[0]);
-          console.log('🔍 [DASHBOARD DEBUG] No group with package 200 found, using first group primary package:', selectedPackageId);
-        } else {
-          console.log('🔍 [DASHBOARD DEBUG] Package selection is locked, skipping automatic selection');
-        }
-        console.log('🔍 [DASHBOARD DEBUG] Selected package details:', userPackagesData.find(pkg => pkg.id === selectedPackageId));
-        console.log('🔍 [DASHBOARD DEBUG] selectedPackageId set to:', selectedPackageId);
-        packageSelectionLocked = true; // Lock the package selection to prevent any automatic deselection
-        console.log('🔍 [DASHBOARD DEBUG] Package selection locked to prevent deselection');
+        // Final check: Ensure the leftmost package is selected if packages are available but none is selected
+        if (userPackagesData && userPackagesData.length > 0 && !selectedPackageId) {
+          console.log('🔍 [FINAL CHECK DEBUG] No package selected after package cards populated, auto-selecting leftmost package');
           
-          // Update package card styles to show first package as selected
+          // Group packages by student and program to find the leftmost package
+          const groupedPackages = groupPackagesByStudentAndProgram(userPackagesData);
+          if (groupedPackages && groupedPackages.length > 0) {
+            // Select the first group's primary package (leftmost)
+            selectedPackageId = getPrimaryPackageId(groupedPackages[0]);
+            console.log('🔍 [FINAL CHECK DEBUG] Auto-selected leftmost package:', selectedPackageId);
+          } else {
+            // Fallback to first package if grouping fails
+            selectedPackageId = userPackagesData[0].id;
+            console.log('🔍 [FINAL CHECK DEBUG] Fallback auto-selected package:', selectedPackageId);
+          }
+          
+          // Update package card styles to show the selected package
           updatePackageCardStyles();
           
-                  // Update calendar with selected package information
-        await updateCalendarForSelectedPackage(selectedPackageId);
-        
-        // Regenerate package cards to show correct selection
-        console.log('🔍 [DASHBOARD INIT DEBUG] About to call populateDashboardPackageCards() (first branch)');
-        populateDashboardPackageCards();
-        console.log('🔍 [DASHBOARD INIT DEBUG] populateDashboardPackageCards() completed (first branch)');
-        
-        console.log('🔍 [DASHBOARD INIT DEBUG] dashboardLogicInitialized already set to true (first branch)');
-      } else if (!dashboardLogicInitialized && selectedPackageId && !preventAutoPackageSwitch) {
-        // If a package is already selected and we're not preventing auto-switch, make sure it stays selected
-        console.log('🔍 [DASHBOARD DEBUG] Package already selected:', selectedPackageId, '- keeping it selected');
-        console.log('🔍 [DASHBOARD DEBUG] selectedPackageId value:', selectedPackageId);
-        
-        // Set the flag immediately to prevent race conditions
-        console.log('🔍 [DASHBOARD INIT DEBUG] Setting dashboardLogicInitialized to true immediately (second branch)');
-        dashboardLogicInitialized = true;
-        
-        // Still need to initialize calendar even if package is already selected
-        await updateCalendarForSelectedPackage(selectedPackageId);
-        
-        // Regenerate package cards to show correct selection
-        console.log('🔍 [DASHBOARD INIT DEBUG] About to call populateDashboardPackageCards() (second branch)');
-        populateDashboardPackageCards();
-        console.log('🔍 [DASHBOARD INIT DEBUG] populateDashboardPackageCards() completed (second branch)');
-        
-        console.log('🔍 [DASHBOARD INIT DEBUG] dashboardLogicInitialized already set to true (second branch)');
-      } else if (!dashboardLogicInitialized && selectedPackageId && preventAutoPackageSwitch) {
-        // If a package is already selected and we're preventing auto-switch, just initialize without changing selection
-        console.log('🔍 [DASHBOARD DEBUG] Package already selected with preventAutoPackageSwitch:', selectedPackageId, '- keeping it selected');
-        console.log('🔍 [DASHBOARD DEBUG] selectedPackageId value:', selectedPackageId);
-        
-        // Set the flag immediately to prevent race conditions
-        console.log('🔍 [DASHBOARD INIT DEBUG] Setting dashboardLogicInitialized to true immediately (third branch)');
-        dashboardLogicInitialized = true;
-        
-        // Still need to initialize calendar even if package is already selected
-        await updateCalendarForSelectedPackage(selectedPackageId);
-        
-        // Regenerate package cards to show correct selection
-        console.log('🔍 [DASHBOARD INIT DEBUG] About to call populateDashboardPackageCards() (third branch)');
-        populateDashboardPackageCards();
-        console.log('🔍 [DASHBOARD INIT DEBUG] populateDashboardPackageCards() completed (third branch)');
-        
-        console.log('🔍 [DASHBOARD INIT DEBUG] dashboardLogicInitialized already set to true (third branch)');
-      } else if (dashboardLogicInitialized) {
-        console.log('🔍 [DASHBOARD DEBUG] Dashboard logic already initialized, skipping initialization');
-        console.log('🔍 [DASHBOARD INIT DEBUG] selectedPackageId remains:', selectedPackageId);
-      } else if (packageSelectionLocked && selectedPackageId) {
-        console.log('🔍 [DASHBOARD DEBUG] Package selection is locked, preserving current selection:', selectedPackageId);
-        console.log('🔍 [DASHBOARD DEBUG] Skipping any automatic package selection changes');
-        // Set dashboardLogicInitialized to true to prevent further initialization attempts
-        dashboardLogicInitialized = true;
-      }
+          // Regenerate package cards to show correct selection
+          populateDashboardPackageCards();
+          
+          // Update calendar with selected package data
+          await updateCalendarForSelectedPackage(selectedPackageId);
+          
+          // Re-render calendar with selected package data
+          await renderNewCalendar();
+        }
 
       
               // Calendar initialization is handled by updateCalendarForSelectedPackage above
@@ -3201,9 +3382,31 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         // Ensure calendar data is properly loaded after all initialization
         await ensureCalendarDataLoaded();
         
-        // Render the calendar even if there are no packages
-        // This ensures the calendar is always visible, even for users without packages
-        await renderNewCalendar();
+        // If we have a selected package, initialize the calendar with that package's data
+        if (selectedPackageId && currentActiveStudentId) {
+          console.log('🔍 [CALENDAR INIT DEBUG] Initializing calendar with selected package:', selectedPackageId, 'for student:', currentActiveStudentId);
+          await initializeCalendarData(currentActiveStudentId);
+        } else {
+          console.log('🔍 [CALENDAR INIT DEBUG] No selected package or student ID - selectedPackageId:', selectedPackageId, 'currentActiveStudentId:', currentActiveStudentId);
+          // Render the calendar even if there are no packages
+          // This ensures the calendar is always visible, even for users without packages
+          await renderNewCalendar();
+        }
+        
+        // Final fallback: Ensure a package is selected if packages are available but none is selected
+        if (groupedPackages && groupedPackages.length > 0 && !selectedPackageId) {
+          console.log('🔍 [FALLBACK DEBUG] No package selected after all initialization, forcing selection of first package');
+          selectedPackageId = getPrimaryPackageId(groupedPackages[0]);
+          console.log('🔍 [FALLBACK DEBUG] Forced selection of package:', selectedPackageId);
+          
+          // Update package card styles and regenerate cards
+          updatePackageCardStyles();
+          populateDashboardPackageCards();
+          
+          // Update calendar with selected package
+          await updateCalendarForSelectedPackage(selectedPackageId);
+          await renderNewCalendar();
+        }
         
 
         
@@ -4124,7 +4327,20 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
 
     async function handleStudentFilterClick(studentId) { // studentId can be null for "All" or parent overview
       console.log("Student filter clicked. Attempting to set active student to:", studentId);
+      console.log("🔍 [STUDENT FILTER DEBUG] studentAutoSelected flag:", studentAutoSelected);
+      
+      // If student was auto-selected and this is trying to set to null, ignore it
+      if (studentAutoSelected && studentId === null && currentActiveStudentId !== null) {
+        console.log("🔍 [STUDENT FILTER DEBUG] Ignoring attempt to reset auto-selected student to null");
+        return;
+      }
+      
       currentActiveStudentId = studentId;
+      
+      // Clear the auto-selected flag if user manually selects a different student
+      if (!studentAutoSelected || studentId !== currentActiveStudentId) {
+        studentAutoSelected = false;
+      }
       
       // Save the active student ID to session storage (or clear it if null)
       if (studentId === null) {
@@ -4916,6 +5132,12 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         const isToday = dateStr === todayStrDisabled;
         // Allow users without packages to have clickable cells (only disable for past dates, weekends, or saved dates)
         const hasPackages = userPackagesData && userPackagesData.length > 0;
+        
+        // Debug logging for currentActiveStudentId
+        if (dateStr && dateStr.includes('2025-08-2')) {
+          console.log(`🔍 [DISABLED DEBUG] Date ${dateStr}: hasPackages = ${hasPackages}, currentActiveStudentId = ${currentActiveStudentId}, selectedPackageId = ${selectedPackageId}`);
+        }
+        
         const isDisabled = (hasPackages && !currentActiveStudentId) || isSaved || (isPast && !isToday) || isWeekend;
         
 
@@ -5940,15 +6162,6 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         console.error('Error fetching calendar class data:', error);
         return {};
       }
-    }
-
-    // Fetch user's booked classes and update calendar state
-    // Note: This function is no longer needed as the calendar data is already fetched
-    // from /api/calendar-data which correctly gets data from user_package_dates table
-    async function fetchAndUpdateBookedClasses() {
-      // This function is deprecated - the calendar data is already correctly fetched
-      // from /api/calendar-data endpoint which gets data from user_package_dates table
-      console.log('🔍 [CALENDAR DEBUG] fetchAndUpdateBookedClasses is deprecated - using /api/calendar-data instead');
     }
 
     // Get CSS class for class type
@@ -7405,20 +7618,23 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
 
     // Private Credit Modal Functions
     function showPrivateCreditModal() {
-              console.log('🔍 [PRIVATE CREDIT DEBUG] Opening private credit modal');
-        const modal = document.getElementById('privateCreditModal');
-        const modalContent = document.getElementById('privateCreditModalContent');
+      console.log('🔍 [PRIVATE CREDIT DEBUG] Opening private credit modal');
+      const modal = document.getElementById('privateCreditModal');
+      const modalContent = document.getElementById('privateCreditModalContent');
+      
+      if (modal && modalContent) {
+        // Show modal
+        modal.classList.remove('hidden');
         
-        if (modal && modalContent) {
-          // Show modal
-          modal.classList.remove('hidden');
-          
-          // Animate modal content
-          setTimeout(() => {
-            modalContent.style.transform = 'scale(1)';
-            modalContent.style.opacity = '1';
-          }, 10);
-        
+        // Animate modal content
+        setTimeout(() => {
+          modalContent.style.transform = 'scale(1)';
+          modalContent.style.opacity = '1';
+        }, 10);
+      
+        // Initialize step navigation
+        resetStepNavigation();
+      
         // Set minimum date to today
         const today = new Date().toISOString().split('T')[0];
         const dateInput = document.getElementById('privateCreditDate');
@@ -7429,26 +7645,38 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         } else {
           console.error('🔍 [DEBUG] Date input not found');
         }
+      
+        // Populate coaches grid from database
+        populateCoachesGrid();
         
-        // Populate coaches dropdown
-        populateCoachesDropdown();
-        
-        // Add event listener for location selection
+        // Initialize credit validation for duration buttons
+        initializeCreditValidation();
+      
+        // Add event listeners for auto-advance functionality
+        const timeSelect = document.getElementById('privateCreditTime');
         const locationSelect = document.getElementById('privateCreditLocation');
-        if (locationSelect) {
-          locationSelect.addEventListener('change', function() {
-            const preferredLocationInput = document.getElementById('preferredLocationInput');
-            if (this.value === 'preferred') {
-              preferredLocationInput.classList.remove('hidden');
-              document.getElementById('preferredLocationText').required = true;
-            } else {
-              preferredLocationInput.classList.add('hidden');
-              document.getElementById('preferredLocationText').required = false;
+        
+        if (dateInput) {
+          dateInput.addEventListener('change', function() {
+            if (this.value && timeSelect.value) {
+              setTimeout(() => nextStep(), 300);
             }
           });
-          console.log('🔍 [DEBUG] Location select event listener added');
-        } else {
-          console.error('🔍 [DEBUG] Location select not found');
+        }
+        
+        if (timeSelect) {
+          timeSelect.addEventListener('change', function() {
+            if (this.value && dateInput.value) {
+              setTimeout(() => nextStep(), 300);
+            }
+          });
+        }
+        
+        if (locationSelect) {
+          locationSelect.addEventListener('change', function() {
+            togglePreferredLocation();
+            // Auto-advance will be handled by selectDuration function
+          });
         }
       } else {
         console.error('🔍 [PRIVATE CREDIT DEBUG] Modal element not found');
@@ -7456,27 +7684,389 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
     }
 
     function closePrivateCreditModal() {
-              console.log('🔍 [PRIVATE CREDIT DEBUG] Closing private credit modal');
-        const modal = document.getElementById('privateCreditModal');
-        const modalContent = document.getElementById('privateCreditModalContent');
+      console.log('🔍 [PRIVATE CREDIT DEBUG] Closing private credit modal');
+      const modal = document.getElementById('privateCreditModal');
+      const modalContent = document.getElementById('privateCreditModalContent');
+      
+      if (modal && modalContent) {
+        // Animate modal content out
+        modalContent.style.transform = 'scale(0.95)';
+        modalContent.style.opacity = '0';
         
-        if (modal && modalContent) {
-          // Animate modal content out
-          modalContent.style.transform = 'scale(0.95)';
-          modalContent.style.opacity = '0';
+        // Hide modal after animation
+        setTimeout(() => {
+          modal.classList.add('hidden');
+          // Reset form and step navigation
+          document.getElementById('privateCreditForm').reset();
+          document.getElementById('preferredLocationInput').classList.add('hidden');
+          document.getElementById('preferredLocationText').required = false;
           
-          // Hide modal after animation
-          setTimeout(() => {
-            modal.classList.add('hidden');
-            // Reset form
-            document.getElementById('privateCreditForm').reset();
-            // Hide preferred location input
-            document.getElementById('preferredLocationInput').classList.add('hidden');
-            document.getElementById('preferredLocationText').required = false;
-          }, 300);
-        }
+          // Clean up credit warnings
+          const creditWarning = document.getElementById('creditWarning');
+          if (creditWarning) {
+            creditWarning.remove();
+          }
+          
+
+          
+          // Reset duration selection
+          window.selectedDuration = null;
+          
+          // Reset step navigation
+          resetStepNavigation();
+        }, 300);
+      }
     }
 
+    // Step Navigation Variables
+    let currentStepNumber = 1;
+    let selectedCoachName = '';
+
+    // Step Navigation Functions
+    function resetStepNavigation() {
+      currentStepNumber = 1;
+      selectedCoachName = '';
+      updateStepDisplay();
+      updateButtonStates();
+    }
+
+    function updateStepDisplay() {
+      // Update step indicator
+      document.getElementById('currentStep').textContent = currentStepNumber;
+      
+      // Update progress bar
+      const progressPercentage = (currentStepNumber / 4) * 100;
+      document.getElementById('progressBar').style.width = progressPercentage + '%';
+      
+      // Show/hide step content
+      for (let i = 1; i <= 4; i++) {
+        const stepElement = document.getElementById('step' + i);
+        if (stepElement) {
+          if (i === currentStepNumber) {
+            stepElement.classList.remove('hidden');
+          } else {
+            stepElement.classList.add('hidden');
+          }
+        }
+      }
+    }
+
+    function updateButtonStates() {
+      const backBtn = document.getElementById('backBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const submitBtn = document.getElementById('submitBtn');
+      
+      // Show/hide back button
+      if (currentStepNumber > 1) {
+        backBtn.classList.remove('hidden');
+      } else {
+        backBtn.classList.add('hidden');
+      }
+      
+      // Show/hide next and submit buttons
+      if (currentStepNumber === 4) {
+        nextBtn.classList.add('hidden');
+        submitBtn.classList.remove('hidden');
+      } else {
+        nextBtn.classList.remove('hidden');
+        submitBtn.classList.add('hidden');
+      }
+    }
+
+    function selectCoach(coachName) {
+      selectedCoachName = coachName;
+      
+      // Update visual selection
+      const coachButtons = document.querySelectorAll('.coach-btn');
+      coachButtons.forEach(btn => {
+        if (btn.getAttribute('data-coach') === coachName) {
+          btn.classList.add('border-blue-500', 'bg-blue-50');
+          btn.classList.remove('border-gray-200');
+        } else {
+          btn.classList.remove('border-blue-500', 'bg-blue-50');
+          btn.classList.add('border-gray-200');
+        }
+      });
+      
+      console.log('🔍 [STEP NAVIGATION] Coach selected:', coachName);
+      
+      // Auto-advance to next step after a short delay
+      setTimeout(() => {
+        nextStep();
+      }, 500);
+    }
+
+    function nextStep() {
+      if (currentStepNumber < 4) {
+        // Validate current step before proceeding
+        if (validateCurrentStep()) {
+          currentStepNumber++;
+          updateStepDisplay();
+          updateButtonStates();
+          updateSummary();
+          console.log('🔍 [STEP NAVIGATION] Moved to step:', currentStepNumber);
+        }
+      }
+    }
+
+    function previousStep() {
+      if (currentStepNumber > 1) {
+        currentStepNumber--;
+        updateStepDisplay();
+        updateButtonStates();
+        console.log('🔍 [STEP NAVIGATION] Moved to step:', currentStepNumber);
+      }
+    }
+
+    function validateCurrentStep() {
+      switch (currentStepNumber) {
+        case 1:
+          if (!selectedCoachName) {
+            alert('Please select a coach to continue.');
+            return false;
+          }
+          break;
+        case 2:
+          const date = document.getElementById('privateCreditDate').value;
+          const time = document.getElementById('privateCreditTime').value;
+          if (!date || !time) {
+            alert('Please select both date and time to continue.');
+            return false;
+          }
+          break;
+        case 3:
+          const location = document.getElementById('privateCreditLocation').value;
+          const duration = window.selectedDuration;
+          const preferredLocation = document.getElementById('preferredLocationText').value;
+          
+          // Validate location
+          if (!location) {
+            alert('Please select a location to continue.');
+            return false;
+          }
+          
+          if (location === 'preferred' && !preferredLocation.trim()) {
+            alert('Please specify your preferred location.');
+            return false;
+          }
+          
+          // Validate duration and credits
+          if (!duration) {
+            alert('Please select a duration to continue.');
+            return false;
+          }
+          
+          // Check if user has enough credits
+          const durationCredits = parseFloat(duration);
+          const currentCredits = packageRemainingLessons[selectedPackageId] || 0;
+          
+          if (durationCredits > currentCredits) {
+            alert(`You need ${durationCredits} credits for this lesson, but you only have ${currentCredits} credits available. Please select a shorter duration or purchase more credits.`);
+            return false;
+          }
+          break;
+      }
+      return true;
+    }
+
+    function updateSummary() {
+      if (currentStepNumber === 4) {
+        document.getElementById('summaryCoach').textContent = selectedCoachName || '-';
+        document.getElementById('summaryDate').textContent = document.getElementById('privateCreditDate').value || '-';
+        document.getElementById('summaryTime').textContent = document.getElementById('privateCreditTime').value || '-';
+        
+        const location = document.getElementById('privateCreditLocation').value;
+        const preferredLocation = document.getElementById('preferredLocationText').value;
+        const displayLocation = location === 'preferred' ? preferredLocation : location;
+        document.getElementById('summaryLocation').textContent = displayLocation || '-';
+        
+        const duration = window.selectedDuration;
+        let durationText = '-';
+        if (duration) {
+          switch (duration) {
+            case '0.5': durationText = '30 minutes'; break;
+            case '1': durationText = '1 hour'; break;
+            case '1.5': durationText = '1.5 hours'; break;
+            case '2': durationText = '2 hours'; break;
+          }
+        }
+        document.getElementById('summaryDuration').textContent = durationText;
+      }
+    }
+
+    function selectDuration(duration) {
+      // Check if user has enough credits for this duration
+      const durationCredits = parseFloat(duration);
+      const currentCredits = packageRemainingLessons[selectedPackageId] || 0;
+      
+      if (durationCredits > currentCredits) {
+        // Show warning and don't allow selection
+        showCreditWarning(durationCredits, currentCredits);
+        return;
+      }
+      
+      // Remove selection from all duration buttons
+      const durationButtons = document.querySelectorAll('.duration-btn');
+      durationButtons.forEach(btn => {
+        btn.classList.remove('border-blue-500', 'bg-blue-50');
+        btn.classList.add('border-gray-200');
+      });
+      
+      // Select the clicked button
+      const selectedButton = document.querySelector(`[data-duration="${duration}"]`);
+      if (selectedButton) {
+        selectedButton.classList.add('border-blue-500', 'bg-blue-50');
+        selectedButton.classList.remove('border-gray-200');
+      }
+      
+      // Store the selected duration
+      window.selectedDuration = duration;
+      
+      // Update credit info
+      updateCreditInfo();
+      
+      // Auto-advance to next step after a short delay (only if credits are sufficient)
+      setTimeout(() => {
+        nextStep();
+      }, 500);
+    }
+
+    function togglePreferredLocation() {
+      const locationSelect = document.getElementById('privateCreditLocation');
+      const preferredLocationInput = document.getElementById('preferredLocationInput');
+      
+      if (locationSelect.value === 'preferred') {
+        preferredLocationInput.classList.remove('hidden');
+        document.getElementById('preferredLocationText').required = true;
+      } else {
+        preferredLocationInput.classList.add('hidden');
+        document.getElementById('preferredLocationText').required = false;
+      }
+    }
+
+    function getCoachImage(coachName, colorClass, initials) {
+      // Map coach names to specific image files
+      const imageMap = {
+        'Jacob Capone': '/images/Jacob2.png',
+        'Ricardo Carvajalino': '/images/Ricky2.png',
+        'Zachary Capone': '/images/Zach2.png',
+        'Paula Carvajalino': '/images/paula.png'
+      };
+      
+      const imagePath = imageMap[coachName];
+      
+      if (imagePath) {
+        return `<img src="${imagePath}" alt="${coachName}" class="w-full h-full object-cover rounded-full" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <div class="w-full h-full ${colorClass} rounded-full flex items-center justify-center" style="display: none;">
+                  <span class="text-white font-semibold text-lg">${initials}</span>
+                </div>`;
+      } else {
+        // For Diana Carvajalino and any others, use initials
+        return `<div class="w-full h-full ${colorClass} rounded-full flex items-center justify-center">
+                  <span class="text-white font-semibold text-lg">${initials}</span>
+                </div>`;
+      }
+    }
+
+    async function populateCoachesGrid() {
+      try {
+        const response = await fetch('/api/coaches', {
+          credentials: 'include'
+        });
+        
+        if (response.ok) {
+          const coaches = await response.json();
+          const coachesGrid = document.getElementById('coachesGrid');
+          
+          if (coaches.length === 0) {
+            coachesGrid.innerHTML = `
+              <div class="text-center py-8 col-span-2 md:col-span-3">
+                <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                  <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                  </svg>
+                </div>
+                <h5 class="font-semibold text-gray-900 mb-1">No Coaches Available</h5>
+                <p class="text-sm text-gray-600">Please contact support for assistance.</p>
+              </div>
+            `;
+            return;
+          }
+          
+          // Clear loading state and populate coaches
+          coachesGrid.innerHTML = '';
+          
+          // Color options for coach avatars
+          const colors = ['bg-blue-500', 'bg-green-500', 'bg-orange-500', 'bg-purple-500', 'bg-red-500', 'bg-indigo-500', 'bg-pink-500', 'bg-yellow-500'];
+          
+          // Calculate grid layout
+          const totalCoaches = coaches.length;
+          const gridColumns = window.innerWidth >= 768 ? 3 : 2; // md:grid-cols-3 = 3, otherwise 2
+          const fullRows = Math.floor(totalCoaches / gridColumns);
+          const lastRowItems = totalCoaches % gridColumns;
+          
+          // Create all coach buttons first
+          const coachButtons = [];
+          coaches.forEach((coach, index) => {
+            const colorClass = colors[index % colors.length];
+            const initials = coach.full_name.split(' ').map(name => name.charAt(0)).join('').toUpperCase();
+            
+            const coachButton = document.createElement('button');
+            coachButton.type = 'button';
+            coachButton.className = 'coach-btn p-4 border-2 border-gray-200 rounded-lg hover:border-blue-300 hover:bg-blue-50 hover:scale-105 hover:shadow-lg transition-all duration-200 text-center h-full flex flex-col min-h-[120px]';
+            coachButton.setAttribute('data-coach', coach.full_name);
+            coachButton.onclick = () => selectCoach(coach.full_name);
+            
+                         coachButton.innerHTML = `
+               <div class="flex flex-col items-center justify-between h-full">
+                 <div class="w-16 h-16 rounded-full flex items-center justify-center flex-shrink-0 mb-3 overflow-hidden bg-gray-200">
+                   ${getCoachImage(coach.full_name, colorClass, initials)}
+                 </div>
+                 <div class="text-center flex-1 flex flex-col justify-center">
+                   <h5 class="font-semibold text-gray-900 text-sm leading-tight">${coach.full_name}</h5>
+                   <p class="text-xs text-gray-600 mt-1">Tennis Coach</p>
+                 </div>
+               </div>
+             `;
+            
+            coachButtons.push(coachButton);
+          });
+          
+          // Add buttons to grid - all cards go directly into the grid for consistent sizing
+          coachButtons.forEach((coachButton) => {
+            coachesGrid.appendChild(coachButton);
+          });
+          
+          console.log('🔍 [PRIVATE CREDIT DEBUG] Successfully loaded', coaches.length, 'coaches from database');
+        } else {
+          console.error('🔍 [PRIVATE CREDIT DEBUG] Failed to fetch coaches:', response.statusText);
+          showCoachesError();
+        }
+      } catch (error) {
+        console.error('🔍 [PRIVATE CREDIT DEBUG] Error fetching coaches:', error);
+        showCoachesError();
+      }
+    }
+    
+    function showCoachesError() {
+      const coachesGrid = document.getElementById('coachesGrid');
+      coachesGrid.innerHTML = `
+        <div class="text-center py-8 col-span-2 md:col-span-3">
+          <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-3">
+            <svg class="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+            </svg>
+          </div>
+          <h5 class="font-semibold text-gray-900 mb-1">Error Loading Coaches</h5>
+          <p class="text-sm text-gray-600">Please try again or contact support.</p>
+          <button onclick="populateCoachesGrid()" class="mt-3 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors text-sm">
+            Retry
+          </button>
+        </div>
+      `;
+    }
+    
+    // Keep the old function for backward compatibility
     async function populateCoachesDropdown() {
       try {
         const response = await fetch('/api/coaches', {
@@ -7487,58 +8077,48 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           const coaches = await response.json();
           const coachSelect = document.getElementById('privateCreditCoach');
           
-          // Clear existing options except the first one
-          coachSelect.innerHTML = '<option value="">Select a coach</option>';
-          
-          // Add coach options
-          coaches.forEach(coach => {
-            const option = document.createElement('option');
-            option.value = coach.full_name;
-            option.textContent = coach.full_name;
-            coachSelect.appendChild(option);
-          });
+          if (coachSelect) {
+            // Clear existing options except the first one
+            coachSelect.innerHTML = '<option value="">Select a coach</option>';
+            
+            // Add coach options
+            coaches.forEach(coach => {
+              const option = document.createElement('option');
+              option.value = coach.full_name;
+              option.textContent = coach.full_name;
+              coachSelect.appendChild(option);
+            });
+          }
         } else {
           console.error('🔍 [PRIVATE CREDIT DEBUG] Failed to fetch coaches:', response.statusText);
-          // Fallback to hardcoded coaches
-          const coachSelect = document.getElementById('privateCreditCoach');
-          coachSelect.innerHTML = `
-            <option value="">Select a coach</option>
-            <option value="Ricardo Carvajalino">Ricardo Carvajalino</option>
-            <option value="Paula Carvajalino">Paula Carvajalino</option>
-            <option value="Matthew Abbey">Matthew Abbey</option>
-            <option value="Zachary Capone">Zachary Capone</option>
-            <option value="Jacob Capone">Jacob Capone</option>
-            <option value="Diana Carvajalino">Diana Carvajalino</option>
-          `;
         }
       } catch (error) {
         console.error('🔍 [PRIVATE CREDIT DEBUG] Error fetching coaches:', error);
-        // Fallback to hardcoded coaches
-        const coachSelect = document.getElementById('privateCreditCoach');
-        coachSelect.innerHTML = `
-          <option value="">Select a coach</option>
-          <option value="Ricardo Carvajalino">Ricardo Carvajalino</option>
-          <option value="Paula Carvajalino">Paula Carvajalino</option>
-          <option value="Matthew Abbey">Matthew Abbey</option>
-          <option value="Zachary Capone">Zachary Capone</option>
-          <option value="Jacob Capone">Jacob Capone</option>
-          <option value="Diana Carvajalino">Diana Carvajalino</option>
-        `;
       }
     }
 
     async function submitPrivateCreditRequest() {
       console.log('🔍 [PRIVATE CREDIT DEBUG] Submitting private credit request');
       
-      const coach = document.getElementById('privateCreditCoach').value;
+      const coach = selectedCoachName; // Use selected coach from step navigation
       const date = document.getElementById('privateCreditDate').value;
       const time = document.getElementById('privateCreditTime').value;
       const location = document.getElementById('privateCreditLocation').value;
+      const duration = window.selectedDuration; // Use the selected duration from global variable
       const preferredLocation = document.getElementById('preferredLocationText').value;
       const requirements = document.getElementById('privateCreditRequirements').value;
       
-      if (!coach || !date || !time || !location) {
+      if (!coach || !date || !time || !location || !duration) {
         alert('Please fill in all required fields.');
+        return;
+      }
+      
+      // Check if user has enough credits for the selected duration
+      const durationCredits = parseFloat(duration);
+      const currentCredits = packageRemainingLessons[selectedPackageId] || 0;
+      
+      if (currentCredits < durationCredits) {
+        alert(`Insufficient credits. You have ${currentCredits} credit${currentCredits === 1 ? '' : 's'} but need ${durationCredits} credit${durationCredits === 1 ? '' : 's'} for this duration.`);
         return;
       }
       
@@ -7561,6 +8141,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             preferredDate: date,
             preferredTime: time,
             location: location === 'preferred' ? preferredLocation : location,
+            duration: duration,
             specialRequirements: requirements
           })
         });
@@ -7569,11 +8150,20 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           const result = await response.json();
           console.log('🔍 [PRIVATE CREDIT DEBUG] Request submitted successfully:', result);
           
-          // Show success message
-          alert('Private lesson request submitted successfully! You will be notified once it\'s approved.');
+          // Update the package remaining lessons in the frontend
+          if (result.creditsDeducted && result.remainingCredits !== undefined) {
+            packageRemainingLessons[selectedPackageId] = result.remainingCredits;
+            console.log(`🔍 [PRIVATE CREDIT DEBUG] Updated package ${selectedPackageId} credits: ${result.creditsDeducted} deducted, ${result.remainingCredits} remaining`);
+            
+            // Update the UI to reflect the new credit count
+            updatePackageCards();
+          }
           
-          // Close modal
+          // Close the private credit modal
           closePrivateCreditModal();
+          
+          // Show success modal with credit information
+          showSuccessModal(result.creditsDeducted, result.remainingCredits);
           
           // Refresh calendar to show pending request
           await initializeCalendarData(currentActiveStudentId);
@@ -7586,6 +8176,225 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       } catch (error) {
         console.error('🔍 [PRIVATE CREDIT DEBUG] Network error:', error);
         alert('Network error. Please try again.');
+      }
+    }
+
+    // Update credit information in the private credit modal
+    function updateCreditInfo() {
+      const creditInfo = document.getElementById('creditInfo');
+      const creditsRequired = document.getElementById('creditsRequired');
+      const creditsAvailable = document.getElementById('creditsAvailable');
+      const creditWarning = document.getElementById('creditWarning');
+      
+      // Get the selected duration from the global variable
+      const selectedDuration = window.selectedDuration;
+      
+      if (selectedDuration && selectedPackageId) {
+        const durationCredits = parseFloat(selectedDuration);
+        const currentCredits = packageRemainingLessons[selectedPackageId] || 0;
+        
+        creditsRequired.textContent = durationCredits;
+        creditsAvailable.textContent = currentCredits;
+        
+        // Show credit info
+        creditInfo.classList.remove('hidden');
+        
+        // Check if user has enough credits
+        if (currentCredits >= durationCredits) {
+          creditInfo.className = 'mt-3 text-sm text-green-600';
+          // Hide warning if it exists
+          if (creditWarning) {
+            creditWarning.classList.add('hidden');
+          }
+          // Enable next step
+          enableNextStep();
+        } else {
+          creditInfo.className = 'mt-3 text-sm text-red-600';
+          // Show warning
+          showCreditWarning(durationCredits, currentCredits);
+          // Disable next step
+          disableNextStep();
+        }
+      } else {
+        creditInfo.classList.add('hidden');
+        if (creditWarning) {
+          creditWarning.classList.add('hidden');
+        }
+      }
+    }
+
+    // Show credit warning when user doesn't have enough credits
+    function showCreditWarning(required, available) {
+      let creditWarning = document.getElementById('creditWarning');
+      
+      // Create warning element if it doesn't exist
+      if (!creditWarning) {
+        creditWarning = document.createElement('div');
+        creditWarning.id = 'creditWarning';
+        creditWarning.className = 'mt-3 p-3 bg-red-50 border border-red-200 rounded-lg';
+        
+        // Insert after the credit info
+        const creditInfo = document.getElementById('creditInfo');
+        if (creditInfo) {
+          creditInfo.parentNode.insertBefore(creditWarning, creditInfo.nextSibling);
+        }
+      }
+      
+      creditWarning.innerHTML = `
+        <div class="flex items-start space-x-2">
+          <svg class="w-5 h-5 text-red-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+          </svg>
+          <div>
+            <p class="text-sm font-medium text-red-800">Insufficient Credits</p>
+            <p class="text-sm text-red-700 mt-1">
+              You need ${required} credits for this lesson, but you only have ${available} credits available. 
+              Please select a shorter duration or purchase more credits.
+            </p>
+          </div>
+        </div>
+      `;
+      
+      creditWarning.classList.remove('hidden');
+    }
+
+    // Enable next step when credits are sufficient
+    function enableNextStep() {
+      // Remove disabled state from duration buttons
+      const durationButtons = document.querySelectorAll('.duration-btn');
+      durationButtons.forEach(btn => {
+        btn.classList.remove('opacity-50', 'cursor-not-allowed');
+        btn.classList.add('hover:border-blue-300', 'hover:bg-blue-50');
+      });
+    }
+
+    // Disable next step when credits are insufficient
+    function disableNextStep() {
+      // Add disabled state to duration buttons that require more credits than available
+      const durationButtons = document.querySelectorAll('.duration-btn');
+      const currentCredits = packageRemainingLessons[selectedPackageId] || 0;
+      
+      durationButtons.forEach(btn => {
+        const durationCredits = parseFloat(btn.dataset.duration);
+        if (durationCredits > currentCredits) {
+          btn.classList.add('opacity-50', 'cursor-not-allowed');
+          btn.classList.remove('hover:border-blue-300', 'hover:bg-blue-50');
+        }
+      });
+    }
+
+    // Initialize credit validation when modal opens
+    function initializeCreditValidation() {
+      if (!selectedPackageId) {
+        console.warn('🔍 [CREDIT VALIDATION] No package selected, cannot validate credits');
+        return;
+      }
+      
+      const currentCredits = packageRemainingLessons[selectedPackageId] || 0;
+      console.log(`🔍 [CREDIT VALIDATION] Initializing with ${currentCredits} credits for package ${selectedPackageId}`);
+      
+
+      
+      // Disable duration buttons that require more credits than available
+      const durationButtons = document.querySelectorAll('.duration-btn');
+      durationButtons.forEach(btn => {
+        const durationCredits = parseFloat(btn.dataset.duration);
+        if (durationCredits > currentCredits) {
+          btn.classList.add('opacity-50', 'cursor-not-allowed');
+          btn.classList.remove('hover:border-blue-300', 'hover:bg-blue-50');
+          
+          // Add tooltip or visual indicator
+          btn.title = `Requires ${durationCredits} credits, but you only have ${currentCredits} available`;
+        } else {
+          btn.classList.remove('opacity-50', 'cursor-not-allowed');
+          btn.classList.add('hover:border-blue-300', 'hover:bg-blue-50');
+          btn.title = `Select ${durationCredits} hour${durationCredits === 1 ? '' : 's'} (${durationCredits} credit${durationCredits === 1 ? '' : 's'})`;
+        }
+      });
+      
+      // Show available credits info in step 3
+      const creditInfo = document.getElementById('creditInfo');
+      const creditsAvailable = document.getElementById('creditsAvailable');
+      if (creditInfo && creditsAvailable) {
+        creditsAvailable.textContent = currentCredits;
+        creditInfo.classList.remove('hidden');
+        creditInfo.className = 'mt-3 text-sm text-gray-600';
+      }
+    }
+
+    // Success Modal Functions
+    function showSuccessModal(creditsDeducted, remainingCredits) {
+      console.log('🔍 [SUCCESS MODAL DEBUG] Opening success modal');
+      const modal = document.getElementById('successModal');
+      const modalContent = document.getElementById('successModalContent');
+      
+      if (modal && modalContent) {
+        // Populate the success modal with the submitted data
+        const coach = document.getElementById('privateCreditCoach').value;
+        const date = document.getElementById('privateCreditDate').value;
+        const time = document.getElementById('privateCreditTime').value;
+        const location = document.getElementById('privateCreditLocation').value;
+        const duration = window.selectedDuration;
+        const preferredLocation = document.getElementById('preferredLocationText').value;
+        
+        // Format the date for display
+        const formattedDate = new Date(date).toLocaleDateString('en-US', {
+          weekday: 'long',
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric'
+        });
+        
+        // Set the values in the success modal
+        document.getElementById('successCoach').textContent = coach;
+        document.getElementById('successDate').textContent = formattedDate;
+        document.getElementById('successTime').textContent = time;
+        document.getElementById('successLocation').textContent = location === 'preferred' ? preferredLocation : location;
+        
+        // Format duration for display
+        const durationText = duration === '0.5' ? '30 minutes' : 
+                           duration === '1' ? '1 hour' : 
+                           duration === '1.5' ? '1.5 hours' : 
+                           duration === '2' ? '2 hours' : duration;
+        document.getElementById('successDuration').textContent = durationText;
+        
+        // Populate credit information if provided
+        if (creditsDeducted !== undefined && remainingCredits !== undefined) {
+          document.getElementById('successCreditsUsed').textContent = `${creditsDeducted} credit${creditsDeducted === 1 ? '' : 's'}`;
+          document.getElementById('successRemainingCredits').textContent = `${remainingCredits} credit${remainingCredits === 1 ? '' : 's'}`;
+          document.getElementById('creditDeductionSection').style.display = 'block';
+        } else {
+          document.getElementById('creditDeductionSection').style.display = 'none';
+        }
+        
+        // Show the modal with animation
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        
+        // Trigger animation
+        setTimeout(() => {
+          modalContent.style.transform = 'scale(1)';
+          modalContent.style.opacity = '1';
+        }, 10);
+      } else {
+        console.error('🔍 [SUCCESS MODAL DEBUG] Success modal elements not found');
+      }
+    }
+
+    function closeSuccessModal() {
+      console.log('🔍 [SUCCESS MODAL DEBUG] Closing success modal');
+      const modal = document.getElementById('successModal');
+      const modalContent = document.getElementById('successModalContent');
+      
+      if (modal && modalContent) {
+        // Add exit animation
+        modalContent.style.transform = 'scale(0.95)';
+        modalContent.style.opacity = '0';
+        
+        setTimeout(() => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }, 200);
       }
     }
 
@@ -8810,6 +9619,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           const classModal = document.getElementById('classModal');
           const bookingSuccessModal = document.getElementById('bookingSuccessModal');
           const privateCreditModal = document.getElementById('privateCreditModal');
+          const successModal = document.getElementById('successModal');
           
           if (e.target === classModal) {
             closeClassModal();
@@ -8817,6 +9627,8 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             closeBookingSuccessModal();
           } else if (e.target === privateCreditModal) {
             closePrivateCreditModal();
+          } else if (e.target === successModal) {
+            closeSuccessModal();
           }
         });
 
@@ -8828,6 +9640,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         const classModal = document.getElementById('classModal');
         const bookingSuccessModal = document.getElementById('bookingSuccessModal');
         const privateCreditModal = document.getElementById('privateCreditModal');
+        const successModal = document.getElementById('successModal');
         
         if (classModal && !classModal.classList.contains('hidden')) {
           closeClassModal();
@@ -8835,6 +9648,8 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           closeBookingSuccessModal();
         } else if (privateCreditModal && !privateCreditModal.classList.contains('hidden')) {
           closePrivateCreditModal();
+        } else if (successModal && !successModal.classList.contains('hidden')) {
+          closeSuccessModal();
         }
       }
     });
@@ -8857,19 +9672,223 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       }
     }
 
+    // Function to show how it works modal
+    function showHowItWorksModal() {
+      const modal = document.getElementById('howItWorksModal');
+      const modalContent = document.getElementById('howItWorksModalContent');
+      if (modal && modalContent) {
+        modal.classList.remove('hidden');
+        // Trigger entrance animation
+        setTimeout(() => {
+          modalContent.classList.remove('scale-95', 'opacity-0');
+          modalContent.classList.add('scale-100', 'opacity-100');
+        }, 10);
+      }
+    }
+
+    // Function to hide how it works modal
+    function hideHowItWorksModal() {
+      const modal = document.getElementById('howItWorksModal');
+      const modalContent = document.getElementById('howItWorksModalContent');
+      if (modal && modalContent) {
+        // Trigger exit animation
+        modalContent.classList.remove('scale-100', 'opacity-100');
+        modalContent.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => {
+          modal.classList.add('hidden');
+        }, 300);
+      }
+    }
+
     // Function to show payment success modal
     function showPaymentSuccessModal() {
       const modal = document.getElementById('paymentSuccessModal');
-      if (modal) {
+      const modalContent = document.getElementById('paymentSuccessModalContent');
+      if (modal && modalContent) {
         modal.classList.remove('hidden');
+        // Trigger entrance animation
+        setTimeout(() => {
+          modalContent.classList.remove('scale-95', 'opacity-0');
+          modalContent.classList.add('scale-100', 'opacity-100');
+        }, 10);
+        
+        // Highlight first package card after 1 second
+        setTimeout(() => {
+          highlightFirstPackageCard();
+        }, 1000);
       }
     }
 
     // Function to hide payment success modal
     function hidePaymentSuccessModal() {
       const modal = document.getElementById('paymentSuccessModal');
-      if (modal) {
+      const modalContent = document.getElementById('paymentSuccessModalContent');
+      if (modal && modalContent) {
+        // Trigger exit animation
+        modalContent.classList.remove('scale-100', 'opacity-100');
+        modalContent.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => {
         modal.classList.add('hidden');
+        }, 300);
+      }
+    }
+
+    // Function to start the booking process with guided tour
+    function startBookingProcess() {
+      hideHowItWorksModal();
+      
+      // Wait for modal to close, then start the guided tour
+      setTimeout(() => {
+        startGuidedBookingTour();
+      }, 400);
+    }
+
+    // Function to provide a guided tour of the booking process
+    function startGuidedBookingTour() {
+      // Find the package selection dropdown
+      const packageDropdown = document.querySelector('select[name="package-select"]');
+      if (packageDropdown) {
+        // Highlight the package dropdown
+        packageDropdown.style.boxShadow = '0 0 0 3px rgba(59, 130, 246, 0.5)';
+        packageDropdown.style.borderColor = '#3b82f6';
+        packageDropdown.style.backgroundColor = '#eff6ff';
+        
+        // Scroll to the package selection area
+        packageDropdown.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        
+        // Remove highlight after 3 seconds
+        setTimeout(() => {
+          packageDropdown.style.boxShadow = '';
+          packageDropdown.style.borderColor = '';
+          packageDropdown.style.backgroundColor = '';
+        }, 3000);
+      }
+
+      // Show a helpful tooltip
+      showBookingTooltip('Select your package from the dropdown above to see your available credits!', 'info');
+    }
+
+    // Function to show booking tooltips
+    function showBookingTooltip(message, type = 'info') {
+      // Remove any existing tooltips
+      const existingTooltip = document.querySelector('.booking-tooltip');
+      if (existingTooltip) {
+        existingTooltip.remove();
+      }
+
+      // Create tooltip
+      const tooltip = document.createElement('div');
+      tooltip.className = `booking-tooltip fixed top-4 right-4 z-50 px-6 py-4 rounded-lg shadow-lg text-white max-w-sm transform transition-all duration-300 translate-x-full`;
+      
+      // Set color based on type
+      if (type === 'info') {
+        tooltip.style.backgroundColor = '#3b82f6';
+      } else if (type === 'success') {
+        tooltip.style.backgroundColor = '#10b981';
+      } else if (type === 'warning') {
+        tooltip.style.backgroundColor = '#f59e0b';
+      }
+
+      tooltip.innerHTML = `
+        <div class="flex items-start">
+          <div class="flex-shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+          </div>
+          <div class="ml-3">
+            <p class="text-sm font-medium">${message}</p>
+          </div>
+          <div class="ml-auto pl-3">
+            <button onclick="this.parentElement.parentElement.remove()" class="text-white hover:text-gray-200">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      `;
+
+      document.body.appendChild(tooltip);
+
+      // Animate in
+      setTimeout(() => {
+        tooltip.classList.remove('translate-x-full');
+        tooltip.classList.add('translate-x-0');
+      }, 100);
+
+      // Auto remove after 5 seconds
+      setTimeout(() => {
+        if (tooltip.parentElement) {
+          tooltip.classList.add('translate-x-full');
+          setTimeout(() => {
+            if (tooltip.parentElement) {
+              tooltip.remove();
+            }
+          }, 300);
+        }
+      }, 5000);
+    }
+
+        // Function to handle package card clicks in the modal
+    function handlePackageCardClick(packageType) {
+      // Add visual feedback
+      const cards = document.querySelectorAll('#paymentSuccessModal .bg-gradient-to-br');
+      cards.forEach(card => {
+        card.classList.remove('ring-4', 'ring-blue-500', 'ring-opacity-50');
+      });
+
+      // Highlight the clicked card
+      event.currentTarget.classList.add('ring-4', 'ring-blue-500', 'ring-opacity-50');
+
+      // Show success message
+      showBookingTooltip(`Great! You selected the ${packageType} package. Now you can proceed to book your classes.`, 'success');
+
+      // Auto-close modal after 2 seconds
+      setTimeout(() => {
+        hidePaymentSuccessModal();
+        // Start the guided tour after modal closes
+        setTimeout(() => {
+          startGuidedBookingTour();
+        }, 400);
+      }, 2000);
+    }
+
+    // Function to highlight the first package card in the modal
+    function highlightFirstPackageCard() {
+      const firstCard = document.querySelector('#paymentSuccessModal .package-card');
+      if (firstCard) {
+        // Add a subtle entrance animation
+        firstCard.style.transform = 'scale(1.02)';
+        firstCard.style.boxShadow = '0 10px 25px rgba(59, 130, 246, 0.3)';
+        
+        // Remove entrance animation after 0.5 seconds but keep the highlighted state
+        setTimeout(() => {
+          firstCard.style.transform = '';
+          firstCard.style.boxShadow = '';
+        }, 500);
+        
+        // Ensure the card stays highlighted by reinforcing the CSS classes
+        // The card already has bg-blue-50, border-blue-500, and blue text colors in HTML
+        // This ensures they remain active after any potential style overrides
+        firstCard.classList.add('bg-blue-50', 'border-blue-500', 'shadow-md');
+        
+        // Remove any gray border classes that might override the blue border
+        firstCard.classList.remove('border-gray-200', 'border-gray-300');
+        
+        // Ensure text colors stay blue
+        const textElements = firstCard.querySelectorAll('span, p');
+        textElements.forEach(element => {
+          if (element.classList.contains('text-blue-900') || 
+              element.classList.contains('text-blue-700') || 
+              element.classList.contains('text-blue-800')) {
+            // Keep the blue text colors
+          } else {
+            // Convert any gray text to blue
+            element.classList.remove('text-gray-900', 'text-gray-600', 'text-gray-800');
+            element.classList.add('text-blue-900');
+          }
+        });
       }
     }
 
@@ -9004,9 +10023,78 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         });
       }
 
+      // Class Selection Modal
+      const classModalOverlay = document.getElementById('classModal');
+      if (classModalOverlay) {
+        classModalOverlay.addEventListener('click', (event) => {
+          if (event.target === classModalOverlay) {
+            closeClassModal();
+          }
+        });
+      }
+
+      // No Credits Modal
+      const noCreditsModalOverlay = document.getElementById('noCreditsModal');
+      if (noCreditsModalOverlay) {
+        noCreditsModalOverlay.addEventListener('click', (event) => {
+          if (event.target === noCreditsModalOverlay) {
+            closeNoCreditsModal();
+          }
+        });
+      }
+
+      // Wrong Credits Modal
+      const wrongCreditsModalOverlay = document.getElementById('wrongCreditsModal');
+      if (wrongCreditsModalOverlay) {
+        wrongCreditsModalOverlay.addEventListener('click', (event) => {
+          if (event.target === wrongCreditsModalOverlay) {
+            closeWrongCreditsModal();
+          }
+        });
+      }
+
+      // Booking Success Modal
+      const bookingSuccessModalOverlay = document.getElementById('bookingSuccessModal');
+      if (bookingSuccessModalOverlay) {
+        bookingSuccessModalOverlay.addEventListener('click', (event) => {
+          if (event.target === bookingSuccessModalOverlay) {
+            closeBookingSuccessModal();
+          }
+        });
+      }
+
+      // Private Lesson Modal
+      const privateLessonModalOverlay = document.getElementById('privateLessonModal');
+      if (privateLessonModalOverlay) {
+        privateLessonModalOverlay.addEventListener('click', (event) => {
+          if (event.target === privateLessonModalOverlay) {
+            closePrivateLessonModal();
+          }
+        });
+      }
+
+      // Private Credit Modal
+      const privateCreditModalOverlay = document.getElementById('privateCreditModal');
+      if (privateCreditModalOverlay) {
+        privateCreditModalOverlay.addEventListener('click', (event) => {
+          if (event.target === privateCreditModalOverlay) {
+            closePrivateCreditModal();
+          }
+        });
+      }
+
+      // Success Modal
+      const successModalOverlay = document.getElementById('successModal');
+      if (successModalOverlay) {
+        successModalOverlay.addEventListener('click', (event) => {
+          if (event.target === successModalOverlay) {
+            closeSuccessModal();
+          }
+        });
+      }
+
       // Payment Success Modal
       const paymentSuccessModalOverlay = document.getElementById('paymentSuccessModal');
-      
       if (paymentSuccessModalOverlay) {
         paymentSuccessModalOverlay.addEventListener('click', (event) => {
           if (event.target === paymentSuccessModalOverlay) {
@@ -9015,9 +10103,84 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         });
       }
 
-      // Close payment success modal with Escape key
+      // How It Works Modal
+      const howItWorksModalOverlay = document.getElementById('howItWorksModal');
+      if (howItWorksModalOverlay) {
+        howItWorksModalOverlay.addEventListener('click', (event) => {
+          if (event.target === howItWorksModalOverlay) {
+            hideHowItWorksModal();
+          }
+        });
+      }
+
+      // Booked Class Details Modal
+      const bookedClassDetailsModalOverlay = document.getElementById('bookedClassDetailsModal');
+      if (bookedClassDetailsModalOverlay) {
+        bookedClassDetailsModalOverlay.addEventListener('click', (event) => {
+          if (event.target === bookedClassDetailsModalOverlay) {
+            closeBookedClassDetailsModal();
+          }
+        });
+      }
+
+      // Close modals with Escape key
       document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') {
+          // Close class selection modal with Escape key
+          const classModal = document.getElementById('classModal');
+          if (classModal && !classModal.classList.contains('hidden')) {
+            closeClassModal();
+          }
+          
+          // Close no credits modal with Escape key
+          const noCreditsModal = document.getElementById('noCreditsModal');
+          if (noCreditsModal && !noCreditsModal.classList.contains('hidden')) {
+            closeNoCreditsModal();
+          }
+          
+          // Close wrong credits modal with Escape key
+          const wrongCreditsModal = document.getElementById('wrongCreditsModal');
+          if (wrongCreditsModal && !wrongCreditsModal.classList.contains('hidden')) {
+            closeWrongCreditsModal();
+          }
+          
+          // Close booking success modal with Escape key
+          const bookingSuccessModal = document.getElementById('bookingSuccessModal');
+          if (bookingSuccessModal && !bookingSuccessModal.classList.contains('hidden')) {
+            closeBookingSuccessModal();
+          }
+          
+          // Close private lesson modal with Escape key
+          const privateLessonModal = document.getElementById('privateLessonModal');
+          if (privateLessonModal && !privateLessonModal.classList.contains('hidden')) {
+            closePrivateLessonModal();
+          }
+          
+          // Close private credit modal with Escape key
+          const privateCreditModal = document.getElementById('privateCreditModal');
+          if (privateCreditModal && !privateCreditModal.classList.contains('hidden')) {
+            closePrivateCreditModal();
+          }
+          
+          // Close success modal with Escape key
+          const successModal = document.getElementById('successModal');
+          if (successModal && !successModal.classList.contains('hidden')) {
+            closeSuccessModal();
+          }
+          
+          // Close day selection modal with Escape key
+          const daySelectionModal = document.getElementById('daySelectionModal');
+          if (daySelectionModal && !daySelectionModal.classList.contains('hidden')) {
+            hideDaySelectionModal();
+          }
+          
+          // Close how it works modal with Escape key
+          const howItWorksModal = document.getElementById('howItWorksModal');
+          if (howItWorksModal && !howItWorksModal.classList.contains('hidden')) {
+            hideHowItWorksModal();
+          }
+          
+          // Close payment success modal with Escape key
           const paymentSuccessModal = document.getElementById('paymentSuccessModal');
           if (paymentSuccessModal && !paymentSuccessModal.classList.contains('hidden')) {
             hidePaymentSuccessModal();
@@ -9030,17 +10193,6 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           }
         }
       });
-
-      // Booked Class Details Modal
-      const bookedClassDetailsModalOverlay = document.getElementById('bookedClassDetailsModal');
-      
-      if (bookedClassDetailsModalOverlay) {
-        bookedClassDetailsModalOverlay.addEventListener('click', (event) => {
-          if (event.target === bookedClassDetailsModalOverlay) {
-            closeBookedClassDetailsModal();
-          }
-        });
-      }
     });
 
     // Booked Class Details Modal Functions
@@ -9309,8 +10461,23 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       console.log('🔍 [POPULATE DEBUG] selectedPackageId:', selectedPackageId);
       console.log('🔍 [POPULATE DEBUG] ==========================================');
       
-      const container = document.getElementById('dashboard-package-cards');
+      const container = document.getElementById('studentFilterButtonsContainer');
       if (!container) return;
+      
+      // Auto-select first package if none is selected and packages are available
+      if (!selectedPackageId && userPackagesData && userPackagesData.length > 0) {
+        console.log('🔍 [POPULATE DEBUG] No package selected, auto-selecting first available package');
+        const firstPackage = userPackagesData[0];
+        selectedPackageId = firstPackage.id;
+        console.log('🔍 [POPULATE DEBUG] Auto-selected package:', selectedPackageId);
+        
+                 // Also set the current active student ID for the calendar
+         if (firstPackage.student_id) {
+           currentActiveStudentId = firstPackage.student_id;
+           studentAutoSelected = true; // Mark that student was auto-selected
+           console.log('🔍 [POPULATE DEBUG] Set currentActiveStudentId to:', currentActiveStudentId);
+         }
+      }
       
       // Filter packages for dashboard - always show all packages regardless of currentActiveStudentId
       let dashboardFilteredPackages = userPackagesData.filter(pkg => {
@@ -9752,6 +10919,28 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       
       document.body.insertAdjacentHTML('beforeend', modalHTML);
       
+      // Add event listeners for the dynamically created modal
+      const modal = document.getElementById('addStudentModal');
+      if (modal) {
+        // Click outside to close
+        modal.addEventListener('click', (event) => {
+          if (event.target === modal) {
+            closeAddStudentModal();
+          }
+        });
+        
+        // Escape key to close
+        const escapeHandler = (event) => {
+          if (event.key === 'Escape') {
+            closeAddStudentModal();
+          }
+        };
+        document.addEventListener('keydown', escapeHandler);
+        
+        // Store the escape handler reference for cleanup
+        modal.dataset.escapeHandler = escapeHandler;
+      }
+      
       // Focus on the name input
       setTimeout(() => {
         const nameInput = document.getElementById('studentName');
@@ -9762,6 +10951,11 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
     function closeAddStudentModal() {
       const modal = document.getElementById('addStudentModal');
       if (modal) {
+        // Remove escape key event listener
+        const escapeHandler = modal.dataset.escapeHandler;
+        if (escapeHandler) {
+          document.removeEventListener('keydown', escapeHandler);
+        }
         modal.remove();
       }
     }
@@ -9897,92 +11091,266 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
   </script>
 
   <!-- Day Selection Modal -->
-  <div id="daySelectionModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden">
+  <div id="daySelectionModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden z-50">
     <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
-      <div class="mt-3 text-center">
+      <!-- Modal Header with X button -->
+      <div class="flex items-center justify-between mb-3">
         <h3 class="text-lg leading-6 font-medium text-gray-900">Select Your Days</h3>
-        <div class="mt-2 px-7 py-3">
-          <p class="text-sm text-gray-500">
-            Please select the days you would like to attend.
-          </p>
-        </div>
-        <div class="items-center px-4 py-3">
-          <button id="closeModal" class="px-4 py-2 bg-gray-500 text-white text-base font-medium rounded-md w-full shadow-sm hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-300">
-            Close
-          </button>
-        </div>
+        <button onclick="hideDaySelectionModal()" class="text-gray-400 hover:text-gray-600 transition-colors">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="mt-2 px-7 py-3">
+        <p class="text-sm text-gray-500">
+          Please select the days you would like to attend.
+        </p>
+      </div>
+      <div class="items-center px-4 py-3">
+        <button id="closeModal" class="px-4 py-2 bg-gray-500 text-white text-base font-medium rounded-md w-full shadow-sm hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-300">
+          Close
+        </button>
       </div>
     </div>
   </div>
 
   <!-- Payment Success Modal -->
-  <div id="paymentSuccessModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden z-50">
-    <div class="relative top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 p-8 border-4 border-blue-500 w-96 shadow-2xl rounded-lg bg-white">
-      <div class="text-center">
-        <div class="mb-4">
-          <svg class="mx-auto h-16 w-16 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+  <div id="paymentSuccessModal" class="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm overflow-y-auto h-full w-full hidden z-50">
+    <div class="relative min-h-screen flex items-center justify-center p-4">
+      <div class="relative bg-white rounded-2xl shadow-2xl max-w-4xl w-full transform transition-all duration-500 scale-95 opacity-0" id="paymentSuccessModalContent">
+        
+        <!-- Success Animation Container -->
+        <div class="relative overflow-hidden rounded-t-2xl bg-gradient-to-br from-blue-400 to-blue-600 p-4 text-white">
+          <!-- Animated Background Elements -->
+          <div class="absolute top-0 left-0 w-full h-full overflow-hidden">
+            <div class="absolute top-4 left-4 w-8 h-8 bg-white bg-opacity-20 rounded-full animate-bounce" style="animation-delay: 0s;"></div>
+            <div class="absolute top-8 right-8 w-6 h-6 bg-white bg-opacity-20 rounded-full animate-bounce" style="animation-delay: 0.2s;"></div>
+            <div class="absolute bottom-8 left-8 w-4 h-4 bg-white bg-opacity-20 rounded-full animate-bounce" style="animation-delay: 0.4s;"></div>
+            <div class="absolute bottom-4 right-4 w-10 h-10 bg-white bg-opacity-20 rounded-full animate-bounce" style="animation-delay: 0.6s;"></div>
+          </div>
+          
+          <!-- Success Icon with Animation -->
+          <div class="relative z-10 text-center">
+            <div class="inline-flex items-center justify-center w-12 h-12 bg-white bg-opacity-20 rounded-full mb-3 animate-pulse">
+              <svg class="w-10 h-10 text-white animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+            </div>
+            <h2 class="text-xl font-bold mb-1 animate-fade-in">Payment Successful!</h2>
+            <p class="text-sm opacity-90 animate-fade-in-delay">Your package has been purchased successfully</p>
+          </div>
+        </div>
+
+        <!-- Content Section -->
+        <div class="p-4">
+          <!-- Next Steps Section -->
+          <div class="mb-4">
+            <h3 class="text-lg font-bold text-gray-900 mb-3 text-center">Next Steps to Book Your Classes</h3>
+            
+            <!-- Package Examples Section -->
+            <div class="mb-4">
+              <h4 class="text-base font-semibold text-gray-900 mb-2">Your Available Packages:</h4>
+              <div class="flex gap-4 overflow-x-auto pb-2 mb-4">
+                <!-- Package Card 1 (Selected/Highlighted) -->
+                <div class="package-card bg-blue-50 p-4 rounded-lg border-2 border-blue-500 transition-all duration-200 shadow-md flex-shrink-0 relative" style="min-width: 288px; max-width: 288px;">
+                  <!-- Mouse Click Animation -->
+                  <div class="absolute -top-4 -right-4 w-16 h-16 animate-pulse z-10">
+                    <lottie-player src="images/mouseclick.json" background="transparent" speed="1" style="width: 64px; height: 64px;" loop autoplay></lottie-player>
+                  </div>
+                  <div class="flex items-center mb-3">
+                    <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-6 h-6 mr-3">
+                    <span class="font-semibold text-blue-900">High Performance</span>
+                  </div>
+                  <div class="mb-2">
+                    <p class="text-sm text-blue-700">John Smith</p>
+                  </div>
+                  <div class="text-right">
+                    <p class="text-sm font-medium text-blue-800">5 credits left</p>
+                  </div>
+                </div>
+
+                <!-- Package Card 2 (Unselected) -->
+                <div class="package-card bg-white p-4 rounded-lg border-2 border-gray-200 transition-all duration-200 flex-shrink-0" style="min-width: 288px; max-width: 288px;">
+                  <div class="flex items-center mb-3">
+                    <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-6 h-6 mr-3">
+                    <span class="font-semibold text-gray-900">Private Lessons</span>
+                  </div>
+                  <div class="mb-2">
+                    <p class="text-sm text-gray-600">John Smith</p>
+                  </div>
+                  <div class="text-right">
+                    <p class="text-sm font-medium text-gray-800">1.5 credits left</p>
+                  </div>
+                </div>
+
+                <!-- Package Card 3 (Unselected) -->
+                <div class="package-card bg-white p-4 rounded-lg border-2 border-gray-200 transition-all duration-200 flex-shrink-0" style="min-width: 288px; max-width: 288px;">
+                  <div class="flex items-center mb-3">
+                    <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-6 h-6 mr-3">
+                    <span class="font-semibold text-gray-900">Kids Camp</span>
+                  </div>
+                  <div class="mb-2">
+                    <p class="text-sm text-gray-600">John Smith</p>
+                  </div>
+                  <div class="text-right">
+                    <p class="text-sm font-medium text-gray-800">3 credits left</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Step-by-step Guide -->
+            <div class="space-y-3">
+              <!-- Step 1 -->
+              <div class="flex items-start space-x-3 group hover:bg-gray-50 p-2 rounded-lg transition-all duration-300">
+                <div class="flex-shrink-0 w-8 h-8 bg-blue-500 text-white rounded-full flex items-center justify-center font-bold text-sm group-hover:scale-110 transition-transform duration-300">
+                  1
+                </div>
+                <div class="flex-1">
+                  <h4 class="text-base font-semibold text-gray-900 mb-1">Select Your Package</h4>
+                  <p class="text-sm text-gray-600 leading-relaxed">
+                    Click on one of the package cards above to select it. This will show your available credits in the calendar.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Step 2 -->
+              <div class="flex items-start space-x-3 group hover:bg-gray-50 p-2 rounded-lg transition-all duration-300">
+                <div class="flex-shrink-0 w-8 h-8 bg-blue-500 text-white rounded-full flex items-center justify-center font-bold text-sm group-hover:scale-110 transition-transform duration-300">
+                  2
+                </div>
+                <div class="flex-1">
+                  <h4 class="text-base font-semibold text-gray-900 mb-1">Pick Your Dates</h4>
+                  <p class="text-sm text-gray-600 leading-relaxed">
+                    Click on the calendar dates you want to attend. Selected dates will be highlighted in blue.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Step 3 -->
+              <div class="flex items-start space-x-3 group hover:bg-gray-50 p-2 rounded-lg transition-all duration-300">
+                <div class="flex-shrink-0 w-8 h-8 bg-blue-500 text-white rounded-full flex items-center justify-center font-bold text-sm group-hover:scale-110 transition-transform duration-300">
+                  3
+                </div>
+                <div class="flex-1">
+                  <h4 class="text-base font-semibold text-gray-900 mb-1">Choose Your Classes</h4>
+                  <p class="text-sm text-gray-600 leading-relaxed">
+                    For each selected date, choose the specific class type and time that works best for you.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-col sm:flex-row gap-3 justify-center">
+            <button onclick="startBookingProcess()" class="flex-1 sm:flex-none px-6 py-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white text-base font-semibold rounded-xl shadow-lg hover:from-blue-700 hover:to-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-500 focus:ring-opacity-50 transition-all duration-300 transform hover:scale-105">
+              <svg class="w-4 h-4 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+              </svg>
+              Start Booking Now
+            </button>
+            <button onclick="hidePaymentSuccessModal()" class="flex-1 sm:flex-none px-6 py-2 bg-gray-100 text-gray-700 text-base font-semibold rounded-xl hover:bg-gray-200 focus:outline-none focus:ring-4 focus:ring-gray-500 focus:ring-opacity-50 transition-all duration-300">
+              I'll Do This Later
+            </button>
+          </div>
+
+          <!-- Quick Help -->
+          <div class="mt-3 text-center">
+            <p class="text-xs text-gray-500">
+              Need help? Contact us at 
+              <a href="tel:682-702-2027" class="text-blue-600 hover:text-blue-800 font-medium">682-702-2027</a>
+            </p>
+          </div>
+        </div>
+
+        <!-- Close Button -->
+        <button onclick="hidePaymentSuccessModal()" class="absolute top-4 right-4 w-8 h-8 bg-white bg-opacity-20 hover:bg-opacity-30 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
           </svg>
-        </div>
-        <h3 class="text-2xl font-bold text-gray-900 mb-4">Payment Successful!</h3>
-        <div class="mb-6">
-          <p class="text-lg text-gray-700 leading-relaxed">
-            Please select the days you are planning to come to the camp.
-          </p>
-        </div>
-        <div class="flex justify-center">
-          <button onclick="hidePaymentSuccessModal()" class="px-6 py-3 bg-blue-600 text-white text-lg font-semibold rounded-lg shadow-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 transition-colors duration-200">
-            Got it!
-          </button>
-        </div>
+        </button>
       </div>
     </div>
   </div>
 
   <!-- Private Credit Request Modal -->
-     <div id="privateCreditModal" class="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
-     <div class="relative bg-white rounded-xl shadow-2xl max-w-md w-full transform transition-all duration-300 scale-95 opacity-0" id="privateCreditModalContent">
-              <!-- Modal Header -->
-        <div class="flex items-center justify-between p-4 border-b border-gray-200">
-          <div class="flex items-center space-x-2">
-            <div class="w-8 h-8 bg-purple-500 rounded-lg flex items-center justify-center">
-              <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-              </svg>
-            </div>
-            <div>
-              <h3 class="text-lg font-semibold text-gray-900">Private Lesson Request</h3>
-              <p class="text-xs text-gray-500">Schedule your private session</p>
-            </div>
-          </div>
-          <button onclick="closePrivateCreditModal()" class="w-6 h-6 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors duration-200">
-            <svg class="w-3 h-3 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+  <div id="privateCreditModal" class="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+    <div class="relative bg-white rounded-xl shadow-2xl max-w-md w-full transform transition-all duration-300 scale-95 opacity-0" id="privateCreditModalContent">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between p-4 border-b border-gray-200">
+        <div class="flex items-center space-x-2">
+          <div class="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
             </svg>
-          </button>
+          </div>
+          <div>
+            <h3 class="text-lg font-semibold text-gray-900">Private Lesson Request</h3>
+            <p class="text-xs text-gray-500">Step <span id="currentStep">1</span> of 4</p>
+          </div>
         </div>
+        <button onclick="closePrivateCreditModal()" class="w-6 h-6 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors duration-200">
+          <svg class="w-3 h-3 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
       
-              <!-- Modal Content -->
-        <div class="p-4">
-          <form id="privateCreditForm" class="space-y-3">
-                      <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Coach *</label>
-              <select id="privateCreditCoach" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors" required>
-                <option value="">Select a coach</option>
-                <!-- Coaches will be populated dynamically -->
-              </select>
+      <!-- Progress Bar -->
+      <div class="w-full bg-gray-200 h-1">
+        <div id="progressBar" class="bg-blue-500 h-1 transition-all duration-300" style="width: 25%"></div>
+      </div>
+      
+      <!-- Modal Content -->
+      <div class="p-4">
+        <form id="privateCreditForm" class="space-y-3">
+          <!-- Step 1: Coach Selection -->
+          <div id="step1" class="step-content">
+            <div class="text-center mb-4">
+              <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                <svg class="w-8 h-8 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                </svg>
+              </div>
+              <h4 class="text-lg font-semibold text-gray-900 mb-2">Choose Your Coach</h4>
+              <p class="text-sm text-gray-600">Select the coach you'd like to work with</p>
             </div>
             
-            <!-- Date and Time Row -->
-            <div class="grid grid-cols-2 gap-3">
+            <div id="coachesGrid" class="grid grid-cols-2 md:grid-cols-3 gap-4 items-stretch justify-items-stretch">
+              <!-- Coaches will be populated dynamically from database -->
+              <div class="text-center py-8 col-span-2 md:col-span-3">
+                <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto"></div>
+                <p class="text-sm text-gray-500 mt-2">Loading coaches...</p>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Step 2: Date and Time -->
+          <div id="step2" class="step-content hidden">
+            <div class="text-center mb-4">
+              <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                <svg class="w-8 h-8 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                </svg>
+              </div>
+              <h4 class="text-lg font-semibold text-gray-900 mb-2">Select Date & Time</h4>
+              <p class="text-sm text-gray-600">Choose when you'd like your lesson</p>
+            </div>
+            
+            <div class="space-y-3">
               <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Date *</label>
                 <input type="date" id="privateCreditDate" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors" required>
               </div>
+              
               <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Time *</label>
                 <select id="privateCreditTime" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors" required>
-                  <option value="">Time</option>
+                  <option value="">Select a time</option>
+                  <option value="7:00 AM">7:00 AM</option>
+                  <option value="8:00 AM">8:00 AM</option>
                   <option value="9:00 AM">9:00 AM</option>
                   <option value="10:00 AM">10:00 AM</option>
                   <option value="11:00 AM">11:00 AM</option>
@@ -9993,39 +11361,131 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                   <option value="4:00 PM">4:00 PM</option>
                   <option value="5:00 PM">5:00 PM</option>
                   <option value="6:00 PM">6:00 PM</option>
+                  <option value="7:00 PM">7:00 PM</option>
+                  <option value="8:00 PM">8:00 PM</option>
+                  <option value="9:00 PM">9:00 PM</option>
                 </select>
               </div>
             </div>
+          </div>
           
-                      <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Location *</label>
-              <select id="privateCreditLocation" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors" required>
-                <option value="">Select location</option>
-                <option value="Grapevine High School">Grapevine High School</option>
-                <option value="Colleyville Middle School">Colleyville Middle School</option>
-                <option value="Colleyville City Park">Colleyville City Park</option>
-                <option value="preferred">Other (specify below)</option>
-              </select>
+          <!-- Step 3: Location and Duration -->
+          <div id="step3" class="step-content hidden">
+            <div class="text-center mb-4">
+              <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                <svg class="w-8 h-8 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                </svg>
+              </div>
+              <h4 class="text-lg font-semibold text-gray-900 mb-2">Location & Duration</h4>
+              <p class="text-sm text-gray-600">Where and how long will your lesson be?</p>
             </div>
             
-            <div id="preferredLocationInput" class="hidden">
-              <label class="block text-sm font-medium text-gray-700 mb-1">Specify Location</label>
-              <input type="text" id="preferredLocationText" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors" placeholder="Enter your preferred location...">
+            <div class="space-y-3">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Location *</label>
+                <select id="privateCreditLocation" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors" required onchange="togglePreferredLocation()">
+                  <option value="">Select location</option>
+                  <option value="Grapevine High School">Grapevine High School</option>
+                  <option value="Colleyville Middle School">Colleyville Middle School</option>
+                  <option value="Colleyville City Park">Colleyville City Park</option>
+                  <option value="preferred">Other (specify below)</option>
+                </select>
+              </div>
+              
+              <div id="preferredLocationInput" class="hidden">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Specify Location</label>
+                <input type="text" id="preferredLocationText" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors" placeholder="Enter your preferred location...">
+              </div>
+              
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-3">Duration *</label>
+                <div class="grid grid-cols-2 gap-3">
+                  <button type="button" onclick="selectDuration('0.5')" class="duration-btn p-3 border-2 border-gray-200 rounded-lg hover:border-blue-300 hover:bg-blue-50 transition-all duration-200 text-center" data-duration="0.5">
+                    <div class="font-semibold text-gray-900">30 minutes</div>
+                    <div class="text-xs text-gray-600 mt-1">0.5 credits</div>
+                  </button>
+                  <button type="button" onclick="selectDuration('1')" class="duration-btn p-3 border-2 border-gray-200 rounded-lg hover:border-blue-300 hover:bg-blue-50 transition-all duration-200 text-center" data-duration="1">
+                    <div class="font-semibold text-gray-900">1 hour</div>
+                    <div class="text-xs text-gray-600 mt-1">1 credit</div>
+                  </button>
+                  <button type="button" onclick="selectDuration('1.5')" class="duration-btn p-3 border-2 border-gray-200 rounded-lg hover:border-blue-300 hover:bg-blue-50 transition-all duration-200 text-center" data-duration="1.5">
+                    <div class="font-semibold text-gray-900">1.5 hours</div>
+                    <div class="text-xs text-gray-600 mt-1">1.5 credits</div>
+                  </button>
+                  <button type="button" onclick="selectDuration('2')" class="duration-btn p-3 border-2 border-gray-200 rounded-lg hover:border-blue-300 hover:bg-blue-50 transition-all duration-200 text-center" data-duration="2">
+                    <div class="font-semibold text-gray-900">2 hours</div>
+                    <div class="text-xs text-gray-600 mt-1">2 credits</div>
+                  </button>
+                </div>
+                <div id="creditInfo" class="mt-3 text-sm text-gray-600 hidden">
+                  <span class="font-medium">Credits required: </span><span id="creditsRequired">-</span>
+                  <span class="mx-2">|</span>
+                  <span class="font-medium">Available: </span><span id="creditsAvailable">-</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Step 4: Notes and Confirmation -->
+          <div id="step4" class="step-content hidden">
+            <div class="text-center mb-4">
+              <div class="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                <svg class="w-8 h-8 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                </svg>
+              </div>
+              <h4 class="text-lg font-semibold text-gray-900 mb-2">Final Details</h4>
+              <p class="text-sm text-gray-600">Add any notes and review your request</p>
             </div>
             
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Notes (Optional)</label>
-              <textarea id="privateCreditRequirements" rows="2" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors resize-none" placeholder="Any special requirements or notes..."></textarea>
+            <div class="space-y-3">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Notes (Optional)</label>
+                <textarea id="privateCreditRequirements" rows="3" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors resize-none" placeholder="Any special requirements or notes..."></textarea>
+              </div>
+              
+              <!-- Summary -->
+              <div class="bg-gray-50 rounded-lg p-3">
+                <h5 class="font-semibold text-gray-900 mb-2">Request Summary</h5>
+                <div class="text-sm text-gray-600 space-y-1">
+                  <div><span class="font-medium">Coach:</span> <span id="summaryCoach">-</span></div>
+                  <div><span class="font-medium">Date:</span> <span id="summaryDate">-</span></div>
+                  <div><span class="font-medium">Time:</span> <span id="summaryTime">-</span></div>
+                  <div><span class="font-medium">Location:</span> <span id="summaryLocation">-</span></div>
+                  <div><span class="font-medium">Duration:</span> <span id="summaryDuration">-</span></div>
+                </div>
+              </div>
             </div>
+          </div>
         </form>
       </div>
       
-              <!-- Modal Footer -->
-        <div class="flex items-center justify-end space-x-3 p-4 border-t border-gray-200 bg-gray-50 rounded-b-xl">
+      <!-- Modal Footer -->
+      <div class="flex items-center justify-between p-4 border-t border-gray-200 bg-gray-50 rounded-b-xl">
+        <button id="backBtn" onclick="previousStep()" class="px-4 py-2 text-sm border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 hover:border-gray-400 transition-all duration-200 font-medium hidden">
+          <span class="flex items-center space-x-1">
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+            </svg>
+            <span>Back</span>
+          </span>
+        </button>
+        
+        <div class="flex space-x-3">
           <button onclick="closePrivateCreditModal()" class="px-4 py-2 text-sm border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 hover:border-gray-400 transition-all duration-200 font-medium">
             Cancel
           </button>
-          <button onclick="submitPrivateCreditRequest()" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-all duration-200 font-medium shadow-sm hover:shadow-md">
+          <button id="nextBtn" onclick="nextStep()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all duration-200 font-medium shadow-sm hover:shadow-md">
+            <span class="flex items-center space-x-1">
+              <span>Next</span>
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+              </svg>
+            </span>
+          </button>
+          <button id="submitBtn" onclick="submitPrivateCreditRequest()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all duration-200 font-medium shadow-sm hover:shadow-md hidden">
             <span class="flex items-center space-x-1">
               <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
@@ -10034,6 +11494,244 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             </span>
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- How It Works Modal -->
+  <div id="howItWorksModal" class="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm overflow-y-auto h-full w-full hidden z-50">
+    <div class="relative min-h-screen flex items-center justify-center p-4">
+      <div class="relative bg-white rounded-2xl shadow-2xl max-w-4xl w-full transform transition-all duration-500 scale-95 opacity-0" id="howItWorksModalContent">
+        
+        <!-- Success Animation Container -->
+        <div class="relative overflow-hidden rounded-t-2xl bg-gradient-to-br from-blue-400 to-blue-600 p-4 text-white">
+          <!-- Animated Background Elements -->
+          <div class="absolute top-0 left-0 w-full h-full overflow-hidden">
+            <div class="absolute top-4 left-4 w-8 h-8 bg-white bg-opacity-20 rounded-full animate-bounce" style="animation-delay: 0s;"></div>
+            <div class="absolute top-8 right-8 w-6 h-6 bg-white bg-opacity-20 rounded-full animate-bounce" style="animation-delay: 0.2s;"></div>
+            <div class="absolute bottom-8 left-8 w-4 h-4 bg-white bg-opacity-20 rounded-full animate-bounce" style="animation-delay: 0.4s;"></div>
+            <div class="absolute bottom-4 right-4 w-10 h-10 bg-white bg-opacity-20 rounded-full animate-bounce" style="animation-delay: 0.6s;"></div>
+          </div>
+          
+          <!-- Success Icon with Animation -->
+          <div class="relative z-10 text-center">
+            <div class="inline-flex items-center justify-center w-12 h-12 bg-white bg-opacity-20 rounded-full mb-3 animate-pulse">
+              <svg class="w-10 h-10 text-white animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+            </div>
+            <h2 class="text-xl font-bold mb-1 animate-fade-in">How It Works</h2>
+            <p class="text-sm opacity-90 animate-fade-in-delay">Your complete guide to booking tennis classes</p>
+          </div>
+        </div>
+
+        <!-- Content Section -->
+        <div class="p-4">
+          <!-- Next Steps Section -->
+          <div class="mb-4">
+            <h3 class="text-lg font-bold text-gray-900 mb-3 text-center">Next Steps to Book Your Classes</h3>
+            
+            <!-- Package Examples Section -->
+            <div class="mb-4">
+              <h4 class="text-base font-semibold text-gray-900 mb-2">Your Available Packages:</h4>
+              <div class="flex gap-4 overflow-x-auto pb-2 mb-4">
+                <!-- Package Card 1 (Selected/Highlighted) -->
+                <div class="package-card bg-blue-50 p-4 rounded-lg border-2 border-blue-500 transition-all duration-200 shadow-md flex-shrink-0 relative" style="min-width: 288px; max-width: 288px;">
+                  <!-- Mouse Click Animation -->
+                  <div class="absolute -top-4 -right-4 w-16 h-16 animate-pulse z-10">
+                    <lottie-player src="images/mouseclick.json" background="transparent" speed="1" style="width: 64px; height: 64px;" loop autoplay></lottie-player>
+                  </div>
+                  <div class="flex items-center mb-3">
+                    <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-6 h-6 mr-3">
+                    <span class="font-semibold text-blue-900">High Performance</span>
+                  </div>
+                  <div class="mb-2">
+                    <p class="text-sm text-blue-700">John Smith</p>
+                  </div>
+                  <div class="text-right">
+                    <p class="text-sm font-medium text-blue-800">5 credits left</p>
+                  </div>
+                </div>
+
+                <!-- Package Card 2 (Unselected) -->
+                <div class="package-card bg-white p-4 rounded-lg border-2 border-gray-200 transition-all duration-200 flex-shrink-0" style="min-width: 288px; max-width: 288px;">
+                  <div class="flex items-center mb-3">
+                    <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-6 h-6 mr-3">
+                    <span class="font-semibold text-gray-900">Private Lessons</span>
+                  </div>
+                  <div class="mb-2">
+                    <p class="text-sm text-gray-600">John Smith</p>
+                  </div>
+                  <div class="text-right">
+                    <p class="text-sm font-medium text-gray-800">1.5 credits left</p>
+                  </div>
+                </div>
+
+                <!-- Package Card 3 (Unselected) -->
+                <div class="package-card bg-white p-4 rounded-lg border-2 border-gray-200 transition-all duration-200 flex-shrink-0" style="min-width: 288px; max-width: 288px;">
+                  <div class="flex items-center mb-3">
+                    <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-6 h-6 mr-3">
+                    <span class="font-semibold text-gray-900">Kids Camp</span>
+                  </div>
+                  <div class="mb-2">
+                    <p class="text-sm text-gray-600">John Smith</p>
+                  </div>
+                  <div class="text-right">
+                    <p class="text-sm font-medium text-gray-800">3 credits left</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Step-by-step Guide -->
+            <div class="space-y-3">
+              <!-- Step 1 -->
+              <div class="flex items-start space-x-3 group hover:bg-gray-50 p-2 rounded-lg transition-all duration-300">
+                <div class="flex-shrink-0 w-8 h-8 bg-blue-500 text-white rounded-full flex items-center justify-center font-bold text-sm group-hover:scale-110 transition-transform duration-300">
+                  1
+                </div>
+                <div class="flex-1">
+                  <h4 class="text-base font-semibold text-gray-900 mb-1">Select Your Package</h4>
+                  <p class="text-sm text-gray-600 leading-relaxed">
+                    Click on one of the package cards above to select it. This will show your available credits in the calendar.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Step 2 -->
+              <div class="flex items-start space-x-3 group hover:bg-gray-50 p-2 rounded-lg transition-all duration-300">
+                <div class="flex-shrink-0 w-8 h-8 bg-blue-500 text-white rounded-full flex items-center justify-center font-bold text-sm group-hover:scale-110 transition-transform duration-300">
+                  2
+                </div>
+                <div class="flex-1">
+                  <h4 class="text-base font-semibold text-gray-900 mb-1">Pick Your Dates</h4>
+                  <p class="text-sm text-gray-600 leading-relaxed">
+                    Click on the calendar dates you want to attend. Selected dates will be highlighted in blue.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Step 3 -->
+              <div class="flex items-start space-x-3 group hover:bg-gray-50 p-2 rounded-lg transition-all duration-300">
+                <div class="flex-shrink-0 w-8 h-8 bg-blue-500 text-white rounded-full flex items-center justify-center font-bold text-sm group-hover:scale-110 transition-transform duration-300">
+                  3
+                </div>
+                <div class="flex-1">
+                  <h4 class="text-base font-semibold text-gray-900 mb-1">Choose Your Classes</h4>
+                  <p class="text-sm text-gray-600 leading-relaxed">
+                    For each selected date, choose the specific class type and time that works best for you.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-col sm:flex-row gap-3 justify-center">
+            <button onclick="startBookingProcess()" class="flex-1 sm:flex-none px-6 py-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white text-base font-semibold rounded-xl shadow-lg hover:from-blue-700 hover:to-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-500 focus:ring-opacity-50 transition-all duration-300 transform hover:scale-105">
+              <svg class="w-4 h-4 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+              </svg>
+              Start Booking Now
+            </button>
+            <button onclick="hideHowItWorksModal()" class="flex-1 sm:flex-none px-6 py-2 bg-gray-100 text-gray-700 text-base font-semibold rounded-xl hover:bg-gray-200 focus:outline-none focus:ring-4 focus:ring-gray-500 focus:ring-opacity-50 transition-all duration-300">
+              I'll Do This Later
+            </button>
+          </div>
+
+          <!-- Quick Help -->
+          <div class="mt-3 text-center">
+            <p class="text-xs text-gray-500">
+              Need help? Contact us at 
+              <a href="tel:682-702-2027" class="text-blue-600 hover:text-blue-800 font-medium">682-702-2027</a>
+            </p>
+          </div>
+        </div>
+
+        <!-- Close Button -->
+        <button onclick="hideHowItWorksModal()" class="absolute top-4 right-4 w-8 h-8 bg-white bg-opacity-20 hover:bg-opacity-30 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 z-50 cursor-pointer">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Success Modal for Private Credit Request -->
+  <div id="successModal" class="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+    <div class="relative bg-white rounded-2xl shadow-2xl max-w-md w-full transform transition-all duration-300 scale-95 opacity-0" id="successModalContent">
+      <!-- Success Icon and Content -->
+      <div class="p-8 text-center">
+        <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+          <svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+          </svg>
+        </div>
+        
+        <h3 class="text-2xl font-bold text-gray-900 mb-4">Request Submitted!</h3>
+        
+        <div class="space-y-3 text-gray-600 mb-8">
+          <p class="text-lg">Your private lesson request has been successfully submitted.</p>
+          <p class="text-sm">We'll review your request and notify you once it's approved.</p>
+        </div>
+        
+        <!-- Request Details Summary -->
+        <div class="bg-gray-50 rounded-xl p-4 mb-6 text-left">
+          <h4 class="font-semibold text-gray-800 mb-3 flex items-center">
+            <svg class="w-4 h-4 mr-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+            </svg>
+            Request Details
+          </h4>
+          <div class="space-y-2 text-sm">
+            <div class="flex justify-between">
+              <span class="text-gray-600">Coach:</span>
+              <span class="font-medium text-gray-800" id="successCoach">-</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-600">Date:</span>
+              <span class="font-medium text-gray-800" id="successDate">-</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-600">Time:</span>
+              <span class="font-medium text-gray-800" id="successTime">-</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-600">Location:</span>
+              <span class="font-medium text-gray-800" id="successLocation">-</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-600">Duration:</span>
+              <span class="font-medium text-gray-800" id="successDuration">-</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Credit Deduction Summary -->
+        <div id="creditDeductionSection" class="bg-blue-50 rounded-xl p-4 mb-6 text-left border border-blue-200">
+          <h4 class="font-semibold text-blue-800 mb-3 flex items-center">
+            <svg class="w-4 h-4 mr-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path>
+            </svg>
+            Credit Deduction
+          </h4>
+          <div class="space-y-2 text-sm">
+            <div class="flex justify-between">
+              <span class="text-blue-600">Credits Used:</span>
+              <span class="font-medium text-blue-800" id="successCreditsUsed">-</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-blue-600">Remaining Credits:</span>
+              <span class="font-medium text-blue-800" id="successRemainingCredits">-</span>
+            </div>
+          </div>
+        </div>
+        
+        <button onclick="closeSuccessModal()" class="w-full bg-gradient-to-r from-green-500 to-green-600 text-white font-semibold py-3 px-6 rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-200 transform hover:scale-105 shadow-lg">
+          Got it!
+        </button>
+      </div>
     </div>
   </div>
   

@@ -1,1724 +1,314 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tennis Academy Calendar</title>
-  
-  <!-- FullCalendar CSS -->
-  <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css" rel="stylesheet">
-  
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- Google Fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  
-  <!-- Custom CSS -->
-  <link rel="stylesheet" href="calendar.css">
-  <link rel="stylesheet" href="calendar-mobile.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Date & Time Picker</title>
+  <style>
+    :root {
+      --primary-color: #0c3c78;
+      --accent-color: #1252a8;
+      --bg-color: #f9fafb;
+      --text-color: #111827;
+      --border-color: #e5e7eb;
+      --selected-bg: #bfdbfe;
+      --hover-bg: #e0e7ff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      margin: 0;
+      padding: 2rem;
+    }
+
+    .picker-container {
+      max-width: 900px;
+      width: 100%;
+      margin: auto;
+      background: white;
+      border-radius: 0.75rem;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+      display: flex;
+      overflow: hidden;
+      height: 500px;
+    }
+
+    .calendar-view {
+      width: 70%;
+      padding: 1.5rem;
+      border-right: 1px solid var(--border-color);
+      overflow-y: auto;
+    }
+
+    .time-slots {
+      width: 30%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .date-display {
+      padding: 1.5rem;
+      font-size: 1.1rem;
+      font-weight: 600;
+      text-align: center;
+      border-bottom: 1px solid var(--border-color);
+      color: var(--primary-color);
+    }
+
+    .slots-container {
+      flex-grow: 1;
+      overflow-y: auto;
+      padding: 1rem 1.5rem;
+    }
+
+    .calendar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .calendar-header button {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 1rem;
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 0.5rem;
+      text-align: center;
+    }
+
+    .day-name,
+    .date-cell {
+      font-weight: 500;
+      padding: 0.5rem;
+      border-radius: 0.375rem;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .day-name {
+      opacity: 0.6;
+    }
+
+    .date-cell:hover {
+      background-color: var(--hover-bg);
+    }
+
+    .date-cell.selected {
+      background-color: var(--primary-color);
+      color: white;
+    }
+
+    .slots {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .slot {
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.375rem;
+      cursor: pointer;
+      transition: background 0.2s ease;
+      border: 1px solid var(--border-color);
+    }
+
+    .slot:hover {
+      background-color: var(--hover-bg);
+    }
+
+    .slot.selected {
+      background-color: var(--accent-color);
+      color: white;
+    }
+  </style>
 </head>
-<body class="calendar-container">
-
-  <!-- Mobile Header (hidden on desktop) -->
-      <div class="mobile-header">
-      <div class="header-content">
-        <h1 class="header-title">Calendar</h1>
-        <p class="header-subtitle">Tennis Academy</p>
-
-      </div>
-    </div>
-
-  <!-- Desktop Header (hidden on mobile) -->
-  <div class="desktop-header">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+<body>
+  <div class="picker-container">
+    <div class="calendar-view">
       <div class="calendar-header">
-        <div class="text-center mb-2">
-          <h1 class="text-3xl font-bold text-gray-900">Tennis Academy Calendar</h1>
-          <p class="text-gray-600">Manage and view all tennis classes and events</p>
+        <button id="prevMonth"><</button>
+        <span id="monthYear"></span>
+        <button id="nextMonth">></button>
+      </div>
+      <div class="calendar-grid" id="calendarGrid"></div>
+    </div>
 
-        </div>
+    <div class="time-slots">
+      <div class="date-display" id="dateDisplay">Select a date</div>
+      <div class="slots-container">
+        <div class="slots" id="timeSlots"></div>
       </div>
     </div>
   </div>
 
-  <!-- Main Content -->
-  <div class="mobile-content">
-    <!-- Calendar Card -->
-    <div class="calendar-card">
-      <div id="calendar-mobile"></div>
-    </div>
-
-    <!-- Today's Events Section -->
-    <div class="events-section" id="eventsSection" style="display: none;">
-      <div class="section-header">
-        <h2 class="section-title">Today's Events</h2>
-        <button class="close-events-btn" onclick="hideEventsSection()">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-      <div class="events-list" id="eventsList">
-        <!-- Events will be populated here -->
-      </div>
-    </div>
-  </div>
-
-  <!-- Desktop Content (hidden on mobile) -->
-  <div class="desktop-content">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div class="calendar-content">
-        <div id="calendar-desktop"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Floating Action Button (mobile only) -->
-  <button class="fab" onclick="openCreateClassModal()">
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-      <line x1="12" y1="5" x2="12" y2="19"></line>
-      <line x1="5" y1="12" x2="19" y2="12"></line>
-    </svg>
-  </button>
-
-
-
-  <!-- Event Details Modal -->
-  <div id="eventModal" class="modal">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h2>Class Details</h2>
-        <button onclick="closeEventModal()" class="modal-close-btn">
-          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-      <div class="modal-body">
-        <div id="eventDetails"></div>
-      </div>
-      <div class="modal-footer">
-        <button onclick="closeEventModal()" class="btn btn-secondary">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-          Close
-        </button>
-        <button onclick="editSelectedEvent()" class="btn btn-primary">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-            <path d="m18.5 2.5 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-          </svg>
-          Edit
-        </button>
-        <button onclick="deleteSelectedEvent()" class="btn btn-danger">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="3,6 5,6 21,6"></polyline>
-            <path d="m19,6v14a2,2 0 0,1 -2,2H7a2,2 0 0,1 -2,-2V6m3,0V4a2,2 0 0,1 2,-2h4a2,2 0 0,1 2,2v2"></path>
-            <line x1="10" y1="11" x2="10" y2="17"></line>
-            <line x1="14" y1="11" x2="14" y2="17"></line>
-          </svg>
-          Delete
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Enhanced Mobile Event Management Modal -->
-  <div id="mobileEventModal" class="mobile-modal">
-    <div class="modal-content">
-      <div class="event-management-header">
-        <h2 class="event-management-title">Event Management</h2>
-        <p class="event-management-date" id="modalDate"></p>
-        <button onclick="closeMobileEventModal()" class="modal-close-btn">
-          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-      <div class="event-list-container" id="mobileEventList">
-        <!-- Events will be populated here -->
-      </div>
-    </div>
-  </div>
-
-  <!-- Create/Edit Class Modal -->
-  <div id="createClassModal" class="modal">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h2 id="modalTitle">Create New Class</h2>
-        <button onclick="closeCreateClassModal()" class="modal-close-btn">
-          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-      <form id="classForm" class="modal-body">
-        <div class="form-grid">
-          <div class="form-group">
-            <label class="form-label required">Class Type</label>
-            <select id="classType" class="form-select" required>
-              <option value="">Select class type</option>
-              <option value="Private Lessons">Private Lessons</option>
-              <option value="High Performance">High Performance</option>
-              <option value="Adult Clinics">Adult Clinics</option>
-              <option value="Red Ball">Red Ball</option>
-            </select>
-          </div>
-          
-          <div class="form-group">
-            <label class="form-label">Coaches (optional)</label>
-            <div class="coach-selection-container">
-              <div class="coach-checkboxes" id="coachCheckboxes">
-                <!-- Coach checkboxes will be populated here -->
-              </div>
-              <div class="mt-2">
-                <button type="button" onclick="selectAllCoaches()" class="text-sm text-blue-600 hover:text-blue-800">Select All</button>
-                <button type="button" onclick="clearAllCoaches()" class="text-sm text-gray-600 hover:text-gray-800 ml-2">Clear All</button>
-              </div>
-            </div>
-          </div>
-          
-          <div class="form-group">
-            <label class="form-label required">Date</label>
-            <input type="date" id="classDate" class="form-input" required>
-            <div class="mt-2">
-              <label class="flex items-center">
-                <input type="checkbox" id="multiDayEvent" class="mr-2 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-                <span class="text-sm text-gray-600">Create this event for multiple days</span>
-              </label>
-            </div>
-          </div>
-          
-          <div class="form-group" id="multiDayOptions" style="display: none;">
-            <label class="form-label">Select Additional Days</label>
-            <div class="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto p-3 border border-gray-200 rounded-lg">
-              <!-- Days will be populated dynamically -->
-            </div>
-          </div>
-          
-          <div class="form-group">
-            <label class="form-label required">Start Time</label>
-            <div class="time-picker-container">
-              <select id="startHour" class="time-select" required>
-                <option value="">Hour</option>
-                <option value="00">12 AM</option>
-                <option value="01">1 AM</option>
-                <option value="02">2 AM</option>
-                <option value="03">3 AM</option>
-                <option value="04">4 AM</option>
-                <option value="05">5 AM</option>
-                <option value="06">6 AM</option>
-                <option value="07">7 AM</option>
-                <option value="08">8 AM</option>
-                <option value="09">9 AM</option>
-                <option value="10">10 AM</option>
-                <option value="11">11 AM</option>
-                <option value="12">12 PM</option>
-                <option value="13">1 PM</option>
-                <option value="14">2 PM</option>
-                <option value="15">3 PM</option>
-                <option value="16">4 PM</option>
-                <option value="17">5 PM</option>
-                <option value="18">6 PM</option>
-                <option value="19">7 PM</option>
-                <option value="20">8 PM</option>
-                <option value="21">9 PM</option>
-                <option value="22">10 PM</option>
-                <option value="23">11 PM</option>
-              </select>
-              <span class="time-separator">:</span>
-              <select id="startMinute" class="time-select" required>
-                <option value="">Min</option>
-                <option value="00">00</option>
-                <option value="15">15</option>
-                <option value="30">30</option>
-                <option value="45">45</option>
-              </select>
-            </div>
-          </div>
-          
-          <div class="form-group">
-            <label class="form-label required">End Time</label>
-            <div class="time-picker-container">
-              <select id="endHour" class="time-select" required>
-                <option value="">Hour</option>
-                <option value="00">12 AM</option>
-                <option value="01">1 AM</option>
-                <option value="02">2 AM</option>
-                <option value="03">3 AM</option>
-                <option value="04">4 AM</option>
-                <option value="05">5 AM</option>
-                <option value="06">6 AM</option>
-                <option value="07">7 AM</option>
-                <option value="08">8 AM</option>
-                <option value="09">9 AM</option>
-                <option value="10">10 AM</option>
-                <option value="11">11 AM</option>
-                <option value="12">12 PM</option>
-                <option value="13">1 PM</option>
-                <option value="14">2 PM</option>
-                <option value="15">3 PM</option>
-                <option value="16">4 PM</option>
-                <option value="17">5 PM</option>
-                <option value="18">6 PM</option>
-                <option value="19">7 PM</option>
-                <option value="20">8 PM</option>
-                <option value="21">9 PM</option>
-                <option value="22">10 PM</option>
-                <option value="23">11 PM</option>
-              </select>
-              <span class="time-separator">:</span>
-              <select id="endMinute" class="time-select" required>
-                <option value="">Min</option>
-                <option value="00">00</option>
-                <option value="15">15</option>
-                <option value="30">30</option>
-                <option value="45">45</option>
-              </select>
-            </div>
-          </div>
-          
-          <div class="form-group">
-            <label class="form-label">Location (optional)</label>
-            <input type="text" id="location" class="form-input" placeholder="e.g., Court 1, Main Courts, etc.">
-          </div>
-          
-          <div class="form-group">
-            <label class="form-label">Attendee Limit (optional)</label>
-            <input type="number" id="attendeeLimit" class="form-input" placeholder="e.g., 8" min="1" max="100">
-            <div class="text-sm text-gray-500 mt-1">Leave empty for no limit</div>
-          </div>
-          
-          <div class="form-group form-grid-full">
-            <label class="form-label">Students (optional)</label>
-            <input type="text" id="students" class="form-input" placeholder="Enter student names separated by commas">
-          </div>
-          
-          <div class="form-group form-grid-full">
-            <label class="form-label">Notes (optional)</label>
-            <textarea id="notes" class="form-textarea" rows="4" placeholder="Additional notes about the class"></textarea>
-          </div>
-        </div>
-      </form>
-      <div class="modal-footer">
-        <button type="button" onclick="closeCreateClassModal()" class="btn btn-secondary">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-          Cancel
-        </button>
-        <button type="submit" form="classForm" class="btn btn-success">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20 6L9 17l-5-5"></path>
-          </svg>
-          Save Class
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- FullCalendar JS -->
-  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
-  
-  <!-- Custom JavaScript -->
   <script>
-    // Global variables
-    let calendar;
-    let mobileCalendar;
-    let coaches = [];
-    let selectedEvent = null;
-    let isEditMode = false;
-    let editingEventId = null; // Store the event ID separately for editing
+    const monthYear = document.getElementById('monthYear');
+    const calendarGrid = document.getElementById('calendarGrid');
+    const timeSlotsContainer = document.getElementById('timeSlots');
+    const dateDisplay = document.getElementById('dateDisplay');
 
-    // Global variables for storing live data
-    let classes = [];
+    let currentDate = new Date();
+    let selectedDate = null;
+    let selectedTime = null;
 
-    // Initialize the application
-    document.addEventListener('DOMContentLoaded', function() {
-      initializeCalendars();
-      
-      // Load data after calendars are initialized
-      setTimeout(() => {
-        loadCoaches();
-        loadClasses();
-      }, 100);
-      
-      // Add multi-day event listener
-      document.getElementById('multiDayEvent').addEventListener('change', function() {
-        const multiDayOptions = document.getElementById('multiDayOptions');
-        if (this.checked) {
-          populateMultiDayOptions();
-          multiDayOptions.style.display = 'block';
-        } else {
-          multiDayOptions.style.display = 'none';
+    const daysOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const months = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+
+    function renderCalendar(date) {
+      const year = date.getFullYear();
+      const month = date.getMonth();
+
+      monthYear.textContent = `${months[month]} ${year}`;
+
+      calendarGrid.innerHTML = '';
+
+      // Day names
+      ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach(day => {
+        const cell = document.createElement('div');
+        cell.className = 'day-name';
+        cell.textContent = day;
+        calendarGrid.appendChild(cell);
+      });
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const lastDate = new Date(year, month + 1, 0).getDate();
+
+      for (let i = 0; i < firstDay; i++) {
+        const emptyCell = document.createElement('div');
+        calendarGrid.appendChild(emptyCell);
+      }
+
+      for (let i = 1; i <= lastDate; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'date-cell';
+        cell.textContent = i;
+        const fullDate = new Date(year, month, i);
+        if (selectedDate && fullDate.getTime() === selectedDate.getTime()) {
+          cell.classList.add('selected');
+        }
+        cell.addEventListener('click', () => selectDate(fullDate));
+        calendarGrid.appendChild(cell);
+      }
+    }
+
+    function selectDate(date) {
+      selectedDate = date;
+      selectedTime = null;
+      renderCalendar(currentDate);
+      renderTimeSlots();
+      highlightSelectedDate();
+      updateDateDisplay();
+    }
+
+    function highlightSelectedDate() {
+      const cells = document.querySelectorAll('.date-cell');
+      cells.forEach(cell => {
+        const day = parseInt(cell.textContent);
+        const date = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);
+        if (selectedDate && date.getTime() === selectedDate.getTime()) {
+          cell.classList.add('selected');
         }
       });
-      
-      // Refresh data every 30 seconds to keep calendar up to date
-      setInterval(() => {
-        loadClasses();
-      }, 30000);
-    });
-
-    // Initialize FullCalendar for both mobile and desktop
-    function initializeCalendars() {
-      // Initialize desktop calendar
-      const desktopCalendarEl = document.getElementById('calendar-desktop');
-      if (desktopCalendarEl) {
-        calendar = new FullCalendar.Calendar(desktopCalendarEl, {
-          initialView: 'dayGridMonth',
-          headerToolbar: {
-            left: 'prev,next today',
-            center: 'title',
-            right: ''
-          },
-          height: 'auto',
-          selectable: true,
-          selectMirror: true,
-          dayMaxEvents: true,
-          weekends: true,
-          eventDisplay: 'block', // Ensure events are visible
-          displayEventTime: false, // Don't show event times in title
-          displayEventEnd: false, // Don't show end times in title
-          dayMaxEventContent: true, // Show full event content
-          eventTimeFormat: {
-            hour: 'numeric',
-            minute: '2-digit',
-            meridiem: 'short'
-          },
-          // eventContent: function(arg) {
-          //   console.log('Rendering event:', arg.event.title, 'with class:', arg.event.classNames);
-          //   console.log('Event element:', arg.el);
-          //   
-          //   // Force the text to be visible with inline styles
-          //   return {
-          //     html: `
-          //       <div style="background: #dc2626; color: white !important; padding: 6px; border-radius: 4px; display: block !important; min-height: 20px; text-align: center; font-weight: bold; font-size: 12px; line-height: 1.2; position: relative; z-index: 10; box-shadow: 0 2px 4px rgba(0,0,0,0.2); visibility: visible !important; opacity: 1 !important;">
-          //         ${arg.event.title}
-          //       </div>
-          //     `
-          //   };
-          // },
-          events: [], // Events will be loaded dynamically from API
-          select: function(info) {
-            // Store selected dates for multi-day event creation
-            window.selectedDates = info.startStr;
-            openCreateClassModal(info.startStr);
-          },
-          eventClick: function(info) {
-            showEventDetails(info.event);
-          },
-          dateClick: function(info) {
-            openCreateClassModal(info.dateStr);
-          },
-          eventDidMount: function(info) {
-            // Add tooltip
-            const event = info.event;
-            const coachName = event.extendedProps.coachName || 'No coach assigned';
-            const tooltip = `${event.title}\nCoach: ${coachName}`;
-            info.el.title = tooltip;
-            
-            // Force set the text content
-            console.log('Event mounted:', event.title);
-            console.log('Event element:', info.el);
-            
-            // Clear any existing content and set the title
-            info.el.innerHTML = `
-              <div style="background: #dc2626; color: white !important; padding: 6px; border-radius: 4px; display: block !important; min-height: 20px; text-align: center; font-weight: bold; font-size: 12px; line-height: 1.2; position: relative; z-index: 10; box-shadow: 0 2px 4px rgba(0,0,0,0.2); visibility: visible !important; opacity: 1 !important;">
-                ${event.title}
-              </div>
-            `;
-          },
-          dayCellDidMount: function(info) {
-            // Add custom styling for past dates
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            const cellDate = info.date;
-            cellDate.setHours(0, 0, 0, 0);
-            
-            if (cellDate < today) {
-              info.el.classList.add('fc-day-past');
-            }
-          }
-        });
-        
-        calendar.render();
-      }
-
-      // Initialize mobile calendar
-      const mobileCalendarEl = document.getElementById('calendar-mobile');
-      if (mobileCalendarEl) {
-        mobileCalendar = new FullCalendar.Calendar(mobileCalendarEl, {
-          initialView: 'dayGridMonth',
-          headerToolbar: {
-            left: 'prev,next',
-            center: 'title',
-            right: 'today'
-          },
-          height: 'auto',
-          selectable: true,
-          selectMirror: true,
-          dayMaxEvents: 3,
-          weekends: true,
-          eventDisplay: 'block', // Show full events on mobile
-          displayEventTime: false, // Don't show event times in title
-          displayEventEnd: false, // Don't show end times in title
-          dayMaxEventContent: true, // Show full event content
-          eventTimeFormat: {
-            hour: 'numeric',
-            minute: '2-digit',
-            meridiem: 'short'
-          },
-          eventContent: function(arg) {
-            console.log('Rendering mobile event:', arg.event.title);
-            return {
-              html: `<span style="color: white !important; font-weight: bold;">${arg.event.title}</span>`
-            };
-          },
-          events: [], // Events will be loaded dynamically from API
-          select: function(info) {
-            selectedDate = info.startStr;
-            openCreateClassModal(info.startStr);
-          },
-          eventClick: function(info) {
-            showEventDetails(info.event);
-          },
-          dateClick: function(info) {
-            const dateStr = info.dateStr;
-            const events = mobileCalendar.getEvents().filter(event => {
-              const eventDate = event.start.toISOString().split('T')[0];
-              return eventDate === dateStr;
-            });
-            
-            if (events.length > 0) {
-              showMobileEventModal(dateStr);
-            }
-          },
-          eventDidMount: function(info) {
-            // Add tooltip
-            const event = info.event;
-            const coachName = event.extendedProps.coachName || 'No coach assigned';
-            const tooltip = `${event.title}\nCoach: ${coachName}`;
-            info.el.title = tooltip;
-            
-            // Force set the text content for mobile
-            console.log('Mobile event mounted:', event.title);
-            console.log('Mobile event element:', info.el);
-            
-            // Clear any existing content and set the title
-            info.el.innerHTML = `
-              <div style="background: #dc2626; color: white !important; padding: 6px; border-radius: 4px; display: block !important; min-height: 20px; text-align: center; font-weight: bold; font-size: 12px; line-height: 1.2; position: relative; z-index: 10; box-shadow: 0 2px 4px rgba(0,0,0,0.2); visibility: visible !important; opacity: 1 !important;">
-                ${event.title}
-              </div>
-            `;
-          },
-          dayCellDidMount: function(info) {
-            // Add custom styling for past dates
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            const cellDate = info.date;
-            cellDate.setHours(0, 0, 0, 0);
-            
-            if (cellDate < today) {
-              info.el.classList.add('fc-day-past');
-            }
-          }
-        });
-        
-        mobileCalendar.render();
-      }
     }
 
-    // Show events for a specific date
-    function showEventsForDate(dateStr) {
-      const events = calendar.getEvents().filter(event => {
-        const eventDate = event.start.toISOString().split('T')[0];
-        return eventDate === dateStr;
-      });
+    function generateTimeSlots() {
+      const startHour = 9;
+      const endHour = 17;
+      const interval = 30;
+      const slots = [];
 
-      const eventsList = document.getElementById('eventsList');
-      const eventsSection = document.getElementById('eventsSection');
-      
-      if (events.length > 0) {
-        eventsList.innerHTML = events.map(event => {
-          const status = getEventStatus(event);
-          const timeRange = `${formatTime(event.start)} - ${formatTime(event.end)}`;
-          
-          return `
-            <div class="event-item" onclick="showEventDetails(${event.id})">
-              <div class="event-item-header">
-                <div class="event-name">${event.title}</div>
-                <div class="event-status ${status.class}">${status.text}</div>
-              </div>
-              <div class="event-time">${timeRange}</div>
-              <div class="event-coach">${event.extendedProps.coachName || 'No coach assigned'}</div>
-            </div>
-          `;
-        }).join('');
-        
-        eventsSection.style.display = 'block';
-        setTimeout(() => {
-          eventsSection.scrollIntoView({ behavior: 'smooth' });
-        }, 100);
-      } else {
-        openCreateClassModal(dateStr);
-      }
-    }
-
-    // Get event status
-    function getEventStatus(event) {
-      const now = new Date();
-      const eventStart = new Date(event.start);
-      const eventEnd = new Date(event.end);
-      
-      if (now < eventStart) {
-        return { text: 'Upcoming', class: 'status-upcoming' };
-      } else if (now >= eventStart && now <= eventEnd) {
-        return { text: 'In Progress', class: 'status-in-progress' };
-      } else {
-        return { text: 'Done', class: 'status-done' };
-      }
-    }
-
-    // Hide events section
-    function hideEventsSection() {
-      document.getElementById('eventsSection').style.display = 'none';
-    }
-
-    // Load coaches from API
-    async function loadCoaches() {
-      try {
-        const response = await fetch('/api/coaches');
-        if (response.ok) {
-          coaches = await response.json();
-          // Store coaches globally for reference
-          window.coaches = coaches;
-          populateCoachCheckboxes();
-        } else {
-          console.error('Failed to load coaches:', response.status, response.statusText);
-          // Create default coaches if API fails
-          coaches = [
-            { id: 1, full_name: 'Coach 1' },
-            { id: 2, full_name: 'Coach 2' },
-            { id: 3, full_name: 'Coach 3' },
-            { id: 4, full_name: 'Coach 4' },
-            { id: 5, full_name: 'Coach 5' }
-          ];
-          window.coaches = coaches;
-          populateCoachCheckboxes();
-        }
-      } catch (error) {
-        console.error('Error loading coaches:', error);
-        // Create default coaches if API fails
-        coaches = [
-          { id: 1, full_name: 'Coach 1' },
-          { id: 2, full_name: 'Coach 2' },
-          { id: 3, full_name: 'Coach 3' },
-          { id: 4, full_name: 'Coach 4' },
-          { id: 5, full_name: 'Coach 5' }
-        ];
-        window.coaches = coaches;
-        populateCoachCheckboxes();
-      }
-    }
-
-    // Populate coach checkboxes
-    function populateCoachCheckboxes() {
-      const container = document.getElementById('coachCheckboxes');
-      container.innerHTML = '';
-      
-      coaches.forEach(coach => {
-        const checkboxItem = document.createElement('div');
-        checkboxItem.className = 'coach-checkbox-item';
-        checkboxItem.innerHTML = `
-          <input type="checkbox" id="coach_${coach.id}" value="${coach.id}" class="coach-checkbox">
-          <label for="coach_${coach.id}">${coach.full_name}</label>
-        `;
-        container.appendChild(checkboxItem);
-      });
-    }
-    
-    // Get selected coach IDs
-    function getSelectedCoachIds() {
-      const checkboxes = document.querySelectorAll('.coach-checkbox:checked');
-      return Array.from(checkboxes).map(cb => parseInt(cb.value));
-    }
-    
-    // Select all coaches
-    function selectAllCoaches() {
-      document.querySelectorAll('.coach-checkbox').forEach(cb => {
-        cb.checked = true;
-      });
-    }
-    
-    // Clear all coaches
-    function clearAllCoaches() {
-      document.querySelectorAll('.coach-checkbox').forEach(cb => {
-        cb.checked = false;
-      });
-    }
-
-    // Load classes from API
-    async function loadClasses() {
-      try {
-        console.log('Loading classes from API...');
-        showNotification('Loading classes...', 'info');
-        
-        const response = await fetch('/api/classes');
-        console.log('API response status:', response.status);
-        
-        if (response.ok) {
-          const classes = await response.json();
-          console.log('Received classes from API:', classes);
-          console.log('Sample class data:', classes[0]);
-          if (classes[0]) {
-            console.log('First class type:', classes[0].type);
-            console.log('First class date:', classes[0].date);
-            console.log('First class start_time:', classes[0].start_time);
-            console.log('First class location:', classes[0].location);
-          }
-          displayClasses(classes);
-          showNotification(`Loaded ${classes.length} classes`, 'success');
-        } else {
-          console.error('Failed to load classes');
-          // Add some test data for debugging
-          const testClasses = [
-            {
-              id: 999,
-              type: 'Test High Performance',
-              date: new Date().toISOString().split('T')[0],
-              start_time: '10:00:00',
-              end_time: '12:00:00',
-              coach_ids: [1],
-              students: 'Test Students',
-              notes: 'Test event for debugging'
-            }
-          ];
-          displayClasses(testClasses);
-          showNotification('Using test data - API failed', 'warning');
-        }
-      } catch (error) {
-        console.error('Error loading classes:', error);
-        // Add some test data for debugging
-        const testClasses = [
-          {
-            id: 999,
-            type: 'Test High Performance',
-            date: new Date().toISOString().split('T')[0],
-            start_time: '10:00:00',
-            end_time: '12:00:00',
-            coach_ids: [1],
-            students: 'Test Students',
-            notes: 'Test event for debugging'
-          }
-        ];
-        displayClasses(testClasses);
-        showNotification('Using test data - API error', 'warning');
-      }
-    }
-    
-    // Manual refresh function
-    function refreshCalendar() {
-      loadClasses();
-      loadCoaches();
-    }
-    
-    // Navigate to specific month
-    function navigateToMonth(dateStr) {
-      if (calendar) {
-        calendar.gotoDate(dateStr);
-        console.log('Navigated to:', dateStr);
-      }
-      if (mobileCalendar) {
-        mobileCalendar.gotoDate(dateStr);
-        console.log('Navigated mobile to:', dateStr);
-      }
-    }
-
-    // Display classes in calendar
-    function displayClasses(classes) {
-      console.log('Displaying classes:', classes);
-      
-      // Store classes globally for reference
-      window.classes = classes;
-      
-      const events = classes.map(cls => {
-        // Parse the date properly - handle UTC dates
-        let dateStr = cls.date;
-        console.log('Original date from API:', cls.date);
-        if (dateStr.includes('T')) {
-          // If it's an ISO string, extract just the date part to avoid timezone issues
-          dateStr = dateStr.split('T')[0];
-          console.log('Extracted date part:', dateStr);
-        }
-        
-        const event = {
-          id: cls.id,
-          title: cls.type,
-          start: `${dateStr}T${cls.start_time}`,
-          end: `${dateStr}T${cls.end_time}`,
-          className: getEventClassName(cls.type),
-          extendedProps: {
-            coachIds: cls.coach_ids,
-            coachName: getCoachNames(cls.coach_ids),
-            location: cls.location,
-            students: cls.students,
-            notes: cls.notes
-          }
-        };
-        
-        console.log('Created event:', event);
-        console.log('Event title:', event.title);
-        console.log('Event start:', event.start);
-        console.log('Event className:', event.className);
-        return event;
-      });
-      
-      console.log('All events to add:', events);
-      
-      // Test: Log first few events to see their structure
-      if (events.length > 0) {
-        console.log('Sample event structure:', events[0]);
-        console.log('Event start date:', events[0].start);
-        console.log('Event end date:', events[0].end);
-        
-        // Check if events are in the current month
-        const currentDate = new Date();
-        const currentMonth = currentDate.getMonth();
-        const currentYear = currentDate.getFullYear();
-        
-        events.forEach((event, index) => {
-          const eventDate = new Date(event.start);
-          const eventMonth = eventDate.getMonth();
-          const eventYear = eventDate.getFullYear();
-          console.log(`Event ${index}: ${event.title} on ${eventDate.toISOString().split('T')[0]} (Month: ${eventMonth}, Year: ${eventYear})`);
-          console.log(`Is in current month: ${eventMonth === currentMonth && eventYear === currentYear}`);
-        });
-      }
-      
-      // Update desktop calendar
-      if (calendar) {
-        console.log('Updating desktop calendar with', events.length, 'events');
-        calendar.removeAllEvents();
-        calendar.addEventSource(events);
-        
-        // Force calendar to re-render
-        calendar.render();
-        
-        // Log current calendar view
-        console.log('Calendar current date:', calendar.getDate());
-        console.log('Calendar view type:', calendar.view.type);
-        
-
-        
-        // Navigate to August 2025 where there are many events
-        calendar.gotoDate('2025-08-01');
-        console.log('Navigated to August 2025');
-        
-        // Check if events are actually rendered
-        setTimeout(() => {
-          const renderedEvents = calendar.getEvents();
-          console.log('Calendar now has', renderedEvents.length, 'events rendered');
-          renderedEvents.forEach(event => {
-            console.log('Rendered event:', event.title, 'on', event.start.toISOString().split('T')[0]);
-            console.log('Event element:', event.el);
-            console.log('Event visible:', event.el ? event.el.style.display !== 'none' : 'No element');
-          });
-          
-          // Also check if any events are visible in the DOM
-          const eventElements = document.querySelectorAll('.fc-event');
-          console.log('Found', eventElements.length, 'event elements in DOM');
-          eventElements.forEach((el, index) => {
-            console.log(`Event element ${index}:`, el.textContent, 'visible:', el.style.display !== 'none');
-          });
-        }, 100);
-        
-        // FullCalendar will handle event rendering naturally
-      } else {
-        console.error('Desktop calendar not initialized');
-      }
-      
-      // Update mobile calendar
-      if (mobileCalendar) {
-        console.log('Updating mobile calendar with', events.length, 'events');
-        mobileCalendar.removeAllEvents();
-        mobileCalendar.addEventSource(events);
-        
-        // Force mobile calendar to re-render
-        mobileCalendar.render();
-        
-
-        
-        // Navigate to August 2025 where there are many events
-        mobileCalendar.gotoDate('2025-08-01');
-        console.log('Navigated mobile calendar to August 2025');
-        
-        // FullCalendar will handle mobile event rendering naturally
-      } else {
-        console.error('Mobile calendar not initialized');
-      }
-    }
-
-    // Get event CSS class based on type
-    function getEventClassName(type) {
-      switch (type) {
-        case 'High Performance':
-          return 'event-high-performance';
-        case 'Private Lesson':
-          return 'event-private-lesson';
-        case 'Private Lessons':
-          return 'event-private-lesson';
-        case 'Adult Clinics':
-          return 'event-adult-clinic';
-        case 'Red Ball':
-          return 'event-red-ball';
-        default:
-          return 'event-high-performance'; // Default to high performance styling
-      }
-    }
-
-    // Get coach names by IDs
-    function getCoachNames(coachIds) {
-      if (!coachIds || coachIds.length === 0) return 'No coach assigned';
-      
-      try {
-        const ids = Array.isArray(coachIds) ? coachIds : JSON.parse(coachIds);
-        const coachNames = ids.map(id => {
-          const coach = coaches.find(c => c.id === id);
-          return coach ? coach.full_name : `Coach ${id}`;
-        });
-        return coachNames.join(', ');
-      } catch (e) {
-        return 'Invalid coach data';
-      }
-    }
-
-
-
-    // Show event details modal
-    function showEventDetails(event) {
-      selectedEvent = event;
-      const modal = document.getElementById('eventModal');
-      const details = document.getElementById('eventDetails');
-      
-      const coachName = event.extendedProps.coachName || 'No coach assigned';
-      const location = event.extendedProps.location || 'No location specified';
-      const students = event.extendedProps.students || 'No students assigned';
-      const notes = event.extendedProps.notes || 'No notes';
-      const eventDate = new Date(event.start).toLocaleDateString('en-US', {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-      });
-      
-      details.innerHTML = `
-        <div class="event-details-container">
-          <div class="event-main-info">
-            <div class="event-type-badge ${getEventClassName(event.title)}">
-              ${event.title}
-            </div>
-            <div class="event-date">${eventDate}</div>
-            <div class="event-time-range">
-              ${formatTime(event.start)} - ${formatTime(event.end)}
-            </div>
-          </div>
-          
-          <div class="event-details-grid">
-            <div class="detail-item">
-              <div class="detail-label">
-                Coach
-              </div>
-              <div class="detail-value">${coachName}</div>
-            </div>
-            
-            <div class="detail-item">
-              <div class="detail-label">
-                Location
-              </div>
-              <div class="detail-value">${location}</div>
-            </div>
-            
-            <div class="detail-item">
-              <div class="detail-label">
-                Students
-              </div>
-              <div class="detail-value">${students}</div>
-            </div>
-            
-            <div class="detail-item detail-item-full">
-              <div class="detail-label">
-                Notes
-              </div>
-              <div class="detail-value">${notes}</div>
-            </div>
-          </div>
-        </div>
-      `;
-      
-      modal.style.display = 'flex';
-      modal.style.alignItems = 'center';
-      modal.style.justifyContent = 'center';
-      modal.style.position = 'fixed';
-      modal.style.top = '0';
-      modal.style.left = '0';
-      modal.style.right = '0';
-      modal.style.bottom = '0';
-      modal.style.zIndex = '9999';
-      modal.style.backgroundColor = 'rgba(0, 0, 0, 0.6)';
-      modal.style.backdropFilter = 'blur(8px)';
-    }
-
-    // Format time for display
-    function formatTime(date) {
-      return new Date(date).toLocaleTimeString('en-US', {
-        hour: 'numeric',
-        minute: '2-digit',
-        hour12: true
-      });
-    }
-
-    // Open create class modal
-    function openCreateClassModal(date = null) {
-      isEditMode = false;
-      document.getElementById('modalTitle').textContent = 'Create New Class';
-      document.getElementById('classForm').reset();
-      
-      // Explicitly clear the location field
-      document.getElementById('location').value = '';
-      document.getElementById('attendeeLimit').value = '';
-      
-      if (date) {
-        document.getElementById('classDate').value = date;
-      } else {
-        document.getElementById('classDate').value = new Date().toISOString().split('T')[0];
-      }
-      
-      // Reset multi-day options
-      document.getElementById('multiDayOptions').style.display = 'none';
-      document.getElementById('multiDayEvent').checked = false;
-      
-      const modal = document.getElementById('createClassModal');
-      modal.style.display = 'flex';
-      modal.style.alignItems = 'center';
-      modal.style.justifyContent = 'center';
-      modal.style.position = 'fixed';
-      modal.style.top = '0';
-      modal.style.left = '0';
-      modal.style.right = '0';
-      modal.style.bottom = '0';
-      modal.style.zIndex = '9999';
-    }
-
-    // Close create class modal
-    function closeCreateClassModal() {
-      const modal = document.getElementById('createClassModal');
-      modal.style.display = 'none';
-      // Reset modal styles
-      modal.style.alignItems = '';
-      modal.style.justifyContent = '';
-      modal.style.position = '';
-      modal.style.top = '';
-      modal.style.left = '';
-      modal.style.right = '';
-      modal.style.bottom = '';
-      modal.style.zIndex = '';
-      // Reset all edit-related variables
-      selectedEvent = null;
-      editingEventId = null;
-      isEditMode = false;
-    }
-
-    // Close event modal
-    function closeEventModal() {
-      const modal = document.getElementById('eventModal');
-      modal.style.display = 'none';
-      // Reset modal styles
-      modal.style.alignItems = '';
-      modal.style.justifyContent = '';
-      modal.style.position = '';
-      modal.style.top = '';
-      modal.style.left = '';
-      modal.style.right = '';
-      modal.style.bottom = '';
-      modal.style.zIndex = '';
-      selectedEvent = null;
-    }
-
-    // Enhanced Mobile Event Management Functions
-    function showMobileEventModal(dateStr) {
-      const events = mobileCalendar.getEvents().filter(event => {
-        const eventDate = event.start.toISOString().split('T')[0];
-        return eventDate === dateStr;
-      });
-      
-      if (events.length === 0) return;
-      
-      // Format date for display
-      const date = new Date(dateStr);
-      const formattedDate = date.toLocaleDateString('en-US', { 
-        weekday: 'long', 
-        year: 'numeric', 
-        month: 'long', 
-        day: 'numeric' 
-      });
-      
-      document.getElementById('modalDate').textContent = formattedDate;
-      
-      // Populate events list
-      const eventListContainer = document.getElementById('mobileEventList');
-      eventListContainer.innerHTML = '';
-      
-      events.forEach(event => {
-        const eventElement = createMobileEventElement(event);
-        eventListContainer.appendChild(eventElement);
-      });
-      
-      document.getElementById('mobileEventModal').style.display = 'block';
-    }
-
-    function createMobileEventElement(event) {
-      const eventDiv = document.createElement('div');
-      eventDiv.className = 'event-item-enhanced';
-      
-      // Get event type for indicator
-      const eventType = getEventType(event.title);
-      
-      const startTime = new Date(event.start).toTimeString().slice(0, 5);
-      const endTime = new Date(event.end).toTimeString().slice(0, 5);
-      
-      eventDiv.innerHTML = `
-        <div class="event-type-indicator event-type-${eventType}"></div>
-        <div class="event-item-header-enhanced">
-          <h3 class="event-title-enhanced">${event.title}</h3>
-          <span class="event-time-enhanced">${startTime} - ${endTime}</span>
-        </div>
-        <div class="event-details-enhanced">
-          <div class="event-detail-row">
-            <span class="event-detail-label">Coach:</span>
-            <span class="event-detail-value">${event.extendedProps.coachName || 'Not assigned'}</span>
-          </div>
-          <div class="event-detail-row">
-            <span class="event-detail-label">Location:</span>
-            <span class="event-detail-value">${event.extendedProps.location || 'Not specified'}</span>
-          </div>
-          <div class="event-detail-row">
-            <span class="event-detail-label">Students:</span>
-            <span class="event-detail-value">${event.extendedProps.students || 'Not specified'}</span>
-          </div>
-          <div class="event-detail-row">
-            <span class="event-detail-label">Notes:</span>
-            <span class="event-detail-value">${event.extendedProps.notes || 'No notes'}</span>
-          </div>
-        </div>
-        <div class="event-actions-enhanced">
-          <button class="action-btn action-btn-edit" onclick="editMobileEvent('${event.id}')">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-              <path d="m18.5 2.5 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-            </svg>
-            Edit
-          </button>
-          <button class="action-btn action-btn-delete" onclick="deleteMobileEvent('${event.id}')">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="3,6 5,6 21,6"></polyline>
-              <path d="m19,6v14a2,2 0 0,1 -2,2H7a2,2 0 0,1 -2,-2V6m3,0V4a2,2 0 0,1 2,-2h4a2,2 0 0,1 2,2v2"></path>
-              <line x1="10" y1="11" x2="10" y2="17"></line>
-              <line x1="14" y1="11" x2="14" y2="17"></line>
-            </svg>
-            Delete
-          </button>
-        </div>
-      `;
-      
-      return eventDiv;
-    }
-
-    function getEventType(title) {
-      const types = {
-        'Private Lessons': 'private',
-        'High Performance': 'high-performance',
-        'Adult Clinics': 'adult-clinic',
-        'Red Ball': 'red-ball'
-      };
-      return types[title] || 'private';
-    }
-
-    function editMobileEvent(eventId) {
-      const event = mobileCalendar.getEventById(eventId);
-      if (!event) return;
-      
-      selectedEvent = event;
-      isEditMode = true;
-      document.getElementById('modalTitle').textContent = 'Edit Class';
-      
-      // Populate form with event data
-      document.getElementById('classType').value = event.title;
-      document.getElementById('classDate').value = event.start.toISOString().split('T')[0];
-      
-      // Set time picker values
-      const startTime = new Date(event.start).toTimeString().slice(0, 5);
-      const endTime = new Date(event.end).toTimeString().slice(0, 5);
-      
-      const [startHour, startMinute] = startTime.split(':');
-      const [endHour, endMinute] = endTime.split(':');
-      
-      document.getElementById('startHour').value = startHour;
-      document.getElementById('startMinute').value = startMinute;
-      document.getElementById('endHour').value = endHour;
-      document.getElementById('endMinute').value = endMinute;
-      
-      document.getElementById('location').value = event.extendedProps.location || '';
-      document.getElementById('attendeeLimit').value = event.extendedProps.attendee_limit || '';
-      document.getElementById('students').value = event.extendedProps.students || '';
-      document.getElementById('notes').value = event.extendedProps.notes || '';
-      
-      closeMobileEventModal();
-      document.getElementById('createClassModal').style.display = 'block';
-    }
-
-    async function deleteMobileEvent(eventId) {
-      const event = mobileCalendar.getEventById(eventId);
-      if (!event) return;
-      
-      if (confirm('Are you sure you want to delete this class?')) {
-        try {
-          const response = await fetch(`/api/classes/${eventId}`, {
-            method: 'DELETE'
-          });
-          
-          if (response.ok) {
-            event.remove();
-            closeMobileEventModal();
-            showNotification('Class deleted successfully', 'success');
-          } else {
-            throw new Error('Failed to delete class');
-          }
-        } catch (error) {
-          console.error('Error deleting class:', error);
-          showNotification('Failed to delete class', 'error');
+      for (let hour = startHour; hour < endHour; hour++) {
+        for (let min = 0; min < 60; min += interval) {
+          const time = new Date();
+          time.setHours(hour, min, 0, 0);
+          slots.push(time);
         }
       }
+
+      return slots;
     }
 
-    function closeMobileEventModal() {
-      document.getElementById('mobileEventModal').style.display = 'none';
-    }
-
-    // Edit selected event
-    function editSelectedEvent() {
-      console.log('Edit button clicked');
-      console.log('selectedEvent:', selectedEvent);
-      
-      if (!selectedEvent) {
-        console.error('No selected event to edit');
-        showNotification('No event selected for editing', 'error');
+    function renderTimeSlots() {
+      timeSlotsContainer.innerHTML = '';
+      if (!selectedDate) {
+        timeSlotsContainer.innerHTML = '<p>Select a date to see available times.</p>';
         return;
       }
-      
-      try {
-        isEditMode = true;
-        editingEventId = selectedEvent.id; // Store the event ID for editing
-        console.log('Set isEditMode to true');
-        console.log('Stored editing event ID:', editingEventId);
-        
-        const modalTitle = document.getElementById('modalTitle');
-        if (modalTitle) {
-          modalTitle.textContent = 'Edit Class';
-          console.log('Updated modal title');
-        } else {
-          console.error('Modal title element not found');
+
+      const slots = generateTimeSlots();
+      slots.forEach(slot => {
+        const slotEl = document.createElement('div');
+        slotEl.className = 'slot';
+        const hours = slot.getHours().toString().padStart(2, '0');
+        const minutes = slot.getMinutes().toString().padStart(2, '0');
+        const period = slot.getHours() >= 12 ? 'PM' : 'AM';
+        const displayHours = ((slot.getHours() + 11) % 12 + 1);
+        slotEl.textContent = `${displayHours}:${minutes} ${period}`;
+        slotEl.dataset.time = `${hours}:${minutes}`;
+
+        if (selectedTime && slotEl.dataset.time === selectedTime) {
+          slotEl.classList.add('selected');
         }
-        
-        // Populate form with event data
-        const classTypeSelect = document.getElementById('classType');
-        if (classTypeSelect) {
-          classTypeSelect.value = selectedEvent.title;
-          console.log('Set class type to:', selectedEvent.title);
-        } else {
-          console.error('Class type select not found');
-        }
-        
-        // Set coach checkboxes
-        clearAllCoaches();
-        if (selectedEvent.extendedProps.coachIds) {
-          console.log('Setting coach IDs:', selectedEvent.extendedProps.coachIds);
-          console.log('Coach IDs type:', typeof selectedEvent.extendedProps.coachIds);
-          console.log('Coach IDs is array:', Array.isArray(selectedEvent.extendedProps.coachIds));
-          
-          // Convert to array if it's not already
-          let coachIds = selectedEvent.extendedProps.coachIds;
-          if (!Array.isArray(coachIds)) {
-            try {
-              // If it's a string, try to parse it
-              if (typeof coachIds === 'string') {
-                coachIds = JSON.parse(coachIds);
-              } else if (typeof coachIds === 'number') {
-                // If it's a single number, convert to array
-                coachIds = [coachIds];
-              } else {
-                coachIds = [];
-              }
-            } catch (e) {
-              console.warn('Failed to parse coach IDs:', e);
-              coachIds = [];
-            }
-          }
-          
-          console.log('Processed coach IDs:', coachIds);
-          
-          coachIds.forEach(coachId => {
-            const checkbox = document.getElementById(`coach_${coachId}`);
-            if (checkbox) {
-              checkbox.checked = true;
-              console.log('Checked coach checkbox:', coachId);
-            } else {
-              console.warn('Coach checkbox not found for ID:', coachId);
-            }
-          });
-        }
-        
-        const classDateInput = document.getElementById('classDate');
-        if (classDateInput) {
-          // Handle date conversion properly to avoid timezone issues
-          let eventDate;
-          if (typeof selectedEvent.start === 'string') {
-            // If it's already a string, extract the date part
-            eventDate = selectedEvent.start.split('T')[0];
-          } else {
-            // If it's a Date object, convert to local date string
-            eventDate = selectedEvent.start.toISOString().split('T')[0];
-          }
-          classDateInput.value = eventDate;
-          console.log('Set class date to:', classDateInput.value);
-          console.log('Original selectedEvent.start:', selectedEvent.start);
-        } else {
-          console.error('Class date input not found');
-        }
-        
-        // Set time picker values
-        const startTime = new Date(selectedEvent.start).toTimeString().slice(0, 5);
-        const endTime = new Date(selectedEvent.end).toTimeString().slice(0, 5);
-        
-        const [startHour, startMinute] = startTime.split(':');
-        const [endHour, endMinute] = endTime.split(':');
-        
-        const startHourSelect = document.getElementById('startHour');
-        const startMinuteSelect = document.getElementById('startMinute');
-        const endHourSelect = document.getElementById('endHour');
-        const endMinuteSelect = document.getElementById('endMinute');
-        
-        if (startHourSelect) startHourSelect.value = startHour;
-        if (startMinuteSelect) startMinuteSelect.value = startMinute;
-        if (endHourSelect) endHourSelect.value = endHour;
-        if (endMinuteSelect) endMinuteSelect.value = endMinute;
-        
-        console.log('Set time values - Start:', startTime, 'End:', endTime);
-        
-        const locationInput = document.getElementById('location');
-        const studentsInput = document.getElementById('students');
-        const notesInput = document.getElementById('notes');
-        const attendeeLimitInput = document.getElementById('attendeeLimit');
-        
-        if (locationInput) locationInput.value = selectedEvent.extendedProps.location || '';
-        if (studentsInput) studentsInput.value = selectedEvent.extendedProps.students || '';
-        if (notesInput) notesInput.value = selectedEvent.extendedProps.notes || '';
-        if (attendeeLimitInput) attendeeLimitInput.value = selectedEvent.extendedProps.attendee_limit || '';
-        
-        console.log('Set students and notes');
-        
-        closeEventModal();
-        const createClassModal = document.getElementById('createClassModal');
-        if (createClassModal) {
-          createClassModal.style.display = 'block';
-          console.log('Opened create/edit modal');
-        } else {
-          console.error('Create class modal not found');
-        }
-        
-        showNotification('Edit mode activated - form populated with event data', 'success');
-      } catch (error) {
-        console.error('Error in editSelectedEvent:', error);
-        showNotification('Error opening edit form', 'error');
-      }
+
+        slotEl.addEventListener('click', () => {
+          selectedTime = slotEl.dataset.time;
+          renderTimeSlots();
+          updateDateDisplay();
+        });
+
+        timeSlotsContainer.appendChild(slotEl);
+      });
     }
 
-    // Delete selected event
-    async function deleteSelectedEvent() {
-      if (!selectedEvent) return;
-      
-      if (confirm('Are you sure you want to delete this class?')) {
-        try {
-          const response = await fetch(`/api/classes/${selectedEvent.id}`, {
-            method: 'DELETE'
-          });
-          
-          if (response.ok) {
-            selectedEvent.remove();
-            closeEventModal();
-            showNotification('Class deleted successfully', 'success');
-          } else {
-            throw new Error('Failed to delete class');
-          }
-        } catch (error) {
-          console.error('Error deleting class:', error);
-          showNotification('Failed to delete class', 'error');
-        }
+    function updateDateDisplay() {
+      if (!selectedDate) {
+        dateDisplay.textContent = 'Select a date';
+        return;
       }
+
+      const options = { weekday: 'long', month: 'long', day: 'numeric' };
+      const formattedDate = selectedDate.toLocaleDateString('en-US', options);
+
+      dateDisplay.textContent = formattedDate;
     }
 
-    // Handle form submission
-    document.getElementById('classForm').addEventListener('submit', async function(e) {
-      e.preventDefault();
-      
-      console.log('Form submission started');
-      console.log('isEditMode:', isEditMode);
-      console.log('selectedEvent:', selectedEvent);
-      
-      // Get time values from new time picker
-      const startHour = document.getElementById('startHour').value;
-      const startMinute = document.getElementById('startMinute').value;
-      const endHour = document.getElementById('endHour').value;
-      const endMinute = document.getElementById('endMinute').value;
-      
-      const startTime = startHour && startMinute ? `${startHour}:${startMinute}` : '';
-      const endTime = endHour && endMinute ? `${endHour}:${endMinute}` : '';
-      
-      const selectedCoachIds = getSelectedCoachIds();
-              const formData = {
-          type: document.getElementById('classType').value,
-          date: document.getElementById('classDate').value,
-          start_time: startTime,
-          end_time: endTime,
-          coach_ids: selectedCoachIds.length > 0 ? selectedCoachIds : null,
-          location: document.getElementById('location').value,
-          attendee_limit: document.getElementById('attendeeLimit').value || null,
-          students: document.getElementById('students').value,
-          notes: document.getElementById('notes').value
-        };
-      
-      console.log('Form data:', formData);
-      console.log('Location value from form:', document.getElementById('location').value);
-      
-      try {
-        // Check if we're in edit mode but don't have the event ID
-        if (isEditMode && !editingEventId) {
-          console.error('Edit mode is true but editingEventId is null');
-          showNotification('Error: No event selected for editing. Please try again.', 'error');
-          return;
-        }
-        
-        const url = isEditMode ? `/api/classes/${editingEventId}` : '/api/classes';
-        const method = isEditMode ? 'PUT' : 'POST';
-        
-        console.log('API URL:', url);
-        console.log('HTTP Method:', method);
-        console.log('Selected Event ID:', selectedEvent?.id);
-        console.log('Editing Event ID:', editingEventId);
-        
-        // Handle editing vs creating differently
-        if (isEditMode) {
-          // For editing, just update the single event
-          console.log('Editing single event with data:', formData);
-          
-          const response = await fetch(url, {
-            method: method,
-            headers: {
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(formData)
-          });
-          
-          console.log('Edit response status:', response.status);
-          console.log('Edit response ok:', response.ok);
-          
-          if (response.ok) {
-            closeCreateClassModal();
-            loadClasses(); // Reload all classes
-            showNotification('Class updated successfully', 'success');
-          } else {
-            const errorText = await response.text();
-            console.error('Error updating class:', errorText);
-            throw new Error('Failed to update class');
-          }
-        } else {
-          // For creating new events, handle multi-day logic
-          const isMultiDay = document.getElementById('multiDayEvent').checked;
-          const additionalDays = isMultiDay ? getSelectedAdditionalDays() : [];
-          
-          console.log('Multi-day enabled:', isMultiDay);
-          console.log('Additional days:', additionalDays);
-          
-          if (isMultiDay && additionalDays.length === 0) {
-            showNotification('Please select at least one additional day', 'error');
-            return;
-          }
-          
-          // Create events for all selected days
-          const allDays = [formData.date, ...additionalDays];
-          let successCount = 0;
-          
-          console.log('Processing days:', allDays);
-          
-          for (const day of allDays) {
-            const eventData = {
-              ...formData,
-              date: day
-            };
-            
-            console.log('Sending data for day:', day, eventData);
-            
-            const response = await fetch(url, {
-              method: method,
-              headers: {
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify(eventData)
-            });
-            
-            console.log('Response status:', response.status);
-            console.log('Response ok:', response.ok);
-            
-            if (response.ok) {
-              successCount++;
-              console.log('Success for day:', day);
-            } else {
-              const errorText = await response.text();
-              console.error('Error response for day:', day, errorText);
-            }
-          }
-          
-          if (successCount === allDays.length) {
-            closeCreateClassModal();
-            loadClasses(); // Reload all classes
-            showNotification(
-              `Class created successfully for ${allDays.length} day${allDays.length > 1 ? 's' : ''}`,
-              'success'
-            );
-          } else {
-            throw new Error('Failed to save some classes');
-          }
-        }
-      } catch (error) {
-        console.error('Error saving class:', error);
-        showNotification('Failed to save class', 'error');
-      }
+    document.getElementById('prevMonth').addEventListener('click', () => {
+      currentDate.setMonth(currentDate.getMonth() - 1);
+      selectedDate = null;
+      selectedTime = null;
+      renderCalendar(currentDate);
+      renderTimeSlots();
+      updateDateDisplay();
     });
 
-    // Populate multi-day options
-    function populateMultiDayOptions() {
-      const container = document.querySelector('#multiDayOptions .grid');
-      const startDate = new Date(document.getElementById('classDate').value);
-      container.innerHTML = '';
-      
-      // Generate options for the next 30 days
-      for (let i = 1; i <= 30; i++) {
-        const date = new Date(startDate);
-        date.setDate(date.getDate() + i);
-        
-        const dateStr = date.toISOString().split('T')[0];
-        const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
-        const monthDay = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-        
-        const checkbox = document.createElement('div');
-        checkbox.className = 'flex items-center';
-        checkbox.innerHTML = `
-          <input type="checkbox" id="day_${dateStr}" value="${dateStr}" class="mr-2 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-          <label for="day_${dateStr}" class="text-sm text-gray-700 cursor-pointer">${dayName}, ${monthDay}</label>
-        `;
-        container.appendChild(checkbox);
-      }
-    }
-    
-    // Get selected additional days
-    function getSelectedAdditionalDays() {
-      const checkboxes = document.querySelectorAll('#multiDayOptions input[type="checkbox"]:checked');
-      return Array.from(checkboxes).map(cb => cb.value);
-    }
-    
-    // Show notification
-    function showNotification(message, type = 'info') {
-      // Create notification element
-      const notification = document.createElement('div');
-      notification.className = `fixed top-4 right-4 p-4 rounded-lg shadow-lg z-50 ${
-        type === 'success' ? 'bg-green-500 text-white' :
-        type === 'error' ? 'bg-red-500 text-white' :
-        'bg-blue-500 text-white'
-      }`;
-      notification.textContent = message;
-      
-      document.body.appendChild(notification);
-      
-      // Remove after 3 seconds
-      setTimeout(() => {
-        notification.remove();
-      }, 3000);
-    }
-
-    // Close modals when clicking outside
-    window.onclick = function(event) {
-      const eventModal = document.getElementById('eventModal');
-      const createModal = document.getElementById('createClassModal');
-      
-      if (event.target === eventModal) {
-        closeEventModal();
-      }
-      if (event.target === createModal) {
-        closeCreateClassModal();
-      }
-    }
-
-    // Mobile-specific functions
-    let selectedDate = null;
-
-    // Show events for a specific date (mobile)
-    function showEventsForDate(dateStr) {
-      // Get events from mobile calendar
-      let events = [];
-      
-      if (mobileCalendar) {
-        events = mobileCalendar.getEvents();
-      }
-      
-      const dateEvents = events.filter(event => {
-        const eventDate = event.start.toISOString().split('T')[0];
-        return eventDate === dateStr;
-      });
-      
-      if (dateEvents.length > 0) {
-        displayEventsList(dateEvents, dateStr);
-      } else {
-        // No events for this date, open create modal
-        openCreateClassModal(dateStr);
-      }
-    }
-
-    // Display events list (mobile)
-    function displayEventsList(events, dateStr) {
-      const eventsSection = document.getElementById('eventsSection');
-      const eventsList = document.getElementById('eventsList');
-      
-      eventsList.innerHTML = '';
-      
-      events.forEach(event => {
-        const eventItem = document.createElement('div');
-        eventItem.className = 'event-item';
-        eventItem.onclick = () => showEventDetails(event);
-        
-        const status = getEventStatus(event);
-        const timeRange = `${formatTime(event.start)} - ${formatTime(event.end)}`;
-        
-        eventItem.innerHTML = `
-          <div class="event-item-header">
-            <div class="event-name">${event.title}</div>
-            <div class="event-status ${status.class}">${status.text}</div>
-          </div>
-          <div class="event-time">${timeRange}</div>
-          <div class="event-coach">${event.extendedProps.coachName || 'No coach assigned'}</div>
-        `;
-        
-        eventsList.appendChild(eventItem);
-      });
-      
-      eventsSection.style.display = 'block';
-      
-      // Scroll to events section
-      setTimeout(() => {
-        eventsSection.scrollIntoView({ behavior: 'smooth' });
-      }, 100);
-    }
-
-    // Get event status (mobile)
-    function getEventStatus(event) {
-      const now = new Date();
-      const eventStart = new Date(event.start);
-      const eventEnd = new Date(event.end);
-      
-      if (now < eventStart) {
-        return { text: 'Upcoming', class: 'status-upcoming' };
-      } else if (now >= eventStart && now <= eventEnd) {
-        return { text: 'In Progress', class: 'status-in-progress' };
-      } else {
-        return { text: 'Done', class: 'status-done' };
-      }
-    }
-
-    // Hide events section (mobile)
-    function hideEventsSection() {
-      document.getElementById('eventsSection').style.display = 'none';
-    }
-
-
-
-    // Handle mobile-specific interactions
-    document.addEventListener('DOMContentLoaded', function() {
-      // Add touch feedback for buttons
-      const buttons = document.querySelectorAll('.btn, .fab, .modal-close-btn');
-      buttons.forEach(button => {
-        button.addEventListener('touchstart', function() {
-          this.style.transform = 'scale(0.95)';
-        });
-        
-        button.addEventListener('touchend', function() {
-          this.style.transform = '';
-        });
-      });
-      
-      // Add swipe gesture for modals (optional)
-      let startY = 0;
-      let currentY = 0;
-      
-      document.addEventListener('touchstart', function(e) {
-        startY = e.touches[0].clientY;
-      });
-      
-      document.addEventListener('touchmove', function(e) {
-        currentY = e.touches[0].clientY;
-        const diff = currentY - startY;
-        
-        // If swiping down on modal, add visual feedback
-        if (diff > 50) {
-          const modal = document.querySelector('.modal[style*="display: block"]');
-          if (modal) {
-            const modalContent = modal.querySelector('.modal-content');
-            modalContent.style.transform = `translateY(${Math.min(diff, 100)}px)`;
-          }
-        }
-      });
-      
-      document.addEventListener('touchend', function(e) {
-        const diff = currentY - startY;
-        
-        // If swiped down significantly, close modal
-        if (diff > 100) {
-          const modal = document.querySelector('.modal[style*="display: block"]');
-          if (modal) {
-            const modalContent = modal.querySelector('.modal-content');
-            modalContent.style.transform = '';
-            
-            if (modal.id === 'eventModal') {
-              closeEventModal();
-            } else if (modal.id === 'createClassModal') {
-              closeCreateClassModal();
-            }
-          }
-        } else {
-          // Reset transform
-          const modalContent = document.querySelector('.modal-content');
-          if (modalContent) {
-            modalContent.style.transform = '';
-          }
-        }
-      });
+    document.getElementById('nextMonth').addEventListener('click', () => {
+      currentDate.setMonth(currentDate.getMonth() + 1);
+      selectedDate = null;
+      selectedTime = null;
+      renderCalendar(currentDate);
+      renderTimeSlots();
+      updateDateDisplay();
     });
+
+    renderCalendar(currentDate);
+    updateDateDisplay();
   </script>
 </body>
-</html> 
+</html>

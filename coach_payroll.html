@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Coach Payroll - C2 Tennis Academy</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="footer.css">
   <style>
     /* Custom styles for payroll page */
     .week-card {
@@ -142,22 +141,12 @@
     <div class="container mx-auto px-4">
       <div class="text-center">
         <h1 class="text-4xl font-bold mb-2">Coach Payroll Management</h1>
-        <p class="text-xl text-blue-100">Track attendance, calculate earnings, and manage coach rates</p>
+        <p class="text-xl text-blue-100">Track attendance and calculate earnings</p>
       </div>
     </div>
   </header>
 
-  <!-- Navigation -->
-  <nav class="bg-blue-800 text-white">
-    <div class="container mx-auto px-4">
-      <div class="flex justify-center space-x-8 py-4">
-        <a href="admin.html" class="hover:text-blue-200 transition-colors">Admin Dashboard</a>
-        <a href="finances.html" class="hover:text-blue-200 transition-colors">Financials</a>
-        <a href="coach_payroll.html" class="text-yellow-300 font-semibold">Coach Payroll</a>
-        <a href="index.html" class="hover:text-blue-200 transition-colors">Home</a>
-      </div>
-    </div>
-  </nav>
+
 
   <!-- Main Content -->
   <main class="container mx-auto px-4 py-8">
@@ -194,7 +183,7 @@
     </div>
 
     <!-- Summary Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
       <div class="summary-card rounded-lg p-6">
         <div class="flex items-center justify-between">
           <div>
@@ -215,25 +204,7 @@
         </div>
       </div>
       
-      <div class="summary-card-blue rounded-lg p-6">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-blue-100 text-sm">Total Classes</p>
-            <p class="text-2xl font-bold" id="totalClasses">0</p>
-          </div>
-          <div class="text-3xl">🎾</div>
-        </div>
-      </div>
-      
-      <div class="summary-card-orange rounded-lg p-6">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-orange-100 text-sm">Avg Attendance</p>
-            <p class="text-2xl font-bold" id="avgAttendance">0</p>
-          </div>
-          <div class="text-3xl">📊</div>
-        </div>
-      </div>
+
     </div>
 
     <!-- Week Selection Tabs -->
@@ -260,13 +231,11 @@
           <thead class="bg-gray-50">
             <tr>
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Coach</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Program</th>
               <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Week 1</th>
               <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Week 2</th>
               <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Week 3</th>
               <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Week 4</th>
               <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Total</th>
-              <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Rate (%)</th>
               <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
             </tr>
           </thead>
@@ -277,47 +246,10 @@
       </div>
     </div>
 
-    <!-- Detailed Class Breakdown -->
-    <div class="bg-white rounded-lg shadow-sm border border-gray-200 mt-8">
-      <div class="px-6 py-4 border-b border-gray-200">
-        <h2 class="text-xl font-semibold">Class Attendance Details</h2>
-      </div>
-      
-      <div id="classDetails" class="p-6">
-        <div class="text-center text-gray-500 py-8">
-          Select a week tab above to view detailed class information
-        </div>
-      </div>
-    </div>
+
   </main>
 
-  <!-- Rate Adjustment Modal -->
-  <div id="rateModal" class="modal-overlay hidden">
-    <div class="modal-content">
-      <div class="flex justify-between items-center mb-4">
-        <h3 class="text-lg font-semibold">Adjust Coach Rate</h3>
-        <button id="closeRateModal" class="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
-      </div>
-      
-      <div class="mb-4">
-        <p class="text-gray-600 mb-2">Coach: <span id="modalCoachName" class="font-semibold"></span></p>
-        <p class="text-gray-600 mb-4">Program: <span id="modalProgramName" class="font-semibold"></span></p>
-        
-        <label class="block text-sm font-medium text-gray-700 mb-2">Rate Percentage:</label>
-        <input type="number" id="modalRateInput" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" min="0" max="100" step="0.01">
-        <p class="text-sm text-gray-500 mt-1">Enter a percentage between 0-100</p>
-      </div>
-      
-      <div class="flex justify-end space-x-3">
-        <button id="cancelRateChange" class="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition-colors">
-          Cancel
-        </button>
-        <button id="saveRateChange" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors">
-          Save Rate
-        </button>
-      </div>
-    </div>
-  </div>
+
 
   <!-- Coach Details Modal -->
   <div id="coachDetailsModal" class="modal-overlay hidden">
@@ -355,12 +287,34 @@
     </div>
   </div>
 
-  <!-- Footer -->
-  <footer class="bg-blue-900 text-white text-center py-8 mt-12">
-    <div class="container mx-auto px-4">
-      <p>&copy; 2024 C2 Tennis Academy. All rights reserved.</p>
+  <!-- Class Attendance Modal -->
+  <div id="classAttendanceModal" class="modal-overlay hidden">
+    <div class="modal-content" style="max-width: 600px; max-height: 80vh;">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-semibold">Class Attendance Details</h3>
+        <button id="closeClassAttendanceModal" class="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+      </div>
+      
+      <div class="mb-4">
+        <div class="bg-blue-50 p-4 rounded-lg mb-4">
+          <h4 class="font-semibold text-blue-900" id="classAttendanceTitle"></h4>
+          <p class="text-blue-700 text-sm" id="classAttendanceSubtitle"></p>
+        </div>
+        
+        <div id="classAttendanceList" class="space-y-2">
+          <!-- Attendance list will be populated by JavaScript -->
+        </div>
+      </div>
+      
+      <div class="flex justify-end">
+        <button id="closeClassAttendanceBtn" class="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 transition-colors">
+          Close
+        </button>
+      </div>
     </div>
-  </footer>
+  </div>
+
+
 
   <script>
     // Global variables
@@ -371,17 +325,31 @@
 
     // Initialize the page
     document.addEventListener('DOMContentLoaded', function() {
+      console.log('Coach payroll page DOM loaded');
       initializeDateRange();
       setupEventListeners();
-      loadPayrollData();
+      
+      // Load demo data by default to ensure content is visible
+      loadDemoData();
       
       // Listen for messages from parent window
       window.addEventListener('message', function(event) {
+        console.log('Received message in coach_payroll.html:', event.data);
         if (event.data && event.data.action === 'loadDemoData') {
           console.log('Received loadDemoData message from parent');
           loadDemoData();
+        } else if (event.data && event.data.action === 'ping') {
+          console.log('Received ping from parent, responding...');
+          event.source.postMessage({ action: 'pong', timestamp: event.data.timestamp }, '*');
         }
       });
+      
+      // Send ready message to parent
+      try {
+        window.parent.postMessage({ action: 'iframeReady', timestamp: Date.now() }, '*');
+      } catch (e) {
+        console.log('Could not send ready message to parent:', e);
+      }
     });
 
     function initializeDateRange() {
@@ -409,18 +377,50 @@
       document.getElementById('loadPayrollData').addEventListener('click', loadPayrollData);
       document.getElementById('loadDemoData').addEventListener('click', loadDemoData);
       document.getElementById('exportPayroll').addEventListener('click', exportPayrollToCSV);
-      document.getElementById('closeRateModal').addEventListener('click', closeRateModal);
-      document.getElementById('cancelRateChange').addEventListener('click', closeRateModal);
-      document.getElementById('saveRateChange').addEventListener('click', saveRateChange);
+
       document.getElementById('closeCoachDetailsModal').addEventListener('click', closeCoachDetailsModal);
       document.getElementById('closeCoachDetailsBtn').addEventListener('click', closeCoachDetailsModal);
+      document.getElementById('closeClassAttendanceModal').addEventListener('click', closeClassAttendanceModal);
+      document.getElementById('closeClassAttendanceBtn').addEventListener('click', closeClassAttendanceModal);
     }
 
     function loadDemoData() {
       console.log('Loading demo data...');
-      payrollData = getFallbackPayrollData();
-      renderPayrollData();
-      showDemoDataNotification();
+      try {
+        payrollData = getFallbackPayrollData();
+        console.log('Demo data loaded:', payrollData);
+        console.log('Coaches in demo data:', payrollData.coaches);
+        console.log('Weeks in demo data:', payrollData.weeks);
+        renderPayrollData();
+        showDemoDataNotification();
+        
+        // Add a visible test element to confirm the page is working
+        const testElement = document.createElement('div');
+        testElement.style.cssText = 'position: fixed; top: 10px; right: 10px; background: green; color: white; padding: 10px; z-index: 9999; border: 2px solid black; font-weight: bold;';
+        testElement.textContent = 'DEMO DATA LOADED - ' + new Date().toLocaleTimeString();
+        document.body.appendChild(testElement);
+        
+        // Remove test element after 5 seconds
+        setTimeout(() => {
+          if (testElement.parentNode) {
+            testElement.parentNode.removeChild(testElement);
+          }
+        }, 5000);
+        
+        // Notify parent that demo data is loaded
+        try {
+          window.parent.postMessage({ action: 'demoDataLoaded', timestamp: Date.now() }, '*');
+        } catch (e) {
+          console.log('Could not notify parent of demo data load:', e);
+        }
+      } catch (error) {
+        console.error('Error loading demo data:', error);
+        // Show error message on page
+        const errorElement = document.createElement('div');
+        errorElement.style.cssText = 'position: fixed; top: 10px; right: 10px; background: red; color: white; padding: 10px; z-index: 9999; border: 2px solid black;';
+        errorElement.textContent = 'ERROR LOADING DATA - ' + error.message;
+        document.body.appendChild(errorElement);
+      }
     }
 
     async function loadPayrollData() {
@@ -730,10 +730,15 @@
     }
 
     function renderPayrollData() {
+      console.log('Starting to render payroll data...');
       renderSummaryCards();
+      console.log('Summary cards rendered');
       renderWeekTabs();
+      console.log('Week tabs rendered');
       renderPayrollTable();
+      console.log('Payroll table rendered');
       renderClassDetails();
+      console.log('Class details rendered');
     }
 
     function renderSummaryCards() {
@@ -742,20 +747,49 @@
       const totalClasses = payrollData.totalClasses || 0;
       const avgAttendance = payrollData.avgAttendance || 0;
 
-      document.getElementById('totalRevenue').textContent = `$${totalRevenue.toFixed(2)}`;
-      document.getElementById('totalPayroll').textContent = `$${totalPayroll.toFixed(2)}`;
-      document.getElementById('totalClasses').textContent = totalClasses;
-      document.getElementById('avgAttendance').textContent = avgAttendance.toFixed(1);
+      console.log('Rendering summary cards with values:', { totalRevenue, totalPayroll, totalClasses, avgAttendance });
+
+      const totalRevenueEl = document.getElementById('totalRevenue');
+      const totalPayrollEl = document.getElementById('totalPayroll');
+      const totalClassesEl = document.getElementById('totalClasses');
+      const avgAttendanceEl = document.getElementById('avgAttendance');
+
+      if (totalRevenueEl) {
+        totalRevenueEl.textContent = `$${totalRevenue.toFixed(2)}`;
+        console.log('Updated totalRevenue element:', totalRevenueEl.textContent);
+      }
+      if (totalPayrollEl) {
+        totalPayrollEl.textContent = `$${totalPayroll.toFixed(2)}`;
+        console.log('Updated totalPayroll element:', totalPayrollEl.textContent);
+      }
+      if (totalClassesEl) {
+        totalClassesEl.textContent = totalClasses;
+        console.log('Updated totalClasses element:', totalClassesEl.textContent);
+      }
+      if (avgAttendanceEl) {
+        avgAttendanceEl.textContent = avgAttendance.toFixed(1);
+        console.log('Updated avgAttendance element:', avgAttendanceEl.textContent);
+      }
+
+      console.log('Summary cards rendered successfully');
     }
 
     function renderWeekTabs() {
       const weekTabs = document.getElementById('weekTabs');
+      if (!weekTabs) {
+        console.error('Week tabs element not found');
+        return;
+      }
+      
+      console.log('Rendering week tabs...');
       weekTabs.innerHTML = '';
 
       for (let week = 1; week <= 4; week++) {
         const weekData = payrollData.weeks?.[week] || {};
         const totalClasses = weekData.totalClasses || 0;
         const totalRevenue = weekData.totalRevenue || 0;
+
+        console.log(`Week ${week} data:`, { totalClasses, totalRevenue });
 
         const weekTab = document.createElement('div');
         weekTab.className = `week-card bg-white rounded-lg p-4 cursor-pointer ${week === currentWeek ? 'active' : ''}`;
@@ -775,17 +809,29 @@
         });
         
         weekTabs.appendChild(weekTab);
+        console.log(`Added week ${week} tab to DOM`);
       }
+      console.log('Week tabs rendered successfully');
+      console.log('Week tabs container innerHTML length:', weekTabs.innerHTML.length);
     }
 
     function renderPayrollTable() {
       const tableBody = document.getElementById('payrollTableBody');
+      if (!tableBody) {
+        console.error('Payroll table body element not found');
+        return;
+      }
+      
+      console.log('Rendering payroll table...');
+      console.log('Coaches data:', payrollData.coaches);
+      
       tableBody.innerHTML = '';
 
       if (!payrollData.coaches || payrollData.coaches.length === 0) {
+        console.log('No coaches data found, showing empty message');
         tableBody.innerHTML = `
           <tr>
-            <td colspan="9" class="px-6 py-8 text-center text-gray-500">
+            <td colspan="7" class="px-6 py-8 text-center text-gray-500">
               No payroll data available for the selected date range
             </td>
           </tr>
@@ -793,7 +839,9 @@
         return;
       }
 
-      payrollData.coaches.forEach(coach => {
+      console.log(`Processing ${payrollData.coaches.length} coaches...`);
+      payrollData.coaches.forEach((coach, index) => {
+        console.log(`Processing coach ${index + 1}:`, coach.name);
         const row = document.createElement('tr');
         row.className = 'hover:bg-gray-50';
         
@@ -813,11 +861,9 @@
               </div>
               <div class="ml-4">
                 <div class="text-sm font-medium text-gray-900">${coach.name}</div>
-                <div class="text-sm text-gray-500">${coach.program}</div>
               </div>
             </div>
           </td>
-          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${coach.program}</td>
           <td class="px-6 py-4 whitespace-nowrap text-center">
             <div class="text-sm font-medium text-gray-900">$${week1Pay.toFixed(2)}</div>
             <div class="text-xs text-gray-500">${coach.weeks?.[1]?.classes || 0} classes</div>
@@ -838,25 +884,10 @@
             <div class="text-lg font-bold text-green-600">$${totalPay.toFixed(2)}</div>
           </td>
           <td class="px-6 py-4 whitespace-nowrap text-center">
-            <input type="number" 
-                   class="rate-input" 
-                   value="${coach.rate || 90}" 
-                   min="0" 
-                   max="100" 
-                   step="0.01"
-                   data-coach="${coach.id}"
-                   data-program="${coach.program}">
-            <span class="text-xs text-gray-500">%</span>
-          </td>
-          <td class="px-6 py-4 whitespace-nowrap text-center">
             <div class="flex space-x-2">
               <button class="text-blue-600 hover:text-blue-800 text-sm font-medium" 
                       onclick="openCoachDetailsModal('${coach.id}', '${coach.name}', '${coach.program}')">
                 View Details
-              </button>
-              <button class="text-green-600 hover:text-green-800 text-sm font-medium" 
-                      onclick="openRateModal('${coach.id}', '${coach.name}', '${coach.program}', ${coach.rate || 90})">
-                Edit Rate
               </button>
             </div>
           </td>
@@ -865,12 +896,7 @@
         tableBody.appendChild(row);
       });
 
-      // Add event listeners to rate inputs
-      document.querySelectorAll('.rate-input').forEach(input => {
-        input.addEventListener('change', function() {
-          updateCoachRate(this.dataset.coach, this.dataset.program, parseFloat(this.value));
-        });
-      });
+
     }
 
     function renderClassDetails() {
@@ -944,92 +970,7 @@
       classDetails.innerHTML = html;
     }
 
-    function openRateModal(coachId, coachName, program, currentRate) {
-      selectedCoach = coachId;
-      selectedProgram = program;
-      
-      document.getElementById('modalCoachName').textContent = coachName;
-      document.getElementById('modalProgramName').textContent = program;
-      document.getElementById('modalRateInput').value = currentRate;
-      
-      document.getElementById('rateModal').classList.remove('hidden');
-    }
 
-    function closeRateModal() {
-      document.getElementById('rateModal').classList.add('hidden');
-      selectedCoach = null;
-      selectedProgram = null;
-    }
-
-    async function saveRateChange() {
-      const newRate = parseFloat(document.getElementById('modalRateInput').value);
-      
-      if (isNaN(newRate) || newRate < 0 || newRate > 100) {
-        alert('Please enter a valid rate between 0 and 100');
-        return;
-      }
-
-      try {
-        const response = await fetch('/api/update-coach-rate', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            coachId: selectedCoach,
-            program: selectedProgram,
-            rate: newRate
-          })
-        });
-
-        if (!response.ok) {
-          throw new Error('Failed to update coach rate');
-        }
-
-        // Update the rate in the table
-        const rateInput = document.querySelector(`[data-coach="${selectedCoach}"][data-program="${selectedProgram}"]`);
-        if (rateInput) {
-          rateInput.value = newRate;
-        }
-
-        closeRateModal();
-        alert('Coach rate updated successfully!');
-        
-        // Reload data to reflect changes
-        loadPayrollData();
-        
-      } catch (error) {
-        console.error('Error updating coach rate:', error);
-        alert('Error updating coach rate. Please try again.');
-      }
-    }
-
-    async function updateCoachRate(coachId, program, rate) {
-      try {
-        const response = await fetch('/api/update-coach-rate', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            coachId: coachId,
-            program: program,
-            rate: rate
-          })
-        });
-
-        if (!response.ok) {
-          throw new Error('Failed to update coach rate');
-        }
-
-        // Reload data to reflect changes
-        loadPayrollData();
-        
-      } catch (error) {
-        console.error('Error updating coach rate:', error);
-        alert('Error updating coach rate. Please try again.');
-      }
-    }
 
     function exportPayrollToCSV() {
       if (!payrollData.coaches || payrollData.coaches.length === 0) {
@@ -1090,6 +1031,102 @@
     function closeCoachDetailsModal() {
       document.getElementById('coachDetailsModal').classList.add('hidden');
       currentCoachDetails = null;
+    }
+
+    function openClassAttendanceModal(date, time, program, coach) {
+      document.getElementById('classAttendanceTitle').textContent = `${program}`;
+      document.getElementById('classAttendanceSubtitle').textContent = `${date} at ${time} - Coach: ${coach}`;
+      
+      // Show loading state
+      document.getElementById('classAttendanceList').innerHTML = `
+        <div class="text-center py-4">
+          <div class="loading-spinner mx-auto mb-2"></div>
+          <p class="text-gray-600">Loading attendance data...</p>
+        </div>
+      `;
+      
+      document.getElementById('classAttendanceModal').classList.remove('hidden');
+      
+      // Fetch attendance data
+      fetchClassAttendance(date, time, program, coach);
+    }
+
+    function closeClassAttendanceModal() {
+      document.getElementById('classAttendanceModal').classList.add('hidden');
+    }
+
+    async function fetchClassAttendance(date, time, program, coach) {
+      try {
+        const response = await fetch('/api/class-attendance', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            date: date,
+            time: time,
+            program: program,
+            coach: coach
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to fetch attendance data');
+        }
+
+        const attendanceData = await response.json();
+        renderClassAttendance(attendanceData);
+        
+      } catch (error) {
+        console.error('Error fetching class attendance:', error);
+        document.getElementById('classAttendanceList').innerHTML = `
+          <div class="text-center py-4 text-red-600">
+            <p>Error loading attendance data. Please try again.</p>
+            <button onclick="fetchClassAttendance('${date}', '${time}', '${program}', '${coach}')" 
+                    class="mt-2 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+              Retry
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    function renderClassAttendance(attendanceData) {
+      const attendanceList = document.getElementById('classAttendanceList');
+      
+      if (!attendanceData || attendanceData.length === 0) {
+        attendanceList.innerHTML = `
+          <div class="text-center py-4 text-gray-500">
+            <p>No attendance records found for this class.</p>
+          </div>
+        `;
+        return;
+      }
+
+      let html = '<div class="space-y-2">';
+      
+      attendanceData.forEach(student => {
+        html += `
+          <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+            <div class="flex items-center space-x-3">
+              <div class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                <span class="text-blue-600 font-semibold text-sm">${student.student_name ? student.student_name.charAt(0).toUpperCase() : 'S'}</span>
+              </div>
+              <div>
+                <p class="font-medium text-gray-900">${student.student_name || 'Unknown Student'}</p>
+                <p class="text-sm text-gray-600">Student ID: ${student.student_id || 'N/A'}</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <p class="text-sm text-gray-600">Package ID: ${student.package_id}</p>
+              <p class="text-xs text-gray-500">${student.created_at ? new Date(student.created_at).toLocaleDateString() : ''}</p>
+            </div>
+          </div>
+        `;
+      });
+      
+      html += '</div>';
+      attendanceList.innerHTML = html;
     }
 
     function setupWeekTabListeners() {
@@ -1192,8 +1229,15 @@
                   <span class="attendance-badge ${attendanceClass}">${classInfo.attendance}</span>
                   <span class="text-sm text-gray-600">students attended</span>
                 </div>
-                <div class="text-sm text-gray-500">
-                  Coach Rate: ${classInfo.coachRate}%
+                <div class="flex items-center space-x-2">
+                  <div class="text-sm text-gray-500">
+                    Coach Rate: ${classInfo.coachRate}%
+                  </div>
+                  <button 
+                    onclick="openClassAttendanceModal('${classInfo.date}', '${classInfo.time}', '${classInfo.program}', '${classInfo.coach}')"
+                    class="px-3 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 transition-colors">
+                    View Attendance
+                  </button>
                 </div>
               </div>
             </div>

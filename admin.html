@@ -408,20 +408,15 @@
           </svg>
           <span class="ml-3">Coach Pay</span></button></li>
 
-        <li><button onclick="setActivePage('coach-payroll', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+        <li><button onclick="setActivePage('payroll', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
           </svg>
-          <span class="ml-3">Coach Payroll</span></button></li>
+          <span class="ml-3">Payroll</span></button></li>
 
-        <li><a href="admin-test-calendar.html" class="flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors text-yellow-300 border-l-4 border-yellow-300">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-            <line x1="16" y1="2" x2="16" y2="6"></line>
-            <line x1="8" y1="2" x2="8" y2="6"></line>
-            <line x1="3" y1="10" x2="21" y2="10"></line>
-          </svg>
-          <span class="ml-3">Test Calendar (NEW)</span></a></li>
+
+
+
 
         <li><button onclick="setActivePage('schedule', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -808,6 +803,63 @@
         </div>
       </div>
 
+      <div id="payroll" class="hidden space-y-6">
+        <div class="max-w-7xl mx-auto">
+          <h1 class="text-3xl font-bold text-gray-800 mb-6">Payroll Management</h1>
+          
+          <div class="bg-white shadow-lg rounded-lg overflow-hidden">
+            <div class="p-4 border-b border-gray-200">
+              <div class="flex justify-between items-center">
+                <h2 class="text-xl font-semibold text-gray-700">Payroll Dashboard</h2>
+                <div class="flex space-x-2">
+                  <button onclick="refreshPayrollFrame()" class="px-3 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 transition-colors">
+                    <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                    Refresh
+                  </button>
+                  <a href="coach_payroll.html" target="_blank" class="px-3 py-1 bg-gray-600 text-white text-sm rounded hover:bg-gray-700 transition-colors">
+                    <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                    </svg>
+                    Open in New Tab
+                  </a>
+                </div>
+              </div>
+            </div>
+            <div class="w-full h-[800px] relative">
+              <iframe 
+                id="payrollFrame"
+                src="coach_payroll.html" 
+                style="width:100%;height:100%;border:none;min-height:600px;background:white;display:block;"
+                title="Payroll Dashboard"
+                onload="console.log('Payroll iframe loaded successfully'); hideIframeFallback();"
+                onerror="console.error('Payroll iframe failed to load'); showIframeFallback();"
+                allow="fullscreen"
+                sandbox="allow-scripts allow-same-origin allow-forms allow-popups">
+              </iframe>
+              <div id="iframeFallback" class="absolute inset-0 bg-gray-100 flex items-center justify-center">
+                <div class="text-center">
+                  <svg class="w-16 h-16 mx-auto mb-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                  </svg>
+                  <h3 class="text-lg font-medium text-gray-900 mb-2">Payroll Dashboard Loading...</h3>
+                  <p class="text-gray-600 mb-4">If the dashboard doesn't load, try refreshing the page.</p>
+                  <div class="space-x-2">
+                    <button onclick="refreshPayrollFrame()" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+                      Refresh
+                    </button>
+                    <a href="coach_payroll.html" target="_blank" class="px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700">
+                      Open in New Tab
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div id="schedule" class="hidden space-y-6">
         <div class="bg-white p-6 rounded-lg shadow-md">
           <div class="w-full h-screen">
@@ -921,60 +973,7 @@
   </div>
 </div>
 
-      <div id="coach-payroll" class="hidden space-y-6">
-        <div class="max-w-7xl mx-auto">
-          <h1 class="text-3xl font-bold text-gray-800 mb-6">Coach Payroll Management</h1>
-          
-          <div class="bg-white shadow-lg rounded-lg overflow-hidden">
-            <div class="p-4 border-b border-gray-200">
-              <div class="flex justify-between items-center">
-                <h2 class="text-xl font-semibold text-gray-700">Payroll Dashboard</h2>
-                <div class="flex space-x-2">
-                  <button onclick="refreshPayrollFrame()" class="px-3 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 transition-colors">
-                    <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
-                    </svg>
-                    Refresh
-                  </button>
-                  <a href="coach_payroll.html" target="_blank" class="px-3 py-1 bg-gray-600 text-white text-sm rounded hover:bg-gray-700 transition-colors">
-                    <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
-                    </svg>
-                    Open in New Tab
-                  </a>
-                </div>
-              </div>
-            </div>
-            <div class="w-full h-screen relative">
-              <iframe 
-                id="payrollFrame"
-                src="coach_payroll.html" 
-                style="width:100%;height:100%;border:none;"
-                title="Coach Payroll Dashboard"
-                onload="console.log('Payroll iframe loaded successfully'); hideIframeFallback();"
-                onerror="console.error('Payroll iframe failed to load'); showIframeFallback();">
-              </iframe>
-              <div id="iframeFallback" class="absolute inset-0 bg-gray-100 flex items-center justify-center hidden">
-                <div class="text-center">
-                  <svg class="w-16 h-16 mx-auto mb-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                  </svg>
-                  <h3 class="text-lg font-medium text-gray-900 mb-2">Payroll Dashboard Loading...</h3>
-                  <p class="text-gray-600 mb-4">If the dashboard doesn't load, try refreshing the page.</p>
-                  <div class="space-x-2">
-                    <button onclick="refreshPayrollFrame()" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
-                      Refresh
-                    </button>
-                    <a href="coach_payroll.html" target="_blank" class="px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700">
-                      Open in New Tab
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+
 
 
 
@@ -1160,7 +1159,7 @@
 
   <!-- Script -->
   <script>
-    const pages = ['dashboard', 'lessons', 'create', 'create-drill', 'drills', 'finances', 'students', 'users', 'history', 'attendance', 'coach-scheduler', 'coach-pay', 'coach-payroll', 'schedule'];
+    const pages = ['dashboard', 'lessons', 'create', 'create-drill', 'drills', 'finances', 'students', 'users', 'history', 'attendance', 'coach-scheduler', 'coach-pay', 'payroll', 'schedule'];
     let activePage = 'dashboard'; // Keep track of the content div
     let currentActiveButton = null; // Keep track of the active button
     let isReactAppInitialized = false; // Flag for lesson planner app
@@ -1249,7 +1248,13 @@
     function refreshPayrollFrame() {
       const iframe = document.getElementById('payrollFrame');
       if (iframe) {
+        console.log('Refreshing payroll iframe...');
+        showIframeFallback();
         iframe.src = iframe.src;
+        // Hide fallback after iframe loads or timeout
+        setTimeout(() => {
+          hideIframeFallback();
+        }, 3000);
       }
     }
 
@@ -1257,6 +1262,7 @@
       const fallback = document.getElementById('iframeFallback');
       if (fallback) {
         fallback.classList.remove('hidden');
+        fallback.style.display = 'flex';
       }
     }
 
@@ -1264,7 +1270,9 @@
       const fallback = document.getElementById('iframeFallback');
       if (fallback) {
         fallback.classList.add('hidden');
+        fallback.style.display = 'none';
       }
+      console.log('Iframe fallback hidden');
     }
 
     // Add timeout for iframe loading
@@ -1279,6 +1287,94 @@
       }, 5000); // 5 second timeout
     }
 
+    // Debug function to check iframe status
+    function debugIframeStatus() {
+      console.log('=== IFRAME DEBUG START ===');
+      const iframe = document.getElementById('payrollFrame');
+      if (iframe) {
+        console.log('Iframe element found:', iframe);
+        console.log('Iframe src:', iframe.src);
+        console.log('Iframe contentWindow:', iframe.contentWindow);
+        console.log('Iframe contentDocument:', iframe.contentDocument);
+        console.log('Iframe readyState:', iframe.contentDocument?.readyState);
+        console.log('Iframe style:', iframe.style.cssText);
+        console.log('Iframe computed style:', window.getComputedStyle(iframe));
+        console.log('Iframe offset dimensions:', iframe.offsetWidth, 'x', iframe.offsetHeight);
+        console.log('Iframe client dimensions:', iframe.clientWidth, 'x', iframe.clientHeight);
+        
+        // Check if iframe is visible
+        const rect = iframe.getBoundingClientRect();
+        console.log('Iframe bounding rect:', rect);
+        console.log('Iframe visible:', rect.width > 0 && rect.height > 0);
+        
+        // Check parent container
+        const container = iframe.parentElement;
+        console.log('Container element:', container);
+        console.log('Container style:', container.style.cssText);
+        console.log('Container computed style:', window.getComputedStyle(container));
+        
+        // Try to communicate with iframe
+        try {
+          iframe.contentWindow.postMessage({ action: 'ping', timestamp: Date.now() }, '*');
+          console.log('Sent ping message to iframe');
+        } catch (e) {
+          console.log('Could not send message to iframe:', e);
+        }
+        
+        // Test if iframe is actually loading content
+        setTimeout(() => {
+          try {
+            if (iframe.contentDocument && iframe.contentDocument.body) {
+              console.log('Iframe has content document and body');
+              console.log('Iframe body innerHTML length:', iframe.contentDocument.body.innerHTML.length);
+              console.log('Iframe title:', iframe.contentDocument.title);
+            } else {
+              console.log('Iframe does not have accessible content document');
+            }
+          } catch (e) {
+            console.log('Cannot access iframe content due to same-origin policy:', e);
+          }
+        }, 1000);
+      } else {
+        console.log('Iframe element not found');
+      }
+      console.log('=== IFRAME DEBUG END ===');
+    }
+
+    // Listen for messages from iframe
+    window.addEventListener('message', function(event) {
+      console.log('Received message from iframe:', event.data);
+      if (event.data && event.data.action === 'pong') {
+        console.log('Received pong from iframe:', event.data);
+      } else if (event.data && event.data.action === 'iframeReady') {
+        console.log('Iframe is ready:', event.data);
+        hideIframeFallback();
+      } else if (event.data && event.data.action === 'demoDataLoaded') {
+        console.log('Demo data loaded in iframe:', event.data);
+        hideIframeFallback();
+      }
+    });
+
+    // Test function to manually trigger iframe load
+    function testIframeLoad() {
+      console.log('Testing iframe load...');
+      const iframe = document.getElementById('payrollFrame');
+      if (iframe) {
+        showIframeFallback();
+        iframe.src = 'coach_payroll.html';
+        
+        // Send test message after a delay
+        setTimeout(() => {
+          try {
+            iframe.contentWindow.postMessage({ action: 'loadDemoData' }, '*');
+            console.log('Sent test loadDemoData message to iframe');
+          } catch (e) {
+            console.log('Could not send test message to iframe:', e);
+          }
+        }, 2000);
+      }
+    }
+
     // Auto-load demo data when coach-payroll tab is shown
     function setupCoachPayrollAutoLoad() {
       const coachPayrollSection = document.getElementById('coach-payroll');
@@ -1288,15 +1384,42 @@
             if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
               if (!coachPayrollSection.classList.contains('hidden')) {
                 console.log('Coach payroll section shown - setting up auto-load');
+                // Show loading state initially
+                showIframeFallback();
+                
+                // Check if iframe is loading properly
                 setTimeout(() => {
                   const iframe = document.getElementById('payrollFrame');
-                  if (iframe && iframe.contentWindow) {
+                  if (iframe) {
+                    console.log('Iframe found, checking content...');
+                    
+                    // Try to access iframe content
                     try {
-                      // Try to trigger demo data load in iframe
-                      iframe.contentWindow.postMessage({ action: 'loadDemoData' }, '*');
+                      if (iframe.contentWindow && iframe.contentDocument && iframe.contentDocument.readyState === 'complete') {
+                        console.log('Iframe content loaded successfully');
+                        hideIframeFallback();
+                        // Try to trigger demo data load in iframe
+                        iframe.contentWindow.postMessage({ action: 'loadDemoData' }, '*');
+                      } else {
+                        console.log('Iframe content not fully loaded yet');
+                        // Wait a bit more and try again
+                        setTimeout(() => {
+                          if (iframe.contentWindow && iframe.contentDocument) {
+                            console.log('Iframe content loaded on second attempt');
+                            hideIframeFallback();
+                            iframe.contentWindow.postMessage({ action: 'loadDemoData' }, '*');
+                          } else {
+                            console.log('Iframe still not loaded, keeping fallback visible');
+                          }
+                        }, 2000);
+                      }
                     } catch (e) {
-                      console.log('Could not communicate with iframe:', e);
+                      console.log('Could not access iframe content due to same-origin policy:', e);
+                      // This is normal for cross-origin iframes, try to hide fallback anyway
+                      hideIframeFallback();
                     }
+                  } else {
+                    console.log('Iframe not found');
                   }
                 }, 1000);
               }

@@ -3244,15 +3244,24 @@ function calculateTotalLessonsFromProgram(programName) {
   }
   // Adult Clinic programs
   else if (program.includes('adult clinic') || program.includes('adult')) {
+    // For Adult Clinic, we should use the quantity from the cart item
+    // This is a fallback only - the actual value should come from item.totalLessons
+    // Default to 1 if no specific quantity is mentioned
     if (program.includes('1/wk') || program.includes('1 per week')) {
       totalLessons = 1; // 1 class per week
     } else if (program.includes('day pass')) {
       totalLessons = 1; // Single day pass
+    } else {
+      // For Adult Clinic without specific quantity, default to 1
+      // The actual quantity should come from the cart item's totalLessons
+      totalLessons = 1; // Default fallback
     }
   }
   // Private lessons
   else if (program.includes('private') || program.includes('private lesson')) {
-    totalLessons = 1; // Single private lesson
+    // For private lessons, we should use the actual quantity from the cart item
+    // This is a fallback only - the actual value should come from item.totalLessons
+    totalLessons = 1; // Default fallback for private lessons
   }
   // Summer Camp
   else if (program.includes('summer camp')) {
@@ -16723,29 +16732,78 @@ app.post('/api/validate-coupon', async (req, res) => {
 // Submit private credit request
 app.post('/api/submit-private-credit-request', async (req, res) => {
   try {
-    const { studentId, packageId, coach, preferredDate, preferredTime, location, specialRequirements } = req.body;
+    const { studentId, packageId, coach, preferredDate, preferredTime, location, duration, specialRequirements } = req.body;
     
     // Validate required fields
-    if (!studentId || !packageId || !coach || !preferredDate || !preferredTime || !location) {
+    if (!studentId || !packageId || !coach || !preferredDate || !preferredTime || !location || !duration) {
       return res.status(400).json({ message: 'Missing required fields' });
     }
     
-    // Insert the private credit request into the database
-    const result = await pool.query(
-      `INSERT INTO private_credit_requests 
-       (student_id, package_id, coach, preferred_date, preferred_time, location, special_requirements, status, created_at) 
-       VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending', NOW()) 
-       RETURNING id`,
-      [studentId, packageId, coach, preferredDate, preferredTime, location, specialRequirements || null]
-    );
+    const client = await pool.connect();
     
-    console.log('Private credit request submitted:', result.rows[0]);
-    
-    res.json({ 
-      success: true, 
-      message: 'Private credit request submitted successfully',
-      requestId: result.rows[0].id 
-    });
+    try {
+      await client.query('BEGIN');
+      
+      // Check if package has enough credits
+      const packageQuery = await client.query(
+        'SELECT classes_remaining FROM packages WHERE id = $1',
+        [packageId]
+      );
+      
+      if (packageQuery.rows.length === 0) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ message: 'Package not found' });
+      }
+      
+      const currentCredits = packageQuery.rows[0].classes_remaining;
+      const durationCredits = parseFloat(duration);
+      
+      if (currentCredits < durationCredits) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ 
+          message: `Insufficient credits. You have ${currentCredits} credits but need ${durationCredits} credits for this duration.` 
+        });
+      }
+      
+      // Deduct credits from the package
+      await client.query(
+        'UPDATE packages SET classes_remaining = classes_remaining - $1 WHERE id = $2',
+        [durationCredits, packageId]
+      );
+      
+      // Insert the private credit request into the database
+      const result = await client.query(
+        `INSERT INTO private_credit_requests 
+         (student_id, package_id, coach, preferred_date, preferred_time, location, duration, special_requirements, status, created_at) 
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'pending', NOW()) 
+         RETURNING id`,
+        [studentId, packageId, coach, preferredDate, preferredTime, location, durationCredits, specialRequirements || null]
+      );
+      
+      // Get updated credit count
+      const updatedPackageQuery = await client.query(
+        'SELECT classes_remaining FROM packages WHERE id = $1',
+        [packageId]
+      );
+      
+      await client.query('COMMIT');
+      
+      console.log('Private credit request submitted:', result.rows[0]);
+      
+      res.json({ 
+        success: true, 
+        message: 'Private credit request submitted successfully',
+        requestId: result.rows[0].id,
+        creditsDeducted: durationCredits,
+        remainingCredits: updatedPackageQuery.rows[0].classes_remaining
+      });
+      
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
     
   } catch (error) {
     console.error('Error submitting private credit request:', error);

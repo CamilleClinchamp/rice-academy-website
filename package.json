@@ -13,6 +13,8 @@
     "server:dev": "nodemon server.js",
     "local:dev": "node local-dev-server.js",
     "local:dev:watch": "nodemon local-dev-server.js",
+    "local:dev:proxy": "DEV_MODE=proxy node local-dev-server.js",
+    "local:dev:proxy:watch": "DEV_MODE=proxy nodemon local-dev-server.js",
     "local:backend": "node local-backend-server.js",
     "local:backend:watch": "nodemon local-backend-server.js",
     "local:full": "concurrently \"npm run local:backend\" \"npm run local:dev\"",

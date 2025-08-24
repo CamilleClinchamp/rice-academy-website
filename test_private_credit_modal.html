@@ -36,103 +36,221 @@
 
     <!-- Private Credit Request Modal -->
     <div id="privateCreditModal" class="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm overflow-y-auto h-full w-full hidden z-50 flex items-center justify-center p-4">
-        <div class="relative bg-white rounded-2xl shadow-2xl max-w-lg w-full transform transition-all">
+        <div class="relative bg-white rounded-xl shadow-2xl max-w-md w-full transform transition-all duration-300 scale-95 opacity-0" id="privateCreditModalContent">
             <!-- Modal Header -->
-            <div class="flex items-center justify-between p-6 border-b border-gray-100 bg-gradient-to-r from-purple-50 to-blue-50">
-                <div class="flex items-center space-x-3">
-                    <div class="w-10 h-10 bg-purple-500 rounded-full flex items-center justify-center">
-                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="flex items-center justify-between p-4 border-b border-gray-200">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center">
+                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
                         </svg>
                     </div>
                     <div>
-                        <h3 class="text-xl font-bold text-gray-900">Request Private Lesson</h3>
-                        <p class="text-sm text-gray-600">Schedule your private session with your private credit</p>
+                        <h3 class="text-lg font-semibold text-gray-900">Private Lesson Request</h3>
+                        <p class="text-xs text-gray-500">Step <span id="currentStep">1</span> of 4</p>
                     </div>
                 </div>
-                <button onclick="closePrivateCreditModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors duration-200">
-                    <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <button onclick="closePrivateCreditModal()" class="w-6 h-6 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors duration-200">
+                    <svg class="w-3 h-3 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                     </svg>
                 </button>
             </div>
             
+            <!-- Progress Bar -->
+            <div class="w-full bg-gray-200 h-1">
+                <div id="progressBar" class="bg-blue-500 h-1 transition-all duration-300" style="width: 25%"></div>
+            </div>
+            
             <!-- Modal Content -->
-            <div class="p-6">
-                <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <svg class="w-8 h-8 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                    </svg>
-                </div>
-                <h3 class="text-lg font-semibold text-gray-900 mb-4 text-center">Request Private Lesson</h3>
-                
-                <form id="privateCreditForm" class="space-y-4">
-                    <div>
-                        <label class="block text-gray-700 font-medium mb-2">Preferred Coach *</label>
-                        <select id="privateCreditCoach" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" required>
-                            <option value="">Select a coach</option>
-                            <option value="Ricardo Carvajalino">Ricardo Carvajalino</option>
-                            <option value="Paula Carvajalino">Paula Carvajalino</option>
-                            <option value="Matthew Abbey">Matthew Abbey</option>
-                            <option value="Zachary Capone">Zachary Capone</option>
-                            <option value="Jacob Capone">Jacob Capone</option>
-                            <option value="Diana Carvajalino">Diana Carvajalino</option>
-                        </select>
+            <div class="p-4">
+                <form id="privateCreditForm" class="space-y-3">
+                    <!-- Step 1: Coach Selection -->
+                    <div id="step1" class="step-content">
+                        <div class="text-center mb-4">
+                            <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                                <svg class="w-8 h-8 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                                </svg>
+                            </div>
+                            <h4 class="text-lg font-semibold text-gray-900 mb-2">Choose Your Coach</h4>
+                            <p class="text-sm text-gray-600">Select the coach you'd like to work with</p>
+                        </div>
+                        
+                                    <div id="coachesGrid" class="grid grid-cols-2 md:grid-cols-3 gap-4 items-stretch justify-items-stretch">
+              <!-- Coaches will be populated dynamically from database -->
+              <div class="text-center py-8 col-span-2 md:col-span-3">
+                <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500 mx-auto"></div>
+                <p class="text-sm text-gray-500 mt-2">Loading coaches...</p>
+              </div>
+            </div>
                     </div>
                     
-                    <div>
-                        <label class="block text-gray-700 font-medium mb-2">Preferred Date *</label>
-                        <input type="date" id="privateCreditDate" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" required>
+                    <!-- Step 2: Date and Time -->
+                    <div id="step2" class="step-content hidden">
+                        <div class="text-center mb-4">
+                            <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                                <svg class="w-8 h-8 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                </svg>
+                            </div>
+                            <h4 class="text-lg font-semibold text-gray-900 mb-2">Select Date & Time</h4>
+                            <p class="text-sm text-gray-600">Choose when you'd like your lesson</p>
+                        </div>
+                        
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Date *</label>
+                                <input type="date" id="privateCreditDate" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors" required>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Time *</label>
+                                <select id="privateCreditTime" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors" required>
+                                    <option value="">Select a time</option>
+                                    <option value="7:00 AM">7:00 AM</option>
+                                    <option value="8:00 AM">8:00 AM</option>
+                                    <option value="9:00 AM">9:00 AM</option>
+                                    <option value="10:00 AM">10:00 AM</option>
+                                    <option value="11:00 AM">11:00 AM</option>
+                                    <option value="12:00 PM">12:00 PM</option>
+                                    <option value="1:00 PM">1:00 PM</option>
+                                    <option value="2:00 PM">2:00 PM</option>
+                                    <option value="3:00 PM">3:00 PM</option>
+                                    <option value="4:00 PM">4:00 PM</option>
+                                    <option value="5:00 PM">5:00 PM</option>
+                                    <option value="6:00 PM">6:00 PM</option>
+                                    <option value="7:00 PM">7:00 PM</option>
+                                    <option value="8:00 PM">8:00 PM</option>
+                                    <option value="9:00 PM">9:00 PM</option>
+                                </select>
+                            </div>
+                        </div>
                     </div>
                     
-                    <div>
-                        <label class="block text-gray-700 font-medium mb-2">Preferred Time *</label>
-                        <select id="privateCreditTime" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" required>
-                            <option value="">Select a time</option>
-                            <option value="9:00 AM">9:00 AM</option>
-                            <option value="10:00 AM">10:00 AM</option>
-                            <option value="11:00 AM">11:00 AM</option>
-                            <option value="12:00 PM">12:00 PM</option>
-                            <option value="1:00 PM">1:00 PM</option>
-                            <option value="2:00 PM">2:00 PM</option>
-                            <option value="3:00 PM">3:00 PM</option>
-                            <option value="4:00 PM">4:00 PM</option>
-                            <option value="5:00 PM">5:00 PM</option>
-                            <option value="6:00 PM">6:00 PM</option>
-                        </select>
+                    <!-- Step 3: Location and Duration -->
+                    <div id="step3" class="step-content hidden">
+                        <div class="text-center mb-4">
+                            <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                                <svg class="w-8 h-8 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                </svg>
+                            </div>
+                            <h4 class="text-lg font-semibold text-gray-900 mb-2">Location & Duration</h4>
+                            <p class="text-sm text-gray-600">Where and how long will your lesson be?</p>
+                        </div>
+                        
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Location *</label>
+                                <select id="privateCreditLocation" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors" required onchange="togglePreferredLocation()">
+                                    <option value="">Select location</option>
+                                    <option value="Grapevine High School">Grapevine High School</option>
+                                    <option value="Colleyville Middle School">Colleyville Middle School</option>
+                                    <option value="Colleyville City Park">Colleyville City Park</option>
+                                    <option value="preferred">Other (specify below)</option>
+                                </select>
+                            </div>
+                            
+                            <div id="preferredLocationInput" class="hidden">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Specify Location</label>
+                                <input type="text" id="preferredLocationText" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors" placeholder="Enter your preferred location...">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-3">Duration *</label>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <button type="button" onclick="selectDuration('0.5')" class="duration-btn p-3 border-2 border-gray-200 rounded-lg hover:border-blue-300 hover:bg-blue-50 transition-all duration-200 text-center" data-duration="0.5">
+                                        <div class="font-semibold text-gray-900">30 minutes</div>
+                                        <div class="text-xs text-gray-600 mt-1">0.5 credits</div>
+                                    </button>
+                                    <button type="button" onclick="selectDuration('1')" class="duration-btn p-3 border-2 border-gray-200 rounded-lg hover:border-blue-300 hover:bg-blue-50 transition-all duration-200 text-center" data-duration="1">
+                                        <div class="font-semibold text-gray-900">1 hour</div>
+                                        <div class="text-xs text-gray-600 mt-1">1 credit</div>
+                                    </button>
+                                    <button type="button" onclick="selectDuration('1.5')" class="duration-btn p-3 border-2 border-gray-200 rounded-lg hover:border-blue-300 hover:bg-blue-50 transition-all duration-200 text-center" data-duration="1.5">
+                                        <div class="font-semibold text-gray-900">1.5 hours</div>
+                                        <div class="text-xs text-gray-600 mt-1">1.5 credits</div>
+                                    </button>
+                                    <button type="button" onclick="selectDuration('2')" class="duration-btn p-3 border-2 border-gray-200 rounded-lg hover:border-blue-300 hover:bg-blue-50 transition-all duration-200 text-center" data-duration="2">
+                                        <div class="font-semibold text-gray-900">2 hours</div>
+                                        <div class="text-xs text-gray-600 mt-1">2 credits</div>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                     
-                    <div>
-                        <label class="block text-gray-700 font-medium mb-2">Preferred Location *</label>
-                        <select id="privateCreditLocation" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" required>
-                            <option value="">Select a location</option>
-                            <option value="Grapevine High School">Grapevine High School</option>
-                            <option value="Colleyville Middle School">Colleyville Middle School</option>
-                            <option value="Colleyville City Park">Colleyville City Park</option>
-                            <option value="preferred">Preferred Location (Specify below)</option>
-                        </select>
-                    </div>
-                    
-                    <div id="preferredLocationInput" class="hidden">
-                        <label class="block text-gray-700 font-medium mb-2">Specify Preferred Location</label>
-                        <input type="text" id="preferredLocationText" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="Enter your preferred location...">
-                    </div>
-                    
-                    <div>
-                        <label class="block text-gray-700 font-medium mb-2">Special Requirements (Optional)</label>
-                        <textarea id="privateCreditRequirements" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="Any specific requirements or notes..."></textarea>
+                    <!-- Step 4: Notes and Confirmation -->
+                    <div id="step4" class="step-content hidden">
+                        <div class="text-center mb-4">
+                            <div class="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                                <svg class="w-8 h-8 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                            </div>
+                            <h4 class="text-lg font-semibold text-gray-900 mb-2">Final Details</h4>
+                            <p class="text-sm text-gray-600">Add any notes and review your request</p>
+                        </div>
+                        
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Notes (Optional)</label>
+                                <textarea id="privateCreditRequirements" rows="3" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors resize-none" placeholder="Any special requirements or notes..."></textarea>
+                            </div>
+                            
+                            <!-- Summary -->
+                            <div class="bg-gray-50 rounded-lg p-3">
+                                <h5 class="font-semibold text-gray-900 mb-2">Request Summary</h5>
+                                <div class="text-sm text-gray-600 space-y-1">
+                                    <div><span class="font-medium">Coach:</span> <span id="summaryCoach">-</span></div>
+                                    <div><span class="font-medium">Date:</span> <span id="summaryDate">-</span></div>
+                                    <div><span class="font-medium">Time:</span> <span id="summaryTime">-</span></div>
+                                    <div><span class="font-medium">Location:</span> <span id="summaryLocation">-</span></div>
+                                    <div><span class="font-medium">Duration:</span> <span id="summaryDuration">-</span></div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </form>
             </div>
             
             <!-- Modal Footer -->
-            <div class="flex items-center justify-center p-6 border-t border-gray-100 bg-gray-50">
+            <div class="flex items-center justify-between p-4 border-t border-gray-200 bg-gray-50 rounded-b-xl">
+                <button id="backBtn" onclick="previousStep()" class="px-4 py-2 text-sm border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 hover:border-gray-400 transition-all duration-200 font-medium hidden">
+                    <span class="flex items-center space-x-1">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                        </svg>
+                        <span>Back</span>
+                    </span>
+                </button>
+                
                 <div class="flex space-x-3">
-                    <button onclick="closePrivateCreditModal()" class="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 hover:border-gray-400 transition-all duration-200 font-medium">
+                    <button onclick="closePrivateCreditModal()" class="px-4 py-2 text-sm border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 hover:border-gray-400 transition-all duration-200 font-medium">
                         Cancel
                     </button>
-                    <button onclick="submitPrivateCreditRequest()" class="px-6 py-2.5 bg-gradient-to-r from-purple-600 to-purple-700 text-white rounded-lg hover:from-purple-700 hover:to-purple-800 transition-all duration-200 font-medium shadow-lg hover:shadow-xl transform hover:scale-105">
-                        <span class="flex items-center space-x-2">
+                    <button id="nextBtn" onclick="nextStep()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all duration-200 font-medium shadow-sm hover:shadow-md">
+                        <span class="flex items-center space-x-1">
+                            <span>Next</span>
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                            </svg>
+                        </span>
+                    </button>
+                    <button id="submitBtn" onclick="submitPrivateCreditRequest()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all duration-200 font-medium shadow-sm hover:shadow-md hidden">
+                        <span class="flex items-center space-x-1">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                            </svg>
+                            <span>Submit Request</span>
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
                             </svg>
@@ -145,12 +263,346 @@
     </div>
 
     <script>
+        // Step Navigation Variables
+        let currentStepNumber = 1;
+        let selectedCoachName = '';
+
+        // Step Navigation Functions
+        function resetStepNavigation() {
+            currentStepNumber = 1;
+            selectedCoachName = '';
+            updateStepDisplay();
+            updateButtonStates();
+        }
+
+        function updateStepDisplay() {
+            // Update step indicator
+            document.getElementById('currentStep').textContent = currentStepNumber;
+            
+            // Update progress bar
+            const progressPercentage = (currentStepNumber / 4) * 100;
+            document.getElementById('progressBar').style.width = progressPercentage + '%';
+            
+            // Show/hide step content
+            for (let i = 1; i <= 4; i++) {
+                const stepElement = document.getElementById('step' + i);
+                if (stepElement) {
+                    if (i === currentStepNumber) {
+                        stepElement.classList.remove('hidden');
+                    } else {
+                        stepElement.classList.add('hidden');
+                    }
+                }
+            }
+        }
+
+        function updateButtonStates() {
+            const backBtn = document.getElementById('backBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const submitBtn = document.getElementById('submitBtn');
+            
+            // Show/hide back button
+            if (currentStepNumber > 1) {
+                backBtn.classList.remove('hidden');
+            } else {
+                backBtn.classList.add('hidden');
+            }
+            
+            // Show/hide next and submit buttons
+            if (currentStepNumber === 4) {
+                nextBtn.classList.add('hidden');
+                submitBtn.classList.remove('hidden');
+            } else {
+                nextBtn.classList.remove('hidden');
+                submitBtn.classList.add('hidden');
+            }
+        }
+
+        function selectCoach(coachName) {
+            selectedCoachName = coachName;
+            
+            // Update visual selection
+            const coachButtons = document.querySelectorAll('.coach-btn');
+            coachButtons.forEach(btn => {
+                                        if (btn.getAttribute('data-coach') === coachName) {
+                            btn.classList.add('border-blue-500', 'bg-blue-50');
+                            btn.classList.remove('border-gray-200');
+                        } else {
+                            btn.classList.remove('border-blue-500', 'bg-blue-50');
+                            btn.classList.add('border-gray-200');
+                        }
+            });
+            
+            console.log('🔍 [STEP NAVIGATION] Coach selected:', coachName);
+            
+            // Auto-advance to next step after a short delay
+            setTimeout(() => {
+                nextStep();
+            }, 500);
+        }
+
+        function nextStep() {
+            if (currentStepNumber < 4) {
+                // Validate current step before proceeding
+                if (validateCurrentStep()) {
+                    currentStepNumber++;
+                    updateStepDisplay();
+                    updateButtonStates();
+                    updateSummary();
+                    console.log('🔍 [STEP NAVIGATION] Moved to step:', currentStepNumber);
+                }
+            }
+        }
+
+        function previousStep() {
+            if (currentStepNumber > 1) {
+                currentStepNumber--;
+                updateStepDisplay();
+                updateButtonStates();
+                console.log('🔍 [STEP NAVIGATION] Moved to step:', currentStepNumber);
+            }
+        }
+
+        function validateCurrentStep() {
+            switch (currentStepNumber) {
+                case 1:
+                    if (!selectedCoachName) {
+                        alert('Please select a coach to continue.');
+                        return false;
+                    }
+                    break;
+                case 2:
+                    const date = document.getElementById('privateCreditDate').value;
+                    const time = document.getElementById('privateCreditTime').value;
+                    if (!date || !time) {
+                        alert('Please select both date and time to continue.');
+                        return false;
+                    }
+                    break;
+                case 3:
+                    const location = document.getElementById('privateCreditLocation').value;
+                    const duration = window.selectedDuration;
+                    const preferredLocation = document.getElementById('preferredLocationText').value;
+                    
+                    // Remove validation popup - allow users to proceed without selection
+                    return true;
+                    
+                    if (location === 'preferred' && !preferredLocation.trim()) {
+                        alert('Please specify your preferred location.');
+                        return false;
+                    }
+                    break;
+            }
+            return true;
+        }
+
+        function updateSummary() {
+            if (currentStepNumber === 4) {
+                document.getElementById('summaryCoach').textContent = selectedCoachName || '-';
+                document.getElementById('summaryDate').textContent = document.getElementById('privateCreditDate').value || '-';
+                document.getElementById('summaryTime').textContent = document.getElementById('privateCreditTime').value || '-';
+                
+                            const location = document.getElementById('privateCreditLocation').value;
+            const preferredLocation = document.getElementById('preferredLocationText').value;
+            const displayLocation = location === 'preferred' ? preferredLocation : location;
+            document.getElementById('summaryLocation').textContent = displayLocation || '-';
+            
+            const duration = window.selectedDuration;
+                let durationText = '-';
+                if (duration) {
+                    switch (duration) {
+                        case '0.5': durationText = '30 minutes'; break;
+                        case '1': durationText = '1 hour'; break;
+                        case '1.5': durationText = '1.5 hours'; break;
+                        case '2': durationText = '2 hours'; break;
+                    }
+                }
+                document.getElementById('summaryDuration').textContent = durationText;
+            }
+        }
+
+        function selectDuration(duration) {
+            // Remove selection from all duration buttons
+            const durationButtons = document.querySelectorAll('.duration-btn');
+            durationButtons.forEach(btn => {
+                btn.classList.remove('border-blue-500', 'bg-blue-50');
+                btn.classList.add('border-gray-200');
+            });
+            
+            // Select the clicked button
+            const selectedButton = document.querySelector(`[data-duration="${duration}"]`);
+            if (selectedButton) {
+                selectedButton.classList.add('border-blue-500', 'bg-blue-50');
+                selectedButton.classList.remove('border-gray-200');
+            }
+            
+            // Store the selected duration
+            window.selectedDuration = duration;
+            
+            // Update credit info
+            updateCreditInfo();
+            
+            // Auto-advance to next step after a short delay
+            setTimeout(() => {
+                nextStep();
+            }, 500);
+        }
+
+        function togglePreferredLocation() {
+            const locationSelect = document.getElementById('privateCreditLocation');
+            const preferredLocationInput = document.getElementById('preferredLocationInput');
+            
+            if (locationSelect.value === 'preferred') {
+                preferredLocationInput.classList.remove('hidden');
+                document.getElementById('preferredLocationText').required = true;
+            } else {
+                preferredLocationInput.classList.add('hidden');
+                document.getElementById('preferredLocationText').required = false;
+            }
+        }
+
+        function getCoachImage(coachName, colorClass, initials) {
+            // Map coach names to specific image files
+            const imageMap = {
+                'Jacob Capone': '/images/Jacob2.png',
+                'Ricardo Carvajalino': '/images/Ricky2.png',
+                'Zachary Capone': '/images/Zach2.png',
+                'Paula Carvajalino': '/images/paula.png'
+            };
+            
+            const imagePath = imageMap[coachName];
+            
+            if (imagePath) {
+                return `<img src="${imagePath}" alt="${coachName}" class="w-full h-full object-cover rounded-full" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                        <div class="w-full h-full ${colorClass} rounded-full flex items-center justify-center" style="display: none;">
+                            <span class="text-white font-semibold text-lg">${initials}</span>
+                        </div>`;
+            } else {
+                // For Diana Carvajalino and any others, use initials
+                return `<div class="w-full h-full ${colorClass} rounded-full flex items-center justify-center">
+                            <span class="text-white font-semibold text-lg">${initials}</span>
+                        </div>`;
+            }
+        }
+
+        async function populateCoachesGrid() {
+            try {
+                const response = await fetch('/api/coaches', {
+                    credentials: 'include'
+                });
+                
+                if (response.ok) {
+                    const coaches = await response.json();
+                    const coachesGrid = document.getElementById('coachesGrid');
+                    
+                    if (coaches.length === 0) {
+                        coachesGrid.innerHTML = `
+                            <div class="text-center py-8 col-span-2 md:col-span-3">
+                                <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                                    <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                                    </svg>
+                                </div>
+                                <h5 class="font-semibold text-gray-900 mb-1">No Coaches Available</h5>
+                                <p class="text-sm text-gray-600">Please contact support for assistance.</p>
+                            </div>
+                        `;
+                        return;
+                    }
+                    
+                    // Clear loading state and populate coaches
+                    coachesGrid.innerHTML = '';
+                    
+                    // Color options for coach avatars
+                    const colors = ['bg-blue-500', 'bg-green-500', 'bg-orange-500', 'bg-purple-500', 'bg-red-500', 'bg-indigo-500', 'bg-pink-500', 'bg-yellow-500'];
+                    
+                    // Calculate grid layout
+                    const totalCoaches = coaches.length;
+                    const gridColumns = window.innerWidth >= 768 ? 3 : 2; // md:grid-cols-3 = 3, otherwise 2
+                    const fullRows = Math.floor(totalCoaches / gridColumns);
+                    const lastRowItems = totalCoaches % gridColumns;
+                    
+                    // Create all coach buttons first
+                    const coachButtons = [];
+                    coaches.forEach((coach, index) => {
+                        const colorClass = colors[index % colors.length];
+                        const initials = coach.full_name.split(' ').map(name => name.charAt(0)).join('').toUpperCase();
+                        
+                        const coachButton = document.createElement('button');
+                        coachButton.type = 'button';
+                        coachButton.className = 'coach-btn p-4 border-2 border-gray-200 rounded-lg hover:border-blue-300 hover:bg-blue-50 hover:scale-105 hover:shadow-lg transition-all duration-200 text-center h-full flex flex-col min-h-[120px]';
+                        coachButton.setAttribute('data-coach', coach.full_name);
+                        coachButton.onclick = () => selectCoach(coach.full_name);
+                        
+                        coachButton.innerHTML = `
+                            <div class="flex flex-col items-center justify-between h-full">
+                                <div class="w-16 h-16 rounded-full flex items-center justify-center flex-shrink-0 mb-3 overflow-hidden bg-gray-200">
+                                    ${getCoachImage(coach.full_name, colorClass, initials)}
+                                </div>
+                                <div class="text-center flex-1 flex flex-col justify-center">
+                                    <h5 class="font-semibold text-gray-900 text-sm leading-tight">${coach.full_name}</h5>
+                                    <p class="text-xs text-gray-600 mt-1">Tennis Coach</p>
+                                </div>
+                            </div>
+                        `;
+                        
+                        coachButtons.push(coachButton);
+                    });
+                    
+                                            // Add buttons to grid - all cards go directly into the grid for consistent sizing
+                        coachButtons.forEach((coachButton) => {
+                            coachesGrid.appendChild(coachButton);
+                        });
+                    
+                    console.log('🔍 [TEST] Successfully loaded', coaches.length, 'coaches from database');
+                } else {
+                    console.error('🔍 [TEST] Failed to fetch coaches:', response.statusText);
+                    showCoachesError();
+                }
+            } catch (error) {
+                console.error('🔍 [TEST] Error fetching coaches:', error);
+                showCoachesError();
+            }
+        }
+        
+        function showCoachesError() {
+            const coachesGrid = document.getElementById('coachesGrid');
+            coachesGrid.innerHTML = `
+                <div class="text-center py-8 col-span-2 md:col-span-3">
+                    <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <svg class="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                        </svg>
+                    </div>
+                    <h5 class="font-semibold text-gray-900 mb-1">Error Loading Coaches</h5>
+                    <p class="text-sm text-gray-600">Please try again or contact support.</p>
+                    <button onclick="populateCoachesGrid()" class="mt-3 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors text-sm">
+                        Retry
+                    </button>
+                </div>
+            `;
+        }
+
         // Test function to show the private credit modal
         function testPrivateCreditModal() {
             console.log('🔍 [TEST] Opening private credit modal');
             const modal = document.getElementById('privateCreditModal');
-            if (modal) {
+            const modalContent = document.getElementById('privateCreditModalContent');
+            
+            if (modal && modalContent) {
                 modal.classList.remove('hidden');
+                
+                // Animate modal content
+                setTimeout(() => {
+                    modalContent.style.transform = 'scale(1)';
+                    modalContent.style.opacity = '1';
+                }, 10);
+                
+                // Initialize step navigation
+                resetStepNavigation();
+                
+                // Populate coaches grid from database
+                populateCoachesGrid();
                 
                 // Set minimum date to today
                 const today = new Date().toISOString().split('T')[0];
@@ -160,17 +612,40 @@
                     dateInput.value = today;
                 }
                 
-                // Add event listener for location selection
+                // Add event listeners for auto-advance functionality
+                const timeSelect = document.getElementById('privateCreditTime');
                 const locationSelect = document.getElementById('privateCreditLocation');
+                const durationSelect = document.getElementById('privateCreditDuration');
+                
+                if (dateInput) {
+                    dateInput.addEventListener('change', function() {
+                        if (this.value && timeSelect.value) {
+                            setTimeout(() => nextStep(), 300);
+                        }
+                    });
+                }
+                
+                if (timeSelect) {
+                    timeSelect.addEventListener('change', function() {
+                        if (this.value && dateInput.value) {
+                            setTimeout(() => nextStep(), 300);
+                        }
+                    });
+                }
+                
                 if (locationSelect) {
                     locationSelect.addEventListener('change', function() {
-                        const preferredLocationInput = document.getElementById('preferredLocationInput');
-                        if (this.value === 'preferred') {
-                            preferredLocationInput.classList.remove('hidden');
-                            document.getElementById('preferredLocationText').required = true;
-                        } else {
-                            preferredLocationInput.classList.add('hidden');
-                            document.getElementById('preferredLocationText').required = false;
+                        togglePreferredLocation();
+                        if (this.value && durationSelect.value) {
+                            setTimeout(() => nextStep(), 300);
+                        }
+                    });
+                }
+                
+                if (durationSelect) {
+                    durationSelect.addEventListener('change', function() {
+                        if (this.value && locationSelect.value) {
+                            setTimeout(() => nextStep(), 300);
                         }
                     });
                 }
@@ -223,13 +698,22 @@
         function closePrivateCreditModal() {
             console.log('🔍 [TEST] Closing private credit modal');
             const modal = document.getElementById('privateCreditModal');
-            if (modal) {
-                modal.classList.add('hidden');
-                // Reset form
-                document.getElementById('privateCreditForm').reset();
-                // Hide preferred location input
-                document.getElementById('preferredLocationInput').classList.add('hidden');
-                document.getElementById('preferredLocationText').required = false;
+            const modalContent = document.getElementById('privateCreditModalContent');
+            
+            if (modal && modalContent) {
+                // Animate modal content out
+                modalContent.style.transform = 'scale(0.95)';
+                modalContent.style.opacity = '0';
+                
+                // Hide modal after animation
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                    // Reset form and step navigation
+                    document.getElementById('privateCreditForm').reset();
+                    document.getElementById('preferredLocationInput').classList.add('hidden');
+                    document.getElementById('preferredLocationText').required = false;
+                    resetStepNavigation();
+                }, 300);
             }
         }
 
@@ -237,14 +721,15 @@
         function submitPrivateCreditRequest() {
             console.log('🔍 [TEST] Submitting private credit request');
             
-            const coach = document.getElementById('privateCreditCoach').value;
+            const coach = selectedCoachName; // Use selected coach from step navigation
             const date = document.getElementById('privateCreditDate').value;
             const time = document.getElementById('privateCreditTime').value;
             const location = document.getElementById('privateCreditLocation').value;
+            const duration = window.selectedDuration;
             const preferredLocation = document.getElementById('preferredLocationText').value;
             const requirements = document.getElementById('privateCreditRequirements').value;
             
-            if (!coach || !date || !time || !location) {
+            if (!coach || !date || !time || !location || !duration) {
                 alert('Please fill in all required fields.');
                 return;
             }

@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS private_credit_requests (
     preferred_date DATE NOT NULL,
     preferred_time VARCHAR(50) NOT NULL,
     location VARCHAR(500) NOT NULL,
+    duration DECIMAL(3,1) NOT NULL DEFAULT 1.0 CHECK (duration IN (0.5, 1.0, 1.5, 2.0)),
     special_requirements TEXT,
     status VARCHAR(50) DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected', 'completed')),
     created_at TIMESTAMP DEFAULT NOW(),
