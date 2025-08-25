@@ -17047,7 +17047,7 @@ app.post('/api/payroll-data', async (req, res) => {
 
       // Add class to week (detailed data for modal)
       weeks[week].classes.push({
-        date: classInfo.date,
+        date: classInfo.date.toISOString().split('T')[0], // Format as YYYY-MM-DD
         time: 'Class',
         program: classInfo.program,
         coach: classInfo.coach,

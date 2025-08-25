@@ -1081,7 +1081,10 @@
 
     function openClassAttendanceModal(date, time, program, coach) {
       document.getElementById('classAttendanceTitle').textContent = `${program}`;
-      document.getElementById('classAttendanceSubtitle').textContent = `${date} at ${time} - Coach: ${coach}`;
+      
+      // Format the date properly - remove the ISO time part
+      const formattedDate = date ? new Date(date).toLocaleDateString() : date;
+      document.getElementById('classAttendanceSubtitle').textContent = `${formattedDate} - Coach: ${coach}`;
       
       // Show loading state
       document.getElementById('classAttendanceList').innerHTML = `
