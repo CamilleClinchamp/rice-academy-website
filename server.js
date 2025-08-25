@@ -16947,10 +16947,14 @@ app.post('/api/payroll-data', async (req, res) => {
         up.program,
         up.coach_name,
         up.student_id,
-        s.first_name || ' ' || s.last_name as student_name,
+        s.name as student_name,
         p.package as package_name,
-        pay.amount_paid,
-        pay.payment_status,
+        -- Extract payment amount from payments table (convert from cents to dollars)
+        CASE 
+          WHEN pay.amount IS NOT NULL THEN pay.amount / 100.0
+          ELSE 0 
+        END as amount_paid,
+        pay.status as payment_status,
         c.id as coach_id,
         COALESCE(cr.rate_value, 90) as coach_rate,
         pay.created_at as payment_date
@@ -16959,9 +16963,11 @@ app.post('/api/payroll-data', async (req, res) => {
       JOIN students s ON up.student_id = s.id
       JOIN coaches c ON c.full_name = up.coach_name
       LEFT JOIN coach_camp_rates cr ON cr.coach_id = c.id AND cr.camp_name = up.program
-      LEFT JOIN payments pay ON pay.package_id = up.package_id 
-        AND pay.payment_status = 'succeeded'
-        AND pay.customer_id = up.student_id
+      -- Join with payments using user_id and program from metadata
+      LEFT JOIN payments pay ON pay.user_id = up.student_id 
+        AND pay.status = 'completed'
+        AND pay.metadata->>'program' = up.program
+        AND pay.created_at::date = up.selected_date
       WHERE up.selected_date BETWEEN $1 AND $2
       ORDER BY up.selected_date, up.coach_name, up.program
     `;
