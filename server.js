@@ -16963,11 +16963,12 @@ app.post('/api/payroll-data', async (req, res) => {
       JOIN students s ON up.student_id = s.id
       JOIN coaches c ON c.full_name = up.coach_name
       LEFT JOIN coach_camp_rates cr ON cr.coach_id = c.id AND cr.camp_name = up.program
-      -- Join with payments using user_id and program from metadata
-      LEFT JOIN payments pay ON pay.user_id = up.student_id 
+      -- Join with payments using user_id (from students table) and program from metadata
+      LEFT JOIN payments pay ON pay.user_id = s.user_id 
         AND pay.status = 'completed'
         AND pay.metadata->>'program' = up.program
-        AND pay.created_at::date = up.selected_date
+        -- Relax the date matching - allow payments within a few days of the class
+        AND pay.created_at::date BETWEEN up.selected_date - INTERVAL '7 days' AND up.selected_date + INTERVAL '7 days'
       WHERE up.selected_date BETWEEN $1 AND $2
       ORDER BY up.selected_date, up.coach_name, up.program
     `;
