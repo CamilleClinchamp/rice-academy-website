@@ -17147,3 +17147,56 @@ app.post('/api/update-coach-rate', async (req, res) => {
     res.status(500).json({ error: 'Failed to update coach rate' });
   }
 });
+
+// Class Attendance API endpoint
+app.post('/api/class-attendance', async (req, res) => {
+  try {
+    const { date, program, coach } = req.body;
+    
+    // Validate required parameters
+    if (!date || !program || !coach) {
+      return res.status(400).json({ 
+        error: 'Missing required parameters: date, program, and coach are required' 
+      });
+    }
+
+    // Query to get attendance data with payment information
+    const query = `
+      SELECT 
+        upd.id,
+        upd.package_id,
+        upd.selected_date,
+        upd.created_at,
+        upd.coach_name,
+        upd.student_id,
+        upd.program,
+        s.name as student_name,
+        s.user_id,
+        CASE WHEN pay.amount IS NOT NULL THEN pay.amount / 100.0 ELSE 0 END as amount_paid,
+        pay.status as payment_status,
+        pay.created_at as payment_date
+      FROM user_package_dates upd
+      LEFT JOIN students s ON upd.student_id = s.id
+      LEFT JOIN payments pay ON pay.user_id = s.user_id 
+        AND pay.status = 'completed'
+        AND pay.metadata->>'program' = upd.program
+        AND pay.created_at::date BETWEEN upd.selected_date - INTERVAL '7 days' AND upd.selected_date + INTERVAL '7 days'
+      WHERE upd.selected_date = $1 
+        AND upd.program = $2 
+        AND upd.coach_name = $3
+      ORDER BY upd.created_at DESC
+    `;
+
+    const values = [date, program, coach];
+    
+    const result = await pool.query(query, values);
+    
+    res.json(result.rows);
+    
+  } catch (error) {
+    console.error('Error fetching class attendance:', error);
+    res.status(500).json({ 
+      error: 'Internal server error while fetching attendance data' 
+    });
+  }
+});
