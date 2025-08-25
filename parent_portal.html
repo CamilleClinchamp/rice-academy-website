@@ -8163,7 +8163,13 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           closePrivateCreditModal();
           
           // Show success modal with credit information
-          showSuccessModal(result.creditsDeducted, result.remainingCredits);
+          try {
+            showSuccessModal(result.creditsDeducted, result.remainingCredits);
+          } catch (modalError) {
+            console.error('🔍 [PRIVATE CREDIT DEBUG] Error showing success modal:', modalError);
+            // Fallback: show a simple success message
+            alert('Private credit request submitted successfully!');
+          }
           
           // Refresh calendar to show pending request
           await initializeCalendarData(currentActiveStudentId);
@@ -8325,17 +8331,35 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
     // Success Modal Functions
     function showSuccessModal(creditsDeducted, remainingCredits) {
       console.log('🔍 [SUCCESS MODAL DEBUG] Opening success modal');
+      console.log('🔍 [SUCCESS MODAL DEBUG] Credits deducted:', creditsDeducted, 'Remaining credits:', remainingCredits);
       const modal = document.getElementById('successModal');
       const modalContent = document.getElementById('successModalContent');
       
+      console.log('🔍 [SUCCESS MODAL DEBUG] Modal found:', !!modal, 'Modal content found:', !!modalContent);
+      
       if (modal && modalContent) {
         // Populate the success modal with the submitted data
-        const coach = document.getElementById('privateCreditCoach').value;
-        const date = document.getElementById('privateCreditDate').value;
-        const time = document.getElementById('privateCreditTime').value;
-        const location = document.getElementById('privateCreditLocation').value;
+        // Use safe element access to avoid null reference errors
+        const coachElement = document.getElementById('privateCreditCoach');
+        const dateElement = document.getElementById('privateCreditDate');
+        const timeElement = document.getElementById('privateCreditTime');
+        const locationElement = document.getElementById('privateCreditLocation');
+        const preferredLocationElement = document.getElementById('preferredLocationText');
+        
+        console.log('🔍 [SUCCESS MODAL DEBUG] Form elements found:', {
+          coachElement: !!coachElement,
+          dateElement: !!dateElement,
+          timeElement: !!timeElement,
+          locationElement: !!locationElement,
+          preferredLocationElement: !!preferredLocationElement
+        });
+        
+        const coach = coachElement ? coachElement.value : selectedCoachName || 'Selected Coach';
+        const date = dateElement ? dateElement.value : '';
+        const time = timeElement ? timeElement.value : '';
+        const location = locationElement ? locationElement.value : '';
         const duration = window.selectedDuration;
-        const preferredLocation = document.getElementById('preferredLocationText').value;
+        const preferredLocation = preferredLocationElement ? preferredLocationElement.value : '';
         
         // Format the date for display
         const formattedDate = new Date(date).toLocaleDateString('en-US', {
@@ -8345,26 +8369,35 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           day: 'numeric'
         });
         
-        // Set the values in the success modal
-        document.getElementById('successCoach').textContent = coach;
-        document.getElementById('successDate').textContent = formattedDate;
-        document.getElementById('successTime').textContent = time;
-        document.getElementById('successLocation').textContent = location === 'preferred' ? preferredLocation : location;
+        // Set the values in the success modal with safe element access
+        const successCoachElement = document.getElementById('successCoach');
+        const successDateElement = document.getElementById('successDate');
+        const successTimeElement = document.getElementById('successTime');
+        const successLocationElement = document.getElementById('successLocation');
+        const successDurationElement = document.getElementById('successDuration');
+        const successCreditsUsedElement = document.getElementById('successCreditsUsed');
+        const successRemainingCreditsElement = document.getElementById('successRemainingCredits');
+        const creditDeductionSectionElement = document.getElementById('creditDeductionSection');
+        
+        if (successCoachElement) successCoachElement.textContent = coach;
+        if (successDateElement) successDateElement.textContent = formattedDate;
+        if (successTimeElement) successTimeElement.textContent = time;
+        if (successLocationElement) successLocationElement.textContent = location === 'preferred' ? preferredLocation : location;
         
         // Format duration for display
         const durationText = duration === '0.5' ? '30 minutes' : 
                            duration === '1' ? '1 hour' : 
                            duration === '1.5' ? '1.5 hours' : 
                            duration === '2' ? '2 hours' : duration;
-        document.getElementById('successDuration').textContent = durationText;
+        if (successDurationElement) successDurationElement.textContent = durationText;
         
         // Populate credit information if provided
         if (creditsDeducted !== undefined && remainingCredits !== undefined) {
-          document.getElementById('successCreditsUsed').textContent = `${creditsDeducted} credit${creditsDeducted === 1 ? '' : 's'}`;
-          document.getElementById('successRemainingCredits').textContent = `${remainingCredits} credit${remainingCredits === 1 ? '' : 's'}`;
-          document.getElementById('creditDeductionSection').style.display = 'block';
+          if (successCreditsUsedElement) successCreditsUsedElement.textContent = `${creditsDeducted} credit${creditsDeducted === 1 ? '' : 's'}`;
+          if (successRemainingCreditsElement) successRemainingCreditsElement.textContent = `${remainingCredits} credit${remainingCredits === 1 ? '' : 's'}`;
+          if (creditDeductionSectionElement) creditDeductionSectionElement.style.display = 'block';
         } else {
-          document.getElementById('creditDeductionSection').style.display = 'none';
+          if (creditDeductionSectionElement) creditDeductionSectionElement.style.display = 'none';
         }
         
         // Show the modal with animation
@@ -11305,17 +11338,17 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       
       <!-- Modal Content -->
       <div class="p-4">
-        <form id="privateCreditForm" class="space-y-3">
+        <form id="privateCreditForm" class="space-y-2">
           <!-- Step 1: Coach Selection -->
           <div id="step1" class="step-content">
-            <div class="text-center mb-4">
-              <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                <svg class="w-8 h-8 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="text-center mb-3">
+              <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-2">
+                <svg class="w-6 h-6 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
                 </svg>
               </div>
-              <h4 class="text-lg font-semibold text-gray-900 mb-2">Choose Your Coach</h4>
-              <p class="text-sm text-gray-600">Select the coach you'd like to work with</p>
+              <h4 class="text-base font-semibold text-gray-900 mb-1">Choose Your Coach</h4>
+              <p class="text-xs text-gray-600">Select the coach you'd like to work with</p>
             </div>
             
             <div id="coachesGrid" class="grid grid-cols-2 md:grid-cols-3 gap-4 items-stretch justify-items-stretch">

@@ -16947,7 +16947,7 @@ app.post('/api/payroll-data', async (req, res) => {
         up.program,
         up.coach_name,
         COUNT(up.id) as attendance,
-        CAST(p.package AS numeric) as class_revenue,
+        COALESCE(p.price, 0) as class_revenue,
         c.id as coach_id,
         COALESCE(cr.rate_value, 90) as coach_rate
       FROM user_package_dates up
@@ -16955,7 +16955,7 @@ app.post('/api/payroll-data', async (req, res) => {
       JOIN coaches c ON c.full_name = up.coach_name
       LEFT JOIN coach_camp_rates cr ON cr.coach_id = c.id AND cr.camp_name = up.program
       WHERE up.selected_date BETWEEN $1 AND $2
-      GROUP BY up.selected_date, up.program, up.coach_name, p.package, c.id, cr.rate_value
+      GROUP BY up.selected_date, up.program, up.coach_name, p.price, c.id, cr.rate_value
       ORDER BY up.selected_date, up.program
     `;
     const attendanceResult = await pool.query(attendanceQuery, [startDate, endDate]);
