@@ -16940,27 +16940,42 @@ app.post('/api/payroll-data', async (req, res) => {
     `;
     const coachesResult = await pool.query(coachesQuery);
     
-    // Get class attendance data
-    const attendanceQuery = `
+    // Get detailed class attendance with payments for each student
+    const classAttendanceQuery = `
       SELECT 
         up.selected_date,
         up.program,
         up.coach_name,
-        COUNT(up.id) as attendance,
-        COALESCE(p.price, 0) as class_revenue,
+        up.student_id,
+        s.first_name || ' ' || s.last_name as student_name,
+        p.package as package_name,
+        pay.amount_paid,
+        pay.payment_status,
         c.id as coach_id,
-        COALESCE(cr.rate_value, 90) as coach_rate
+        COALESCE(cr.rate_value, 90) as coach_rate,
+        pay.created_at as payment_date
       FROM user_package_dates up
       JOIN packages p ON up.package_id = p.id
+      JOIN students s ON up.student_id = s.id
       JOIN coaches c ON c.full_name = up.coach_name
       LEFT JOIN coach_camp_rates cr ON cr.coach_id = c.id AND cr.camp_name = up.program
+      LEFT JOIN payments pay ON pay.package_id = up.package_id 
+        AND pay.payment_status = 'succeeded'
+        AND pay.customer_id = up.student_id
       WHERE up.selected_date BETWEEN $1 AND $2
-      GROUP BY up.selected_date, up.program, up.coach_name, p.price, c.id, cr.rate_value
-      ORDER BY up.selected_date, up.program
+      ORDER BY up.selected_date, up.coach_name, up.program
     `;
-    const attendanceResult = await pool.query(attendanceQuery, [startDate, endDate]);
+    
+    const classAttendanceResult = await pool.query(classAttendanceQuery, [startDate, endDate]);
+    
+    console.log(`📊 Found ${classAttendanceResult.rows.length} class attendance records for date range ${startDate} to ${endDate}`);
+    if (classAttendanceResult.rows.length > 0) {
+      console.log('Sample class attendance data:', classAttendanceResult.rows[0]);
+    }
+    
 
-    // Calculate weekly breakdown
+
+    // Calculate weekly breakdown from class attendance data
     const weeks = { 1: {}, 2: {}, 3: {}, 4: {} };
     const coachData = {};
     let totalRevenue = 0;
@@ -16968,18 +16983,55 @@ app.post('/api/payroll-data', async (req, res) => {
     let totalClasses = 0;
     let totalAttendance = 0;
 
-    attendanceResult.rows.forEach(row => {
-      const date = new Date(row.selected_date);
+    // Group attendance data by class (date + coach + program)
+    const classGroups = {};
+    
+    classAttendanceResult.rows.forEach(row => {
+      const classKey = `${row.selected_date}-${row.coach_name}-${row.program}`;
+      
+      if (!classGroups[classKey]) {
+        classGroups[classKey] = {
+          date: row.selected_date,
+          program: row.program,
+          coach: row.coach_name,
+          coach_id: row.coach_id,
+          coach_rate: row.coach_rate,
+          students: [],
+          total_payment: 0,
+          attendance_count: 0
+        };
+      }
+      
+      // Add student to class
+      classGroups[classKey].students.push({
+        student_id: row.student_id,
+        student_name: row.student_name,
+        package_name: row.package_name,
+        amount_paid: row.amount_paid || 0,
+        payment_status: row.payment_status
+      });
+      
+      // Sum up payments for this class
+      if (row.amount_paid) {
+        classGroups[classKey].total_payment += parseFloat(row.amount_paid);
+      }
+      
+      classGroups[classKey].attendance_count++;
+    });
+
+    // Process each class group
+    Object.values(classGroups).forEach(classInfo => {
+      const date = new Date(classInfo.date);
       const weekOfMonth = Math.ceil(date.getDate() / 7);
       const week = Math.min(weekOfMonth, 4);
       
-      const classRevenue = parseFloat(row.class_revenue);
-      const coachPay = classRevenue * (parseFloat(row.coach_rate) / 100);
+      const classRevenue = classInfo.total_payment;
+      const coachPay = classRevenue * (parseFloat(classInfo.coach_rate) / 100);
       
       totalRevenue += classRevenue;
       totalPayroll += coachPay;
       totalClasses++;
-      totalAttendance += parseInt(row.attendance);
+      totalAttendance += classInfo.attendance_count;
 
       // Initialize week data
       if (!weeks[week].classes) weeks[week].classes = [];
@@ -16988,28 +17040,29 @@ app.post('/api/payroll-data', async (req, res) => {
 
       // Add class to week
       weeks[week].classes.push({
-        date: row.selected_date,
-        time: 'TBD', // You might want to add time to your database
-        program: row.program,
-        coach: row.coach_name,
-        attendance: parseInt(row.attendance),
-        capacity: 10, // Default capacity - you might want to make this dynamic
+        date: classInfo.date,
+        time: 'Class',
+        program: classInfo.program,
+        coach: classInfo.coach,
+        attendance: classInfo.attendance_count,
+        capacity: 10, // Default capacity
         revenue: classRevenue,
         coachPay: coachPay,
-        coachRate: parseFloat(row.coach_rate)
+        coachRate: parseFloat(classInfo.coach_rate),
+        students: classInfo.students // Include student details
       });
 
       weeks[week].totalRevenue += classRevenue;
       weeks[week].totalClasses++;
 
       // Initialize coach data
-      const coachKey = `${row.coach_id}-${row.program}`;
+      const coachKey = `${classInfo.coach_id}-${classInfo.program}`;
       if (!coachData[coachKey]) {
         coachData[coachKey] = {
-          id: row.coach_id,
-          name: row.coach_name,
-          program: row.program,
-          rate: parseFloat(row.coach_rate),
+          id: classInfo.coach_id,
+          name: classInfo.coach,
+          program: classInfo.program,
+          rate: parseFloat(classInfo.coach_rate),
           weeks: { 1: { classes: 0, totalPay: 0 }, 2: { classes: 0, totalPay: 0 }, 3: { classes: 0, totalPay: 0 }, 4: { classes: 0, totalPay: 0 } }
         };
       }
@@ -17033,6 +17086,17 @@ app.post('/api/payroll-data', async (req, res) => {
   } catch (err) {
     console.error('Error fetching payroll data:', err);
     res.status(500).json({ error: 'Failed to fetch payroll data' });
+  }
+});
+
+// Stripe Webhook endpoint
+app.post('/api/stripe-webhook', express.raw({ type: 'application/json' }), async (req, res) => {
+  try {
+    const { handleStripeWebhook } = require('./stripe_webhook_handler.js');
+    await handleStripeWebhook(req, res);
+  } catch (error) {
+    console.error('Error in Stripe webhook:', error);
+    res.status(500).json({ error: 'Webhook processing failed' });
   }
 });
 
