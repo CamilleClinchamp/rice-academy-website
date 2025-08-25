@@ -17045,7 +17045,7 @@ app.post('/api/payroll-data', async (req, res) => {
       if (!weeks[week].totalRevenue) weeks[week].totalRevenue = 0;
       if (!weeks[week].totalClasses) weeks[week].totalClasses = 0;
 
-      // Add class to week
+      // Add class to week (detailed data for modal)
       weeks[week].classes.push({
         date: classInfo.date,
         time: 'Class',
@@ -17062,13 +17062,13 @@ app.post('/api/payroll-data', async (req, res) => {
       weeks[week].totalRevenue += classRevenue;
       weeks[week].totalClasses++;
 
-      // Initialize coach data - group by coach ID and program
-      const coachKey = `${classInfo.coach_id}-${classInfo.program}`;
+      // Initialize coach data - group by coach ID only (for aggregated table display)
+      const coachKey = classInfo.coach_id;
       if (!coachData[coachKey]) {
         coachData[coachKey] = {
           id: classInfo.coach_id,
           name: classInfo.coach,
-          program: classInfo.program, // Keep specific program
+          program: 'All Programs', // Aggregate all programs for display
           rate: parseFloat(classInfo.coach_rate),
           weeks: { 1: { classes: 0, totalPay: 0 }, 2: { classes: 0, totalPay: 0 }, 3: { classes: 0, totalPay: 0 }, 4: { classes: 0, totalPay: 0 } }
         };

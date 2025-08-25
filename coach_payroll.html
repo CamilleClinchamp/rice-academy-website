@@ -920,7 +920,7 @@
           <td class="px-6 py-4 whitespace-nowrap text-center">
             <div class="flex space-x-2">
               <button class="text-blue-600 hover:text-blue-800 text-sm font-medium" 
-                      onclick="openCoachDetailsModal('${coach.id}', '${coach.name}', '${coach.program}')">
+                      onclick="openCoachDetailsModal('${coach.id}', '${coach.name}')">
                 View Details
               </button>
             </div>
@@ -1051,7 +1051,7 @@
     let currentCoachDetails = null;
     let currentCoachWeek = 1;
 
-    function openCoachDetailsModal(coachId, coachName, program) {
+    function openCoachDetailsModal(coachId, coachName) {
       currentCoachDetails = payrollData.coaches.find(c => c.id == coachId);
       currentCoachWeek = 1;
       
@@ -1061,7 +1061,7 @@
       }
 
       // Set modal title and subtitle
-      document.getElementById('coachDetailsTitle').textContent = `${coachName} - ${program}`;
+      document.getElementById('coachDetailsTitle').textContent = `${coachName} - All Programs`;
       document.getElementById('coachDetailsSubtitle').textContent = `Rate: ${currentCoachDetails.rate}% | Total Pay: $${getCoachTotalPay(currentCoachDetails).toFixed(2)}`;
 
       // Show modal
@@ -1307,9 +1307,9 @@
       
       const weekClasses = payrollData.weeks[week].classes || [];
       
-      // Filter classes for this specific coach and program
+      // Filter classes for this specific coach (all programs)
       const coachClasses = weekClasses.filter(classInfo => 
-        classInfo.coach === coachName && classInfo.program === program
+        classInfo.coach === coachName
       );
       
       return coachClasses;
