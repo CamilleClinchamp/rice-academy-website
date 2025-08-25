@@ -17062,13 +17062,13 @@ app.post('/api/payroll-data', async (req, res) => {
       weeks[week].totalRevenue += classRevenue;
       weeks[week].totalClasses++;
 
-      // Initialize coach data - group by coach ID only, not by program
-      const coachKey = classInfo.coach_id;
+      // Initialize coach data - group by coach ID and program
+      const coachKey = `${classInfo.coach_id}-${classInfo.program}`;
       if (!coachData[coachKey]) {
         coachData[coachKey] = {
           id: classInfo.coach_id,
           name: classInfo.coach,
-          program: 'All Programs', // Aggregate all programs
+          program: classInfo.program, // Keep specific program
           rate: parseFloat(classInfo.coach_rate),
           weeks: { 1: { classes: 0, totalPay: 0 }, 2: { classes: 0, totalPay: 0 }, 3: { classes: 0, totalPay: 0 }, 4: { classes: 0, totalPay: 0 } }
         };

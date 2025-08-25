@@ -1052,7 +1052,7 @@
     let currentCoachWeek = 1;
 
     function openCoachDetailsModal(coachId, coachName, program) {
-      currentCoachDetails = payrollData.coaches.find(c => c.id == coachId && c.program === program);
+      currentCoachDetails = payrollData.coaches.find(c => c.id == coachId);
       currentCoachWeek = 1;
       
       if (!currentCoachDetails) {
@@ -1300,32 +1300,19 @@
     }
 
     function getCoachClassesForWeek(coachName, program, week) {
-      // This function would need to be implemented based on your data structure
-      // For now, returning sample data for demonstration
-      const sampleClasses = [
-        {
-          date: `2025-01-0${2 + (week-1)*7}`,
-          time: '4:00 PM',
-          program: program,
-          attendance: 8,
-          capacity: 10,
-          revenue: 350.00,
-          coachPay: 315.00,
-          coachRate: 90.0
-        },
-        {
-          date: `2025-01-0${3 + (week-1)*7}`,
-          time: '5:30 PM',
-          program: program,
-          attendance: 6,
-          capacity: 8,
-          revenue: 280.00,
-          coachPay: 252.00,
-          coachRate: 90.0
-        }
-      ];
+      // Get real class data from the payroll data
+      if (!payrollData || !payrollData.weeks || !payrollData.weeks[week]) {
+        return [];
+      }
       
-      return sampleClasses;
+      const weekClasses = payrollData.weeks[week].classes || [];
+      
+      // Filter classes for this specific coach and program
+      const coachClasses = weekClasses.filter(classInfo => 
+        classInfo.coach === coachName && classInfo.program === program
+      );
+      
+      return coachClasses;
     }
   </script>
 </body>
