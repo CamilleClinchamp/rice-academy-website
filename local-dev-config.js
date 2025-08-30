@@ -21,6 +21,7 @@ const config = {
   // Database configuration for local development
   DATABASE: {
     // Use local database or live database
+    // Set to false to use live database with local backend
     USE_LOCAL_DB: process.env.USE_LOCAL_DB === 'true' || false,
     
     // Local database configuration (if USE_LOCAL_DB is true)
@@ -35,7 +36,7 @@ const config = {
     
     // Live database configuration (if USE_LOCAL_DB is false)
     LIVE: {
-      connectionString: process.env.DATABASE_URL || 'your_render_database_url_here',
+      connectionString: process.env.DATABASE_URL || 'postgresql://c2admin:qMMLyoTfsJDon1hR78Vy73YDI5UsyIJp@dpg-d2i2hifdiees73cq8mqg-a.oregon-postgres.render.com/c2_tennis_db_t0l9',
       ssl: { rejectUnauthorized: false }
     }
   },

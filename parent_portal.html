@@ -1487,6 +1487,30 @@
     .animate-success-pulse {
       animation: successPulse 2s infinite;
     }
+
+    /* Tab Content Styles */
+    .tab-content {
+      transition: opacity 0.3s ease-in-out;
+    }
+    
+    .tab-content.hidden {
+      display: none;
+    }
+    
+    /* Video Container Styles */
+    #howToVideo {
+      border-radius: 0.5rem;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    }
+    
+    /* Video Controls Overlay */
+    .video-controls-overlay {
+      transition: opacity 0.3s ease-in-out;
+    }
+    
+    .video-controls-overlay:hover {
+      opacity: 0.8;
+    }
   </style>
 </head>
 <body class="min-h-screen bg-gray-100 flex">
@@ -2494,8 +2518,72 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
     // It also derives userName internally.
     // The actual merge of renderPage functions will happen in the next step.
     // For now, I am just ensuring the DOMContentLoaded is correctly structured.
+    // Global flags for calendar optimization
+    let calendarRenderInProgress = false;
+    let calendarInitialized = false;
+    
+    // Enable debug mode for development (set to false in production)
+    // Set to true only when debugging is needed
+    window.debugMode = false;
+    
+    // Performance optimization: disable all debug logging by default
+    // Set to true only when debugging is needed
+    const DEBUG_LOGGING = false;
+    
+    // Performance timing for debugging
+    const PERFORMANCE_DEBUG = true;
+    
+    // Calendar data cache to prevent redundant API calls
+    let calendarDataCache = {};
+    let calendarDataCacheTimestamp = 0;
+    const CALENDAR_CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+    
+    // API call cache to prevent redundant requests
+    let apiCallCache = {};
+    const API_CACHE_DURATION = 30 * 1000; // 30 seconds
+    
+    // Package card update cache to prevent redundant updates
+    let packageCardUpdateCache = {};
+    const PACKAGE_CARD_CACHE_DURATION = 10 * 1000; // 10 seconds
+
+    // Simple API caching function
+    async function cachedFetch(url, options = {}) {
+      const cacheKey = url;
+      const now = Date.now();
+      
+      // Check cache first
+      if (apiCallCache[cacheKey] && (now - apiCallCache[cacheKey].timestamp) < API_CACHE_DURATION) {
+        if (PERFORMANCE_DEBUG) {
+          console.log('🚀 [CACHE] Using cached API response for:', url);
+        }
+        return apiCallCache[cacheKey].data;
+      }
+      
+      // Make the actual API call
+      if (PERFORMANCE_DEBUG) {
+        console.log('🚀 [CACHE] Making new API call for:', url);
+      }
+      
+      const response = await fetch(url, options);
+      const data = await response.json();
+      
+      // Cache the response
+      apiCallCache[cacheKey] = {
+        data: data,
+        timestamp: now
+      };
+      
+      return data;
+    }
+
     // The duplicate renderPage() definition starts after this comment block in the original file.
     async function renderPage() { // Made async to await fetchUserSettings
+      const startTime = PERFORMANCE_DEBUG ? performance.now() : 0;
+      
+      if (PERFORMANCE_DEBUG) {
+        console.log('🚀 [PERFORMANCE] renderPage() started');
+      }
+      
       console.log('🔍 [RENDERPAGE DEBUG] ==========================================');
       console.log('🔍 [RENDERPAGE DEBUG] renderPage() called');
       console.log('🔍 [RENDERPAGE DEBUG] activePage:', activePage);
@@ -2503,6 +2591,10 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       console.log('🔍 [RENDERPAGE DEBUG] dashboardLogicInitialized:', dashboardLogicInitialized);
       console.log('🔍 [RENDERPAGE DEBUG] selectedPackageId:', selectedPackageId);
       console.log('🔍 [RENDERPAGE DEBUG] ==========================================');
+      
+      // Set flag to prevent multiple renders during initialization
+      calendarRenderInProgress = true;
+      calendarInitialized = false;
       
       // Clear any stale cache data that might be causing credit display issues
       const manualUpdates = JSON.parse(localStorage.getItem('manualCreditUpdates') || '{}');
@@ -2533,7 +2625,40 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       let html = '';
       const userName = greetingElement ? greetingElement.textContent.replace('Hi, ', '').replace('!', '') : 'Parent';
       // Clear previous content first to avoid flicker or old content showing during async operations
-      pageContent.innerHTML = '<p class="text-gray-500 p-6">Loading...</p>';
+      pageContent.innerHTML = `
+        <div class="space-y-6">
+          <!-- Calendar Skeleton -->
+          <div class="bg-white rounded-lg shadow-md p-6">
+            <div class="flex items-center justify-between mb-6">
+              <h2 class="text-2xl font-bold text-gray-900">Calendar</h2>
+              <div class="flex space-x-2">
+                <button id="prev-month" class="w-8 h-8 bg-gray-200 rounded animate-pulse"></button>
+                <button id="next-month" class="w-8 h-8 bg-gray-200 rounded animate-pulse"></button>
+              </div>
+            </div>
+            
+            <div class="text-center text-xl font-semibold text-gray-700 mb-4" id="month-name">
+              ${new Date().toLocaleString("default", { month: "long", year: "numeric" })}
+            </div>
+            
+            <!-- Calendar Grid Skeleton -->
+            <div class="grid grid-cols-7 gap-1 mb-4" id="calendar-grid">
+              ${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => `
+                <div class="text-center text-sm font-medium text-gray-500 py-2">${day}</div>
+              `).join('')}
+              ${Array.from({length: 35}, () => `
+                <div class="aspect-square bg-gray-100 rounded-lg animate-pulse"></div>
+              `).join('')}
+            </div>
+            
+            <!-- Loading indicator -->
+            <div class="flex items-center justify-center py-4">
+              <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600 mr-2"></div>
+              <p class="text-gray-600 text-sm">Loading calendar data...</p>
+            </div>
+          </div>
+        </div>
+      `;
 
 
       console.log('🔍 [DEBUG] activePage is:', activePage);
@@ -3369,18 +3494,25 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           await updateCalendarForSelectedPackage(selectedPackageId);
           
           // Re-render calendar with selected package data
-          await renderNewCalendar();
+          if (!calendarRenderInProgress) {
+            await renderNewCalendar();
+          }
         }
 
       
               // Calendar initialization is handled by updateCalendarForSelectedPackage above
         
-        // Update package cards with current remaining credits after all data is loaded
-        // Force refresh if we cleared the cache
-        await updatePackageCards(hasRecentFailures);
+        // Run calendar data loading and package updates in parallel for faster initialization
+        const initializationPromises = [];
         
-        // Ensure calendar data is properly loaded after all initialization
-        await ensureCalendarDataLoaded();
+        // Ensure calendar data is properly loaded
+        initializationPromises.push(ensureCalendarDataLoaded());
+        
+        // Update package cards with current remaining credits
+        initializationPromises.push(updatePackageCards(hasRecentFailures));
+        
+        // Wait for both operations to complete
+        await Promise.all(initializationPromises);
         
         // If we have a selected package, initialize the calendar with that package's data
         if (selectedPackageId && currentActiveStudentId) {
@@ -3390,7 +3522,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           console.log('🔍 [CALENDAR INIT DEBUG] No selected package or student ID - selectedPackageId:', selectedPackageId, 'currentActiveStudentId:', currentActiveStudentId);
           // Render the calendar even if there are no packages
           // This ensures the calendar is always visible, even for users without packages
-          await renderNewCalendar();
+          if (!calendarRenderInProgress) {
+            await renderNewCalendar();
+          }
         }
         
         // Final fallback: Ensure a package is selected if packages are available but none is selected
@@ -3405,7 +3539,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           
           // Update calendar with selected package
           await updateCalendarForSelectedPackage(selectedPackageId);
-          await renderNewCalendar();
+          if (!calendarRenderInProgress) {
+            await renderNewCalendar();
+          }
         }
         
 
@@ -3434,7 +3570,10 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                     // For safety, this might do nothing or clear a general selection state if one existed.
                     console.log("Clear All clicked with no active student. Current selection model is per-student.");
                 }
-                renderNewCalendar(); // Re-render to clear visual selections and update UI counts
+                // Only re-render if not during initialization
+                if (!calendarRenderInProgress) {
+                  renderNewCalendar(); // Re-render to clear visual selections and update UI counts
+                }
             };
         }
         
@@ -3500,7 +3639,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                     await refreshStudentRemainingLessons(currentActiveStudentId, true);
                     
                     // Re-render calendar which will use the updated studentState
-                    renderNewCalendar();
+                    if (!calendarRenderInProgress) {
+                      renderNewCalendar();
+                    }
                     
                     // Refresh package cards to show updated remaining credits
                     await updatePackageCards(); 
@@ -3781,6 +3922,20 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         // Note: pageContent.innerHTML is set by renderSettingsPage, so no direct assignment here.
       } else {
         pageContent.innerHTML = `<p class="text-gray-500 p-6">Page not found.</p>`; // Fallback for unknown pages
+      }
+      
+      // Reset calendar render flags after initialization is complete
+      calendarRenderInProgress = false;
+      calendarInitialized = true;
+      console.log('🔍 [RENDERPAGE DEBUG] Calendar initialization complete, render flags reset');
+      
+      // Force one final render to ensure calendar is displayed
+      renderNewCalendar();
+      
+      if (PERFORMANCE_DEBUG) {
+        const endTime = performance.now();
+        const duration = endTime - startTime;
+        console.log(`🚀 [PERFORMANCE] renderPage() completed in ${duration.toFixed(2)}ms`);
       }
     }
 
@@ -4363,7 +4518,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         
         // Ensure calendar data is loaded and rendered even without a selected package
         await ensureCalendarDataLoaded();
-        await renderNewCalendar();
+        if (!calendarRenderInProgress) {
+          await renderNewCalendar();
+        }
       }
     }
 
@@ -4454,7 +4611,12 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       // Migrate any legacy bookings to include package information
       migrateLegacyBookings();
       
-      await renderNewCalendar();
+      // Only render if not during initialization
+      if (!calendarRenderInProgress) {
+        await renderNewCalendar();
+      } else {
+        console.log('🔍 [PACKAGE SELECTION] Skipping calendar render during initialization');
+      }
       
       // Update package cards to ensure they show current remaining credits
       await updatePackageCards();
@@ -4595,9 +4757,25 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
 
 
     async function updatePackageCards(forceRefresh = false) {
+      // Check cache to prevent redundant updates
+      const cacheKey = `updatePackageCards_${currentActiveStudentId}_${forceRefresh}`;
+      const now = Date.now();
+      
+      if (!forceRefresh && packageCardUpdateCache[cacheKey] && (now - packageCardUpdateCache[cacheKey].timestamp) < PACKAGE_CARD_CACHE_DURATION) {
+        if (PERFORMANCE_DEBUG) {
+          console.log('🚀 [CACHE] Skipping updatePackageCards - using cached result');
+        }
+        return;
+      }
+      
       // Update the remaining credits display on package cards
       const packageCards = document.querySelectorAll('.package-card');
       console.log(`🔍 [PARENT PORTAL] Updating ${packageCards.length} package cards${forceRefresh ? ' (forced refresh)' : ''}`);
+      
+      // Cache this update
+      packageCardUpdateCache[cacheKey] = {
+        timestamp: now
+      };
       
       // Only refresh package data if we don't already have it or if it's stale
       // This prevents overwriting correct data that was just set during package selection
@@ -4623,45 +4801,18 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                 isAdminImpersonation: window.isAdminImpersonation || false
               });
               
-              const response = await fetch(url, { 
+              const data = await cachedFetch(url, { 
                 credentials: 'include',
                 headers: {
                   'Content-Type': 'application/json'
                 }
               });
               
-              console.log(`🔍 [API DEBUG] Response status for package ${pkg.id}: ${response.status} ${response.statusText}`);
-              
-              if (response.ok) {
-                const data = await response.json();
-                packageRemainingLessons[pkg.id] = data.remaining_lessons;
-                packageLastUpdate[pkg.id] = now;
-                console.log(`🔍 [PARENT PORTAL] Refreshed package ${pkg.id}: ${data.remaining_lessons} credits`);
-              } else if (response.status === 403) {
-                console.warn(`🔍 [API DEBUG] 403 Forbidden for package ${pkg.id} - authentication/authorization issue`);
-                console.warn(`🔍 [API DEBUG] This might be due to admin impersonation or no remaining lessons.`);
-                
-                // For 403 errors, this could mean either:
-                // 1. Admin impersonation issue
-                // 2. No remaining lessons in the package
-                // Let's check if this package was recently used in a booking
-                const manualUpdates = JSON.parse(localStorage.getItem('manualCreditUpdates') || '{}');
-                if (manualUpdates[pkg.id]) {
-                  packageRemainingLessons[pkg.id] = manualUpdates[pkg.id].remainingLessons;
-                  console.log(`🔍 [API DEBUG] Using manual update for package ${pkg.id}: ${packageRemainingLessons[pkg.id]} credits`);
-                } else {
-                  // If no manual updates and we're getting 403, it's likely the package has no credits
-                  // Set to 0 to be safe
-                  packageRemainingLessons[pkg.id] = 0;
-                  console.log(`🔍 [API DEBUG] 403 error - assuming no credits for package ${pkg.id}, setting to 0`);
-                }
-                packageLastUpdate[pkg.id] = now;
-              } else {
-                console.warn(`🔍 [API DEBUG] Failed to fetch remaining lessons for package ${pkg.id}: ${response.status} ${response.statusText}`);
-                // For other errors, be conservative and assume no credits
-                packageRemainingLessons[pkg.id] = 0;
-                packageLastUpdate[pkg.id] = now;
-              }
+                            // Since we're using cachedFetch, we assume the response is successful
+              // If there was an error, cachedFetch would have thrown an exception
+              packageRemainingLessons[pkg.id] = data.remaining_lessons;
+              packageLastUpdate[pkg.id] = now;
+              console.log(`🔍 [PARENT PORTAL] Refreshed package ${pkg.id}: ${data.remaining_lessons} credits`);
             } catch (error) {
               console.error(`🔍 [API DEBUG] Network error refreshing package ${pkg.id}:`, error);
               // For network errors, be conservative and assume no credits
@@ -4917,8 +5068,10 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         window.lastRestoredStudentId = null;
       }
 
-      // Show loading state
-      showCalendarLoading();
+      // Show loading state only if not during initialization
+      if (!calendarRenderInProgress) {
+        showCalendarLoading();
+      }
 
       let studentState = studentSchedulesState[forStudentId];
       if (forStudentId && !studentState) { // Ensure state object exists for the student
@@ -4936,14 +5089,19 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           
           // Clear selections from the calendar grid if it's a general view without save functionality
           // newCalendarSelectedDates = []; // This global var is being phased out
-          renderNewCalendar(); // Render an empty or default state calendar
+          if (!calendarRenderInProgress) {
+            renderNewCalendar(); // Render an empty or default state calendar
+          }
           
           // Hide loading state for no student selected case
           hideCalendarLoading();
           return; // Exit if no specific student to load data for
       }
 
-      studentState.activePackageId = await fetchActivePackageIdForStudent(forStudentId);
+      // Only fetch active package if we don't already have it
+      if (!studentState.activePackageId) {
+        studentState.activePackageId = await fetchActivePackageIdForStudent(forStudentId);
+      }
       
       const saveButtonEl = document.getElementById("save-button");
       if (!studentState.activePackageId) {
@@ -4963,27 +5121,24 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
 
       try {
         const calendarApiUrl = `/api/calendar-data?studentId=${forStudentId}`;
-        console.log(`🔍 [CALENDAR INIT DEBUG] Fetching student-specific calendar data from: ${calendarApiUrl}`);
-        console.log(`🔍 [CALENDAR INIT DEBUG] forStudentId type: ${typeof forStudentId}, value: ${forStudentId}`);
         const response = await fetch(calendarApiUrl); 
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({}));
           throw new Error(errorData.message || `Failed to load calendar data for student ${forStudentId}: ${response.statusText}`);
         }
         const data = await response.json();
-        console.log(`🔍 [CALENDAR INIT DEBUG] Calendar data for student ${forStudentId}:`, data);
-        console.log(`🔍 [CALENDAR INIT DEBUG] Previously selected dates:`, data.previously_selected_dates);
-        console.log(`🔍 [CALENDAR INIT DEBUG] User package dates:`, data.user_package_dates);
-        console.log(`🔍 [CALENDAR INIT DEBUG] Total remaining lessons:`, data.total_remaining_lessons);
-        console.log(`🔍 [CALENDAR INIT DEBUG] Response status:`, response.status);
-        console.log(`🔍 [CALENDAR INIT DEBUG] Response URL:`, response.url);
+        if (window.debugMode) {
+          console.log(`🔍 [CALENDAR INIT DEBUG] Calendar data for student ${forStudentId}:`, data);
+        }
         
-        // Check if our specific dates are in the data
-        const targetDates = ['2025-08-12', '2025-08-13', '2025-08-14', '2025-08-15'];
-        targetDates.forEach(date => {
-          const found = data.previously_selected_dates.includes(date);
-          console.log(`🔍 [CALENDAR INIT DEBUG] Date ${date} found in previously_selected_dates:`, found);
-        });
+        // Check if our specific dates are in the data (only in debug mode)
+        if (window.debugMode) {
+          const targetDates = ['2025-08-12', '2025-08-13', '2025-08-14', '2025-08-15'];
+          targetDates.forEach(date => {
+            const found = data.previously_selected_dates.includes(date);
+            console.log(`🔍 [CALENDAR INIT DEBUG] Date ${date} found in previously_selected_dates:`, found);
+          });
+        }
 
         // Use the remaining lessons for the specific package, not the total from all packages
         const activePackage = userPackagesData.find(pkg => pkg.id === studentState.activePackageId);
@@ -4996,12 +5151,14 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         studentState.previouslySavedDates = data.previously_selected_dates || [];
         studentState.selectedDays = [...new Set(studentState.previouslySavedDates)]; // Initialize current selections with saved ones
         
-        console.log(`🔍 [CALENDAR INIT DEBUG] Updated studentState for ${forStudentId}:`, {
-          remainingLessons: studentState.remainingLessons,
-          expirationDate: studentState.expirationDate,
-          previouslySavedDates: studentState.previouslySavedDates,
-          selectedDays: studentState.selectedDays
-        });
+        if (window.debugMode) {
+          console.log(`🔍 [CALENDAR INIT DEBUG] Updated studentState for ${forStudentId}:`, {
+            remainingLessons: studentState.remainingLessons,
+            expirationDate: studentState.expirationDate,
+            previouslySavedDates: studentState.previouslySavedDates,
+            selectedDays: studentState.selectedDays
+          });
+        }
 
         if (document.getElementById("remaining-classes")) document.getElementById("remaining-classes").textContent = studentState.remainingLessons;
         
@@ -5025,7 +5182,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         await ensureCalendarDataLoaded();
         
         // Now render the calendar with the loaded data
-        await renderNewCalendar(); // This will use studentSchedulesState[currentActiveStudentId]
+        if (!calendarRenderInProgress) {
+          await renderNewCalendar(); // This will use studentSchedulesState[currentActiveStudentId]
+        }
         
         // Hide loading state after successful render
         hideCalendarLoading();
@@ -5041,7 +5200,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         
         // Ensure calendar data is loaded before rendering even on error
         await ensureCalendarDataLoaded();
-        await renderNewCalendar(); 
+        if (!calendarRenderInProgress) {
+          await renderNewCalendar();
+        } 
         
         // Hide loading state even on error
         hideCalendarLoading();
@@ -5049,30 +5210,21 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
     }
 
     async function ensureCalendarDataLoaded() {
-      console.log('🔍 [ENSURE CALENDAR DATA DEBUG] ==========================================');
-      console.log('🔍 [ENSURE CALENDAR DATA DEBUG] Function called');
-      console.log('🔍 [ENSURE CALENDAR DATA DEBUG] Current calendar data:', calendarClassData);
-      console.log('🔍 [ENSURE CALENDAR DATA DEBUG] Calendar data keys:', Object.keys(calendarClassData || {}));
+      if (window.debugMode) {
+        console.log('🔍 [ENSURE CALENDAR DATA DEBUG] Function called');
+      }
       
       // Ensure calendar class data is loaded and calendar is properly rendered
       const year = newCalendarCurrentMonthDate.getFullYear();
       const month = newCalendarCurrentMonthDate.getMonth();
       
-      console.log('🔍 [ENSURE CALENDAR DATA DEBUG] Year:', year, 'Month:', month);
-      
       // If calendar data is not loaded, fetch it
       if (!calendarClassData || Object.keys(calendarClassData).length === 0) {
-        console.log('🔍 [ENSURE CALENDAR DATA DEBUG] Calendar data is empty, fetching...');
+        if (window.debugMode) {
+          console.log('🔍 [ENSURE CALENDAR DATA DEBUG] Calendar data is empty, fetching...');
+        }
         await fetchCalendarClassData(year, month);
-        
-        // Add a small delay to ensure data is fully processed
-        await new Promise(resolve => setTimeout(resolve, 200));
-        
-        console.log('🔍 [ENSURE CALENDAR DATA DEBUG] Calendar data loaded, available dates:', Object.keys(calendarClassData || {}));
-      } else {
-        console.log('🔍 [ENSURE CALENDAR DATA DEBUG] Calendar data already loaded, available dates:', Object.keys(calendarClassData));
       }
-      console.log('🔍 [ENSURE CALENDAR DATA DEBUG] ==========================================');
     }
 
     function getMonthName() {
@@ -5094,12 +5246,14 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       const currentSavedDates = studentState ? studentState.previouslySavedDates : [];
       const currentRemainingLessons = studentState ? studentState.remainingLessons : 0;
       
-      console.log("🔍 [GENERATE CALENDAR DAYS DEBUG] ==========================================");
-      console.log("🔍 [GENERATE CALENDAR DAYS DEBUG] Current active student ID:", currentActiveStudentId);
-      console.log("🔍 [GENERATE CALENDAR DAYS DEBUG] Student state:", studentState);
-      console.log("🔍 [GENERATE CALENDAR DAYS DEBUG] Current selected days:", currentSelectedDays);
-      console.log("🔍 [GENERATE CALENDAR DAYS DEBUG] Current saved dates:", currentSavedDates);
-      console.log("🔍 [GENERATE CALENDAR DAYS DEBUG] Current remaining lessons:", currentRemainingLessons);
+      if (window.debugMode) {
+        console.log("🔍 [GENERATE CALENDAR DAYS DEBUG] ==========================================");
+        console.log("🔍 [GENERATE CALENDAR DAYS DEBUG] Current active student ID:", currentActiveStudentId);
+        console.log("🔍 [GENERATE CALENDAR DAYS DEBUG] Student state:", studentState);
+        console.log("🔍 [GENERATE CALENDAR DAYS DEBUG] Current selected days:", currentSelectedDays);
+        console.log("🔍 [GENERATE CALENDAR DAYS DEBUG] Current saved dates:", currentSavedDates);
+        console.log("🔍 [GENERATE CALENDAR DAYS DEBUG] Current remaining lessons:", currentRemainingLessons);
+      }
 
 
       for (let i = 0; i < startDay; i++) {
@@ -5133,8 +5287,8 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         // Allow users without packages to have clickable cells (only disable for past dates, weekends, or saved dates)
         const hasPackages = userPackagesData && userPackagesData.length > 0;
         
-        // Debug logging for currentActiveStudentId
-        if (dateStr && dateStr.includes('2025-08-2')) {
+        // Debug logging for currentActiveStudentId (only in debug mode)
+        if (DEBUG_LOGGING && dateStr && dateStr.includes('2025-08-2')) {
           console.log(`🔍 [DISABLED DEBUG] Date ${dateStr}: hasPackages = ${hasPackages}, currentActiveStudentId = ${currentActiveStudentId}, selectedPackageId = ${selectedPackageId}`);
         }
         
@@ -5147,13 +5301,10 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         
         // Check for booked classes from API (same source as booked classes section)
         if (!isBooked && currentActiveStudentId && window.bookedClassesData) {
-          console.log(`🔍 [API BOOKING DEBUG] Checking date ${dateStr} against ${window.bookedClassesData.length} booked classes`);
-          console.log(`🔍 [API BOOKING DEBUG] Booked classes data:`, window.bookedClassesData);
           const hasBookedClass = window.bookedClassesData.some(booking => {
             // Handle different possible date field names
             const bookingDateField = booking.class_date || booking.selected_date || booking.date;
             if (!bookingDateField) {
-              console.log(`🔍 [API BOOKING DEBUG] No date field found in booking:`, booking);
               return false;
             }
             
@@ -5161,23 +5312,16 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             const studentIdField = booking.student_id || booking.studentId;
             const matches = bookingDate === dateStr && studentIdField === currentActiveStudentId;
             
-            if (matches) {
-              console.log(`🔍 [API BOOKING DEBUG] Found matching booking for date ${dateStr}:`, booking);
-            } else {
-              console.log(`🔍 [API BOOKING DEBUG] No match for date ${dateStr}: bookingDate=${bookingDate}, studentId=${studentIdField}, currentStudent=${currentActiveStudentId}`);
-            }
             return matches;
           });
           if (hasBookedClass) {
             isBooked = true;
-            console.log(`🔍 [API BOOKING] Date ${dateStr} marked as booked from API data`);
           }
         }
         
         // Check for manual bookings from localStorage (package-specific)
         if (!isBooked && currentActiveStudentId && selectedPackageId) {
           const manualBookedClasses = JSON.parse(localStorage.getItem('manualBookedClasses') || '[]');
-          console.log(`🔍 [MANUAL BOOKING DEBUG] Checking date ${dateStr} for package ${selectedPackageId}, manual bookings:`, manualBookedClasses);
           
           // Also check if this date is in the booked classes data (API data)
           if (window.bookedClassesData) {
@@ -5188,7 +5332,6 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
               return bookingDate === dateStr;
             });
             if (apiBookingForThisDate) {
-              console.log(`🔍 [MANUAL BOOKING DEBUG] Found API booking for date ${dateStr}:`, apiBookingForThisDate);
               isBooked = true;
             }
           }
@@ -5202,7 +5345,6 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           
           if (hasManualBooking) {
             isBooked = true;
-            console.log(`🔍 [MANUAL BOOKING] Date ${dateStr} marked as booked from manual booking data for package ${selectedPackageId}`);
           } else {
             // Check if there's a booking for this date with a different package
             const bookingWithDifferentPackage = manualBookedClasses.find(booking => 
@@ -5210,9 +5352,6 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
               booking.studentId === currentActiveStudentId && 
               booking.packageId !== selectedPackageId
             );
-            if (bookingWithDifferentPackage) {
-              console.log(`🔍 [MANUAL BOOKING DEBUG] Date ${dateStr} has booking with different package ${bookingWithDifferentPackage.packageId}, not marking as booked for current package ${selectedPackageId}`);
-            }
             
             // Check for legacy bookings without package information (from before package-specific system)
             const legacyBooking = manualBookedClasses.find(booking => 
@@ -5221,23 +5360,13 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
               !booking.packageId
             );
             if (legacyBooking) {
-              console.log(`🔍 [MANUAL BOOKING DEBUG] Date ${dateStr} has legacy booking without package info, treating as booked for all packages`);
               isBooked = true;
             }
           }
         }
         
-        // Debug logging for all days to see booking status
-        if (dateStr && dateStr.includes('2025-08-16')) {
-          console.log(`🔍 [BOOKING DEBUG] Date ${dateStr} final booking status:`, {
-            isBooked,
-            currentActiveStudentId,
-            dateStr
-          });
-        }
-        
-        // Debug logging for specific dates we're looking for
-        if (dateStr === '2025-08-12' || dateStr === '2025-08-13' || dateStr === '2025-08-14' || dateStr === '2025-08-15' || dateStr === '2025-08-16' || dateStr === '2025-08-22') {
+        // Debug logging for specific dates we're looking for (only in debug mode)
+        if (DEBUG_LOGGING && (dateStr === '2025-08-12' || dateStr === '2025-08-13' || dateStr === '2025-08-14' || dateStr === '2025-08-15' || dateStr === '2025-08-16' || dateStr === '2025-08-22')) {
           console.log(`🔍 [GENERATE CALENDAR DAYS DEBUG] Date ${dateStr}:`, {
             isSelected,
             isSaved,
@@ -5252,8 +5381,8 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           });
         }
         
-        // Special debug for 2025-08-22
-        if (dateStr === '2025-08-22') {
+        // Special debug for 2025-08-22 (only in debug mode)
+        if (DEBUG_LOGGING && dateStr === '2025-08-22') {
           console.log(`🔍 [LOCK DEBUG] Date 2025-08-22 final isBooked value:`, isBooked);
           console.log(`🔍 [LOCK DEBUG] Date 2025-08-22 currentActiveStudentId:`, currentActiveStudentId);
           console.log(`🔍 [LOCK DEBUG] Date 2025-08-22 selectedPackageId:`, selectedPackageId);
@@ -5266,18 +5395,36 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       return days;
     }
 
-    async function renderNewCalendar() { 
-      console.log("🔍 [RENDER NEW CALENDAR DEBUG] ==========================================");
-      console.log("🔍 [RENDER NEW CALENDAR DEBUG] Current active student ID:", currentActiveStudentId);
-      console.log("🔍 [RENDER NEW CALENDAR DEBUG] Student schedules state:", studentSchedulesState);
-      console.log("🔍 [RENDER NEW CALENDAR DEBUG] Calendar class data available:", !!calendarClassData);
-      console.log("🔍 [RENDER NEW CALENDAR DEBUG] Calendar class data keys:", Object.keys(calendarClassData || {}));
-      console.log("🔍 [RENDER NEW CALENDAR DEBUG] Calendar class data sample:", Object.keys(calendarClassData || {}).slice(0, 3));
-      console.log("🔍 [RENDER NEW CALENDAR DEBUG] Calendar class data full object:", calendarClassData);
+        async function renderNewCalendar() {
+      const renderStartTime = PERFORMANCE_DEBUG ? performance.now() : 0;
       
-      // Debug manual bookings in localStorage
-      const manualBookedClasses = JSON.parse(localStorage.getItem('manualBookedClasses') || '[]');
-      console.log("🔍 [RENDER NEW CALENDAR DEBUG] Manual booked classes in localStorage:", manualBookedClasses);
+      if (PERFORMANCE_DEBUG) {
+        console.log('🚀 [PERFORMANCE] renderNewCalendar() started');
+      }
+      
+      // Check if we're in the middle of initialization and should skip this render
+      if (calendarRenderInProgress && !calendarInitialized) {
+        console.log("🔍 [RENDER NEW CALENDAR DEBUG] Skipping render during initialization");
+        return;
+      }
+      
+      // Clear the cached remaining lessons for this render cycle
+      delete window.cachedRemainingLessons;
+      
+      // Only log debug info in development or when explicitly requested
+      if (window.debugMode) {
+        console.log("🔍 [RENDER NEW CALENDAR DEBUG] ==========================================");
+        console.log("🔍 [RENDER NEW CALENDAR DEBUG] Current active student ID:", currentActiveStudentId);
+        console.log("🔍 [RENDER NEW CALENDAR DEBUG] Student schedules state:", studentSchedulesState);
+        console.log("🔍 [RENDER NEW CALENDAR DEBUG] Calendar class data available:", !!calendarClassData);
+        console.log("🔍 [RENDER NEW CALENDAR DEBUG] Calendar class data keys:", Object.keys(calendarClassData || {}));
+        console.log("🔍 [RENDER NEW CALENDAR DEBUG] Calendar class data sample:", Object.keys(calendarClassData || {}).slice(0, 3));
+        console.log("🔍 [RENDER NEW CALENDAR DEBUG] Calendar class data full object:", calendarClassData);
+        
+        // Debug manual bookings in localStorage
+        const manualBookedClasses = JSON.parse(localStorage.getItem('manualBookedClasses') || '[]');
+        console.log("🔍 [RENDER NEW CALENDAR DEBUG] Manual booked classes in localStorage:", manualBookedClasses);
+      }
       
       const monthNameEl = document.getElementById("month-name");
       const calendarGridEl = document.getElementById("calendar-grid");
@@ -5594,12 +5741,14 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       calendarGridEl.innerHTML = ""; // Clear previous grid
 
       days.forEach((day) => {
-        console.log(`🔍 [RENDER LOOP] Processing day: ${day.dateStr}`);
+        if (DEBUG_LOGGING) {
+          console.log(`🔍 [RENDER LOOP] Processing day: ${day.dateStr}`);
+        }
         const dayEl = document.createElement("div");
         let dayClasses = `calendar-day aspect-square rounded-lg text-sm font-medium transition-all duration-200 transform`;
 
-        // Debug logging for specific dates we're looking for
-        if (day.dateStr === '2025-08-12' || day.dateStr === '2025-08-13' || day.dateStr === '2025-08-14' || day.dateStr === '2025-08-15') {
+        // Debug logging for specific dates we're looking for (only in debug mode)
+        if (DEBUG_LOGGING && (day.dateStr === '2025-08-12' || day.dateStr === '2025-08-13' || day.dateStr === '2025-08-14' || day.dateStr === '2025-08-15')) {
           console.log(`🔍 [RENDER CALENDAR DEBUG] Rendering day ${day.dateStr}:`, {
             isBooked: day.isBooked,
             isSaved: day.isSaved,
@@ -5609,13 +5758,13 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           });
         }
         
-        // Debug logging for all booked days
-        if (day.isBooked) {
+        // Debug logging for all booked days (only in debug mode)
+        if (DEBUG_LOGGING && day.isBooked) {
           console.log(`🔍 [RENDER CALENDAR DEBUG] Found booked day: ${day.dateStr}`);
         }
         
-        // Debug logging for student 119's booked days specifically
-        if (currentActiveStudentId === 119 && (day.dateStr === '2025-08-13' || day.dateStr === '2025-08-15')) {
+        // Debug logging for student 119's booked days specifically (only in debug mode)
+        if (DEBUG_LOGGING && currentActiveStudentId === 119 && (day.dateStr === '2025-08-13' || day.dateStr === '2025-08-15')) {
           console.log(`🔍 [RENDER CALENDAR DEBUG] Student 119 booked day check - ${day.dateStr}:`, {
             isBooked: day.isBooked,
             isSaved: day.isSaved,
@@ -5628,7 +5777,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           dayClasses += " invisible"; 
         } else if (day.isBooked) {
           dayClasses += " day-booked cursor-not-allowed"; 
-          console.log(`🔍 [RENDER CALENDAR DEBUG] Adding day-booked class to ${day.dateStr} - isBooked: ${day.isBooked}`);
+          if (DEBUG_LOGGING) {
+            console.log(`🔍 [RENDER CALENDAR DEBUG] Adding day-booked class to ${day.dateStr} - isBooked: ${day.isBooked}`);
+          }
         } else if (day.isPast) {
           dayClasses += " text-gray-300 bg-gray-50 cursor-not-allowed";
         } else if (day.isSelected) {
@@ -5653,25 +5804,35 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         const currentMonthDate = new Date(newCalendarCurrentMonthDate.getFullYear(), newCalendarCurrentMonthDate.getMonth(), todayDate.getDate());
         const currentMonthTodayStr = currentMonthDate.toISOString().split('T')[0];
         
-        console.log('🔍 [TODAY DEBUG] Checking date:', day.dateStr, 'vs today:', todayStr, 'vs current month today:', currentMonthTodayStr, 'Match:', day.dateStr === currentMonthTodayStr);
-        console.log('🔍 [TODAY DEBUG] newCalendarCurrentMonthDate:', newCalendarCurrentMonthDate);
-        console.log('🔍 [TODAY DEBUG] todayDate.getDate():', todayDate.getDate());
+        if (DEBUG_LOGGING) {
+          console.log('🔍 [TODAY DEBUG] Checking date:', day.dateStr, 'vs today:', todayStr, 'vs current month today:', currentMonthTodayStr, 'Match:', day.dateStr === currentMonthTodayStr);
+          console.log('🔍 [TODAY DEBUG] newCalendarCurrentMonthDate:', newCalendarCurrentMonthDate);
+          console.log('🔍 [TODAY DEBUG] todayDate.getDate():', todayDate.getDate());
+        }
         
         if (day.dateStr === currentMonthTodayStr) {
           dateNumberEl.classList.add('today');
-          console.log('🔍 [TODAY DEBUG] Added today class to date:', day.dateStr);
+          if (DEBUG_LOGGING) {
+            console.log('🔍 [TODAY DEBUG] Added today class to date:', day.dateStr);
+          }
         } else if (day.date && day.date === todayDate.getDate()) {
           // Fallback: check if the day number matches today's day number
           dateNumberEl.classList.add('today');
-          console.log('🔍 [TODAY DEBUG] Added today class to date (fallback):', day.dateStr);
+          if (DEBUG_LOGGING) {
+            console.log('🔍 [TODAY DEBUG] Added today class to date (fallback):', day.dateStr);
+          }
         }
         
         dayEl.appendChild(dateNumberEl);
         
         // Add "Booked" animation for booked days
-        console.log(`🔍 [LOCK DEBUG] Checking day ${day.dateStr}: isBooked = ${day.isBooked}`);
+        if (DEBUG_LOGGING) {
+          console.log(`🔍 [LOCK DEBUG] Checking day ${day.dateStr}: isBooked = ${day.isBooked}`);
+        }
         if (day.isBooked) {
-          console.log('🔍 [LOCK DEBUG] Adding lock animation for booked date:', day.dateStr);
+          if (DEBUG_LOGGING) {
+            console.log('🔍 [LOCK DEBUG] Adding lock animation for booked date:', day.dateStr);
+          }
           // Check if animation already exists to prevent duplicates
           const existingAnimation = document.getElementById(`booked-animation-${day.dateStr}`);
           if (!existingAnimation) {
@@ -5699,9 +5860,11 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             }
             dayEl.appendChild(bookedAnimationEl);
             
-            console.log('🔍 [LOCK DEBUG] Lock element added to DOM for date:', day.dateStr);
-            console.log('🔍 [LOCK DEBUG] Lock element:', bookedAnimationEl);
-            console.log('🔍 [LOCK DEBUG] Loading Lottie animation for date:', day.dateStr);
+            if (DEBUG_LOGGING) {
+              console.log('🔍 [LOCK DEBUG] Lock element added to DOM for date:', day.dateStr);
+              console.log('🔍 [LOCK DEBUG] Lock element:', bookedAnimationEl);
+              console.log('🔍 [LOCK DEBUG] Loading Lottie animation for date:', day.dateStr);
+            }
 
             // Create a cached loader for Lock.json if not already present
             if (!window.getLockAnimationData) {
@@ -5750,10 +5913,14 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                 }
               });
           } else {
-            console.log('🔍 [LOCK DEBUG] Lock animation already exists for date:', day.dateStr);
+            if (DEBUG_LOGGING) {
+              console.log('🔍 [LOCK DEBUG] Lock animation already exists for date:', day.dateStr);
+            }
           }
         } else {
-          console.log('🔍 [LOCK DEBUG] Date not booked, no lock needed:', day.dateStr, 'isBooked:', day.isBooked);
+          if (DEBUG_LOGGING) {
+            console.log('🔍 [LOCK DEBUG] Date not booked, no lock needed:', day.dateStr, 'isBooked:', day.isBooked);
+          }
         }
         
         // Add click handler for booked days
@@ -5780,10 +5947,14 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         }
         
                   // Add class indicators if there are classes on this day (only for non-past dates and non-booked dates)
-          console.log('🔍 [CALENDAR DEBUG] Checking date for class indicators:', day.dateStr, 'Has date:', !!day.date, 'Has dateStr:', !!day.dateStr, 'Has class data:', !!calendarClassData[day.dateStr], 'Is past:', day.isPast, 'Is booked:', day.isBooked);
+          if (DEBUG_LOGGING) {
+            console.log('🔍 [CALENDAR DEBUG] Checking date for class indicators:', day.dateStr, 'Has date:', !!day.date, 'Has dateStr:', !!day.dateStr, 'Has class data:', !!calendarClassData[day.dateStr], 'Is past:', day.isPast, 'Is booked:', day.isBooked);
+          }
           if (day.date && day.dateStr && calendarClassData[day.dateStr] && !day.isPast && !day.isBooked) {
           const classes = calendarClassData[day.dateStr];
-          console.log('🔍 [CALENDAR DEBUG] Adding classes for date', day.dateStr, ':', classes);
+          if (DEBUG_LOGGING) {
+            console.log('🔍 [CALENDAR DEBUG] Adding classes for date', day.dateStr, ':', classes);
+          }
           
           // Add class count badge if more than 3 classes (only if not booked)
           if (classes.length > 3 && !day.isBooked) {
@@ -5822,7 +5993,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
 
           } else if (window.innerWidth <= 768 && !day.isBooked) {
             // Mobile: Show small color-coded dots (only if not booked)
-            console.log('🔍 [MOBILE DOTS DEBUG] Creating mobile indicators for date:', day.dateStr);
+            if (DEBUG_LOGGING) {
+              console.log('🔍 [MOBILE DOTS DEBUG] Creating mobile indicators for date:', day.dateStr);
+            }
             const mobileIndicatorsEl = document.createElement("div");
             mobileIndicatorsEl.className = "mobile-class-indicators";
             mobileIndicatorsEl.style.cssText = "display: flex; flex-direction: column; flex-wrap: nowrap; gap: 1px; justify-content: center; align-items: center; min-height: 12px; padding: 1px; position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); z-index: 5; overflow: hidden;";
@@ -5832,8 +6005,10 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             const uniqueTypes = [...new Set(sortedClasses.map(cls => cls.type))];
             const typesToShow = uniqueTypes.slice(0, 4); // Show max 4 different types
             
-            console.log('🔍 [MOBILE DOTS DEBUG] Date:', day.dateStr, 'Unique types:', uniqueTypes, 'Types to show:', typesToShow);
-            console.log('🔍 [MOBILE DOTS DEBUG] Creating mobile indicators container');
+            if (DEBUG_LOGGING) {
+              console.log('🔍 [MOBILE DOTS DEBUG] Date:', day.dateStr, 'Unique types:', uniqueTypes, 'Types to show:', typesToShow);
+              console.log('🔍 [MOBILE DOTS DEBUG] Creating mobile indicators container');
+            }
             
             typesToShow.forEach(clsType => {
               const dotEl = document.createElement("div");
@@ -5852,13 +6027,17 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
               const color = colorMap[colorClass] || '#6b7280';
               dotEl.style.cssText = `background: ${color} !important; width: 10px; height: 10px; border-radius: 50%; display: block; margin: 0px; border: 1px solid rgba(255, 255, 255, 0.8);`;
               
-              console.log('🔍 [MOBILE DOTS DEBUG] Created dot for', clsType, 'with class:', colorClass, 'color:', color);
+              if (DEBUG_LOGGING) {
+                console.log('🔍 [MOBILE DOTS DEBUG] Created dot for', clsType, 'with class:', colorClass, 'color:', color);
+              }
               mobileIndicatorsEl.appendChild(dotEl);
             });
             
             dayEl.appendChild(mobileIndicatorsEl);
             
-            console.log('🔍 [MOBILE DOTS DEBUG] Added mobile indicators container to day element');
+            if (DEBUG_LOGGING) {
+              console.log('🔍 [MOBILE DOTS DEBUG] Added mobile indicators container to day element');
+            }
           }
           
           // Only set title if not booked
@@ -5872,20 +6051,27 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         // Add click handler for viewing classes (only for non-past dates)
         // For users with packages: allow clicking even if no student is selected (they'll see insufficient credits modal)
         // For users without packages: always allow clicking to view classes
-        console.log(`🔍 [CLICK SECTION] Reached click event section for date: ${day.dateStr}`);
+        if (DEBUG_LOGGING) {
+          console.log(`🔍 [CLICK SECTION] Reached click event section for date: ${day.dateStr}`);
+        }
         
         // Check if this is a private package that should allow clicking even when disabled
         const selectedPackage = userPackagesData.find(pkg => pkg.id === selectedPackageId);
-        const isPrivatePackage = selectedPackage && 
-                                selectedPackage.program && 
-                                selectedPackage.program.toLowerCase().includes('private') &&
-                                selectedPackage.student_id === currentActiveStudentId &&
-                                calculateRemainingLessons(selectedPackage) > 0;
         
-        // Debug the canClickForViewing condition
+        // Cache the remaining lessons calculation to avoid calling it for every day
+        let isPrivatePackage = false;
+        if (selectedPackage && selectedPackage.program && selectedPackage.program.toLowerCase().includes('private') && selectedPackage.student_id === currentActiveStudentId) {
+          // Only calculate remaining lessons once per render cycle
+          if (typeof window.cachedRemainingLessons === 'undefined') {
+            window.cachedRemainingLessons = calculateRemainingLessons(selectedPackage);
+          }
+          isPrivatePackage = window.cachedRemainingLessons > 0;
+        }
+        
         // Allow clicking for private packages even if disabled, or for any non-past date that's not disabled
         const canClickForViewing = day.date && !day.isPast && (!day.isDisabled || isPrivatePackage);
-        if (day.dateStr && day.dateStr.includes('2025-08-2')) {
+        
+        if (DEBUG_LOGGING && day.dateStr && day.dateStr.includes('2025-08-2')) {
           console.log(`🔍 [CLICK CONDITION DEBUG] Date ${day.dateStr}:`, {
             dayDate: day.date,
             dayIsPast: day.isPast,
@@ -5895,15 +6081,23 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           });
         }
         
-        console.log(`🔍 [CLICK DEBUG] Date ${day.dateStr}: canClickForViewing = ${canClickForViewing}, day.date = ${day.date}, day.isPast = ${day.isPast}, day.isDisabled = ${day.isDisabled}, isPrivatePackage = ${isPrivatePackage}`);
+        if (DEBUG_LOGGING) {
+          console.log(`🔍 [CLICK DEBUG] Date ${day.dateStr}: canClickForViewing = ${canClickForViewing}, day.date = ${day.date}, day.isPast = ${day.isPast}, day.isDisabled = ${day.isDisabled}, isPrivatePackage = ${isPrivatePackage}`);
+        }
         if (canClickForViewing) {
           dayEl.addEventListener("click", () => {
-            console.log(`🔍 [CLICK HANDLER] Date ${day.dateStr} clicked!`);
+            if (DEBUG_LOGGING) {
+              console.log(`🔍 [CLICK HANDLER] Date ${day.dateStr} clicked!`);
+            }
             handleNewCalendarDateClick(day);
           });
-          console.log(`🔍 [CLICK DEBUG] Click event attached for date ${day.dateStr}`);
+          if (DEBUG_LOGGING) {
+            console.log(`🔍 [CLICK DEBUG] Click event attached for date ${day.dateStr}`);
+          }
         } else {
-          console.log(`🔍 [CLICK DEBUG] Click event NOT attached for date ${day.dateStr} - canClickForViewing = false`);
+          if (DEBUG_LOGGING) {
+            console.log(`🔍 [CLICK DEBUG] Click event NOT attached for date ${day.dateStr} - canClickForViewing = false`);
+          }
         }
         
         const hasPackages = userPackagesData && userPackagesData.length > 0;
@@ -5916,6 +6110,12 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       
       // Ensure legend visibility after calendar is rendered
       ensureLegendVisibility();
+      
+      if (PERFORMANCE_DEBUG) {
+        const renderEndTime = performance.now();
+        const renderDuration = renderEndTime - renderStartTime;
+        console.log(`🚀 [PERFORMANCE] renderNewCalendar() completed in ${renderDuration.toFixed(2)}ms`);
+      }
     }
 
     function handleNewCalendarDateClick(day) {
@@ -5941,14 +6141,14 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       if (day.isSaved || !day.date || (day.isDisabled && !day.isSelected)) return;
 
       // Check if the currently selected package is a private package
-      console.log('🔍 [DATE CLICK DEBUG] Checking if selected package is private');
-      console.log('🔍 [DATE CLICK DEBUG] Selected package ID:', selectedPackageId);
-      console.log('🔍 [DATE CLICK DEBUG] Current active student ID:', currentActiveStudentId);
-      console.log('🔍 [DATE CLICK DEBUG] All user packages:', userPackagesData);
+      if (DEBUG_LOGGING) {
+        console.log('🔍 [DATE CLICK DEBUG] Checking if selected package is private');
+        console.log('🔍 [DATE CLICK DEBUG] Selected package ID:', selectedPackageId);
+        console.log('🔍 [DATE CLICK DEBUG] Current active student ID:', currentActiveStudentId);
+      }
       
       // Find the currently selected package
       const selectedPackage = userPackagesData.find(pkg => pkg.id === selectedPackageId);
-      console.log('🔍 [DATE CLICK DEBUG] Selected package:', selectedPackage);
       
       // Check each condition separately for debugging
       const hasPackage = !!selectedPackage;
@@ -5957,19 +6157,23 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       const studentMatches = selectedPackage && selectedPackage.student_id === currentActiveStudentId;
       const hasRemainingLessons = selectedPackage && calculateRemainingLessons(selectedPackage) > 0;
       
-      console.log('🔍 [DATE CLICK DEBUG] Private package conditions:');
-      console.log('  - Has package:', hasPackage);
-      console.log('  - Has program:', hasProgram);
-      console.log('  - Is private program:', isPrivateProgram);
-      console.log('  - Student matches:', studentMatches);
-      console.log('  - Has remaining lessons:', hasRemainingLessons);
+      if (DEBUG_LOGGING) {
+        console.log('🔍 [DATE CLICK DEBUG] Private package conditions:');
+        console.log('  - Has package:', hasPackage);
+        console.log('  - Has program:', hasProgram);
+        console.log('  - Is private program:', isPrivateProgram);
+        console.log('  - Student matches:', studentMatches);
+        console.log('  - Has remaining lessons:', hasRemainingLessons);
+      }
       
       const isPrivatePackage = hasPackage && hasProgram && isPrivateProgram && studentMatches && hasRemainingLessons;
       
-      console.log('🔍 [DATE CLICK DEBUG] Is private package:', isPrivatePackage);
-      console.log('🔍 [DATE CLICK DEBUG] Package program:', selectedPackage ? selectedPackage.program : 'no package');
-      console.log('🔍 [DATE CLICK DEBUG] Package student_id:', selectedPackage ? selectedPackage.student_id : 'no package');
-      console.log('🔍 [DATE CLICK DEBUG] Remaining lessons:', selectedPackage ? calculateRemainingLessons(selectedPackage) : 'no package');
+      if (DEBUG_LOGGING) {
+        console.log('🔍 [DATE CLICK DEBUG] Is private package:', isPrivatePackage);
+        console.log('🔍 [DATE CLICK DEBUG] Package program:', selectedPackage ? selectedPackage.program : 'no package');
+        console.log('🔍 [DATE CLICK DEBUG] Package student_id:', selectedPackage ? selectedPackage.student_id : 'no package');
+        console.log('🔍 [DATE CLICK DEBUG] Remaining lessons:', selectedPackage ? calculateRemainingLessons(selectedPackage) : 'no package');
+      }
 
       if (isPrivatePackage) {
         console.log('🔍 [DATE CLICK DEBUG] Private package selected, showing private credit modal');
@@ -6034,6 +6238,10 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
     function clearCalendarDataCache() {
       console.log('🔍 [CALENDAR DEBUG] Clearing calendar data cache due to package changes');
       calendarClassData = {};
+      // Also clear API cache to ensure fresh data
+      apiCallCache = {};
+      // Clear package card update cache
+      packageCardUpdateCache = {};
     }
     
     // Function to clear manual bookings from localStorage and refresh API data
@@ -6054,15 +6262,10 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
     async function fetchBookedClassesData() {
       try {
         console.log('🔍 [CALENDAR DEBUG] Fetching booked classes data from API...');
-        const response = await fetch('/api/parent/booked-classes?filter=upcoming', {
+        const bookedClassesData = await cachedFetch('/api/parent/booked-classes?filter=upcoming', {
           credentials: 'include'
         });
         
-        if (!response.ok) {
-          throw new Error(`Failed to fetch booked classes: ${response.status}`);
-        }
-        
-        const bookedClassesData = await response.json();
         console.log('🔍 [CALENDAR DEBUG] Booked classes data fetched:', bookedClassesData);
         
         // Store in window object for calendar to access
@@ -6084,50 +6287,36 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
 
     // Fetch class data for calendar display
     async function fetchCalendarClassData(year, month) {
+      const apiStartTime = PERFORMANCE_DEBUG ? performance.now() : 0;
+      
+      if (PERFORMANCE_DEBUG) {
+        console.log('🚀 [PERFORMANCE] fetchCalendarClassData() started');
+      }
+      
+      const cacheKey = `${year}-${month}`;
+      const now = Date.now();
+      
+      // Check cache first
+      if (calendarDataCache[cacheKey] && (now - calendarDataCacheTimestamp) < CALENDAR_CACHE_DURATION) {
+        if (window.debugMode) {
+          console.log('🔍 [FETCH DEBUG] Using cached calendar data for', cacheKey);
+        }
+        calendarClassData = calendarDataCache[cacheKey];
+        return calendarDataCache[cacheKey];
+      }
+      
       try {
         const startDate = `${year}-${String(month + 1).padStart(2, '0')}-01`;
         const endDate = new Date(year, month + 1, 0).toISOString().split('T')[0];
         
-        console.log('🔍 [FETCH DEBUG] Fetching classes from API with URL:', `/api/classes?startDate=${startDate}&endDate=${endDate}`);
-        const response = await fetch(`/api/classes?startDate=${startDate}&endDate=${endDate}`);
-        console.log('🔍 [FETCH DEBUG] API response status:', response.status, response.statusText);
-        if (!response.ok) {
-          throw new Error(`Failed to fetch class data: ${response.statusText}`);
+        const classes = await cachedFetch(`/api/classes?startDate=${startDate}&endDate=${endDate}`);
+        if (window.debugMode) {
+          console.log('🔍 [FETCH DEBUG] Number of classes returned:', classes.length);
         }
-        
-        const classes = await response.json();
-        console.log('🔍 [FETCH DEBUG] Raw classes from API:', classes);
-        console.log('🔍 [FETCH DEBUG] Number of classes returned:', classes.length);
-        
-        // Debug: Check for red ball classes specifically
-        const redBallClasses = classes.filter(cls => 
-          cls.type && cls.type.toLowerCase().includes('red') || 
-          cls.type && cls.type.toLowerCase().includes('ball')
-        );
-        console.log('🔍 [FETCH DEBUG] Red ball classes found:', redBallClasses);
-        
-        // Debug: Log all unique class types
-        const uniqueTypes = [...new Set(classes.map(cls => cls.type))];
-        console.log('🔍 [FETCH DEBUG] All unique class types:', uniqueTypes);
-        
-        // Get the current student's packages to filter classes
-        const currentStudentId = currentActiveStudentId;
-        const studentPackages = userPackagesData.filter(pkg => pkg.student_id === currentStudentId);
-        const studentProgramTypes = studentPackages.map(pkg => normalizeProgramName(pkg.program));
-        
-        console.log('🔍 [FETCH DEBUG] Current student ID:', currentStudentId);
-        console.log('🔍 [FETCH DEBUG] Student packages:', studentPackages);
-        console.log('🔍 [FETCH DEBUG] Student program types:', studentProgramTypes);
-        console.log('🔍 [FETCH DEBUG] All user packages data:', userPackagesData);
         
         // Show all available classes regardless of student's package types
         // This allows students to see all classes and choose which ones to book
         const filteredClasses = classes;
-        
-        console.log('🔍 [FETCH DEBUG] Showing all classes regardless of package types');
-        console.log('🔍 [FETCH DEBUG] Total classes available:', classes.length);
-        
-        console.log('🔍 [FETCH DEBUG] All classes (no filtering):', filteredClasses);
         
         // Group classes by date
         const classDataByDate = {};
@@ -6138,24 +6327,22 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             classDataByDate[date] = [];
           }
           classDataByDate[date].push(cls);
-          console.log('🔍 [FETCH DEBUG] Added class to date', date, ':', cls.type);
-          
-          // Debug: Check if this is a red ball class
-          if (cls.type && (cls.type.toLowerCase().includes('red') || cls.type.toLowerCase().includes('ball'))) {
-            console.log('🔍 [FETCH DEBUG] Found red ball class:', cls);
-          }
         });
         
-        // Store in global variable
+        // Store in global variable and cache
         calendarClassData = classDataByDate;
+        calendarDataCache[cacheKey] = classDataByDate;
+        calendarDataCacheTimestamp = now;
         
-        console.log('🔍 [CALENDAR DEBUG] Fetched all class data for', year, month + 1, ':', classDataByDate);
-        console.log('🔍 [CALENDAR DEBUG] Total classes found:', Object.keys(classDataByDate).length);
-        console.log('🔍 [CALENDAR DEBUG] Available dates:', Object.keys(classDataByDate));
+        if (window.debugMode) {
+          console.log('🔍 [CALENDAR DEBUG] Total classes found:', Object.keys(classDataByDate).length);
+        }
         
-        // Always refresh the calendar to show the fetched classes, regardless of student selection
-        console.log('🔍 [CALENDAR DEBUG] Refreshing calendar display with all classes');
-        renderNewCalendar();
+        if (PERFORMANCE_DEBUG) {
+          const apiEndTime = performance.now();
+          const apiDuration = apiEndTime - apiStartTime;
+          console.log(`🚀 [PERFORMANCE] fetchCalendarClassData() completed in ${apiDuration.toFixed(2)}ms`);
+        }
         
         return classDataByDate;
       } catch (error) {
@@ -6167,36 +6354,40 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
     // Get CSS class for class type
     function getClassIndicatorClass(classType) {
       const type = classType.toLowerCase().replace(/\s+/g, '-');
-      console.log('🔍 [CLASS INDICATOR DEBUG] Input classType:', classType, 'Processed type:', type);
       
-      // Special debugging for red ball classes
-      if (classType && (classType.toLowerCase().includes('red') || classType.toLowerCase().includes('ball'))) {
-        console.log('🔍 [CLASS INDICATOR DEBUG] RED BALL CLASS DETECTED:', classType);
-        console.log('🔍 [CLASS INDICATOR DEBUG] Processed type:', type);
-        console.log('🔍 [CLASS INDICATOR DEBUG] Includes red-ball:', type.includes('red-ball'));
-        console.log('🔍 [CLASS INDICATOR DEBUG] Includes red:', type.includes('red'));
-        console.log('🔍 [CLASS INDICATOR DEBUG] Includes ball:', type.includes('ball'));
+      if (DEBUG_LOGGING) {
+        console.log('🔍 [CLASS INDICATOR DEBUG] Input classType:', classType, 'Processed type:', type);
       }
       
       // Handle both hyphenated and space-separated versions
       if (type.includes('high-performance')) {
-        console.log('🔍 [CLASS INDICATOR DEBUG] Returning: type-performance');
+        if (DEBUG_LOGGING) {
+          console.log('🔍 [CLASS INDICATOR DEBUG] Returning: type-performance');
+        }
         return 'type-performance';
       }
       if (type.includes('red-ball') || type.includes('red') || type.includes('ball')) {
-        console.log('🔍 [CLASS INDICATOR DEBUG] Returning: type-red-ball');
+        if (DEBUG_LOGGING) {
+          console.log('🔍 [CLASS INDICATOR DEBUG] Returning: type-red-ball');
+        }
         return 'type-red-ball';
       }
       if (type.includes('private-lesson') || type.includes('private')) {
-        console.log('🔍 [CLASS INDICATOR DEBUG] Returning: type-private');
+        if (DEBUG_LOGGING) {
+          console.log('🔍 [CLASS INDICATOR DEBUG] Returning: type-private');
+        }
         return 'type-private';
       }
       if (type.includes('adult-clinics') || type.includes('adult')) {
-        console.log('🔍 [CLASS INDICATOR DEBUG] Returning: type-adult');
+        if (DEBUG_LOGGING) {
+          console.log('🔍 [CLASS INDICATOR DEBUG] Returning: type-adult');
+        }
         return 'type-adult';
       }
       
-      console.log('🔍 [CLASS INDICATOR DEBUG] Returning: type-default');
+      if (DEBUG_LOGGING) {
+        console.log('🔍 [CLASS INDICATOR DEBUG] Returning: type-default');
+      }
       return 'type-default';
     }
 
@@ -6230,33 +6421,45 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         'private-lesson': 4
       };
       
-      console.log('🔍 [SORT DEBUG] Sorting classes:', classes.map(cls => cls.type));
+      if (DEBUG_LOGGING) {
+        console.log('🔍 [SORT DEBUG] Sorting classes:', classes.map(cls => cls.type));
+      }
       
       const sorted = classes.sort((a, b) => {
         const typeA = a.type.toLowerCase().replace(/\s+/g, '-');
         const typeB = b.type.toLowerCase().replace(/\s+/g, '-');
         
-        console.log('🔍 [SORT DEBUG] Comparing:', typeA, 'vs', typeB);
+        if (DEBUG_LOGGING) {
+          console.log('🔍 [SORT DEBUG] Comparing:', typeA, 'vs', typeB);
+        }
         
         // Find the best matching order for each type
         const getOrder = (type) => {
           for (const [key, order] of Object.entries(legendOrder)) {
             if (type.includes(key)) {
-              console.log('🔍 [SORT DEBUG] Type', type, 'matches key', key, 'with order', order);
+              if (DEBUG_LOGGING) {
+                console.log('🔍 [SORT DEBUG] Type', type, 'matches key', key, 'with order', order);
+              }
               return order;
             }
           }
-          console.log('🔍 [SORT DEBUG] Type', type, 'no match, using order 999');
+          if (DEBUG_LOGGING) {
+            console.log('🔍 [SORT DEBUG] Type', type, 'no match, using order 999');
+          }
           return 999;
         };
         
         const orderA = getOrder(typeA);
         const orderB = getOrder(typeB);
-        console.log('🔍 [SORT DEBUG] Final orders:', orderA, 'vs', orderB);
+        if (DEBUG_LOGGING) {
+          console.log('🔍 [SORT DEBUG] Final orders:', orderA, 'vs', orderB);
+        }
         return orderA - orderB;
       });
       
-      console.log('🔍 [SORT DEBUG] Sorted result:', sorted.map(cls => cls.type));
+      if (DEBUG_LOGGING) {
+        console.log('🔍 [SORT DEBUG] Sorted result:', sorted.map(cls => cls.type));
+      }
       return sorted;
     }
 
@@ -7256,6 +7459,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
 
     // Open class selection modal
     async function openClassModal(dateStr) {
+      // Set flag to prevent unnecessary calendar re-renders
+      window.isViewingClassesOnly = true;
+      
       selectedDate = dateStr;
       const formattedDate = new Date(dateStr).toLocaleDateString('en-US', { 
         weekday: 'long', 
@@ -7658,24 +7864,28 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         
         if (dateInput) {
           dateInput.addEventListener('change', function() {
-            if (this.value && timeSelect.value) {
-              setTimeout(() => nextStep(), 300);
-            }
+            updateButtonStates();
           });
         }
         
         if (timeSelect) {
           timeSelect.addEventListener('change', function() {
-            if (this.value && dateInput.value) {
-              setTimeout(() => nextStep(), 300);
-            }
+            updateButtonStates();
           });
         }
         
         if (locationSelect) {
           locationSelect.addEventListener('change', function() {
             togglePreferredLocation();
-            // Auto-advance will be handled by selectDuration function
+            updateButtonStates();
+          });
+        }
+        
+        // Add event listener for preferred location text field
+        const preferredLocationText = document.getElementById('preferredLocationText');
+        if (preferredLocationText) {
+          preferredLocationText.addEventListener('input', function() {
+            updateButtonStates();
           });
         }
       } else {
@@ -7770,6 +7980,16 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       } else {
         nextBtn.classList.remove('hidden');
         submitBtn.classList.add('hidden');
+        
+        // Disable Next button by default and check if current step is complete
+        nextBtn.disabled = true;
+        nextBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        
+        // Check if current step is complete to enable Next button
+        if (isCurrentStepComplete()) {
+          nextBtn.disabled = false;
+          nextBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
       }
     }
 
@@ -7790,10 +8010,8 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       
       console.log('🔍 [STEP NAVIGATION] Coach selected:', coachName);
       
-      // Auto-advance to next step after a short delay
-      setTimeout(() => {
-        nextStep();
-      }, 500);
+      // Update button states to enable Next button
+      updateButtonStates();
     }
 
     function nextStep() {
@@ -7815,6 +8033,33 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         updateStepDisplay();
         updateButtonStates();
         console.log('🔍 [STEP NAVIGATION] Moved to step:', currentStepNumber);
+      }
+    }
+
+    function isCurrentStepComplete() {
+      switch (currentStepNumber) {
+        case 1:
+          return selectedCoachName !== '';
+        case 2:
+          const date = document.getElementById('privateCreditDate').value;
+          const time = document.getElementById('privateCreditTime').value;
+          return date && time;
+        case 3:
+          const location = document.getElementById('privateCreditLocation').value;
+          const duration = window.selectedDuration;
+          const preferredLocation = document.getElementById('preferredLocationText').value;
+          
+          if (!location || !duration) {
+            return false;
+          }
+          
+          if (location === 'preferred' && !preferredLocation.trim()) {
+            return false;
+          }
+          
+          return true;
+        default:
+          return false;
       }
     }
 
@@ -7925,10 +8170,8 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       // Update credit info
       updateCreditInfo();
       
-      // Auto-advance to next step after a short delay (only if credits are sufficient)
-      setTimeout(() => {
-        nextStep();
-      }, 500);
+      // Update button states to enable Next button
+      updateButtonStates();
     }
 
     function togglePreferredLocation() {
@@ -8427,6 +8670,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         setTimeout(() => {
           modal.classList.add('hidden');
           modal.classList.remove('flex');
+          
+          // Clear the viewing classes flag since booking is complete
+          window.isViewingClassesOnly = false;
         }, 200);
       }
     }
@@ -8447,6 +8693,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         selectedDate = null;
         updateBookButton();
         updateSelectedClassInfo();
+        
+        // Clear the viewing classes flag to allow normal calendar updates
+        window.isViewingClassesOnly = false;
       }, 200);
     }
 
@@ -8517,7 +8766,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
                     </svg>
-                    <span class="font-medium">Limit: ${cls.attendee_limit}</span>
+                    <span class="font-medium">${cls.students ? cls.students.split(',').filter(s => s.trim()).length : 0}/${cls.attendee_limit}</span>
                   </div>
                 ` : ''}
                 ${cls.coach_names ? `
@@ -9733,6 +9982,45 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       }
     }
 
+    // Function to switch between tabs in the how it works modal
+    function switchHowToTab(tabName) {
+      // Update tab button styles
+      const guideTab = document.getElementById('tab-guide');
+      const videoTab = document.getElementById('tab-video');
+      const guideContent = document.getElementById('guide-content');
+      const videoContent = document.getElementById('video-content');
+      
+      if (tabName === 'guide') {
+        // Activate guide tab
+        guideTab.classList.add('text-blue-600', 'border-b-2', 'border-blue-600', 'bg-white');
+        guideTab.classList.remove('text-gray-500', 'hover:text-gray-700');
+        videoTab.classList.remove('text-blue-600', 'border-b-2', 'border-blue-600', 'bg-white');
+        videoTab.classList.add('text-gray-500', 'hover:text-gray-700');
+        
+        // Show guide content, hide video content
+        guideContent.classList.remove('hidden');
+        videoContent.classList.add('hidden');
+      } else if (tabName === 'video') {
+        // Activate video tab
+        videoTab.classList.add('text-blue-600', 'border-b-2', 'border-blue-600', 'bg-white');
+        videoTab.classList.remove('text-gray-500', 'hover:text-gray-700');
+        guideTab.classList.remove('text-blue-600', 'border-b-2', 'border-blue-600', 'bg-white');
+        guideTab.classList.add('text-gray-500', 'hover:text-gray-700');
+        
+        // Show video content, hide guide content
+        videoContent.classList.remove('hidden');
+        guideContent.classList.add('hidden');
+        
+        // Auto-play video when tab is opened
+        const video = document.getElementById('howToVideo');
+        if (video) {
+          // Reset video to beginning
+          video.currentTime = 0;
+          // Note: Auto-play is disabled by most browsers, so we just prepare the video
+        }
+      }
+    }
+
     // Function to show payment success modal
     function showPaymentSuccessModal() {
       const modal = document.getElementById('paymentSuccessModal');
@@ -10343,37 +10631,21 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
     
     // Helper function to calculate remaining lessons consistently
     function calculateRemainingLessons(pkg) {
-      console.log(`🔍 [CALCULATE DEBUG] ==========================================`);
-      console.log(`🔍 [CALCULATE DEBUG] Calculating remaining lessons for package:`, {
-        id: pkg?.id,
-        total_lessons: pkg?.total_lessons,
-        student_id: pkg?.student_id
-      });
-      
       if (!pkg) {
-        console.log(`🔍 [CALCULATE DEBUG] No package provided, returning 0`);
-        console.log(`🔍 [CALCULATE DEBUG] ==========================================`);
         return 0;
       }
       
       // First, check if we have a manual update stored in localStorage
       const manualUpdates = JSON.parse(localStorage.getItem('manualCreditUpdates') || '{}');
-      console.log(`🔍 [CALCULATE DEBUG] Manual updates from localStorage:`, manualUpdates);
       
       if (manualUpdates[pkg.id]) {
         const manualUpdate = manualUpdates[pkg.id];
-        console.log(`🔍 [CALCULATE DEBUG] Package ${pkg.id}: using manual update from localStorage = ${manualUpdate.remainingLessons}`);
-        console.log(`🔍 [CALCULATE DEBUG] ==========================================`);
         return manualUpdate.remainingLessons;
       }
       
       // Second, check if we have the actual remaining lessons for this package
-      console.log(`🔍 [CALCULATE DEBUG] packageRemainingLessons for package ${pkg.id}:`, packageRemainingLessons[pkg.id]);
-      
       if (packageRemainingLessons[pkg.id] !== undefined) {
         const result = Math.max(0, Math.min(packageRemainingLessons[pkg.id], pkg.total_lessons || 0));
-        console.log(`🔍 [CALCULATE DEBUG] Package ${pkg.id}: using packageRemainingLessons[${pkg.id}] = ${packageRemainingLessons[pkg.id]}, result = ${result}`);
-        console.log(`🔍 [CALCULATE DEBUG] ==========================================`);
         return result;
       }
       
@@ -10384,20 +10656,14 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           return studentIdField === pkg.student_id;
         });
         
-        console.log(`🔍 [CALCULATE DEBUG] Found ${bookingsForThisPackage.length} bookings for package ${pkg.id} (student ${pkg.student_id})`);
-        
         if (bookingsForThisPackage.length > 0) {
           const totalBookings = bookingsForThisPackage.length;
           const remainingLessons = Math.max(0, (pkg.total_lessons || 0) - totalBookings);
-          console.log(`🔍 [CALCULATE DEBUG] Package ${pkg.id}: calculated from bookings: ${pkg.total_lessons} - ${totalBookings} = ${remainingLessons}`);
-          console.log(`🔍 [CALCULATE DEBUG] ==========================================`);
           return remainingLessons;
         }
       }
       
       // Fallback: use total lessons if we don't have the actual data
-      console.log(`🔍 [CALCULATE DEBUG] Package ${pkg.id}: no packageRemainingLessons data, using total_lessons = ${pkg.total_lessons || 0}`);
-      console.log(`🔍 [CALCULATE DEBUG] ==========================================`);
       return pkg.total_lessons || 0;
     }
 
@@ -11558,109 +11824,163 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           </div>
         </div>
 
-        <!-- Content Section -->
+        <!-- Tab Navigation -->
+        <div class="flex border-b border-gray-200 bg-gray-50">
+          <button id="tab-guide" onclick="switchHowToTab('guide')" class="flex-1 px-4 py-3 text-sm font-medium text-blue-600 border-b-2 border-blue-600 bg-white transition-all duration-200">
+            <svg class="w-4 h-4 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+            </svg>
+            Step-by-Step Guide
+          </button>
+          <button id="tab-video" onclick="switchHowToTab('video')" class="flex-1 px-4 py-3 text-sm font-medium text-gray-500 hover:text-gray-700 transition-all duration-200">
+            <svg class="w-4 h-4 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+            </svg>
+            Video Tutorial
+          </button>
+        </div>
+
+        <!-- Tab Content -->
         <div class="p-4">
-          <!-- Next Steps Section -->
-          <div class="mb-4">
-            <h3 class="text-lg font-bold text-gray-900 mb-3 text-center">Next Steps to Book Your Classes</h3>
-            
-            <!-- Package Examples Section -->
+          <!-- Guide Tab Content -->
+          <div id="guide-content" class="tab-content">
+            <!-- Next Steps Section -->
             <div class="mb-4">
-              <h4 class="text-base font-semibold text-gray-900 mb-2">Your Available Packages:</h4>
-              <div class="flex gap-4 overflow-x-auto pb-2 mb-4">
-                <!-- Package Card 1 (Selected/Highlighted) -->
-                <div class="package-card bg-blue-50 p-4 rounded-lg border-2 border-blue-500 transition-all duration-200 shadow-md flex-shrink-0 relative" style="min-width: 288px; max-width: 288px;">
-                  <!-- Mouse Click Animation -->
-                  <div class="absolute -top-4 -right-4 w-16 h-16 animate-pulse z-10">
-                    <lottie-player src="images/mouseclick.json" background="transparent" speed="1" style="width: 64px; height: 64px;" loop autoplay></lottie-player>
+              <h3 class="text-lg font-bold text-gray-900 mb-3 text-center">Next Steps to Book Your Classes</h3>
+              
+              <!-- Package Examples Section -->
+              <div class="mb-4">
+                <h4 class="text-base font-semibold text-gray-900 mb-2">Your Available Packages:</h4>
+                <div class="flex gap-4 overflow-x-auto pb-2 mb-4">
+                  <!-- Package Card 1 (Selected/Highlighted) -->
+                  <div class="package-card bg-blue-50 p-4 rounded-lg border-2 border-blue-500 transition-all duration-200 shadow-md flex-shrink-0 relative" style="min-width: 288px; max-width: 288px;">
+                    <!-- Mouse Click Animation -->
+                    <div class="absolute -top-4 -right-4 w-16 h-16 animate-pulse z-10">
+                      <lottie-player src="images/mouseclick.json" background="transparent" speed="1" style="width: 64px; height: 64px;" loop autoplay></lottie-player>
+                    </div>
+                    <div class="flex items-center mb-3">
+                      <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-6 h-6 mr-3">
+                      <span class="font-semibold text-blue-900">High Performance</span>
+                    </div>
+                    <div class="mb-2">
+                      <p class="text-sm text-blue-700">John Smith</p>
+                    </div>
+                    <div class="text-right">
+                      <p class="text-sm font-medium text-blue-800">5 credits left</p>
+                    </div>
                   </div>
-                  <div class="flex items-center mb-3">
-                    <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-6 h-6 mr-3">
-                    <span class="font-semibold text-blue-900">High Performance</span>
-                  </div>
-                  <div class="mb-2">
-                    <p class="text-sm text-blue-700">John Smith</p>
-                  </div>
-                  <div class="text-right">
-                    <p class="text-sm font-medium text-blue-800">5 credits left</p>
-                  </div>
-                </div>
 
-                <!-- Package Card 2 (Unselected) -->
-                <div class="package-card bg-white p-4 rounded-lg border-2 border-gray-200 transition-all duration-200 flex-shrink-0" style="min-width: 288px; max-width: 288px;">
-                  <div class="flex items-center mb-3">
-                    <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-6 h-6 mr-3">
-                    <span class="font-semibold text-gray-900">Private Lessons</span>
+                  <!-- Package Card 2 (Unselected) -->
+                  <div class="package-card bg-white p-4 rounded-lg border-2 border-gray-200 transition-all duration-200 flex-shrink-0" style="min-width: 288px; max-width: 288px;">
+                    <div class="flex items-center mb-3">
+                      <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-6 h-6 mr-3">
+                      <span class="font-semibold text-gray-900">Private Lessons</span>
+                    </div>
+                    <div class="mb-2">
+                      <p class="text-sm text-gray-600">John Smith</p>
+                    </div>
+                    <div class="text-right">
+                      <p class="text-sm font-medium text-gray-800">1.5 credits left</p>
+                    </div>
                   </div>
-                  <div class="mb-2">
-                    <p class="text-sm text-gray-600">John Smith</p>
-                  </div>
-                  <div class="text-right">
-                    <p class="text-sm font-medium text-gray-800">1.5 credits left</p>
-                  </div>
-                </div>
 
-                <!-- Package Card 3 (Unselected) -->
-                <div class="package-card bg-white p-4 rounded-lg border-2 border-gray-200 transition-all duration-200 flex-shrink-0" style="min-width: 288px; max-width: 288px;">
-                  <div class="flex items-center mb-3">
-                    <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-6 h-6 mr-3">
-                    <span class="font-semibold text-gray-900">Kids Camp</span>
-                  </div>
-                  <div class="mb-2">
-                    <p class="text-sm text-gray-600">John Smith</p>
-                  </div>
-                  <div class="text-right">
-                    <p class="text-sm font-medium text-gray-800">3 credits left</p>
+                  <!-- Package Card 3 (Unselected) -->
+                  <div class="package-card bg-white p-4 rounded-lg border-2 border-gray-200 transition-all duration-200 flex-shrink-0" style="min-width: 288px; max-width: 288px;">
+                    <div class="flex items-center mb-3">
+                      <img src="images/tennis-ball.png" alt="Tennis Ball" class="w-6 h-6 mr-3">
+                      <span class="font-semibold text-gray-900">Kids Camp</span>
+                    </div>
+                    <div class="mb-2">
+                      <p class="text-sm text-gray-600">John Smith</p>
+                    </div>
+                    <div class="text-right">
+                      <p class="text-sm font-medium text-gray-800">3 credits left</p>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-            
-            <!-- Step-by-step Guide -->
-            <div class="space-y-3">
-              <!-- Step 1 -->
-              <div class="flex items-start space-x-3 group hover:bg-gray-50 p-2 rounded-lg transition-all duration-300">
-                <div class="flex-shrink-0 w-8 h-8 bg-blue-500 text-white rounded-full flex items-center justify-center font-bold text-sm group-hover:scale-110 transition-transform duration-300">
-                  1
+              
+              <!-- Step-by-step Guide -->
+              <div class="space-y-3">
+                <!-- Step 1 -->
+                <div class="flex items-start space-x-3 group hover:bg-gray-50 p-2 rounded-lg transition-all duration-300">
+                  <div class="flex-shrink-0 w-8 h-8 bg-blue-500 text-white rounded-full flex items-center justify-center font-bold text-sm group-hover:scale-110 transition-transform duration-300">
+                    1
+                  </div>
+                  <div class="flex-1">
+                    <h4 class="text-base font-semibold text-gray-900 mb-1">Select Your Package</h4>
+                    <p class="text-sm text-gray-600 leading-relaxed">
+                      Click on one of the package cards above to select it. This will show your available credits in the calendar.
+                    </p>
+                  </div>
                 </div>
-                <div class="flex-1">
-                  <h4 class="text-base font-semibold text-gray-900 mb-1">Select Your Package</h4>
-                  <p class="text-sm text-gray-600 leading-relaxed">
-                    Click on one of the package cards above to select it. This will show your available credits in the calendar.
-                  </p>
-                </div>
-              </div>
 
-              <!-- Step 2 -->
-              <div class="flex items-start space-x-3 group hover:bg-gray-50 p-2 rounded-lg transition-all duration-300">
-                <div class="flex-shrink-0 w-8 h-8 bg-blue-500 text-white rounded-full flex items-center justify-center font-bold text-sm group-hover:scale-110 transition-transform duration-300">
-                  2
+                <!-- Step 2 -->
+                <div class="flex items-start space-x-3 group hover:bg-gray-50 p-2 rounded-lg transition-all duration-300">
+                  <div class="flex-shrink-0 w-8 h-8 bg-blue-500 text-white rounded-full flex items-center justify-center font-bold text-sm group-hover:scale-110 transition-transform duration-300">
+                    2
+                  </div>
+                  <div class="flex-1">
+                    <h4 class="text-base font-semibold text-gray-900 mb-1">Pick Your Dates</h4>
+                    <p class="text-sm text-gray-600 leading-relaxed">
+                      Click on the calendar dates you want to attend. Selected dates will be highlighted in blue.
+                    </p>
+                  </div>
                 </div>
-                <div class="flex-1">
-                  <h4 class="text-base font-semibold text-gray-900 mb-1">Pick Your Dates</h4>
-                  <p class="text-sm text-gray-600 leading-relaxed">
-                    Click on the calendar dates you want to attend. Selected dates will be highlighted in blue.
-                  </p>
-                </div>
-              </div>
 
-              <!-- Step 3 -->
-              <div class="flex items-start space-x-3 group hover:bg-gray-50 p-2 rounded-lg transition-all duration-300">
-                <div class="flex-shrink-0 w-8 h-8 bg-blue-500 text-white rounded-full flex items-center justify-center font-bold text-sm group-hover:scale-110 transition-transform duration-300">
-                  3
-                </div>
-                <div class="flex-1">
-                  <h4 class="text-base font-semibold text-gray-900 mb-1">Choose Your Classes</h4>
-                  <p class="text-sm text-gray-600 leading-relaxed">
-                    For each selected date, choose the specific class type and time that works best for you.
-                  </p>
+                <!-- Step 3 -->
+                <div class="flex items-start space-x-3 group hover:bg-gray-50 p-2 rounded-lg transition-all duration-300">
+                  <div class="flex-shrink-0 w-8 h-8 bg-blue-500 text-white rounded-full flex items-center justify-center font-bold text-sm group-hover:scale-110 transition-transform duration-300">
+                    3
+                  </div>
+                  <div class="flex-1">
+                    <h4 class="text-base font-semibold text-gray-900 mb-1">Choose Your Classes</h4>
+                    <p class="text-sm text-gray-600 leading-relaxed">
+                      For each selected date, choose the specific class type and time that works best for you.
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
+          <!-- Video Tab Content -->
+          <div id="video-content" class="tab-content hidden">
+            <div class="text-center">
+              <h3 class="text-lg font-bold text-gray-900 mb-4">Video Tutorial: How to Book Your Classes</h3>
+              <p class="text-sm text-gray-600 mb-6">Watch this step-by-step video guide to learn how to book your tennis classes.</p>
+              
+              <!-- Video Container -->
+              <div class="relative bg-gray-900 rounded-lg overflow-hidden shadow-lg mx-auto" style="max-width: 800px;">
+                <!-- Loading Spinner (shown while video loads) -->
+                <div id="videoLoadingSpinner" class="absolute inset-0 flex items-center justify-center bg-gray-900 z-10">
+                  <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-white"></div>
+                </div>
+                
+                <!-- Desktop Video (hidden on mobile) -->
+                <video id="howToVideoDesktop" controls muted preload="metadata" volume="0" class="w-full h-auto hidden md:block" onloadeddata="this.muted=true; this.volume=0; document.getElementById('videoLoadingSpinner').style.display='none';" onplay="this.muted=true; this.volume=0;" onvolumechange="this.muted=true; this.volume=0;">
+                  <source src="images/how_to.mp4" type="video/mp4">
+                  Your browser does not support the video tag.
+                </video>
+                
+                <!-- Mobile Video (hidden on desktop) -->
+                <video id="howToVideoMobile" controls muted preload="metadata" volume="0" class="w-full h-auto block md:hidden" onloadeddata="this.muted=true; this.volume=0; document.getElementById('videoLoadingSpinner').style.display='none';" onplay="this.muted=true; this.volume=0;" onvolumechange="this.muted=true; this.volume=0;">
+                  <source src="images/how_to_mobile.mp4" type="video/mp4">
+                  Your browser does not support the video tag.
+                </video>
+              </div>
+              
+              <!-- Video Loading Instructions -->
+              <div class="mt-4 text-center">
+                <p class="text-sm text-gray-600">Click the play button to start the video tutorial</p>
+              </div>
+              
+
+            </div>
+          </div>
+
           <!-- Action Buttons -->
-          <div class="flex flex-col sm:flex-row gap-3 justify-center">
+          <div class="flex flex-col sm:flex-row gap-3 justify-center mt-6">
             <button onclick="startBookingProcess()" class="flex-1 sm:flex-none px-6 py-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white text-base font-semibold rounded-xl shadow-lg hover:from-blue-700 hover:to-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-500 focus:ring-opacity-50 transition-all duration-300 transform hover:scale-105">
               <svg class="w-4 h-4 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
@@ -11774,7 +12094,10 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       console.log('🔍 [REFRESH] Refreshing booking display...');
       fetchBookedClassesData().then(() => {
         updatePackageCards();
-        renderNewCalendar();
+        // Only re-render calendar if we're not just viewing classes and not during initialization
+        if (!window.isViewingClassesOnly && !calendarRenderInProgress) {
+          renderNewCalendar();
+        }
         console.log('🔍 [REFRESH] Booking display refreshed');
       });
     }

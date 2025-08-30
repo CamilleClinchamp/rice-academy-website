@@ -18,7 +18,12 @@ if (config.isUsingLocalDatabase()) {
   delete process.env.DATABASE_URL;
   console.log('🔧 [LOCAL BACKEND] Using local database configuration');
 } else {
+  // Ensure DATABASE_URL is set for live database
+  if (!process.env.DATABASE_URL) {
+    process.env.DATABASE_URL = 'postgresql://c2admin:qMMLyoTfsJDon1hR78Vy73YDI5UsyIJp@dpg-d2i2hifdiees73cq8mqg-a.oregon-postgres.render.com/c2_tennis_db_t0l9';
+  }
   console.log('🔧 [LOCAL BACKEND] Using live database configuration');
+  console.log('🔗 Database URL:', process.env.DATABASE_URL.replace(/:[^:@]*@/, ':****@')); // Hide password in logs
 }
 
 // Set port for local backend

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Schedule Calendar Test</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .calendar-day {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 0.5rem 0.25rem 1rem 0.25rem;
+      min-height: 90px;
+      overflow: visible;
+      border-radius: 0.5rem;
+      transition: all 0.2s ease;
+    }
+
+    .calendar-day .date-number {
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+
+    .calendar-day:hover {
+      background-color: #f3f4f6;
+      transform: scale(1.02);
+    }
+
+    /* Class indicators */
+    .class-indicator {
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      max-width: 90%;
+      z-index: 10;
+    }
+
+    .class-item {
+      font-size: 0.6rem;
+      font-weight: 500;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: white;
+      text-align: center;
+      white-space: nowrap;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    /* Class type styling */
+    .class-item.type-performance {
+      background-color: #8b5cf6;
+    }
+
+    .class-item.type-red-ball {
+      background-color: #3b82f6;
+    }
+
+    .class-item.type-adult {
+      background-color: #ec4899;
+    }
+
+    .class-item.type-private {
+      background-color: #10b981;
+    }
+
+    .class-item.type-default {
+      background-color: #6b7280;
+    }
+
+    /* Mobile class indicators */
+    .mobile-class-indicators {
+      display: flex;
+      flex-direction: column;
+      flex-wrap: nowrap;
+      gap: 1px;
+      justify-content: center;
+      align-items: center;
+      min-height: 12px;
+      padding: 1px;
+      position: absolute;
+      bottom: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 5;
+      overflow: hidden;
+    }
+
+    .mobile-class-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: block;
+      margin: 0px;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+    }
+
+    .mobile-class-dot.type-performance {
+      background-color: #8b5cf6;
+    }
+
+    .mobile-class-dot.type-red-ball {
+      background-color: #3b82f6;
+    }
+
+    .mobile-class-dot.type-adult {
+      background-color: #ec4899;
+    }
+
+    .mobile-class-dot.type-private {
+      background-color: #10b981;
+    }
+
+    .mobile-class-dot.type-default {
+      background-color: #6b7280;
+    }
+  </style>
+</head>
+<body class="bg-white p-8">
+  <h1 class="text-2xl font-bold mb-4">Schedule Calendar Test</h1>
+  
+  <div class="mb-4">
+    <button onclick="testDesktop()" class="px-4 py-2 bg-blue-500 text-white rounded mr-2">Test Desktop View</button>
+    <button onclick="testMobile()" class="px-4 py-2 bg-green-500 text-white rounded">Test Mobile View</button>
+  </div>
+
+  <div class="grid grid-cols-7 gap-1 min-h-[400px] bg-gray-50 p-4 rounded">
+    <div class="calendar-day text-gray-700 cursor-pointer hover:bg-blue-100 hover:scale-105" style="position: relative;">
+      <div class="date-number">15</div>
+      <div id="test-indicators"></div>
+    </div>
+  </div>
+
+  <script>
+    function getClassTypeClass(classType) {
+      const type = classType.toLowerCase().replace(/\s+/g, '-');
+      
+      if (type.includes('high-performance')) {
+        return 'type-performance';
+      }
+      if (type.includes('red-ball')) {
+        return 'type-red-ball';
+      }
+      if (type.includes('private-lesson') || type.includes('private')) {
+        return 'type-private';
+      }
+      if (type.includes('adult-clinics') || type.includes('adult')) {
+        return 'type-adult';
+      }
+      
+      return 'type-default';
+    }
+
+    function testDesktop() {
+      const container = document.getElementById('test-indicators');
+      container.innerHTML = '';
+      
+      const classIndicator = document.createElement("div");
+      classIndicator.className = "class-indicator";
+      
+      const classes = [
+        { type: 'High Performance', start_time: '10:00' },
+        { type: 'Red Ball', start_time: '14:00' },
+        { type: 'Adult Clinics', start_time: '18:00' }
+      ];
+      
+      classes.forEach(classInfo => {
+        const classItem = document.createElement("div");
+        classItem.className = `class-item ${getClassTypeClass(classInfo.type)}`;
+        classItem.textContent = classInfo.type;
+        classItem.title = `${classInfo.type} at ${classInfo.start_time}`;
+        classIndicator.appendChild(classItem);
+      });
+      
+      container.appendChild(classIndicator);
+      console.log('Desktop indicators created');
+    }
+
+    function testMobile() {
+      const container = document.getElementById('test-indicators');
+      container.innerHTML = '';
+      
+      const mobileIndicatorsEl = document.createElement("div");
+      mobileIndicatorsEl.className = "mobile-class-indicators";
+      
+      const classes = [
+        { type: 'High Performance', start_time: '10:00' },
+        { type: 'Red Ball', start_time: '14:00' },
+        { type: 'Adult Clinics', start_time: '18:00' }
+      ];
+      
+      const uniqueTypes = [...new Set(classes.map(cls => cls.type))];
+      
+      uniqueTypes.forEach(clsType => {
+        const dotEl = document.createElement("div");
+        const colorClass = getClassTypeClass(clsType);
+        dotEl.className = `mobile-class-dot ${colorClass}`;
+        dotEl.title = clsType;
+        mobileIndicatorsEl.appendChild(dotEl);
+      });
+      
+      container.appendChild(mobileIndicatorsEl);
+      console.log('Mobile indicators created');
+    }
+
+    // Test both on load
+    testDesktop();
+  </script>
+</body>
+</html>

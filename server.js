@@ -1049,7 +1049,7 @@ const sessionStore = new pgSession({
   createTableIfMissing: true,
   // Improved configuration for better session handling
   ttl: 86400, // 24 hours in seconds
-  pruneSessionInterval: 60, // Check for expired sessions every 60 seconds
+  pruneSessionInterval: 60, // Check for expired sessions every 60 seconds,
   // Enhanced error handling
   onError: (err) => {
     console.error('🔍 Session store error:', err);
@@ -1060,6 +1060,18 @@ const sessionStore = new pgSession({
       console.log('🔄 Attempting session store reconnection after error...');
       attemptSessionStoreReconnection();
     }, 2000);
+  },
+  // Add connection configuration for better local development
+  conObject: process.env.DATABASE_URL ? {
+    connectionString: process.env.DATABASE_URL,
+    ssl: { rejectUnauthorized: false }
+  } : {
+    host: process.env.DB_HOST || 'localhost',
+    port: +(process.env.DB_PORT || 5432),
+    database: process.env.DB_NAME || 'c2tennis',
+    user: process.env.DB_USER || 'ricardocarvajalino',
+    password: process.env.DB_PASSWORD || '',
+    ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false
   }
 });
 
@@ -2112,8 +2124,8 @@ app.use(session({
   saveUninitialized: false,
   name: 'sid',
   cookie: {
-    secure: true, // You're on HTTPS
-    sameSite: 'none',
+    secure: process.env.NODE_ENV === 'production', // Only use secure cookies in production
+    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax', // Use lax for local development
     httpOnly: true,
     maxAge: 1000 * 60 * 60 * 24 * 30 // 30 days
   }
@@ -14569,7 +14581,80 @@ app.get('/api/test-db', async (req, res) => {
   }
 });
 
-// ---- API Endpoint to fetch classes for a specific date ----
+// ---- API Endpoint to fetch classes for a specific date (Public - No Auth Required) ----
+app.get('/api/public/classes-by-date/:date', async (req, res) => {
+  const { date } = req.params;
+  
+  // Validate date format
+  const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+  if (!dateRegex.test(date)) {
+    return res.status(400).json({ message: 'Invalid date format. Use YYYY-MM-DD.' });
+  }
+
+  const client = await pool.connect();
+  try {
+    const query = `
+      SELECT 
+        c.id,
+        c.type,
+        c.date,
+        c.start_time,
+        c.end_time,
+        c.students,
+        c.notes,
+        c.coach_ids,
+        c.location,
+        c.attendee_limit,
+        c.created_at,
+        c.updated_at,
+        CASE 
+          WHEN c.coach_ids IS NULL OR c.coach_ids = '' THEN 'No coach assigned'
+          ELSE (
+            SELECT STRING_AGG(co.full_name, ', ' ORDER BY co.full_name)
+            FROM json_array_elements_text(c.coach_ids::json) as coach_id
+            LEFT JOIN coaches co ON co.id = coach_id::integer
+            WHERE c.coach_ids IS NOT NULL AND c.coach_ids != ''
+          )
+        END as coach_names
+      FROM classes c
+      WHERE c.date = $1
+      ORDER BY c.start_time ASC
+    `;
+    
+    const { rows } = await client.query(query, [date]);
+    
+    // Format the response
+    const formattedClasses = rows.map(cls => ({
+      id: cls.id,
+      type: cls.type,
+      date: cls.date,
+      start_time: cls.start_time,
+      end_time: cls.end_time,
+      students: cls.students,
+      notes: cls.notes,
+      coach_ids: cls.coach_ids,
+      coach_names: cls.coach_names,
+      location: cls.location,
+      attendee_limit: cls.attendee_limit,
+      created_at: cls.created_at,
+      updated_at: cls.updated_at
+    }));
+    
+    res.status(200).json({
+      date: date,
+      classes: formattedClasses,
+      count: formattedClasses.length
+    });
+    
+  } catch (err) {
+    console.error('Error fetching classes for date:', err);
+    res.status(500).json({ message: 'Failed to fetch classes due to a server error.' });
+  } finally {
+    client.release();
+  }
+});
+
+// ---- API Endpoint to fetch classes for a specific date (Authenticated) ----
 app.get('/api/classes-by-date/:date', async (req, res) => {
   if (!req.session?.user) {
     return res.status(401).json({ message: 'Unauthorized: Please log in.' });
@@ -17160,9 +17245,9 @@ app.post('/api/class-attendance', async (req, res) => {
       });
     }
 
-    // Query to get attendance data with payment information
+    // Query to get attendance data with payment information (prevent duplicates)
     const query = `
-      SELECT 
+      SELECT DISTINCT ON (upd.student_id)
         upd.id,
         upd.package_id,
         upd.selected_date,
@@ -17177,14 +17262,23 @@ app.post('/api/class-attendance', async (req, res) => {
         pay.created_at as payment_date
       FROM user_package_dates upd
       LEFT JOIN students s ON upd.student_id = s.id
-      LEFT JOIN payments pay ON pay.user_id = s.user_id 
-        AND pay.status = 'completed'
-        AND pay.metadata->>'program' = upd.program
+      LEFT JOIN (
+        SELECT DISTINCT ON (user_id, metadata->>'program') 
+          user_id, 
+          amount, 
+          status, 
+          created_at,
+          metadata->>'program' as program_name
+        FROM payments 
+        WHERE status = 'completed'
+        ORDER BY user_id, metadata->>'program', created_at DESC
+      ) pay ON pay.user_id = s.user_id 
+        AND pay.program_name = upd.program
         AND pay.created_at::date BETWEEN upd.selected_date - INTERVAL '7 days' AND upd.selected_date + INTERVAL '7 days'
       WHERE upd.selected_date = $1 
         AND upd.program = $2 
         AND upd.coach_name = $3
-      ORDER BY upd.created_at DESC
+      ORDER BY upd.student_id, upd.created_at DESC
     `;
 
     const values = [date, program, coach];
