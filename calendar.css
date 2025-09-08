@@ -150,52 +150,210 @@
     color: #6b7280 !important;
   }
 
-  /* Events */
+  /* Professional Events Styling */
   .fc-event {
-    margin: 1px 0 !important;
-    padding: 4px 8px !important;
+    margin: 2px 0 !important;
+    padding: 0 !important;
     border-radius: 8px !important;
     font-size: 11px !important;
     font-weight: 600 !important;
     border: none !important;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15) !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    cursor: pointer !important;
+    position: relative !important;
+    overflow: hidden !important;
   }
 
-  /* Event Colors */
+  .fc-event:hover {
+    transform: translateY(-1px) !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2) !important;
+    z-index: 10 !important;
+  }
+
+  /* Professional Event Colors - Modern Design */
   .event-high-performance {
-    background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%) !important;
+    background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%) !important;
     color: white !important;
-    display: block !important;
-    min-height: 24px !important;
-    padding: 4px 8px !important;
-    border-radius: 6px !important;
+    display: flex !important;
+    align-items: center !important;
+    min-height: 28px !important;
+    padding: 6px 10px !important;
+    border-radius: 8px !important;
+    box-shadow: 0 2px 8px rgba(30, 64, 175, 0.3) !important;
+    border-left: 4px solid #3b82f6 !important;
+    font-weight: 600 !important;
+    font-size: 11px !important;
+    position: relative !important;
+    overflow: hidden !important;
+  }
+
+  .event-high-performance::before {
+    content: '🏆' !important;
+    margin-right: 6px !important;
+    font-size: 12px !important;
   }
 
   .event-private-lesson {
-    background: linear-gradient(135deg, #16a34a 0%, #15803d 100%) !important;
+    background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
     color: white !important;
-    display: block !important;
-    min-height: 24px !important;
-    padding: 4px 8px !important;
-    border-radius: 6px !important;
+    display: flex !important;
+    align-items: center !important;
+    min-height: 28px !important;
+    padding: 6px 10px !important;
+    border-radius: 8px !important;
+    box-shadow: 0 2px 8px rgba(5, 150, 105, 0.3) !important;
+    border-left: 4px solid #10b981 !important;
+    font-weight: 600 !important;
+    font-size: 11px !important;
+    position: relative !important;
+    overflow: hidden !important;
+  }
+
+  .event-private-lesson::before {
+    content: '🎯' !important;
+    margin-right: 6px !important;
+    font-size: 12px !important;
   }
 
   .event-adult-clinic {
-    background: linear-gradient(135deg, #ffcc00 0%, #e6b800 100%) !important;
+    background: linear-gradient(135deg, #d97706 0%, #b45309 100%) !important;
     color: white !important;
-    display: block !important;
-    min-height: 24px !important;
-    padding: 4px 8px !important;
-    border-radius: 6px !important;
+    display: flex !important;
+    align-items: center !important;
+    min-height: 28px !important;
+    padding: 6px 10px !important;
+    border-radius: 8px !important;
+    box-shadow: 0 2px 8px rgba(217, 119, 6, 0.3) !important;
+    border-left: 4px solid #f59e0b !important;
+    font-weight: 600 !important;
+    font-size: 11px !important;
+    position: relative !important;
+    overflow: hidden !important;
+  }
+
+  .event-adult-clinic::before {
+    content: '👥' !important;
+    margin-right: 6px !important;
+    font-size: 12px !important;
   }
 
   .event-red-ball {
+    background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%) !important;
+    color: white !important;
+    display: flex !important;
+    align-items: center !important;
+    min-height: 28px !important;
+    padding: 6px 10px !important;
+    border-radius: 8px !important;
+    box-shadow: 0 2px 8px rgba(220, 38, 38, 0.3) !important;
+    border-left: 4px solid #ef4444 !important;
+    font-weight: 600 !important;
+    font-size: 11px !important;
+    position: relative !important;
+    overflow: hidden !important;
+  }
+
+  .event-red-ball::before {
+    content: '🔴' !important;
+    margin-right: 6px !important;
+    font-size: 12px !important;
+  }
+
+  /* Additional Professional Class Types */
+  .event-kids-camp {
+    background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%) !important;
+    color: white !important;
+    display: flex !important;
+    align-items: center !important;
+    min-height: 28px !important;
+    padding: 6px 10px !important;
+    border-radius: 8px !important;
+    box-shadow: 0 2px 8px rgba(124, 58, 237, 0.3) !important;
+    border-left: 4px solid #8b5cf6 !important;
+    font-weight: 600 !important;
+    font-size: 11px !important;
+    position: relative !important;
+    overflow: hidden !important;
+  }
+
+  .event-kids-camp::before {
+    content: '🏕️' !important;
+    margin-right: 6px !important;
+    font-size: 12px !important;
+  }
+
+  .event-group-lesson {
+    background: linear-gradient(135deg, #0891b2 0%, #0e7490 100%) !important;
+    color: white !important;
+    display: flex !important;
+    align-items: center !important;
+    min-height: 28px !important;
+    padding: 6px 10px !important;
+    border-radius: 8px !important;
+    box-shadow: 0 2px 8px rgba(8, 145, 178, 0.3) !important;
+    border-left: 4px solid #06b6d4 !important;
+    font-weight: 600 !important;
+    font-size: 11px !important;
+    position: relative !important;
+    overflow: hidden !important;
+  }
+
+  .event-group-lesson::before {
+    content: '👨‍🏫' !important;
+    margin-right: 6px !important;
+    font-size: 12px !important;
+  }
+
+  .event-summer-camp {
     background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%) !important;
     color: white !important;
-    display: block !important;
-    min-height: 24px !important;
-    padding: 4px 8px !important;
-    border-radius: 6px !important;
+    display: flex !important;
+    align-items: center !important;
+    min-height: 28px !important;
+    padding: 6px 10px !important;
+    border-radius: 8px !important;
+    box-shadow: 0 2px 8px rgba(234, 88, 12, 0.3) !important;
+    border-left: 4px solid #f97316 !important;
+    font-weight: 600 !important;
+    font-size: 11px !important;
+    position: relative !important;
+    overflow: hidden !important;
+  }
+
+  .event-summer-camp::before {
+    content: '☀️' !important;
+    margin-right: 6px !important;
+    font-size: 12px !important;
+  }
+
+  /* Professional Event Animations */
+  .fc-event {
+    animation: fadeInUp 0.3s ease-out !important;
+  }
+
+  @keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Event Status Indicators */
+  .fc-event::after {
+    content: '' !important;
+    position: absolute !important;
+    top: 2px !important;
+    right: 2px !important;
+    width: 6px !important;
+    height: 6px !important;
+    background: rgba(255, 255, 255, 0.8) !important;
+    border-radius: 50% !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2) !important;
   }
 
   /* Events Section */
@@ -1018,29 +1176,36 @@
   font-weight: 700 !important;
 }
 
-/* Enhanced event display */
+/* Professional Desktop Event Display */
 .fc-event {
   border-radius: 8px !important;
   font-size: 11px !important;
   font-weight: 600 !important;
-  padding: 4px 8px !important;
+  padding: 0 !important;
   margin: 2px 0 !important;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15) !important;
-  transition: all 0.3s ease !important;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
   border: none !important;
   cursor: pointer !important;
   list-style: none !important;
+  position: relative !important;
+  overflow: hidden !important;
 }
 
 .fc-event:hover {
-  transform: scale(1.05) !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2) !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25) !important;
   z-index: 10 !important;
 }
 
 .fc-event-title {
   font-weight: 600 !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
 }
 
 /* Remove any default FullCalendar event markers/dots */

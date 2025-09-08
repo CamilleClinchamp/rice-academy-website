@@ -33,7 +33,7 @@ echo "🔧 Configuration:"
 echo "   Environment: $NODE_ENV"
 echo "   Mode: $DEV_MODE"
 echo "   Frontend Port: 3001"
-echo "   Backend Port: 3000"
+echo "   Backend Port: 3001"
 echo ""
 
 # Ask user for development mode

@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Credits Dashboard - C2 Tennis Academy</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .animate-fade-in-up {
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        .animate-slide-in {
+            animation: slideIn 0.4s ease-out;
+        }
+
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .glass-effect {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .card-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        .status-active {
+            background: linear-gradient(135deg, #10b981, #059669);
+        }
+
+        .status-low {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+        }
+
+        .status-expired {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+        }
+
+        .modal-backdrop {
+            backdrop-filter: blur(8px);
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        .scrollbar-thin::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .scrollbar-thin::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 3px;
+        }
+
+        .scrollbar-thin::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+
+        .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .credit-bar {
+            background: linear-gradient(90deg, #e5e7eb 0%, #e5e7eb 100%);
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .credit-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #10b981 0%, #059669 100%);
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 8px;
+        }
+
+        .usage-timeline {
+            position: relative;
+        }
+
+        .usage-timeline::before {
+            content: '';
+            position: absolute;
+            left: 15px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: linear-gradient(to bottom, #e5e7eb, #f3f4f6);
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-left: 40px;
+            margin-bottom: 16px;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 8px;
+            top: 8px;
+            width: 16px;
+            height: 16px;
+            background: #10b981;
+            border: 3px solid #ffffff;
+            border-radius: 50%;
+            box-shadow: 0 0 0 3px #f0fdf4;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
+    <!-- Header -->
+    <header class="gradient-bg text-white shadow-lg">
+        <div class="container mx-auto px-6 py-8">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-4xl font-bold mb-2">Credits Dashboard</h1>
+                    <p class="text-blue-100 text-lg">Monitor student credits and usage across all programs</p>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="glass-effect px-4 py-2 rounded-lg">
+                        <div class="text-sm text-blue-100">Total Active Students</div>
+                        <div class="text-2xl font-bold" id="total-students">-</div>
+                    </div>
+                    <div class="glass-effect px-4 py-2 rounded-lg">
+                        <div class="text-sm text-blue-100">Total Credits</div>
+                        <div class="text-2xl font-bold" id="total-credits">-</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Controls -->
+    <div class="container mx-auto px-6 py-6">
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div class="flex flex-col sm:flex-row gap-4">
+                    <!-- Search -->
+                    <div class="relative">
+                        <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                        <input type="text" id="search-input" placeholder="Search students..." 
+                               class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent w-full sm:w-64">
+                    </div>
+                    
+                    <!-- Filter by Program -->
+                    <select id="program-filter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="">All Programs</option>
+                        <option value="Private">Private Lessons</option>
+                        <option value="High Performance">High Performance</option>
+                        <option value="Red Ball">Red Ball</option>
+                        <option value="Adult Clinic">Adult Clinic</option>
+                    </select>
+                    
+                    <!-- Filter by Status -->
+                    <select id="status-filter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="">All Status</option>
+                        <option value="active">Active (5+ credits)</option>
+                        <option value="low">Low (1-4 credits)</option>
+                        <option value="expired">No Credits</option>
+                    </select>
+                </div>
+                
+                <div class="flex gap-2">
+                    <button onclick="refreshData()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                        <i class="fas fa-refresh mr-2"></i>Refresh
+                    </button>
+                    <button onclick="exportData()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                        <i class="fas fa-download mr-2"></i>Export
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loading" class="text-center py-12">
+            <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+            <p class="mt-4 text-gray-600">Loading credits data...</p>
+        </div>
+
+        <!-- Students Grid -->
+        <div id="students-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 hidden">
+            <!-- Student cards will be dynamically inserted here -->
+        </div>
+
+        <!-- No Results -->
+        <div id="no-results" class="text-center py-12 hidden">
+            <i class="fas fa-search text-6xl text-gray-300 mb-4"></i>
+            <h3 class="text-xl font-semibold text-gray-600 mb-2">No students found</h3>
+            <p class="text-gray-500">Try adjusting your search or filter criteria</p>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="delete-confirmation-modal" class="fixed inset-0 modal-backdrop z-[60] hidden">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full transform transition-all duration-300 scale-95 opacity-0" id="delete-modal-content">
+                <div class="p-6">
+                    <div class="flex items-center justify-center w-12 h-12 mx-auto mb-4 bg-red-100 rounded-full">
+                        <i class="fas fa-exclamation-triangle text-red-600 text-xl"></i>
+                    </div>
+                    <h3 class="text-lg font-semibold text-gray-900 text-center mb-2">Delete Package</h3>
+                    <p class="text-sm text-gray-600 text-center mb-6" id="delete-confirmation-message">
+                        Are you sure you want to delete this package?
+                    </p>
+                    <div class="flex space-x-3">
+                        <button onclick="cancelDelete()" class="flex-1 px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition-colors">
+                            Cancel
+                        </button>
+                        <button onclick="confirmDelete()" class="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
+                            Delete
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Student Details Modal -->
+    <div id="student-modal" class="fixed inset-0 modal-backdrop z-50 hidden">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden transform transition-all duration-300 scale-95 opacity-0" id="modal-content">
+                <!-- Modal Header -->
+                <div class="gradient-bg text-white p-6">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-4">
+                            <div class="w-16 h-16 bg-white bg-opacity-20 rounded-full flex items-center justify-center">
+                                <i class="fas fa-user text-2xl"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-2xl font-bold" id="modal-student-name">Student Name</h2>
+                                <p class="text-blue-100" id="modal-student-email">student@example.com</p>
+                            </div>
+                        </div>
+                        <button onclick="closeModal()" class="w-10 h-10 bg-white bg-opacity-20 rounded-full flex items-center justify-center hover:bg-opacity-30 transition-all">
+                            <i class="fas fa-times text-xl"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Modal Content -->
+                <div class="p-6 max-h-[calc(90vh-140px)] overflow-y-auto scrollbar-thin">
+                    <!-- Credits Summary -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                        <div class="bg-gradient-to-br from-green-50 to-emerald-50 p-6 rounded-xl border border-green-200">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-semibold text-green-800">Available Credits</h3>
+                                <i class="fas fa-coins text-2xl text-green-600"></i>
+                            </div>
+                            <div class="text-3xl font-bold text-green-700" id="modal-available-credits">0</div>
+                        </div>
+                        
+                        <div class="bg-gradient-to-br from-blue-50 to-indigo-50 p-6 rounded-xl border border-blue-200">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-semibold text-blue-800">Total Purchased</h3>
+                                <i class="fas fa-shopping-cart text-2xl text-blue-600"></i>
+                            </div>
+                            <div class="text-3xl font-bold text-blue-700" id="modal-total-credits">0</div>
+                        </div>
+                        
+                        <div class="bg-gradient-to-br from-purple-50 to-violet-50 p-6 rounded-xl border border-purple-200">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-semibold text-purple-800">Credits Used</h3>
+                                <i class="fas fa-chart-line text-2xl text-purple-600"></i>
+                            </div>
+                            <div class="text-3xl font-bold text-purple-700" id="modal-used-credits">0</div>
+                        </div>
+                    </div>
+
+                    <!-- Active Packages -->
+                    <div class="mb-8">
+                        <h3 class="text-xl font-bold text-gray-800 mb-4">Active Packages</h3>
+                        <div id="modal-packages" class="space-y-4">
+                            <!-- Packages will be dynamically inserted here -->
+                        </div>
+                    </div>
+
+                    <!-- Usage History -->
+                    <div>
+                        <h3 class="text-xl font-bold text-gray-800 mb-4">Usage History</h3>
+                        <div id="modal-usage-history" class="usage-timeline">
+                            <!-- Usage history will be dynamically inserted here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let studentsData = [];
+        let filteredData = [];
+
+        // Initialize the page
+        document.addEventListener('DOMContentLoaded', function() {
+            // Check if we're in an iframe
+            if (window !== window.parent) {
+                console.log('Credits dashboard loaded in iframe');
+                // Add a small delay to ensure parent page is fully loaded
+                setTimeout(() => {
+                    loadStudentsData();
+                }, 1000);
+            } else {
+                console.log('Credits dashboard loaded standalone');
+                loadStudentsData();
+            }
+            setupEventListeners();
+            
+            // Add event delegation for student cards as backup
+            document.addEventListener('click', function(e) {
+                const studentCard = e.target.closest('.student-card');
+                if (studentCard) {
+                    const studentId = studentCard.getAttribute('data-student-id');
+                    if (studentId) {
+                        console.log('🔍 [Event Delegation] Clicked card for student:', studentId);
+                        e.preventDefault();
+                        e.stopPropagation();
+                        openStudentModal(studentId);
+                    }
+                }
+            });
+        });
+
+        function setupEventListeners() {
+            // Search functionality
+            document.getElementById('search-input').addEventListener('input', filterStudents);
+            document.getElementById('program-filter').addEventListener('change', filterStudents);
+            document.getElementById('status-filter').addEventListener('change', filterStudents);
+            
+            // Close modal when clicking outside
+            document.getElementById('student-modal').addEventListener('click', function(e) {
+                if (e.target === this) closeModal();
+            });
+            
+            // Close delete confirmation modal when clicking outside
+            document.getElementById('delete-confirmation-modal').addEventListener('click', function(e) {
+                if (e.target === this) cancelDelete();
+            });
+        }
+
+        async function loadStudentsData() {
+            try {
+                document.getElementById('loading').classList.remove('hidden');
+                document.getElementById('students-grid').classList.add('hidden');
+                
+                // Skip authentication check for now and try direct API access
+                console.log('Attempting to load credits data...');
+                
+                let packages, usageHistory;
+                
+                try {
+                    // Try to fetch data from API endpoints with credentials
+                    const [packagesResponse, usageResponse] = await Promise.all([
+                        fetch('/api/admin/all-packages', {
+                            credentials: 'include',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            }
+                        }),
+                        fetch('/api/admin/usage-history', {
+                            credentials: 'include',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            }
+                        })
+                    ]);
+                    
+                    console.log('Packages response status:', packagesResponse.status);
+                    console.log('Usage response status:', usageResponse.status);
+                    
+                    if (!packagesResponse.ok || !usageResponse.ok) {
+                        console.error('API fetch failed - packages:', packagesResponse.status, 'usage:', usageResponse.status);
+                        throw new Error('API fetch failed');
+                    }
+                    
+                    packages = await packagesResponse.json();
+                    usageHistory = await usageResponse.json();
+                    console.log('Successfully fetched data from API');
+                    
+                } catch (apiError) {
+                    console.error('API fetch failed:', apiError);
+                    console.log('Attempting to use demo data...');
+                    
+                    // Show demo data notification
+                    const notification = document.createElement('div');
+                    notification.className = 'fixed top-4 right-4 bg-yellow-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+                    notification.innerHTML = `
+                        <div class="flex items-center space-x-2">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <span>Using demo data - API unavailable</span>
+                        </div>
+                    `;
+                    document.body.appendChild(notification);
+                    
+                    // Remove notification after 5 seconds
+                    setTimeout(() => {
+                        if (notification.parentNode) {
+                            notification.parentNode.removeChild(notification);
+                        }
+                    }, 5000);
+                    
+                    // Fallback to demo data for testing
+                    packages = generateDemoPackagesData();
+                    usageHistory = generateDemoUsageData();
+                }
+                
+                // Process and combine the data
+                studentsData = processStudentsData(packages, usageHistory);
+                filteredData = [...studentsData];
+                
+                // Update summary stats
+                updateSummaryStats();
+                
+                // Update program filter with simplified names
+                updateProgramFilter();
+                
+                // Render the students grid
+                renderStudentsGrid();
+                
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('students-grid').classList.remove('hidden');
+                
+            } catch (error) {
+                console.error('Error loading students data:', error);
+                let errorMessage = 'Failed to load credits information';
+                let errorIcon = 'fas fa-exclamation-triangle';
+                
+                if (error.message.includes('Authentication required')) {
+                    errorMessage = 'Please log in to access the credits dashboard';
+                    errorIcon = 'fas fa-lock';
+                } else if (error.message.includes('Admin access required')) {
+                    errorMessage = 'Admin privileges required to view credits data';
+                    errorIcon = 'fas fa-user-shield';
+                }
+                
+                document.getElementById('loading').innerHTML = `
+                    <div class="text-center py-12">
+                        <i class="${errorIcon} text-6xl text-red-400 mb-4"></i>
+                        <h3 class="text-xl font-semibold text-red-600 mb-2">Access Error</h3>
+                        <p class="text-gray-600 mb-4">${errorMessage}</p>
+                        <div class="space-x-2">
+                            <button onclick="loadStudentsData()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                                Try Again
+                            </button>
+                            <button onclick="window.parent.location.href='login.html'" class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700">
+                                Login
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function processStudentsData(packages, usageHistory) {
+            const studentsMap = new Map();
+            
+            console.log('🔍 [Data Debug] Processing packages:', packages.length);
+            console.log('🔍 [Data Debug] Sample package:', packages[0]);
+            
+            // Process packages data
+            packages.forEach(pkg => {
+                const studentKey = pkg.student_id || pkg.full_name;
+                console.log('🔍 [Student Debug] Package:', pkg.full_name, 'Student ID:', pkg.student_id, 'Key:', studentKey);
+                
+                if (!studentsMap.has(studentKey)) {
+                    studentsMap.set(studentKey, {
+                        id: pkg.student_id,
+                        name: pkg.full_name,
+                        email: pkg.email,
+                        packages: [],
+                        totalCredits: 0,
+                        usedCredits: 0,
+                        availableCredits: 0,
+                        programs: new Set(),
+                        lastActivity: null,
+                        usageHistory: []
+                    });
+                }
+                
+                const student = studentsMap.get(studentKey);
+                const totalLessons = parseFloat(pkg.total_lessons) || 0;
+                const classesRemaining = parseFloat(pkg.classes_remaining) || 0;
+                const usedLessons = totalLessons - classesRemaining;
+                
+                student.packages.push({
+                    id: pkg.id,
+                    program: pkg.program,
+                    packageName: pkg.package,
+                    totalCredits: totalLessons,
+                    usedCredits: usedLessons,
+                    availableCredits: classesRemaining,
+                    purchaseDate: pkg.date_of_purchase,
+                    expirationDate: pkg.package_ending_date,
+                    isExpired: pkg.package_ending_date ? new Date(pkg.package_ending_date) < new Date() : false
+                });
+                
+                student.totalCredits += totalLessons;
+                student.usedCredits += usedLessons;
+                student.availableCredits += classesRemaining;
+                student.programs.add(pkg.program);
+            });
+            
+            // Process usage history
+            usageHistory.forEach(usage => {
+                const studentKey = usage.student_id || usage.student_name;
+                if (studentsMap.has(studentKey)) {
+                    const student = studentsMap.get(studentKey);
+                    student.usageHistory.push({
+                        date: usage.date,
+                        program: usage.program,
+                        coach: usage.coach,
+                        creditsUsed: usage.credits_used || 1,
+                        location: usage.location
+                    });
+                    
+                    if (!student.lastActivity || new Date(usage.date) > new Date(student.lastActivity)) {
+                        student.lastActivity = usage.date;
+                    }
+                }
+            });
+            
+            // Convert to array and sort by available credits (descending)
+            return Array.from(studentsMap.values()).sort((a, b) => b.availableCredits - a.availableCredits);
+        }
+
+        function updateSummaryStats() {
+            const totalStudents = studentsData.length;
+            
+            // Debug logging
+            console.log('🔍 [Credits Debug] Students data sample:', studentsData.slice(0, 3));
+            
+            const totalCredits = studentsData.reduce((sum, student) => {
+                const studentCredits = parseFloat(student.totalCredits) || 0;
+                console.log(`Student: ${student.name}, Credits: ${student.totalCredits} -> ${studentCredits}`);
+                return sum + studentCredits;
+            }, 0);
+            
+            console.log('📊 [Credits Debug] Final total credits:', totalCredits);
+            
+            document.getElementById('total-students').textContent = totalStudents;
+            document.getElementById('total-credits').textContent = totalCredits.toFixed(1);
+        }
+
+        function updateProgramFilter() {
+            // Get all unique simplified programs
+            const allPrograms = new Set();
+            studentsData.forEach(student => {
+                getSimplifiedPrograms(Array.from(student.programs)).forEach(program => {
+                    allPrograms.add(program);
+                });
+            });
+            
+            // Update the program filter dropdown
+            const programFilter = document.getElementById('program-filter');
+            const currentValue = programFilter.value;
+            
+            // Clear existing options except "All Programs"
+            programFilter.innerHTML = '<option value="">All Programs</option>';
+            
+            // Add sorted program options
+            Array.from(allPrograms).sort().forEach(program => {
+                const option = document.createElement('option');
+                option.value = program;
+                option.textContent = program;
+                programFilter.appendChild(option);
+            });
+            
+            // Restore previous selection if it still exists
+            if (currentValue && Array.from(allPrograms).includes(currentValue)) {
+                programFilter.value = currentValue;
+            }
+        }
+
+        function renderStudentsGrid() {
+            const grid = document.getElementById('students-grid');
+            const noResults = document.getElementById('no-results');
+            
+            if (filteredData.length === 0) {
+                grid.classList.add('hidden');
+                noResults.classList.remove('hidden');
+                return;
+            }
+            
+            noResults.classList.add('hidden');
+            grid.classList.remove('hidden');
+            
+            grid.innerHTML = filteredData.map((student, index) => {
+                const statusClass = getStatusClass(student.availableCredits);
+                const statusText = getStatusText(student.availableCredits);
+                const usagePercentage = student.totalCredits > 0 ? (student.usedCredits / student.totalCredits) * 100 : 0;
+                
+                // Create a safe identifier for the onclick handler
+                const studentIdentifier = student.id || student.name || `student_${index}`;
+                const safeIdentifier = studentIdentifier.toString().replace(/'/g, "\\'");
+                
+                // Debug logging only when there are issues with student identification
+                if (!student.id && !student.name) {
+                    console.warn('⚠️ [Card Warning] Student missing both ID and name:', student);
+                }
+                
+                return `
+                    <div class="bg-white rounded-xl shadow-lg card-hover cursor-pointer animate-fade-in-up student-card" data-student-id="${safeIdentifier}" onclick="openStudentModal('${safeIdentifier}')">
+                        <div class="p-6">
+                            <!-- Header -->
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center">
+                                        <i class="fas fa-user text-white text-lg"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="font-bold text-gray-800 text-lg">${student.name}</h3>
+                                        <p class="text-gray-500 text-sm">${getSimplifiedPrograms(Array.from(student.programs)).join(', ')}</p>
+                                    </div>
+                                </div>
+                                <div class="${statusClass} text-white text-xs px-2 py-1 rounded-full font-medium">
+                                    ${statusText}
+                                </div>
+                            </div>
+                            
+                            <!-- Credits Summary -->
+                            <div class="mb-4">
+                                <div class="flex justify-between items-center mb-2">
+                                    <span class="text-sm font-medium text-gray-600">Available Credits</span>
+                                    <span class="text-2xl font-bold text-green-600">${student.availableCredits}</span>
+                                </div>
+                                <div class="credit-bar h-3 mb-2">
+                                    <div class="credit-bar-fill" style="width: ${Math.max(5, (student.availableCredits / student.totalCredits) * 100)}%"></div>
+                                </div>
+                                <div class="flex justify-between text-xs text-gray-500">
+                                    <span>Used: ${student.usedCredits}</span>
+                                    <span>Total: ${student.totalCredits}</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Quick Stats -->
+                            <div class="grid grid-cols-2 gap-3 mb-4">
+                                <div class="bg-gray-50 p-3 rounded-lg text-center">
+                                    <div class="text-lg font-bold text-gray-700">${student.packages.length}</div>
+                                    <div class="text-xs text-gray-500">Packages</div>
+                                </div>
+                                <div class="bg-gray-50 p-3 rounded-lg text-center">
+                                    <div class="text-lg font-bold text-gray-700">${student.usageHistory.length}</div>
+                                    <div class="text-xs text-gray-500">Sessions</div>
+                                </div>
+                            </div>
+                            
+                            <!-- Last Activity -->
+                            ${student.lastActivity ? `
+                                <div class="text-xs text-gray-500">
+                                    <i class="fas fa-clock mr-1"></i>
+                                    Last activity: ${formatDate(student.lastActivity)}
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            // Add stagger animation
+            const cards = grid.querySelectorAll('.animate-fade-in-up');
+            cards.forEach((card, index) => {
+                card.style.animationDelay = `${index * 0.1}s`;
+            });
+        }
+
+        function getStatusClass(availableCredits) {
+            if (availableCredits >= 5) return 'status-active';
+            if (availableCredits >= 1) return 'status-low';
+            return 'status-expired';
+        }
+
+        function getStatusText(availableCredits) {
+            if (availableCredits >= 5) return 'Active';
+            if (availableCredits >= 1) return 'Low Credits';
+            return 'No Credits';
+        }
+
+        function getSimplifiedPrograms(programs) {
+            const programSet = new Set();
+            
+            programs.forEach(program => {
+                if (!program) return;
+                
+                // Extract the main program type from detailed package names
+                if (program.toLowerCase().includes('high performance')) {
+                    programSet.add('High Performance');
+                } else if (program.toLowerCase().includes('adult clinic')) {
+                    programSet.add('Adult Clinic');
+                } else if (program.toLowerCase().includes('red ball')) {
+                    programSet.add('Red Ball');
+                } else if (program.toLowerCase().includes('kids camp')) {
+                    programSet.add('Kids Camp');
+                } else if (program.toLowerCase().includes('private lesson')) {
+                    programSet.add('Private Lessons');
+                } else if (program.toLowerCase().includes('group lesson')) {
+                    programSet.add('Group Lessons');
+                } else {
+                    // For any other programs, take the first part before " - " or use as is
+                    const simplifiedName = program.split(' - ')[0].trim();
+                    programSet.add(simplifiedName);
+                }
+            });
+            
+            return Array.from(programSet).sort();
+        }
+
+        function filterStudents() {
+            const searchTerm = document.getElementById('search-input').value.toLowerCase();
+            const programFilter = document.getElementById('program-filter').value;
+            const statusFilter = document.getElementById('status-filter').value;
+            
+            filteredData = studentsData.filter(student => {
+                // Search filter
+                const matchesSearch = !searchTerm || 
+                    student.name.toLowerCase().includes(searchTerm) ||
+                    (student.email && student.email.toLowerCase().includes(searchTerm));
+                
+                // Program filter - check against simplified program names
+                const matchesProgram = !programFilter || 
+                    getSimplifiedPrograms(Array.from(student.programs)).includes(programFilter);
+                
+                // Status filter
+                let matchesStatus = true;
+                if (statusFilter === 'active') matchesStatus = student.availableCredits >= 5;
+                else if (statusFilter === 'low') matchesStatus = student.availableCredits >= 1 && student.availableCredits < 5;
+                else if (statusFilter === 'expired') matchesStatus = student.availableCredits === 0;
+                
+                return matchesSearch && matchesProgram && matchesStatus;
+            });
+            
+            renderStudentsGrid();
+        }
+
+        function openStudentModal(studentId) {
+            console.log('🔍 [Modal Debug] Looking for student:', studentId);
+            console.log('🔍 [Modal Debug] Available students:', studentsData.map(s => ({id: s.id, name: s.name})));
+            
+            const student = studentsData.find(s => {
+                // Try multiple matching strategies
+                const matchById = s.id && s.id.toString() === studentId.toString();
+                const matchByName = s.name && s.name === studentId;
+                const matchByNameEscaped = s.name && s.name.replace(/'/g, "\\'") === studentId;
+                
+                const match = matchById || matchByName || matchByNameEscaped;
+                
+                if (match) {
+                    console.log('✅ [Modal Debug] Found student:', s.name, 'via', matchById ? 'ID' : 'name');
+                }
+                return match;
+            });
+            
+            if (!student) {
+                console.error('❌ [Modal Debug] Student not found for ID:', studentId);
+                return;
+            }
+            
+            // Populate modal content
+            document.getElementById('modal-student-name').textContent = student.name;
+            document.getElementById('modal-student-email').textContent = student.email || 'No email provided';
+            document.getElementById('modal-available-credits').textContent = student.availableCredits;
+            document.getElementById('modal-total-credits').textContent = student.totalCredits;
+            document.getElementById('modal-used-credits').textContent = student.usedCredits;
+            
+            // Populate packages
+            const packagesContainer = document.getElementById('modal-packages');
+            packagesContainer.innerHTML = student.packages.map(pkg => `
+                <div class="bg-gray-50 p-4 rounded-lg border ${pkg.isExpired ? 'border-red-200' : 'border-gray-200'}">
+                    <div class="flex items-center justify-between mb-2">
+                        <h4 class="font-semibold text-gray-800">${pkg.program}</h4>
+                        <div class="flex items-center space-x-2">
+                            <span class="text-sm ${pkg.isExpired ? 'text-red-600' : 'text-gray-600'}">
+                                ${pkg.isExpired ? 'Expired' : 'Active'}
+                            </span>
+                            <button onclick="deletePackage(${pkg.id}, '${pkg.program}', '${pkg.packageName.replace(/'/g, "\\'")}')" 
+                                    class="text-red-600 hover:text-red-800 hover:bg-red-50 p-1 rounded transition-colors" 
+                                    title="Delete Package">
+                                <i class="fas fa-trash text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-3">${pkg.packageName}</p>
+                    <div class="grid grid-cols-3 gap-4 text-center">
+                        <div>
+                            <div class="text-lg font-bold text-green-600">${pkg.availableCredits}</div>
+                            <div class="text-xs text-gray-500">Available</div>
+                        </div>
+                        <div>
+                            <div class="text-lg font-bold text-blue-600">${pkg.usedCredits}</div>
+                            <div class="text-xs text-gray-500">Used</div>
+                        </div>
+                        <div>
+                            <div class="text-lg font-bold text-gray-600">${pkg.totalCredits}</div>
+                            <div class="text-xs text-gray-500">Total</div>
+                        </div>
+                    </div>
+                    <div class="mt-3 text-xs text-gray-500">
+                        Purchased: ${formatDate(pkg.purchaseDate)}
+                        ${pkg.expirationDate ? ` • Expires: ${formatDate(pkg.expirationDate)}` : ''}
+                    </div>
+                </div>
+            `).join('');
+            
+            // Populate usage history
+            const historyContainer = document.getElementById('modal-usage-history');
+            if (student.usageHistory.length > 0) {
+                historyContainer.innerHTML = student.usageHistory
+                    .sort((a, b) => new Date(b.date) - new Date(a.date))
+                    .slice(0, 20) // Show last 20 sessions
+                    .map(usage => `
+                        <div class="timeline-item animate-slide-in">
+                            <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+                                <div class="flex items-center justify-between mb-2">
+                                    <h5 class="font-semibold text-gray-800">${usage.program}</h5>
+                                    <span class="text-sm text-gray-500">${formatDate(usage.date)}</span>
+                                </div>
+                                <div class="text-sm text-gray-600">
+                                    <div class="flex items-center space-x-4">
+                                        ${usage.coach ? `<span><i class="fas fa-user-tie mr-1"></i>${usage.coach}</span>` : ''}
+                                        ${usage.location ? `<span><i class="fas fa-map-marker-alt mr-1"></i>${usage.location}</span>` : ''}
+                                        <span class="text-red-600"><i class="fas fa-minus-circle mr-1"></i>${usage.creditsUsed} credit${usage.creditsUsed !== 1 ? 's' : ''}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+            } else {
+                historyContainer.innerHTML = `
+                    <div class="text-center py-8 text-gray-500">
+                        <i class="fas fa-history text-3xl mb-2"></i>
+                        <p>No usage history available</p>
+                    </div>
+                `;
+            }
+            
+            // Show modal
+            const modal = document.getElementById('student-modal');
+            const modalContent = document.getElementById('modal-content');
+            
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modalContent.classList.remove('scale-95', 'opacity-0');
+                modalContent.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('student-modal');
+            const modalContent = document.getElementById('modal-content');
+            
+            modalContent.classList.remove('scale-100', 'opacity-100');
+            modalContent.classList.add('scale-95', 'opacity-0');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        function refreshData() {
+            loadStudentsData();
+        }
+
+        function exportData() {
+            // Create CSV data
+            const csvData = [
+                ['Name', 'Email', 'Program', 'Total Credits', 'Used Credits', 'Available Credits', 'Packages', 'Last Activity'],
+                ...filteredData.map(student => [
+                    student.name,
+                    student.email || '',
+                    getSimplifiedPrograms(Array.from(student.programs)).join('; '),
+                    student.totalCredits,
+                    student.usedCredits,
+                    student.availableCredits,
+                    student.packages.length,
+                    student.lastActivity ? formatDate(student.lastActivity) : 'Never'
+                ])
+            ];
+            
+            const csvContent = csvData.map(row => row.map(cell => `"${cell}"`).join(',')).join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            
+            link.setAttribute('href', url);
+            link.setAttribute('download', `credits-report-${new Date().toISOString().split('T')[0]}.csv`);
+            link.style.visibility = 'hidden';
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return 'N/A';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-US', { 
+                year: 'numeric', 
+                month: 'short', 
+                day: 'numeric' 
+            });
+        }
+
+        // Demo data functions for testing when API is unavailable
+        function generateDemoPackagesData() {
+            return [
+                {
+                    id: 1,
+                    full_name: 'John Smith',
+                    program: 'High Performance',
+                    package: '5 Credits',
+                    email: 'john.smith@example.com',
+                    student_id: 1,
+                    total_lessons: 5,
+                    classes_remaining: 3,
+                    date_of_purchase: '2024-12-15',
+                    package_ending_date: '2025-01-15'
+                },
+                {
+                    id: 2,
+                    full_name: 'Sarah Johnson',
+                    program: 'Private',
+                    package: 'Private Lessons',
+                    email: 'sarah.j@example.com',
+                    student_id: 2,
+                    total_lessons: 4,
+                    classes_remaining: 2,
+                    date_of_purchase: '2024-12-10',
+                    package_ending_date: '2025-01-10'
+                },
+                {
+                    id: 3,
+                    full_name: 'Mike Davis',
+                    program: 'Adult Clinic',
+                    package: 'Adult Clinic',
+                    email: 'mike.davis@example.com',
+                    student_id: 3,
+                    total_lessons: 10,
+                    classes_remaining: 7,
+                    date_of_purchase: '2024-12-01',
+                    package_ending_date: '2025-01-01'
+                },
+                {
+                    id: 4,
+                    full_name: 'Emily Wilson',
+                    program: 'Red Ball',
+                    package: 'Red Ball Program',
+                    email: 'emily.w@example.com',
+                    student_id: 4,
+                    total_lessons: 8,
+                    classes_remaining: 1,
+                    date_of_purchase: '2024-11-20',
+                    package_ending_date: '2024-12-20'
+                },
+                {
+                    id: 5,
+                    full_name: 'Alex Thompson',
+                    program: 'High Performance',
+                    package: '2 Credits',
+                    email: 'alex.t@example.com',
+                    student_id: 5,
+                    total_lessons: 2,
+                    classes_remaining: 0,
+                    date_of_purchase: '2024-11-15',
+                    package_ending_date: '2024-12-15'
+                }
+            ];
+        }
+
+        function generateDemoUsageData() {
+            return [
+                {
+                    id: 1,
+                    student_id: 1,
+                    student_name: 'John Smith',
+                    date: '2024-12-20',
+                    program: 'High Performance',
+                    coach: 'Zachary Capone',
+                    location: 'Court 1',
+                    credits_used: 1
+                },
+                {
+                    id: 2,
+                    student_id: 1,
+                    student_name: 'John Smith',
+                    date: '2024-12-18',
+                    program: 'High Performance',
+                    coach: 'Ricardo Carvajalino',
+                    location: 'Court 2',
+                    credits_used: 1
+                },
+                {
+                    id: 3,
+                    student_id: 2,
+                    student_name: 'Sarah Johnson',
+                    date: '2024-12-19',
+                    program: 'Private',
+                    coach: 'Jacop Capone',
+                    location: 'Court 1',
+                    credits_used: 1
+                },
+                {
+                    id: 4,
+                    student_id: 2,
+                    student_name: 'Sarah Johnson',
+                    date: '2024-12-17',
+                    program: 'Private',
+                    coach: 'Ricardo Carvajalino',
+                    location: 'Court 3',
+                    credits_used: 1
+                },
+                {
+                    id: 5,
+                    student_id: 3,
+                    student_name: 'Mike Davis',
+                    date: '2024-12-21',
+                    program: 'Adult Clinic',
+                    coach: 'Zachary Capone',
+                    location: 'Court 1',
+                    credits_used: 1
+                },
+                {
+                    id: 6,
+                    student_id: 3,
+                    student_name: 'Mike Davis',
+                    date: '2024-12-16',
+                    program: 'Adult Clinic',
+                    coach: 'Jacop Capone',
+                    location: 'Court 2',
+                    credits_used: 1
+                },
+                {
+                    id: 7,
+                    student_id: 4,
+                    student_name: 'Emily Wilson',
+                    date: '2024-12-14',
+                    program: 'Red Ball',
+                    coach: 'Ricardo Carvajalino',
+                    location: 'Court 1',
+                    credits_used: 1
+                }
+            ];
+        }
+
+        // Global variables for delete confirmation
+        let pendingDeleteData = null;
+        
+        // Delete package function
+        function deletePackage(packageId, program, packageName) {
+            // Store the delete data for later use
+            pendingDeleteData = {
+                packageId: packageId,
+                program: program,
+                packageName: packageName,
+                deleteButton: event.target.closest('button')
+            };
+            
+            // Update the confirmation message
+            document.getElementById('delete-confirmation-message').innerHTML = `
+                <strong>Program:</strong> ${program}<br>
+                <strong>Package:</strong> ${packageName}<br><br>
+                This action cannot be undone and will permanently remove the package from the database.
+            `;
+            
+            // Show the custom confirmation modal
+            showDeleteConfirmationModal();
+        }
+        
+        // Show delete confirmation modal
+        function showDeleteConfirmationModal() {
+            const modal = document.getElementById('delete-confirmation-modal');
+            const modalContent = document.getElementById('delete-modal-content');
+            
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modalContent.classList.remove('scale-95', 'opacity-0');
+                modalContent.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+        
+        // Hide delete confirmation modal
+        function hideDeleteConfirmationModal() {
+            const modal = document.getElementById('delete-confirmation-modal');
+            const modalContent = document.getElementById('delete-modal-content');
+            
+            modalContent.classList.remove('scale-100', 'opacity-100');
+            modalContent.classList.add('scale-95', 'opacity-0');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+        
+        // Cancel delete
+        function cancelDelete() {
+            hideDeleteConfirmationModal();
+            pendingDeleteData = null;
+        }
+        
+        // Confirm delete
+        async function confirmDelete() {
+            if (!pendingDeleteData) {
+                hideDeleteConfirmationModal();
+                return;
+            }
+            
+            const { packageId, program, packageName, deleteButton } = pendingDeleteData;
+            
+            try {
+                // Show loading state
+                const originalContent = deleteButton.innerHTML;
+                deleteButton.innerHTML = '<i class="fas fa-spinner fa-spin text-sm"></i>';
+                deleteButton.disabled = true;
+                
+                // Hide the confirmation modal
+                hideDeleteConfirmationModal();
+                
+                // Make API call to delete package
+                const response = await fetch(`/api/packages/${packageId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include'
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const result = await response.json();
+                
+                // Show success message
+                showNotification(`Package "${packageName}" deleted successfully`, 'success');
+                
+                // Refresh the data to update the modal
+                await loadStudentsData();
+                
+                // Reopen the modal for the same student to show updated data
+                const currentStudentId = document.getElementById('modal-student-name').textContent;
+                const student = studentsData.find(s => s.name === currentStudentId);
+                if (student) {
+                    openStudentModal(student.id || student.name);
+                }
+                
+            } catch (error) {
+                console.error('Error deleting package:', error);
+                showNotification(`Failed to delete package: ${error.message}`, 'error');
+                
+                // Restore button state
+                deleteButton.innerHTML = originalContent;
+                deleteButton.disabled = false;
+            } finally {
+                // Clear pending delete data
+                pendingDeleteData = null;
+            }
+        }
+        
+        // Show notification function
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            const bgColor = type === 'success' ? 'bg-green-500' : type === 'error' ? 'bg-red-500' : 'bg-blue-500';
+            const icon = type === 'success' ? 'fas fa-check-circle' : type === 'error' ? 'fas fa-exclamation-circle' : 'fas fa-info-circle';
+            
+            notification.className = `fixed top-4 right-4 ${bgColor} text-white px-6 py-3 rounded-lg shadow-lg z-50 transform transition-all duration-300 translate-x-full`;
+            notification.innerHTML = `
+                <div class="flex items-center space-x-2">
+                    <i class="${icon}"></i>
+                    <span>${message}</span>
+                </div>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            // Animate in
+            setTimeout(() => {
+                notification.classList.remove('translate-x-full');
+            }, 100);
+            
+            // Remove after 5 seconds
+            setTimeout(() => {
+                notification.classList.add('translate-x-full');
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.parentNode.removeChild(notification);
+                    }
+                }, 300);
+            }, 5000);
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                // Close delete confirmation modal if open, otherwise close student modal
+                const deleteModal = document.getElementById('delete-confirmation-modal');
+                if (!deleteModal.classList.contains('hidden')) {
+                    cancelDelete();
+                } else {
+                    closeModal();
+                }
+            }
+            if (e.key === 'F5' || (e.ctrlKey && e.key === 'r')) {
+                e.preventDefault();
+                refreshData();
+            }
+        });
+    </script>
+</body>
+</html>

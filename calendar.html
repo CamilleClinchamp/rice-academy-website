@@ -17,12 +17,256 @@
   <!-- Custom CSS -->
   <link rel="stylesheet" href="calendar.css">
   <link rel="stylesheet" href="calendar-mobile.css">
+  
+  <!-- Back Button Styles -->
+  <style>
+    .back-button {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #3b82f6;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      margin-bottom: 16px;
+    }
+    
+    .back-button:hover {
+      background: #2563eb;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 8px rgba(59, 130, 246, 0.3);
+    }
+    
+    .back-button:active {
+      transform: translateY(0);
+    }
+    
+    .back-button-desktop {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #3b82f6;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    
+    .back-button-desktop:hover {
+      background: #2563eb;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 8px rgba(59, 130, 246, 0.3);
+    }
+    
+    .back-button-desktop:active {
+      transform: translateY(0);
+    }
+    
+    /* Enhanced event styling */
+    .fc-event {
+      border: none !important;
+      border-radius: 6px !important;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
+      transition: all 0.2s ease !important;
+    }
+    
+    .fc-event:hover {
+      transform: translateY(-1px) !important;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.15) !important;
+    }
+    
+    /* Class type specific colors */
+    .event-high-performance {
+      background: #dc2626 !important;
+    }
+    
+    .event-private-lesson {
+      background: #059669 !important;
+    }
+    
+    .event-adult-clinic {
+      background: #7c3aed !important;
+    }
+    
+    .event-paula-private-drill {
+      background: #8b5cf6 !important;
+    }
+    
+    .event-red-ball {
+      background: #ea580c !important;
+    }
+    
+    /* Remove outline from current day */
+    .fc-day-today {
+      border: none !important;
+      outline: none !important;
+      box-shadow: none !important;
+    }
+    
+    .fc-day-today .fc-daygrid-day-number {
+      border: none !important;
+      outline: none !important;
+      box-shadow: none !important;
+    }
+    
+    /* Remove any focus outline or border from current day */
+    .fc-day-today:focus {
+      outline: none !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+    
+    .fc-day-today .fc-daygrid-day-number:focus {
+      outline: none !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+    
+    /* Target any potential blue outline specifically */
+    .fc-day-today,
+    .fc-day-today * {
+      border-color: transparent !important;
+      outline-color: transparent !important;
+    }
+    
+    /* Remove any default FullCalendar current day styling */
+    .fc-daygrid-day.fc-day-today {
+      border: none !important;
+      outline: none !important;
+      box-shadow: none !important;
+    }
+    
+    /* Enhanced Additional Days Selection */
+    .additional-days-container {
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 20px;
+      margin-top: 8px;
+    }
+    
+    .days-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+      max-height: 200px;
+      overflow-y: auto;
+      padding: 4px;
+    }
+    
+    .day-option {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 8px;
+      background: white;
+      border: 2px solid #e2e8f0;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: center;
+      min-height: 60px;
+      position: relative;
+    }
+    
+    .day-option:hover {
+      border-color: #3b82f6;
+      background: #f0f9ff;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 4px rgba(59, 130, 246, 0.1);
+    }
+    
+    .day-option.selected {
+      background: #3b82f6;
+      border-color: #3b82f6;
+      color: white;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 8px rgba(59, 130, 246, 0.3);
+    }
+    
+    .day-option input[type="checkbox"] {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+    
+    .day-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    
+    .day-name {
+      font-weight: 600;
+      font-size: 14px;
+    }
+    
+    .day-date {
+      font-size: 12px;
+      opacity: 0.8;
+    }
+    
+    .days-controls {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      padding-top: 12px;
+      border-top: 1px solid #e2e8f0;
+    }
+    
+    .days-btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    
+    .days-btn-select-all {
+      background: #10b981;
+      color: white;
+    }
+    
+    .days-btn-select-all:hover {
+      background: #059669;
+      transform: translateY(-1px);
+    }
+    
+    .days-btn-clear {
+      background: #6b7280;
+      color: white;
+    }
+    
+    .days-btn-clear:hover {
+      background: #4b5563;
+      transform: translateY(-1px);
+    }
+  </style>
 </head>
 <body class="calendar-container">
 
   <!-- Mobile Header (hidden on desktop) -->
       <div class="mobile-header">
       <div class="header-content">
+        <button onclick="goBackToAdmin()" class="back-button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+          Back to Admin
+        </button>
         <h1 class="header-title">Calendar</h1>
         <p class="header-subtitle">Tennis Academy</p>
 
@@ -33,6 +277,14 @@
   <div class="desktop-header">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div class="calendar-header">
+        <div class="flex items-center justify-between mb-4">
+          <button onclick="goBackToAdmin()" class="back-button-desktop">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+            Back to Admin
+          </button>
+        </div>
         <div class="text-center mb-2">
           <h1 class="text-3xl font-bold text-gray-900">Tennis Academy Calendar</h1>
           <p class="text-gray-600">Manage and view all tennis classes and events</p>
@@ -168,6 +420,7 @@
               <option value="Private Lessons">Private Lessons</option>
               <option value="High Performance">High Performance</option>
               <option value="Adult Clinics">Adult Clinics</option>
+              <option value="Paula's Private Drill">Paula's Private Drill</option>
               <option value="Red Ball">Red Ball</option>
             </select>
           </div>
@@ -198,8 +451,18 @@
           
           <div class="form-group" id="multiDayOptions" style="display: none;">
             <label class="form-label">Select Additional Days</label>
-            <div class="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto p-3 border border-gray-200 rounded-lg">
-              <!-- Days will be populated dynamically -->
+            <div class="additional-days-container">
+              <div class="days-grid" id="daysGrid">
+                <!-- Days will be populated dynamically -->
+              </div>
+              <div class="days-controls">
+                <button type="button" onclick="selectAllAdditionalDays()" class="days-btn days-btn-select-all">
+                  Select All
+                </button>
+                <button type="button" onclick="clearAllAdditionalDays()" class="days-btn days-btn-clear">
+                  Clear All
+                </button>
+              </div>
             </div>
           </div>
           
@@ -341,12 +604,35 @@
     // Global variables for storing live data
     let classes = [];
 
+    // Navigate back to admin page
+    function goBackToAdmin() {
+      // Check if we're in an iframe
+      if (window !== window.parent) {
+        // If in iframe, try to communicate with parent
+        try {
+          window.parent.postMessage({ action: 'navigate', url: 'admin.html' }, '*');
+        } catch (e) {
+          // Fallback: try to navigate parent window
+          window.parent.location.href = 'admin.html';
+        }
+      } else {
+        // If not in iframe, navigate directly
+        window.location.href = 'admin.html';
+      }
+    }
+
     // Initialize the application
     document.addEventListener('DOMContentLoaded', function() {
+      console.log('🚀 [CALENDAR DEBUG] DOMContentLoaded fired');
+      console.log('🚀 [CALENDAR DEBUG] Current URL:', window.location.href);
+      console.log('🚀 [CALENDAR DEBUG] Document title:', document.title);
+      console.log('🚀 [CALENDAR DEBUG] Is in iframe:', window !== window.parent);
+      
       initializeCalendars();
       
       // Load data after calendars are initialized
       setTimeout(() => {
+        console.log('🚀 [CALENDAR DEBUG] Loading coaches and classes...');
         loadCoaches();
         loadClasses();
       }, 100);
@@ -375,6 +661,7 @@
       if (desktopCalendarEl) {
         calendar = new FullCalendar.Calendar(desktopCalendarEl, {
           initialView: 'dayGridMonth',
+          initialDate: new Date(), // Ensure calendar starts at current date
           headerToolbar: {
             left: 'prev,next today',
             center: 'title',
@@ -423,17 +710,51 @@
             // Add tooltip
             const event = info.event;
             const coachName = event.extendedProps.coachName || 'No coach assigned';
-            const tooltip = `${event.title}\nCoach: ${coachName}`;
+            const location = event.extendedProps.location || 'No location';
+            const timeRange = `${formatTime(event.start)} - ${formatTime(event.end)}`;
+            const tooltip = `${event.title}\nCoach: ${coachName}\nLocation: ${location}\nTime: ${timeRange}`;
             info.el.title = tooltip;
             
-            // Force set the text content
+            // Force set the text content with enhanced styling
             console.log('Event mounted:', event.title);
             console.log('Event element:', info.el);
             
-            // Clear any existing content and set the title
+            // Get class-specific colors
+            const classColors = {
+              'High Performance': '#dc2626',
+              'Private Lessons': '#059669',
+              'Private Lesson': '#059669',
+              'Adult Clinics': '#7c3aed',
+              "Paula's Private Drill": '#8b5cf6',
+              'Red Ball': '#ea580c'
+            };
+            
+            const backgroundColor = classColors[event.title] || '#dc2626';
+            
+            // Clear any existing content and set the enhanced title
             info.el.innerHTML = `
-              <div style="background: #dc2626; color: white !important; padding: 6px; border-radius: 4px; display: block !important; min-height: 20px; text-align: center; font-weight: bold; font-size: 12px; line-height: 1.2; position: relative; z-index: 10; box-shadow: 0 2px 4px rgba(0,0,0,0.2); visibility: visible !important; opacity: 1 !important;">
-                ${event.title}
+              <div style="
+                background: ${backgroundColor}; 
+                color: white !important; 
+                padding: 8px; 
+                border-radius: 6px; 
+                display: block !important; 
+                min-height: 24px; 
+                text-align: center; 
+                font-weight: 600; 
+                font-size: 13px; 
+                line-height: 1.3; 
+                position: relative; 
+                z-index: 10; 
+                box-shadow: 0 3px 6px rgba(0,0,0,0.15); 
+                visibility: visible !important; 
+                opacity: 1 !important;
+                border-left: 4px solid rgba(255,255,255,0.3);
+                transition: all 0.2s ease;
+              " onmouseover="this.style.transform='scale(1.02)'" onmouseout="this.style.transform='scale(1)'">
+                <div style="font-size: 11px; opacity: 0.9; margin-bottom: 2px;">${timeRange}</div>
+                <div style="font-weight: 700;">${event.title}</div>
+                <div style="font-size: 10px; opacity: 0.8; margin-top: 2px;">${coachName}</div>
               </div>
             `;
           },
@@ -458,6 +779,7 @@
       if (mobileCalendarEl) {
         mobileCalendar = new FullCalendar.Calendar(mobileCalendarEl, {
           initialView: 'dayGridMonth',
+          initialDate: new Date(), // Ensure mobile calendar starts at current date
           headerToolbar: {
             left: 'prev,next',
             center: 'title',
@@ -506,17 +828,50 @@
             // Add tooltip
             const event = info.event;
             const coachName = event.extendedProps.coachName || 'No coach assigned';
-            const tooltip = `${event.title}\nCoach: ${coachName}`;
+            const location = event.extendedProps.location || 'No location';
+            const timeRange = `${formatTime(event.start)} - ${formatTime(event.end)}`;
+            const tooltip = `${event.title}\nCoach: ${coachName}\nLocation: ${location}\nTime: ${timeRange}`;
             info.el.title = tooltip;
             
-            // Force set the text content for mobile
+            // Force set the text content for mobile with enhanced styling
             console.log('Mobile event mounted:', event.title);
             console.log('Mobile event element:', info.el);
             
-            // Clear any existing content and set the title
+            // Get class-specific colors
+            const classColors = {
+              'High Performance': '#dc2626',
+              'Private Lessons': '#059669',
+              'Private Lesson': '#059669',
+              'Adult Clinics': '#7c3aed',
+              "Paula's Private Drill": '#8b5cf6',
+              'Red Ball': '#ea580c'
+            };
+            
+            const backgroundColor = classColors[event.title] || '#dc2626';
+            
+            // Clear any existing content and set the enhanced title for mobile
             info.el.innerHTML = `
-              <div style="background: #dc2626; color: white !important; padding: 6px; border-radius: 4px; display: block !important; min-height: 20px; text-align: center; font-weight: bold; font-size: 12px; line-height: 1.2; position: relative; z-index: 10; box-shadow: 0 2px 4px rgba(0,0,0,0.2); visibility: visible !important; opacity: 1 !important;">
-                ${event.title}
+              <div style="
+                background: ${backgroundColor}; 
+                color: white !important; 
+                padding: 6px; 
+                border-radius: 5px; 
+                display: block !important; 
+                min-height: 20px; 
+                text-align: center; 
+                font-weight: 600; 
+                font-size: 11px; 
+                line-height: 1.2; 
+                position: relative; 
+                z-index: 10; 
+                box-shadow: 0 2px 4px rgba(0,0,0,0.15); 
+                visibility: visible !important; 
+                opacity: 1 !important;
+                border-left: 3px solid rgba(255,255,255,0.3);
+              ">
+                <div style="font-size: 9px; opacity: 0.9; margin-bottom: 1px;">${timeRange}</div>
+                <div style="font-weight: 700;">${event.title}</div>
+                <div style="font-size: 8px; opacity: 0.8; margin-top: 1px;">${coachName}</div>
               </div>
             `;
           },
@@ -595,15 +950,21 @@
 
     // Load coaches from API
     async function loadCoaches() {
+      console.log('🏃 [CALENDAR DEBUG] loadCoaches() called');
       try {
+        console.log('🏃 [CALENDAR DEBUG] Fetching /api/coaches...');
         const response = await fetch('/api/coaches');
+        console.log('🏃 [CALENDAR DEBUG] Response status:', response.status);
+        console.log('🏃 [CALENDAR DEBUG] Response ok:', response.ok);
+        
         if (response.ok) {
           coaches = await response.json();
+          console.log('✅ [CALENDAR DEBUG] Coaches loaded:', coaches.length);
           // Store coaches globally for reference
           window.coaches = coaches;
           populateCoachCheckboxes();
         } else {
-          console.error('Failed to load coaches:', response.status, response.statusText);
+          console.error('❌ [CALENDAR DEBUG] Failed to load coaches:', response.status, response.statusText);
           // Create default coaches if API fails
           coaches = [
             { id: 1, full_name: 'Coach 1' },
@@ -668,12 +1029,15 @@
 
     // Load classes from API
     async function loadClasses() {
+      console.log('📅 [CALENDAR DEBUG] loadClasses() called');
       try {
-        console.log('Loading classes from API...');
+        console.log('📅 [CALENDAR DEBUG] Loading classes from API...');
         showNotification('Loading classes...', 'info');
         
+        console.log('📅 [CALENDAR DEBUG] Fetching /api/classes...');
         const response = await fetch('/api/classes');
-        console.log('API response status:', response.status);
+        console.log('📅 [CALENDAR DEBUG] API response status:', response.status);
+        console.log('📅 [CALENDAR DEBUG] API response ok:', response.ok);
         
         if (response.ok) {
           const classes = await response.json();
@@ -817,11 +1181,10 @@
         console.log('Calendar current date:', calendar.getDate());
         console.log('Calendar view type:', calendar.view.type);
         
-
-        
-        // Navigate to August 2025 where there are many events
-        calendar.gotoDate('2025-08-01');
-        console.log('Navigated to August 2025');
+        // Navigate to current month (remove hardcoded August 2025)
+        const currentDate = new Date();
+        calendar.gotoDate(currentDate);
+        console.log('Navigated to current month:', currentDate.toISOString().split('T')[0]);
         
         // Check if events are actually rendered
         setTimeout(() => {
@@ -855,11 +1218,10 @@
         // Force mobile calendar to re-render
         mobileCalendar.render();
         
-
-        
-        // Navigate to August 2025 where there are many events
-        mobileCalendar.gotoDate('2025-08-01');
-        console.log('Navigated mobile calendar to August 2025');
+        // Navigate to current month (remove hardcoded August 2025)
+        const currentDate = new Date();
+        mobileCalendar.gotoDate(currentDate);
+        console.log('Navigated mobile calendar to current month:', currentDate.toISOString().split('T')[0]);
         
         // FullCalendar will handle mobile event rendering naturally
       } else {
@@ -878,6 +1240,8 @@
           return 'event-private-lesson';
         case 'Adult Clinics':
           return 'event-adult-clinic';
+        case "Paula's Private Drill":
+          return 'event-paula-private-drill';
         case 'Red Ball':
           return 'event-red-ball';
         default:
@@ -1147,6 +1511,7 @@
         'Private Lessons': 'private',
         'High Performance': 'high-performance',
         'Adult Clinics': 'adult-clinic',
+        "Paula's Private Drill": 'paula-private-drill',
         'Red Ball': 'red-ball'
       };
       return types[title] || 'private';
@@ -1515,12 +1880,12 @@
 
     // Populate multi-day options
     function populateMultiDayOptions() {
-      const container = document.querySelector('#multiDayOptions .grid');
+      const container = document.getElementById('daysGrid');
       const startDate = new Date(document.getElementById('classDate').value);
       container.innerHTML = '';
       
-      // Generate options for the next 30 days
-      for (let i = 1; i <= 30; i++) {
+      // Generate options for the next 14 days (more manageable)
+      for (let i = 1; i <= 14; i++) {
         const date = new Date(startDate);
         date.setDate(date.getDate() + i);
         
@@ -1528,19 +1893,57 @@
         const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
         const monthDay = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
         
-        const checkbox = document.createElement('div');
-        checkbox.className = 'flex items-center';
-        checkbox.innerHTML = `
-          <input type="checkbox" id="day_${dateStr}" value="${dateStr}" class="mr-2 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-          <label for="day_${dateStr}" class="text-sm text-gray-700 cursor-pointer">${dayName}, ${monthDay}</label>
+        const dayOption = document.createElement('div');
+        dayOption.className = 'day-option';
+        dayOption.setAttribute('data-date', dateStr);
+        dayOption.onclick = function() { toggleDaySelection(this); };
+        
+        dayOption.innerHTML = `
+          <input type="checkbox" id="day_${dateStr}" value="${dateStr}" class="day-checkbox">
+          <div class="day-content">
+            <div class="day-name">${dayName}</div>
+            <div class="day-date">${monthDay}</div>
+          </div>
         `;
-        container.appendChild(checkbox);
+        container.appendChild(dayOption);
       }
+    }
+    
+    // Toggle day selection
+    function toggleDaySelection(dayElement) {
+      const checkbox = dayElement.querySelector('.day-checkbox');
+      const isSelected = dayElement.classList.contains('selected');
+      
+      if (isSelected) {
+        dayElement.classList.remove('selected');
+        checkbox.checked = false;
+      } else {
+        dayElement.classList.add('selected');
+        checkbox.checked = true;
+      }
+    }
+    
+    // Select all additional days
+    function selectAllAdditionalDays() {
+      const dayOptions = document.querySelectorAll('.day-option');
+      dayOptions.forEach(option => {
+        option.classList.add('selected');
+        option.querySelector('.day-checkbox').checked = true;
+      });
+    }
+    
+    // Clear all additional days
+    function clearAllAdditionalDays() {
+      const dayOptions = document.querySelectorAll('.day-option');
+      dayOptions.forEach(option => {
+        option.classList.remove('selected');
+        option.querySelector('.day-checkbox').checked = false;
+      });
     }
     
     // Get selected additional days
     function getSelectedAdditionalDays() {
-      const checkboxes = document.querySelectorAll('#multiDayOptions input[type="checkbox"]:checked');
+      const checkboxes = document.querySelectorAll('.day-checkbox:checked');
       return Array.from(checkboxes).map(cb => cb.value);
     }
     

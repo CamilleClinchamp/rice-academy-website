@@ -51,7 +51,7 @@ npm run local:dev
 
 ### 1. Full Local Mode (`DEV_MODE=local`)
 - **Frontend**: Served locally on port 3001
-- **Backend**: Runs locally on port 3000
+- **Backend**: Runs locally on port 3001 (same server)
 - **Database**: Uses live database (or local if configured)
 - **Benefits**: Test both frontend and backend changes locally
 

@@ -157,19 +157,27 @@ function displayClasses(classes) {
   calendar.addEventSource(events);
 }
 
-// Get event CSS class based on type
+// Get event CSS class based on type - Professional Design
 function getEventClassName(type) {
   switch (type) {
     case 'High Performance':
       return 'event-high-performance';
     case 'Private Lessons':
+    case 'Private Lesson':
       return 'event-private-lesson';
     case 'Adult Clinics':
+    case 'Adult Clinic':
       return 'event-adult-clinic';
     case 'Red Ball':
       return 'event-red-ball';
+    case 'Kids Camp':
+      return 'event-kids-camp';
+    case 'Group Lesson':
+      return 'event-group-lesson';
+    case 'Summer Camp':
+      return 'event-summer-camp';
     default:
-      return '';
+      return 'event-high-performance'; // Default to high performance styling
   }
 }
 

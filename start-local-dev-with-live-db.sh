@@ -24,10 +24,10 @@ echo ""
 # Check if ports are available
 echo "🔍 Checking port availability..."
 
-# Check port 3000 (backend)
-if lsof -Pi :3000 -sTCP:LISTEN -t >/dev/null ; then
-    echo "⚠️  Warning: Port 3000 is already in use"
-    echo "💡 You may need to stop other services using port 3000"
+# Check port 3001 (backend)
+if lsof -Pi :3001 -sTCP:LISTEN -t >/dev/null ; then
+    echo "⚠️  Warning: Port 3001 is already in use"
+    echo "💡 You may need to stop other services using port 3001"
     echo "   Or change the backend port in your .env file"
 fi
 
@@ -62,7 +62,7 @@ echo ""
 
 echo "🚀 Starting full local development environment..."
 echo "📍 Frontend will be available at: http://localhost:3001"
-echo "🔗 Backend will be available at: http://localhost:3000"
+echo "🔗 Backend will be available at: http://localhost:3001"
 echo "🗄️ Database: Live (Render PostgreSQL)"
 echo ""
 

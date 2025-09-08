@@ -22,6 +22,76 @@ if (!fs.existsSync(blogsUploadDir)) {
   fs.mkdirSync(blogsUploadDir, { recursive: true });
 }
 
+// Ensure uploads directory for notifications exists
+const notificationsUploadDir = path.join(__dirname, 'uploads/notifications');
+if (!fs.existsSync(notificationsUploadDir)) {
+  fs.mkdirSync(notificationsUploadDir, { recursive: true });
+}
+
+// Ensure notifications table has required columns
+async function ensureNotificationsTable() {
+  const client = await pool.connect();
+  try {
+    // First, create the notifications table if it doesn't exist
+    const createTableQuery = `
+      CREATE TABLE IF NOT EXISTS notifications (
+        id SERIAL PRIMARY KEY,
+        title VARCHAR(255) NOT NULL,
+        message TEXT NOT NULL,
+        type VARCHAR(50) DEFAULT 'info',
+        image_url TEXT,
+        user_id INTEGER,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `;
+    await client.query(createTableQuery);
+    console.log('✅ Notifications table is ready (created if it did not exist)');
+    
+    // Drop any existing constraints that might cause issues
+    try {
+      await client.query('ALTER TABLE notifications DROP CONSTRAINT IF EXISTS notifications_type_check');
+      console.log('✅ Removed any existing type check constraints');
+    } catch (constraintErr) {
+      console.log('ℹ️ No existing constraints to remove:', constraintErr.message);
+    }
+    
+    // Check if image_url column exists, if not add it
+    const checkColumnQuery = `
+      SELECT column_name 
+      FROM information_schema.columns 
+      WHERE table_name = 'notifications' AND column_name = 'image_url'
+    `;
+    const columnResult = await client.query(checkColumnQuery);
+    
+    if (columnResult.rows.length === 0) {
+      console.log('🔧 Adding image_url column to notifications table...');
+      await client.query('ALTER TABLE notifications ADD COLUMN image_url TEXT');
+      console.log('✅ image_url column added to notifications table');
+    }
+    
+    // Check if type column exists, if not add it
+    const checkTypeColumnQuery = `
+      SELECT column_name 
+      FROM information_schema.columns 
+      WHERE table_name = 'notifications' AND column_name = 'type'
+    `;
+    const typeColumnResult = await client.query(checkTypeColumnQuery);
+    
+    if (typeColumnResult.rows.length === 0) {
+      console.log('🔧 Adding type column to notifications table...');
+      await client.query('ALTER TABLE notifications ADD COLUMN type VARCHAR(50) DEFAULT \'info\'');
+      console.log('✅ type column added to notifications table');
+    }
+    
+  } catch (error) {
+    console.error('Error ensuring notifications table structure:', error);
+  } finally {
+    client.release();
+  }
+}
+
+// Function will be called after pool initialization
+
 // PostgreSQL Pool Initialization - One source of truth for DB config
 const pool = new Pool(
   process.env.DATABASE_URL ? {
@@ -45,6 +115,9 @@ const pool = new Pool(
     connectionTimeoutMillis: 10000,
   }
 );
+
+// Call the notifications table setup function after pool initialization
+ensureNotificationsTable().catch(console.error);
 
 // PostgreSQL Pool Error Handler
 pool.on('error', (err, client) => {
@@ -635,6 +708,26 @@ async function ensureUserStripeInfoSchema() {
     }
 
     console.log('Schema Update: Verification for Stripe columns in "users" table completed.');
+
+    // Check if 'deleted_at' column exists and add it if missing
+    try {
+      const checkDeletedAtColumnQuery = `
+        SELECT column_name 
+        FROM information_schema.columns 
+        WHERE table_schema = 'public' AND table_name='users' AND column_name='deleted_at';
+      `;
+      const deletedAtColRows = await client.query(checkDeletedAtColumnQuery);
+      
+      if (deletedAtColRows.rows.length === 0) {
+        console.log('Schema Update: "deleted_at" column not found in "users". Adding column...');
+        await client.query('ALTER TABLE users ADD COLUMN deleted_at TIMESTAMP WITH TIME ZONE;');
+        console.log('Schema Update: "deleted_at" column added successfully to "users".');
+      } else {
+        console.log('Schema Update: "deleted_at" column already exists in "users".');
+      }
+    } catch (deletedAtErr) {
+      console.log('Schema Update: Column check/modification for deleted_at not needed or failed:', deletedAtErr.message);
+    }
 
   } catch (err) {
     console.error('Schema Update Error: Error during schema check/modification for "users" Stripe columns:', err.stack);
@@ -5267,8 +5360,7 @@ app.get('/api/coach/active-packages-count', async (req, res) => {
       const query = `
         SELECT COUNT(*) AS active_package_count 
         FROM packages 
-        WHERE full_name = $1 
-        AND (package_ending_date IS NULL OR package_ending_date >= CURRENT_DATE);
+        WHERE full_name = $1;
       `;
       const result = await client.query(query, [coachFullName]);
       const count = result.rows[0] ? parseInt(result.rows[0].active_package_count, 10) : 0;
@@ -7761,6 +7853,354 @@ app.get('/api/admin/users', async (req, res) => {
   }
 });
 
+// ---- API Endpoint to get user packages for modal ----
+app.get('/api/admin/user-packages/:userId', async (req, res) => {
+  // Check admin authentication
+  if (!req.session?.user?.isAdmin) {
+    return res.status(403).json({ message: 'Admin access required' });
+  }
+
+  const { userId } = req.params;
+  const client = await pool.connect();
+  
+  try {
+    const query = `
+      SELECT 
+        p.id,
+        p.program,
+        p.package,
+        p.total_lessons,
+        p.classes_remaining,
+        p.date_of_purchase,
+        p.package_ending_date,
+        p.stripe_payment_id,
+        s.name as student_name
+      FROM packages p
+      LEFT JOIN students s ON p.student_id = s.id
+      WHERE p.user_id = $1 OR s.parent_id = $1
+      ORDER BY p.date_of_purchase DESC
+    `;
+    
+    const result = await client.query(query, [userId]);
+    console.log(`📦 [User Packages] Found ${result.rows.length} packages for user ${userId}`);
+    res.json(result.rows);
+    
+  } catch (error) {
+    console.error('Error fetching user packages:', error);
+    res.status(500).json({ message: 'Error fetching user packages' });
+  } finally {
+    client.release();
+  }
+});
+
+// ---- API Endpoint to get user recent activity for modal ----
+app.get('/api/admin/user-activity/:userId', async (req, res) => {
+  // Check admin authentication
+  if (!req.session?.user?.isAdmin) {
+    return res.status(403).json({ message: 'Admin access required' });
+  }
+
+  const { userId } = req.params;
+  const client = await pool.connect();
+  
+  try {
+    // Get recent activity from various sources
+    const query = `
+      SELECT 
+        'Package Purchase' as description,
+        date_of_purchase as date,
+        'purchase' as type
+      FROM packages p
+      LEFT JOIN students s ON p.student_id = s.id
+      WHERE p.user_id = $1 OR s.parent_id = $1
+      
+      UNION ALL
+      
+      SELECT 
+        'Class Booking' as description,
+        upd.selected_date as date,
+        'booking' as type
+      FROM user_package_dates upd
+      LEFT JOIN packages p ON upd.package_id = p.id
+      LEFT JOIN students s ON p.student_id = s.id
+      WHERE p.user_id = $1 OR s.parent_id = $1
+      
+      ORDER BY date DESC
+      LIMIT 10
+    `;
+    
+    const result = await client.query(query, [userId]);
+    console.log(`📊 [User Activity] Found ${result.rows.length} activities for user ${userId}`);
+    res.json(result.rows);
+    
+  } catch (error) {
+    console.error('Error fetching user activity:', error);
+    res.status(500).json({ message: 'Error fetching user activity' });
+  } finally {
+    client.release();
+  }
+});
+
+// ---- API Endpoint to delete student from database ----
+app.delete('/api/admin/delete-student', async (req, res) => {
+  // Check admin authentication
+  if (!req.session?.user?.isAdmin) {
+    return res.status(403).json({ message: 'Admin access required' });
+  }
+
+  const { studentName, parentUserId } = req.body;
+  
+  if (!studentName || !parentUserId) {
+    return res.status(400).json({ message: 'Student name and parent user ID are required' });
+  }
+
+  const client = await pool.connect();
+  
+  try {
+    await client.query('BEGIN');
+    
+    console.log(`🗑️ [DELETE STUDENT] Starting deletion of student: ${studentName} for parent: ${parentUserId}`);
+    
+    // First, find the student ID
+    const studentQuery = await client.query(
+      'SELECT id FROM students WHERE name = $1 AND parent_id = $2',
+      [studentName, parentUserId]
+    );
+    
+    if (studentQuery.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ message: 'Student not found' });
+    }
+    
+    const studentId = studentQuery.rows[0].id;
+    console.log(`🗑️ [DELETE STUDENT] Found student ID: ${studentId}`);
+    
+    // Delete related data in order (to avoid foreign key constraints)
+    
+    // 1. Delete user_package_dates entries
+    const deletedDates = await client.query(
+      'DELETE FROM user_package_dates WHERE student_id = $1',
+      [studentId]
+    );
+    console.log(`🗑️ [DELETE STUDENT] Deleted ${deletedDates.rowCount} package date entries`);
+    
+    // 2. Delete packages associated with this student
+    const deletedPackages = await client.query(
+      'DELETE FROM packages WHERE student_id = $1',
+      [studentId]
+    );
+    console.log(`🗑️ [DELETE STUDENT] Deleted ${deletedPackages.rowCount} packages`);
+    
+    // 3. Remove student from classes (update students field)
+    const classesQuery = await client.query(
+      'SELECT id, students FROM classes WHERE students LIKE $1',
+      [`%${studentName}%`]
+    );
+    
+    for (const classRow of classesQuery.rows) {
+      const currentStudents = classRow.students || '';
+      const studentsList = currentStudents.split(',').map(s => s.trim()).filter(s => s !== studentName);
+      const updatedStudents = studentsList.join(', ');
+      
+      await client.query(
+        'UPDATE classes SET students = $1 WHERE id = $2',
+        [updatedStudents, classRow.id]
+      );
+    }
+    console.log(`🗑️ [DELETE STUDENT] Updated ${classesQuery.rows.length} classes to remove student`);
+    
+    // 4. Delete private credit requests
+    const deletedRequests = await client.query(
+      'DELETE FROM private_credit_requests WHERE student_id = $1',
+      [studentId]
+    );
+    console.log(`🗑️ [DELETE STUDENT] Deleted ${deletedRequests.rowCount} private credit requests`);
+    
+    // 5. Finally, delete the student record
+    const deletedStudent = await client.query(
+      'DELETE FROM students WHERE id = $1',
+      [studentId]
+    );
+    console.log(`🗑️ [DELETE STUDENT] Deleted student record`);
+    
+    await client.query('COMMIT');
+    
+    console.log(`✅ [DELETE STUDENT] Successfully deleted student: ${studentName}`);
+    
+    res.json({
+      success: true,
+      message: `Student "${studentName}" and all associated data have been deleted successfully`,
+      deletedData: {
+        packages: deletedPackages.rowCount,
+        packageDates: deletedDates.rowCount,
+        classes: classesQuery.rows.length,
+        privateRequests: deletedRequests.rowCount
+      }
+    });
+    
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Error deleting student:', error);
+    res.status(500).json({ 
+      message: 'Error deleting student from database',
+      error: error.message 
+    });
+  } finally {
+    client.release();
+  }
+});
+
+// ---- API Endpoint to delete user account and all associated data ----
+app.delete('/api/admin/delete-user-account', async (req, res) => {
+  // Check admin authentication
+  if (!req.session?.user?.isAdmin) {
+    return res.status(403).json({ message: 'Admin access required' });
+  }
+
+  const { userId, userName } = req.body;
+  
+  if (!userId) {
+    return res.status(400).json({ message: 'User ID is required' });
+  }
+
+  const client = await pool.connect();
+  
+  try {
+    await client.query('BEGIN');
+    
+    console.log(`🗑️ [DELETE ACCOUNT] Starting deletion of user account: ${userName} (ID: ${userId})`);
+    
+    // Initialize counters
+    let deletedData = {
+      students: 0,
+      packages: 0,
+      packageDates: 0,
+      classUpdates: 0,
+      privateRequests: 0
+    };
+    
+    // 1. Get all students associated with this user
+    const studentsQuery = await client.query(
+      'SELECT id, name FROM students WHERE parent_id = $1',
+      [userId]
+    );
+    
+    console.log(`🗑️ [DELETE ACCOUNT] Found ${studentsQuery.rows.length} students to delete`);
+    
+    // For each student, delete all associated data
+    for (const student of studentsQuery.rows) {
+      const studentId = student.id;
+      const studentName = student.name;
+      
+      console.log(`🗑️ [DELETE ACCOUNT] Deleting student: ${studentName} (ID: ${studentId})`);
+      
+      // Delete user_package_dates entries for this student
+      const deletedDates = await client.query(
+        'DELETE FROM user_package_dates WHERE student_id = $1',
+        [studentId]
+      );
+      deletedData.packageDates += deletedDates.rowCount;
+      
+      // Delete packages associated with this student
+      const deletedPackages = await client.query(
+        'DELETE FROM packages WHERE student_id = $1',
+        [studentId]
+      );
+      deletedData.packages += deletedPackages.rowCount;
+      
+      // Remove student from classes (update students field)
+      const classesQuery = await client.query(
+        'SELECT id, students FROM classes WHERE students LIKE $1',
+        [`%${studentName}%`]
+      );
+      
+      for (const classRow of classesQuery.rows) {
+        const currentStudents = classRow.students || '';
+        const studentsList = currentStudents.split(',').map(s => s.trim()).filter(s => s !== studentName);
+        const updatedStudents = studentsList.join(', ');
+        
+        await client.query(
+          'UPDATE classes SET students = $1 WHERE id = $2',
+          [updatedStudents, classRow.id]
+        );
+      }
+      deletedData.classUpdates += classesQuery.rows.length;
+      
+      // Delete private credit requests for this student
+      const deletedRequests = await client.query(
+        'DELETE FROM private_credit_requests WHERE student_id = $1',
+        [studentId]
+      );
+      deletedData.privateRequests += deletedRequests.rowCount;
+      
+      // Delete the student record
+      await client.query(
+        'DELETE FROM students WHERE id = $1',
+        [studentId]
+      );
+      deletedData.students += 1;
+    }
+    
+    // 2. Delete packages directly associated with the user (not through students)
+    const directPackages = await client.query(
+      'DELETE FROM packages WHERE user_id = $1',
+      [userId]
+    );
+    deletedData.packages += directPackages.rowCount;
+    
+    // 3. Delete user_package_dates entries directly associated with packages owned by this user
+    const directPackageDates = await client.query(
+      `DELETE FROM user_package_dates 
+       WHERE package_id IN (
+         SELECT id FROM packages WHERE user_id = $1
+       )`,
+      [userId]
+    );
+    deletedData.packageDates += directPackageDates.rowCount;
+    
+    // 4. Delete any remaining user_package_dates entries by checking package ownership
+    const remainingDates = await client.query(
+      `DELETE FROM user_package_dates upd
+       USING packages p 
+       WHERE upd.package_id = p.id AND p.user_id = $1`,
+      [userId]
+    );
+    deletedData.packageDates += remainingDates.rowCount;
+    
+    // 5. Delete the user account itself
+    const deletedUser = await client.query(
+      'DELETE FROM users WHERE id = $1',
+      [userId]
+    );
+    
+    if (deletedUser.rowCount === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ message: 'User account not found' });
+    }
+    
+    await client.query('COMMIT');
+    
+    console.log(`✅ [DELETE ACCOUNT] Successfully deleted user account: ${userName}`);
+    console.log(`✅ [DELETE ACCOUNT] Deletion summary:`, deletedData);
+    
+    res.json({
+      success: true,
+      message: `User account "${userName}" and all associated data have been permanently deleted`,
+      deletedData: deletedData
+    });
+    
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Error deleting user account:', error);
+    res.status(500).json({ 
+      message: 'Error deleting user account from database',
+      error: error.message 
+    });
+  } finally {
+    client.release();
+  }
+});
+
 // ---- API Endpoint for Instructor User Search ----
 app.get('/api/instructor/users', async (req, res) => {
   // Check if user is authenticated as a coach
@@ -8323,7 +8763,7 @@ app.get('/api/family-members', async (req, res) => {
       familyMembers.push({
         id: `user_${user.id}`,
         name: `${user.first_name} ${user.last_name}`,
-        relationship: 'Self',
+        relationship: 'Child',
         type: 'user',
         userId: user.id
       });
@@ -9050,7 +9490,6 @@ app.get('/api/parent/student-remaining-lessons/:studentId', async (req, res) => 
           p.package_ending_date
         FROM packages p
         WHERE p.id = $1 AND p.student_id = $2
-          AND (p.package_ending_date >= CURRENT_DATE OR p.package_ending_date IS NULL)
       `;
       result = await client.query(query, [package_id, studentId]);
     } else {
@@ -9064,7 +9503,6 @@ app.get('/api/parent/student-remaining-lessons/:studentId', async (req, res) => 
           p.package_ending_date
         FROM packages p
         WHERE p.student_id = $1
-          AND (p.package_ending_date >= CURRENT_DATE OR p.package_ending_date IS NULL)
         ORDER BY p.package_ending_date DESC NULLS LAST, p.date_of_purchase DESC, p.id DESC
         LIMIT 1;
       `;
@@ -13213,6 +13651,32 @@ const blogStorage = multer.diskStorage({
 
 const blogUpload = multer({ storage: blogStorage });
 
+// Configure multer for notification image uploads
+const notificationStorage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    cb(null, notificationsUploadDir);
+  },
+  filename: function (req, file, cb) {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, 'notification-' + uniqueSuffix + path.extname(file.originalname));
+  }
+});
+
+const notificationUpload = multer({ 
+  storage: notificationStorage,
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5MB limit
+  },
+  fileFilter: (req, file, cb) => {
+    // Check if file is an image
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed'), false);
+    }
+  }
+});
+
 app.post('/api/save-blog', blogUpload.single('file-upload'), async (req, res) => {
   const { title, author, content, tags, status } = req.body;
   let imageUrl = null;
@@ -13254,6 +13718,187 @@ app.post('/api/save-blog', blogUpload.single('file-upload'), async (req, res) =>
   }
 });
 
+
+// ---- Credits Dashboard API Endpoints ----
+
+// Get all packages with student information for credits dashboard
+app.get('/api/admin/all-packages', async (req, res) => {
+  // Check if user is admin
+  if (!req.session.user || !req.session.user.isAdmin) {
+    return res.status(403).json({ message: 'Admin access required' });
+  }
+
+  const client = await pool.connect();
+  try {
+    const query = `
+      SELECT 
+        p.id,
+        p.full_name,
+        p.program,
+        p.package,
+        p.email,
+        p.phone,
+        p.student_id,
+        p.total_lessons,
+        p.classes_remaining,
+        p.date_of_purchase,
+        p.package_ending_date,
+        p.stripe_payment_id,
+        p.account_owner_name,
+        s.name as student_name,
+        s.parent_id
+      FROM packages p
+      LEFT JOIN students s ON p.student_id = s.id
+      WHERE p.deleted_at IS NULL
+      ORDER BY p.date_of_purchase DESC;
+    `;
+    
+    const result = await client.query(query);
+    console.log(`📊 [Credits Dashboard] Found ${result.rows.length} packages`);
+    
+    res.status(200).json(result.rows);
+  } catch (error) {
+    console.error('❌ Error fetching all packages:', error);
+    res.status(500).json({ message: 'Error fetching packages data' });
+  } finally {
+    client.release();
+  }
+});
+
+// Get usage history for credits dashboard
+app.get('/api/admin/usage-history', async (req, res) => {
+  // Check if user is admin
+  if (!req.session.user || !req.session.user.isAdmin) {
+    return res.status(403).json({ message: 'Admin access required' });
+  }
+
+  const client = await pool.connect();
+  try {
+    // Get usage history from user_package_dates table (simplified query)
+    const query = `
+      SELECT 
+        upd.id,
+        upd.student_id,
+        upd.package_id,
+        upd.selected_date as date,
+        upd.coach_name as coach,
+        upd.program,
+        upd.created_at,
+        COALESCE(s.name, p.full_name, 'Unknown Student') as student_name,
+        p.full_name as package_student_name,
+        p.program as package_program,
+        p.email as student_email
+      FROM user_package_dates upd
+      LEFT JOIN students s ON upd.student_id = s.id
+      LEFT JOIN packages p ON upd.package_id = p.id
+      WHERE upd.selected_date IS NOT NULL
+      ORDER BY upd.selected_date DESC, upd.created_at DESC
+      LIMIT 1000;
+    `;
+    
+    const result = await client.query(query);
+    console.log(`📊 [Credits Dashboard] Found ${result.rows.length} usage records`);
+    
+    // Process the results to add credits_used (default to 1 for now)
+    const processedResults = result.rows.map(row => ({
+      ...row,
+      credits_used: 1, // Default to 1 credit per session
+      student_name: row.student_name || row.package_student_name,
+      program: row.program || row.package_program,
+      location: row.location || 'Court TBD' // Provide default location
+    }));
+    
+    res.status(200).json(processedResults);
+  } catch (error) {
+    console.error('❌ Error fetching usage history:', error);
+    console.error('❌ Error details:', {
+      message: error.message,
+      code: error.code,
+      detail: error.detail,
+      table: error.table,
+      column: error.column,
+      stack: error.stack
+    });
+    
+    // Provide more specific error information
+    let errorMessage = 'Error fetching usage history';
+    if (error.code === '42P01') {
+      errorMessage = 'Database table does not exist';
+    } else if (error.code === '42703') {
+      errorMessage = 'Database column does not exist';
+    } else if (error.code === '42601') {
+      errorMessage = 'SQL syntax error';
+    }
+    
+    res.status(500).json({ 
+      message: errorMessage,
+      details: error.message,
+      code: error.code 
+    });
+  } finally {
+    client.release();
+  }
+});
+
+// Get detailed student credits information
+app.get('/api/admin/student-credits/:studentId', async (req, res) => {
+  // Check if user is admin
+  if (!req.session.user || !req.session.user.isAdmin) {
+    return res.status(403).json({ message: 'Admin access required' });
+  }
+
+  const { studentId } = req.params;
+  const client = await pool.connect();
+  
+  try {
+    // Get student packages
+    const packagesQuery = `
+      SELECT 
+        p.*,
+        s.name as student_name,
+        s.parent_id
+      FROM packages p
+      LEFT JOIN students s ON p.student_id = s.id
+      WHERE (p.student_id = $1 OR p.full_name = $1)
+        AND p.deleted_at IS NULL
+      ORDER BY p.date_of_purchase DESC;
+    `;
+    
+    // Get student usage history (simplified query)
+    const usageQuery = `
+      SELECT 
+        upd.*,
+        COALESCE(s.name, p.full_name, 'Unknown Student') as student_name,
+        p.program as package_program
+      FROM user_package_dates upd
+      LEFT JOIN students s ON upd.student_id = s.id
+      LEFT JOIN packages p ON upd.package_id = p.id
+      WHERE (upd.student_id = $1 OR s.name = $1)
+      ORDER BY upd.selected_date DESC;
+    `;
+    
+    const [packagesResult, usageResult] = await Promise.all([
+      client.query(packagesQuery, [studentId]),
+      client.query(usageQuery, [studentId])
+    ]);
+    
+    const response = {
+      packages: packagesResult.rows,
+      usageHistory: usageResult.rows.map(row => ({
+        ...row,
+        credits_used: 1, // Default to 1 credit per session
+        location: row.location || 'Court TBD' // Provide default location
+      }))
+    };
+    
+    res.status(200).json(response);
+  } catch (error) {
+    console.error('❌ Error fetching student credits:', error);
+    res.status(500).json({ message: 'Error fetching student credits' });
+  } finally {
+    client.release();
+  }
+});
 
 // module.exports should remain accessible.
 // If app.listen is conditional (as it is here with require.main === module),
@@ -14190,21 +14835,20 @@ app.get('/api/parent-active-students', async (req, res) => {
     const packagesResult = await client.query(packagesQuery, [parentUserId]);
     console.log(`🔍 [PARENT ACTIVE STUDENTS DEBUG] Packages for parent ${parentUserId}:`, packagesResult.rows);
     
-    // Fetch students linked to the parent who have active packages
-    // An active package means:
+    // Fetch students linked to the parent who have packages
+    // A package means:
     // - It's linked to a student who is linked to the logged-in parent (via parent_id OR user_id).
-    // - (p.package_ending_date >= CURRENT_DATE OR p.package_ending_date IS NULL)
+    // - Expiration date filtering has been removed
     const query = `
       SELECT DISTINCT s.id, s.name
       FROM students s
       INNER JOIN packages p ON s.id = p.student_id
       WHERE (s.parent_id = $1 OR s.user_id = $1) -- students.parent_id OR user_id is the parent's user ID
-        AND (p.package_ending_date >= CURRENT_DATE OR p.package_ending_date IS NULL) -- Ensure package_ending_date is not in the past
         AND p.deleted_at IS NULL -- Exclude deleted packages
       ORDER BY s.name ASC;
     `;
     // - s.user_id = $1: Filters for students of the logged-in parent. (req.session.user.id)
-    // - (p.package_ending_date >= CURRENT_DATE OR p.package_ending_date IS NULL): Ensures the package itself is not expired.
+    // - Expiration date filtering has been removed - packages can be used regardless of expiration date
     // - The condition for p.classes_remaining > 0 has been removed as per the new requirement.
 
     const result = await client.query(query, [parentUserId]);
@@ -14379,7 +15023,6 @@ app.post('/api/student-schedule', async (req, res) => {
         SELECT id, total_lessons, program, package_ending_date
         FROM packages
         WHERE id = $1 AND student_id = $2
-          AND (package_ending_date >= CURRENT_DATE OR package_ending_date IS NULL)
       `;
       console.log('🔍 [STUDENT SCHEDULE DEBUG] Looking for specified package:', package_id);
       const specifiedPackageResult = await client.query(specifiedPackageQuery, [package_id, studentId]);
@@ -14400,7 +15043,6 @@ app.post('/api/student-schedule', async (req, res) => {
         SELECT id, total_lessons, program, package_ending_date
         FROM packages
         WHERE student_id = $1
-          AND (package_ending_date >= CURRENT_DATE OR package_ending_date IS NULL)
         ORDER BY package_ending_date DESC NULLS LAST, date_of_purchase DESC, id DESC
         LIMIT 1;
       `;
@@ -14928,6 +15570,7 @@ app.get('/api/instructor/attendance', async (req, res) => {
         FROM daily_coach_assignments
         WHERE assignment_date = $2 AND (
           CASE 
+            WHEN $1 = 'High Performance' THEN program = 'High Performance'
             WHEN $1 = 'Summer Camp' THEN program = 'High Performance'
             WHEN $1 = 'Kids Camp' THEN program = 'Kids Camp'
             WHEN $1 = 'Group Lesson' THEN program = 'Adult Clinic'
@@ -14944,15 +15587,36 @@ app.get('/api/instructor/attendance', async (req, res) => {
 
       // Get student attendance
       const attendanceQuery = `
-        SELECT s.name AS participant_name, p.package AS package_name
+        SELECT s.name AS participant_name, s.id AS student_id, p.package AS package_name, p.id AS package_id
         FROM user_package_dates upd
         JOIN packages p ON upd.package_id = p.id
         JOIN students s ON upd.student_id = s.id
         WHERE upd.selected_date = $1 AND (
           CASE 
-            WHEN $2 = 'Summer Camp' THEN LOWER(p.program) LIKE '%summer%'
-            WHEN $2 = 'Kids Camp' THEN LOWER(p.program) LIKE '%kid%' AND NOT LOWER(p.program) LIKE '%summer%'
-            WHEN $2 = 'Group Lesson' THEN (LOWER(p.program) LIKE '%group%' OR LOWER(p.program) LIKE '%adult%')
+            WHEN $2 = 'High Performance' THEN (
+              p.program = 'High Performance' OR
+              p.program = 'High Performance - 2 Credits' OR 
+              p.program = 'High Performance - 4 Credits' OR 
+              p.program = 'High Performance - 5 Credits' OR 
+              p.program = 'High Performance - Day Pass'
+            )
+            WHEN $2 = 'Summer Camp' THEN (
+              p.program = 'High Performance' OR
+              p.program = 'High Performance - 2 Credits' OR 
+              p.program = 'High Performance - 4 Credits' OR 
+              p.program = 'High Performance - 5 Credits' OR 
+              p.program = 'High Performance - Day Pass'
+            )
+            WHEN $2 = 'Adult Clinic' THEN (
+              p.program = 'Adult Clinic' OR 
+              p.program = 'Adult Clinic - Day Pass'
+            )
+            WHEN $2 = 'Group Lesson' THEN (
+              p.program = 'Adult Clinic' OR 
+              p.program = 'Adult Clinic - Day Pass'
+            )
+            WHEN $2 = 'Kids Camp' THEN p.program = 'Red Ball'
+            WHEN $2 = 'Red Ball' THEN p.program = 'Red Ball'
             WHEN $2 = 'Private Lessons' THEN (LOWER(p.program) LIKE '%private%' OR LOWER(p.program) LIKE '%tennis private%')
             ELSE p.program = $2
           END
@@ -14971,6 +15635,811 @@ app.get('/api/instructor/attendance', async (req, res) => {
   } catch (err) {
     console.error('Error fetching instructor attendance data:', err);
     res.status(500).json({ message: 'Failed to fetch attendance data due to a server error.' });
+  }
+});
+
+// ---- Remove Student from Class and Restore Credit Endpoint ----
+app.post('/api/attendance/remove-student', async (req, res) => {
+  const { studentId, classId, programName, date } = req.body;
+  
+  if (!studentId || !date || !programName) {
+    return res.status(400).json({ error: 'Student ID, date, and program name are required.' });
+  }
+  
+  console.log(`[API /api/attendance/remove-student] Removing student ${studentId} from ${programName} on ${date}`);
+  
+  const client = await pool.connect();
+  try {
+    // Start transaction
+    await client.query('BEGIN');
+    
+    // 1. Find the user_package_dates record for this student on this date
+    const findRecordQuery = `
+      SELECT upd.id, upd.package_id, upd.student_id, p.program, p.total_lessons
+      FROM user_package_dates upd
+      JOIN packages p ON upd.package_id = p.id
+      WHERE upd.student_id = $1 AND upd.selected_date = $2
+    `;
+    
+    const findResult = await client.query(findRecordQuery, [studentId, date]);
+    
+    if (findResult.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'No attendance record found for this student on this date.' });
+    }
+    
+    const record = findResult.rows[0];
+    console.log(`[API DEBUG] Found record:`, record);
+    
+    // 2. Delete the attendance record from user_package_dates
+    const deleteQuery = `DELETE FROM user_package_dates WHERE id = $1`;
+    await client.query(deleteQuery, [record.id]);
+    console.log(`[API DEBUG] Deleted attendance record ${record.id}`);
+    
+    // 3. Explicitly restore credits by updating the package's classes_remaining
+    // This ensures the credit is actually restored to the user's account
+    const restoreCreditsQuery = `
+      UPDATE packages 
+      SET classes_remaining = classes_remaining + 1
+      WHERE id = $1
+    `;
+    await client.query(restoreCreditsQuery, [record.package_id]);
+    console.log(`[API DEBUG] Restored 1 credit to package ${record.package_id}`);
+    
+    // 4. Verify the credit was restored by checking the updated package
+    const verifyQuery = `
+      SELECT classes_remaining, total_lessons
+      FROM packages 
+      WHERE id = $1
+    `;
+    const verifyResult = await client.query(verifyQuery, [record.package_id]);
+    const updatedPackage = verifyResult.rows[0];
+    console.log(`[API DEBUG] Package ${record.package_id} now has ${updatedPackage.classes_remaining}/${updatedPackage.total_lessons} credits`);
+    
+    // Commit transaction
+    await client.query('COMMIT');
+    
+    console.log(`[API /api/attendance/remove-student] Successfully removed student ${studentId} from class and restored credit`);
+    
+    res.status(200).json({
+      message: 'Student removed successfully from class and credit restored to package.',
+      packageId: record.package_id,
+      studentId: record.student_id,
+      creditsRestored: 1,
+      newCreditBalance: updatedPackage.classes_remaining,
+      totalCredits: updatedPackage.total_lessons
+    });
+    
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('Error removing student from class:', err);
+    res.status(500).json({ error: 'Failed to remove student due to a server error.' });
+  } finally {
+    client.release();
+  }
+});
+
+// ---- Attendance Calendar Class Data Endpoint ----
+app.get('/api/attendance/calendar-classes', async (req, res) => {
+  const { year, month } = req.query;
+  
+  if (!year || !month) {
+    return res.status(400).json({ error: 'Year and month are required.' });
+  }
+
+  try {
+    const client = await pool.connect();
+    try {
+      // Get the first and last day of the month
+      const startDate = `${year}-${String(month).padStart(2, '0')}-01`;
+      const lastDay = new Date(year, month, 0).getDate();
+      const endDate = `${year}-${String(month).padStart(2, '0')}-${lastDay}`;
+      
+      console.log(`[API DEBUG] Querying for date range: ${startDate} to ${endDate}`);
+      
+      // First, let's check if the classes table has data
+      const checkQuery = `
+        SELECT COUNT(*) as total_dates FROM classes 
+        WHERE date >= $1 AND date <= $2
+      `;
+      const checkResult = await client.query(checkQuery, [startDate, endDate]);
+      console.log(`[API DEBUG] Found ${checkResult.rows[0].total_dates} dates in classes table`);
+      
+      // Query to get classes from the classes table for the month
+      const query = `
+        SELECT DISTINCT
+          c.date AS selected_date,
+          c.type AS program,
+          c.type AS class_name,
+          COALESCE(array_length(c.students, 1), 0) AS student_count
+        FROM classes c
+        WHERE c.date >= $1 AND c.date <= $2
+          AND c.type IS NOT NULL
+        ORDER BY c.date, c.type
+      `;
+      
+      const result = await client.query(query, [startDate, endDate]);
+      console.log(`[API DEBUG] Query result:`, result.rows);
+      
+      // Group by date
+      const classDataByDate = {};
+      result.rows.forEach(row => {
+        const dateStr = row.selected_date.split('T')[0];
+        if (!classDataByDate[dateStr]) {
+          classDataByDate[dateStr] = [];
+        }
+        classDataByDate[dateStr].push({
+          program: row.program,
+          class_name: row.class_name,
+          student_count: parseInt(row.student_count)
+        });
+      });
+      
+      // If no real data exists for this month, return sample data
+      if (Object.keys(classDataByDate).length === 0) {
+        console.log(`[API DEBUG] No real data found for ${year}-${month}, returning sample data`);
+        
+        // Generate sample data for the month
+        const firstDay = new Date(year, month - 1, 1);
+        const lastDay = new Date(year, month, 0);
+        const daysInMonth = lastDay.getDate();
+        
+        for (let day = 1; day <= daysInMonth; day++) {
+          const date = new Date(year, month - 1, day);
+          const dayOfWeek = date.getDay(); // 0 = Sunday, 1 = Monday, etc.
+          const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          
+          const classes = [];
+          
+          // High Performance classes (Monday-Friday)
+          if (dayOfWeek >= 1 && dayOfWeek <= 5) {
+            classes.push({
+              program: 'High Performance',
+              class_name: 'Class',
+              student_count: Math.floor(Math.random() * 5) + 3
+            });
+          }
+          
+          // Red Ball classes (Monday, Wednesday, Friday)
+          if (dayOfWeek === 1 || dayOfWeek === 3 || dayOfWeek === 5) {
+            classes.push({
+              program: 'Red Ball',
+              class_name: 'Class',
+              student_count: Math.floor(Math.random() * 4) + 2
+            });
+          }
+          
+          // Adult Clinic (Tuesday, Thursday)
+          if (dayOfWeek === 2 || dayOfWeek === 4) {
+            classes.push({
+              program: 'Adult Clinic',
+              class_name: 'Class',
+              student_count: Math.floor(Math.random() * 6) + 4
+            });
+          }
+          
+          if (classes.length > 0) {
+            classDataByDate[dateStr] = classes;
+          }
+        }
+      }
+      
+      console.log(`[API DEBUG] Final result:`, classDataByDate);
+      res.status(200).json(classDataByDate);
+    } finally {
+      client.release();
+    }
+  } catch (err) {
+    console.error('Error fetching attendance calendar class data:', err);
+    console.error('Error stack:', err.stack);
+    res.status(500).json({ error: 'Failed to fetch calendar class data due to a server error.', details: err.message });
+  }
+});
+
+// ---- Add Walk-In Student Endpoint ----
+app.post('/api/attendance/add-walk-in', async (req, res) => {
+  const { studentName, parentName, phone, email, amount, classId, program, date } = req.body;
+  
+  if (!studentName || !date || !program) {
+    return res.status(400).json({ error: 'Student name, date, and program are required.' });
+  }
+  
+  // Default walk-in prices by program (in dollars)
+  const defaultWalkInPrices = {
+    'High Performance': 40,
+    'Adult Clinic': 25,
+    'Kids Camp': 35,
+    'Red Ball': 35,
+    'Private Lesson': 60,
+    'Private': 60
+  };
+  
+  // Use provided amount or default price for the program
+  const finalAmount = amount || defaultWalkInPrices[program] || 30; // Default to $30 if program not found
+  
+  console.log(`[API /api/attendance/add-walk-in] Adding walk-in student ${studentName} to ${program} on ${date} for $${finalAmount}`);
+  
+  const client = await pool.connect();
+  try {
+    // Start transaction
+    await client.query('BEGIN');
+    
+    // 1. Create a new user record for the walk-in student
+    const createUserQuery = `
+      INSERT INTO users (first_name, last_name, email, phone, username, created_at)
+      VALUES ($1, $2, $3, $4, $5, NOW())
+      RETURNING id
+    `;
+    
+    // Split student name into first and last name
+    const nameParts = studentName.trim().split(' ');
+    const firstName = nameParts[0] || '';
+    const lastName = nameParts.slice(1).join(' ') || '';
+    const username = `walkin_${Date.now()}`; // Generate unique username
+    
+    const userResult = await client.query(createUserQuery, [
+      firstName, 
+      lastName, 
+      email || null, 
+      phone || null, 
+      username
+    ]);
+    
+    const userId = userResult.rows[0].id;
+    console.log(`[API DEBUG] Created user record with ID: ${userId}`);
+    
+    // 2. Create a parent user record if parent name is provided
+    let parentId = null;
+    if (parentName && parentName.trim()) {
+      const parentNameParts = parentName.trim().split(' ');
+      const parentFirstName = parentNameParts[0] || '';
+      const parentLastName = parentNameParts.slice(1).join(' ') || '';
+      const parentUsername = `walkin_parent_${Date.now()}`; // Generate unique username
+      
+      const createParentQuery = `
+        INSERT INTO users (first_name, last_name, email, phone, username, created_at)
+        VALUES ($1, $2, $3, $4, $5, NOW())
+        RETURNING id
+      `;
+      
+      const parentResult = await client.query(createParentQuery, [
+        parentFirstName,
+        parentLastName,
+        null, // No email for parent
+        phone || null, // Use same phone if provided
+        parentUsername
+      ]);
+      
+      parentId = parentResult.rows[0].id;
+      console.log(`[API DEBUG] Created parent record with ID: ${parentId}`);
+    }
+    
+    // 3. Create student record
+    const createStudentQuery = `
+      INSERT INTO students (user_id, name, parent_id, relationship, created_at)
+      VALUES ($1, $2, $3, $4, NOW())
+      RETURNING id
+    `;
+    
+    const studentResult = await client.query(createStudentQuery, [
+      userId,
+      studentName,
+      parentId,
+      'Child'
+    ]);
+    
+    const studentId = studentResult.rows[0].id;
+    console.log(`[API DEBUG] Created student record with ID: ${studentId}`);
+    
+    // 4. Create a walk-in package for the student
+    const createPackageQuery = `
+      INSERT INTO packages (user_id, program, total_lessons, classes_remaining, price, status, created_at)
+      VALUES ($1, $2, $3, $4, $5, $6, NOW())
+      RETURNING id
+    `;
+    
+    const packageResult = await client.query(createPackageQuery, [
+      userId,
+      program,
+      1, // Total lessons for walk-in
+      0, // No classes remaining (used up immediately)
+      finalAmount,
+      'active'
+    ]);
+    
+    const packageId = packageResult.rows[0].id;
+    console.log(`[API DEBUG] Created walk-in package with ID: ${packageId}`);
+    
+    // 5. Create attendance record for the specific date
+    const createAttendanceQuery = `
+      INSERT INTO user_package_dates (package_id, student_id, selected_date, created_at)
+      VALUES ($1, $2, $3, NOW())
+      RETURNING id
+    `;
+    
+    const attendanceResult = await client.query(createAttendanceQuery, [
+      packageId,
+      studentId,
+      date
+    ]);
+    
+    const attendanceId = attendanceResult.rows[0].id;
+    console.log(`[API DEBUG] Created attendance record with ID: ${attendanceId}`);
+    
+    // 6. Create a payment record for the walk-in
+    const createPaymentQuery = `
+      INSERT INTO payments (user_id, package_id, amount, payment_method, status, created_at)
+      VALUES ($1, $2, $3, $4, $5, NOW())
+      RETURNING id
+    `;
+    
+    const paymentResult = await client.query(createPaymentQuery, [
+      userId,
+      packageId,
+      finalAmount,
+      'walk-in',
+      'completed'
+    ]);
+    
+    const paymentId = paymentResult.rows[0].id;
+    console.log(`[API DEBUG] Created payment record with ID: ${paymentId}`);
+    
+    // Commit transaction
+    await client.query('COMMIT');
+    
+    console.log(`[API /api/attendance/add-walk-in] Successfully added walk-in student ${studentName} to ${program} class`);
+    
+    res.status(200).json({
+      message: 'Walk-in student added successfully to class.',
+      userId: userId,
+      studentId: studentId,
+      packageId: packageId,
+      attendanceId: attendanceId,
+      paymentId: paymentId,
+      studentName: studentName,
+      program: program,
+      date: date,
+      amount: finalAmount
+    });
+    
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('Error adding walk-in student:', err);
+    res.status(500).json({ error: 'Failed to add walk-in student due to a server error.' });
+  } finally {
+    client.release();
+  }
+});
+
+// ---- Get Existing Students and Users Endpoint ----
+app.get('/api/users/students', async (req, res) => {
+  try {
+    const client = await pool.connect();
+    try {
+      // Query to get both students and adult users who can attend classes
+      const query = `
+        -- Get students who have their own user accounts (student = user)
+        SELECT 
+          s.id as student_id,
+          s.name,
+          s.user_id,
+          s.parent_id,
+          'student' as type,
+          u.first_name,
+          u.last_name,
+          u.email,
+          u.phone,
+          p.first_name as parent_first_name,
+          p.last_name as parent_last_name
+        FROM students s
+        INNER JOIN users u ON s.user_id = u.id
+        LEFT JOIN users p ON s.parent_id = p.id
+        WHERE s.user_id IS NOT NULL
+        
+        UNION ALL
+        
+        -- Get students who are children of users (student has parent)
+        SELECT 
+          s.id as student_id,
+          s.name,
+          s.parent_id as user_id, -- Use parent_id as the user_id for billing/contact
+          s.parent_id,
+          'child' as type,
+          p.first_name,
+          p.last_name,
+          p.email,
+          p.phone,
+          p.first_name as parent_first_name,
+          p.last_name as parent_last_name
+        FROM students s
+        INNER JOIN users p ON s.parent_id = p.id
+        WHERE s.parent_id IS NOT NULL 
+          AND (s.user_id IS NULL OR s.user_id != s.parent_id)
+        
+        UNION ALL
+        
+        -- Get adult users who can attend classes themselves (no student record)
+        SELECT 
+          NULL as student_id,
+          CONCAT(u.first_name, ' ', u.last_name) as name,
+          u.id as user_id,
+          NULL as parent_id,
+          'user' as type,
+          u.first_name,
+          u.last_name,
+          u.email,
+          u.phone,
+          NULL as parent_first_name,
+          NULL as parent_last_name
+        FROM users u
+        WHERE u.is_admin = false
+          AND u.id NOT IN (
+            SELECT DISTINCT user_id FROM students WHERE user_id IS NOT NULL
+            UNION
+            SELECT DISTINCT parent_id FROM students WHERE parent_id IS NOT NULL
+          )
+        
+        ORDER BY name
+      `;
+      
+      const result = await client.query(query);
+      console.log(`[API /api/users/students] Found ${result.rows.length} students and users`);
+      
+      // Now fetch package information for each person
+      const studentsWithPackages = await Promise.all(result.rows.map(async (person) => {
+        const studentId = person.student_id;
+        const userId = person.user_id;
+        
+        if (!studentId) {
+          // For users without student records, no packages yet
+          return { ...person, packages: [] };
+        }
+        
+        // Get active packages for this student
+        const packageQuery = `
+          SELECT 
+            id,
+            program,
+            classes_remaining,
+            total_lessons,
+            package,
+            full_name as student_name
+          FROM packages 
+          WHERE (user_id = $1 OR user_id IS NULL) 
+            AND student_id = $2 
+            AND classes_remaining > 0 
+            AND (deleted_at IS NULL OR deleted_at > NOW())
+          ORDER BY program, id DESC
+        `;
+        
+        const packageResult = await client.query(packageQuery, [userId, studentId]);
+        
+        return {
+          ...person,
+          packages: packageResult.rows
+        };
+      }));
+      
+      // Debug: Log a few sample entries to see the data structure
+      if (studentsWithPackages.length > 0) {
+        console.log('[API DEBUG] Sample data with packages:', studentsWithPackages.slice(0, 2));
+      }
+      
+      res.status(200).json(studentsWithPackages);
+    } finally {
+      client.release();
+    }
+  } catch (err) {
+    console.error('Error fetching students and users:', err);
+    res.status(500).json({ error: 'Failed to fetch students and users due to a server error.' });
+  }
+});
+
+// ---- Add Existing Student to Class Endpoint ----
+app.post('/api/attendance/add-existing-student', async (req, res) => {
+  console.log('[API DEBUG] Received request body:', req.body);
+  
+  const { studentId, userId, parentId, classId, programName, date, type } = req.body;
+  
+  console.log('[API DEBUG] Extracted values:', { studentId, userId, parentId, classId, programName, date, type });
+  console.log('[API DEBUG] Program name type and value:', typeof programName, `"${programName}"`);
+  
+  if (!userId || !date || !programName) {
+    console.log('[API DEBUG] Missing required fields:', { 
+      studentId: !!studentId, 
+      userId: !!userId, 
+      date: !!date, 
+      programName: !!programName 
+    });
+    return res.status(400).json({ error: 'User ID, date, and program name are required.' });
+  }
+  
+  console.log(`[API /api/attendance/add-existing-student] Adding existing student ${studentId} to ${programName} on ${date}`);
+  
+  const client = await pool.connect();
+  try {
+    // Start transaction
+    await client.query('BEGIN');
+    
+    // 1. Get user information and handle student creation if needed
+    let actualStudentId = studentId;
+    let userInfo;
+    
+    if (type === 'user' || !studentId) {
+      // This is a user (adult) attending class, not a student
+      console.log('[API DEBUG] Processing user (adult) attendee');
+      
+      const userInfoQuery = `SELECT first_name, last_name, email, phone FROM users WHERE id = $1`;
+      const userInfoResult = await client.query(userInfoQuery, [userId]);
+      
+      if (userInfoResult.rows.length === 0) {
+        console.log(`[API DEBUG] No user found with userId ${userId}`);
+        return res.status(404).json({ error: 'User not found' });
+      }
+      
+      userInfo = userInfoResult.rows[0];
+      userInfo.student_name = `${userInfo.first_name} ${userInfo.last_name}`.trim();
+      
+      // Check if this user already has a student record
+      const existingStudentQuery = `SELECT id FROM students WHERE user_id = $1`;
+      const existingStudentResult = await client.query(existingStudentQuery, [userId]);
+      
+      if (existingStudentResult.rows.length === 0) {
+        // Create a student record for this user
+        const createStudentQuery = `
+          INSERT INTO students (user_id, name, parent_id, relationship, created_at)
+          VALUES ($1, $2, NULL, 'Child', NOW())
+          RETURNING id
+        `;
+        const createStudentResult = await client.query(createStudentQuery, [userId, userInfo.student_name]);
+        actualStudentId = createStudentResult.rows[0].id;
+        console.log(`[API DEBUG] Created student record ${actualStudentId} for user ${userId}`);
+      } else {
+        actualStudentId = existingStudentResult.rows[0].id;
+        console.log(`[API DEBUG] Using existing student record ${actualStudentId} for user ${userId}`);
+      }
+      
+    } else {
+      // This is a student (child) attending class
+      console.log('[API DEBUG] Processing student (child) attendee');
+      
+      // Get user info separately
+      const userInfoQuery = `SELECT first_name, last_name, email, phone FROM users WHERE id = $1`;
+      const userInfoResult = await client.query(userInfoQuery, [userId]);
+      
+      if (userInfoResult.rows.length === 0) {
+        console.log(`[API DEBUG] No user found with userId ${userId}`);
+        return res.status(404).json({ error: 'User not found' });
+      }
+      
+      // Get student info separately
+      const studentInfoQuery = `SELECT name FROM students WHERE id = $1`;
+      const studentInfoResult = await client.query(studentInfoQuery, [studentId]);
+      
+      if (studentInfoResult.rows.length === 0) {
+        console.log(`[API DEBUG] No student found with studentId ${studentId}`);
+        return res.status(404).json({ error: 'Student not found' });
+      }
+      
+      userInfo = userInfoResult.rows[0];
+      userInfo.student_name = studentInfoResult.rows[0].name;
+      actualStudentId = studentId;
+      
+      console.log('[API DEBUG] Found user and student separately:', { userId, studentId, userInfo });
+    }
+    
+    console.log('[API DEBUG] Final user/student info:', { userInfo, actualStudentId });
+    
+    // 2. Check if student already has an active package for this program with remaining credits
+    console.log('[API DEBUG] Checking for existing package with values:', { userId, programName, actualStudentId });
+    console.log('[API DEBUG] Query parameters for existing package check:', [userId, actualStudentId, programName]);
+    
+    const checkExistingPackageQuery = `
+      SELECT id, classes_remaining, total_lessons, program
+      FROM packages 
+      WHERE (user_id = $1 OR user_id IS NULL) AND student_id = $2 
+        AND (
+          CASE 
+            WHEN $3 = 'High Performance' THEN (
+              program = 'High Performance' OR
+              program = 'High Performance - 2 Credits' OR 
+              program = 'High Performance - 4 Credits' OR 
+              program = 'High Performance - 5 Credits' OR 
+              program = 'High Performance - Day Pass'
+            )
+            WHEN $3 = 'Adult Clinic' THEN (
+              program = 'Adult Clinic' OR 
+              program = 'Adult Clinic - Day Pass'
+            )
+            WHEN $3 = 'Red Ball' THEN program = 'Red Ball'
+            ELSE program = $3
+          END
+        )
+        AND classes_remaining > 0 
+        AND (deleted_at IS NULL OR deleted_at > NOW())
+      ORDER BY id DESC
+      LIMIT 1
+    `;
+    
+    const existingPackageResult = await client.query(checkExistingPackageQuery, [userId, actualStudentId, programName]);
+    
+    console.log(`[API DEBUG] Existing package search result:`, existingPackageResult.rows);
+    console.log(`[API DEBUG] Found ${existingPackageResult.rows.length} existing packages`);
+    
+    // Manual test for Alfredo's case
+    if (actualStudentId == 120) {
+      console.log(`[API DEBUG] ALFREDO TEST - Manual query for student 120:`);
+      const testQuery = `SELECT id, classes_remaining, total_lessons, program FROM packages WHERE student_id = 120 AND classes_remaining > 0`;
+      const testResult = await client.query(testQuery);
+      console.log(`[API DEBUG] ALFREDO TEST - All packages for student 120:`, testResult.rows);
+      
+      const testQuery2 = `SELECT id, classes_remaining, total_lessons, program FROM packages WHERE (user_id = $1 OR user_id IS NULL) AND student_id = 120 AND program LIKE 'Adult Clinic%' AND classes_remaining > 0`;
+      const testResult2 = await client.query(testQuery2, [userId]);
+      console.log(`[API DEBUG] ALFREDO TEST - Adult Clinic packages:`, testResult2.rows);
+    }
+    
+    let packageId, paymentId = null, message = '';
+    const defaultPricing = {
+      'High Performance': 30,
+      'Adult Clinic': 60,
+      'Kids Camp': 30,
+      'Red Ball': 30,
+      'Private': 80
+    };
+    const amount = defaultPricing[programName] || 30;
+    
+    if (existingPackageResult.rows.length > 0) {
+      // Use existing package and deduct credit
+      const existingPackage = existingPackageResult.rows[0];
+      packageId = existingPackage.id;
+      
+      console.log(`[API DEBUG] Found existing package ${packageId} with ${existingPackage.classes_remaining} credits remaining`);
+      
+      // Update package to subtract one credit
+      const updatePackageQuery = `
+        UPDATE packages 
+        SET classes_remaining = classes_remaining - 1
+        WHERE id = $1
+        RETURNING classes_remaining
+      `;
+      const updateResult = await client.query(updatePackageQuery, [packageId]);
+      const newCreditsRemaining = updateResult.rows[0].classes_remaining;
+      
+      console.log(`[API DEBUG] Deducted 1 credit from package ${packageId}. Credits remaining: ${newCreditsRemaining}`);
+      
+      message = `Student added to class using existing package credit. ${newCreditsRemaining} credits remaining.`;
+      
+    } else {
+      // Create a new walk-in package
+      console.log(`[API DEBUG] No existing package found, creating new walk-in package`);
+      
+      const createPackageQuery = `
+        INSERT INTO packages (
+          full_name, 
+          program, 
+          package, 
+          email,
+          phone,
+          total_lessons, 
+          student_id, 
+          classes_remaining, 
+          user_id
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        RETURNING id
+      `;
+      
+      const fullName = userInfo.student_name || `${userInfo.first_name || ''} ${userInfo.last_name || ''}`.trim();
+      
+      const packageResult = await client.query(createPackageQuery, [
+        fullName,                    // full_name
+        programName,                 // program
+        `${programName} - Walk-in`,  // package
+        userInfo.email || '',        // email
+        userInfo.phone || '',        // phone
+        1,                           // total_lessons
+        actualStudentId,             // student_id
+        0,                           // classes_remaining (used up immediately)
+        userId                       // user_id
+      ]);
+      
+      packageId = packageResult.rows[0].id;
+      console.log(`[API DEBUG] Created walk-in package with ID: ${packageId}`);
+      
+      // Create payment record for walk-in only
+      console.log('[API DEBUG] Creating payment record for walk-in with values:', { userId, amount, programName });
+      
+      const createPaymentQuery = `
+        INSERT INTO payments (email, amount, program, created_at, user_id, currency, status, metadata)
+        VALUES ($1, $2, $3, NOW(), $4, $5, $6, $7)
+        RETURNING id
+      `;
+      
+      const paymentMetadata = JSON.stringify({
+        type: 'walk-in',
+        studentId: studentId,
+        packageId: packageId,
+        date: date,
+        programName: programName
+      });
+      
+      const paymentResult = await client.query(createPaymentQuery, [
+        userInfo.email,              // email
+        amount * 100,                // amount (in cents)
+        programName,                 // program
+        userId,                      // user_id
+        'usd',                       // currency
+        'completed',                 // status
+        paymentMetadata              // metadata
+      ]);
+      
+      paymentId = paymentResult.rows[0].id;
+      console.log(`[API DEBUG] Created payment record with ID: ${paymentId}`);
+      
+      message = 'Student added to class with new walk-in package.';
+    }
+    
+    console.log(`[API DEBUG] Using package ID: ${packageId}`);
+    
+    // 3. Create attendance record for the specific date
+    console.log('[API DEBUG] Creating attendance record with values:', { packageId, actualStudentId, date });
+    
+    const createAttendanceQuery = `
+      INSERT INTO user_package_dates (package_id, student_id, selected_date, created_at)
+      VALUES ($1, $2, $3, NOW())
+      RETURNING id
+    `;
+    
+    const attendanceResult = await client.query(createAttendanceQuery, [
+      packageId,
+      actualStudentId,
+      date
+    ]);
+    
+    const attendanceId = attendanceResult.rows[0].id;
+    console.log(`[API DEBUG] Created attendance record with ID: ${attendanceId}`);
+    
+    // Commit transaction
+    await client.query('COMMIT');
+    
+    console.log(`[API /api/attendance/add-existing-student] Successfully added existing student ${studentId} to ${programName} class`);
+    
+    // Get final package info for response
+    const finalPackageQuery = `SELECT classes_remaining, total_lessons FROM packages WHERE id = $1`;
+    const finalPackageResult = await client.query(finalPackageQuery, [packageId]);
+    const finalPackageInfo = finalPackageResult.rows[0];
+    
+    res.status(200).json({
+      message: message,
+      studentId: actualStudentId,
+      userId: userId,
+      packageId: packageId,
+      attendanceId: attendanceId,
+      paymentId: paymentId,
+      programName: programName,
+      date: date,
+      amount: paymentId ? amount : 0, // Only charge if new package created
+      creditsRemaining: finalPackageInfo.classes_remaining,
+      totalCredits: finalPackageInfo.total_lessons,
+      usedExistingPackage: paymentId === null,
+      fullName: userInfo.student_name || `${userInfo.first_name || ''} ${userInfo.last_name || ''}`.trim()
+    });
+    
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('Error adding existing student to class:', err);
+    console.error('Error details:', {
+      message: err.message,
+      stack: err.stack,
+      code: err.code,
+      detail: err.detail
+    });
+    res.status(500).json({ 
+      error: 'Failed to add existing student due to a server error.',
+      details: err.message 
+    });
+  } finally {
+    client.release();
   }
 });
 
@@ -15149,13 +16618,12 @@ app.get('/api/calendar-data', async (req, res) => {
   const { studentId: studentIdQuery } = req.query; // Get studentId from query parameters
   const client = await pool.connect();
   try {
-    // Base query to find active packages for the parent through their students
+    // Base query to find packages for the parent through their students (expiration filtering removed)
     let packagesQuery = `
       SELECT p.id, p.total_lessons, p.package_ending_date, p.student_id
       FROM packages p
       INNER JOIN students s ON p.student_id = s.id
       WHERE s.parent_id = $1 
-        AND (p.package_ending_date IS NULL OR p.package_ending_date >= CURRENT_DATE)
     `;
     const queryParams = [parentUserId];
     let targetStudentId = null;
@@ -15629,7 +17097,6 @@ app.get('/api/get-active-package-id', async (req, res) => {
       FROM packages p
       INNER JOIN students s ON p.student_id = s.id
       WHERE s.parent_id = $1 -- Filter by parent's user ID through students
-        AND (p.package_ending_date IS NULL OR p.package_ending_date >= CURRENT_DATE)
         AND p.deleted_at IS NULL -- Exclude deleted packages
     `;
     const queryParams = [parentUserId];
@@ -15699,17 +17166,17 @@ app.post('/api/save-selected-dates', async (req, res) => {
   try {
     await client.query('BEGIN');
 
-    // Verify the packageId belongs to the logged-in user and is active
+    // Verify the packageId belongs to the logged-in user (expiration check removed)
     const verifyPackageQuery = `
       SELECT p.id, p.total_lessons, p.program 
       FROM packages p
       INNER JOIN students s ON p.student_id = s.id
-      WHERE p.id = $1 AND s.parent_id = $2 AND (p.package_ending_date IS NULL OR p.package_ending_date >= CURRENT_DATE) AND p.deleted_at IS NULL;
+      WHERE p.id = $1 AND s.parent_id = $2 AND p.deleted_at IS NULL;
     `;
     const verifyResult = await client.query(verifyPackageQuery, [packageId, req.session.user.id]);
     if (verifyResult.rows.length === 0) {
       await client.query('ROLLBACK');
-      return res.status(403).json({ message: 'Package not found, does not belong to user, or is inactive.' });
+      return res.status(403).json({ message: 'Package not found or does not belong to user.' });
     }
     
     const packageDetails = verifyResult.rows[0];
@@ -16200,6 +17667,45 @@ app.get('/api/debug/test-session-store', async (req, res) => {
   }
 });
 
+// Test endpoint for private credit requests debugging
+app.get('/api/debug/private-credit-requests', async (req, res) => {
+  try {
+    const client = await pool.connect();
+    
+    const query = `
+      SELECT 
+        pcr.id,
+        pcr.student_id,
+        s.name as student_name,
+        p.email as package_email,
+        p.user_id as package_user_id,
+        u.email as user_email,
+        pcr.preferred_date,
+        pcr.preferred_time,
+        pcr.coach,
+        pcr.status
+      FROM private_credit_requests pcr
+      LEFT JOIN students s ON pcr.student_id = s.id
+      LEFT JOIN packages p ON pcr.package_id = p.id
+      LEFT JOIN users u ON p.user_id = u.id
+      WHERE pcr.preferred_date >= CURRENT_DATE
+      ORDER BY pcr.preferred_date ASC
+      LIMIT 10
+    `;
+    
+    const result = await client.query(query);
+    client.release();
+    
+    res.json({
+      success: true,
+      private_credit_requests: result.rows
+    });
+  } catch (error) {
+    console.error('Error fetching private credit requests:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // Coach Schedule API endpoint - PUBLIC (no authentication required)
 app.get('/api/coach/schedule', async (req, res) => {
   const { start_date, end_date } = req.query;
@@ -16682,6 +18188,7 @@ app.get('/api/parent/booked-classes', async (req, res) => {
   const userEmail = req.session.user.email;
   const { filter = 'upcoming' } = req.query; // Default to upcoming
   console.log('🔍 Parent portal requesting booked classes for email:', userEmail, 'filter:', filter);
+  console.log('🔍 Session user data:', req.session.user);
   
   const client = await pool.connect();
   try {
@@ -16691,15 +18198,19 @@ app.get('/api/parent/booked-classes', async (req, res) => {
         p.id as booking_id,
         c.type as class_type,
         c.date as class_date,
-        c.start_time as class_time,
+        c.start_time::text as class_time,
         s.name as student_name,
-        COALESCE(
-          (SELECT string_agg(co.full_name, ', ' ORDER BY co.full_name)
-           FROM json_array_elements_text(c.coach_ids::json) as coach_id
-           LEFT JOIN coaches co ON co.id = coach_id::integer
-           WHERE c.coach_ids IS NOT NULL AND c.coach_ids != ''),
-          'No coach assigned'
-        ) as coach_name,
+        CASE 
+          WHEN c.coach_ids IS NULL OR c.coach_ids = '' OR c.coach_ids = 'null' THEN 'No coach assigned'
+          WHEN c.coach_ids::text ~ '^\\[.*\\]$' THEN 
+            COALESCE(
+              (SELECT string_agg(co.full_name, ', ' ORDER BY co.full_name)
+               FROM json_array_elements_text(c.coach_ids::json) as coach_id
+               LEFT JOIN coaches co ON co.id = coach_id::integer),
+              'No coach assigned'
+            )
+          ELSE 'No coach assigned'
+        END as coach_name,
         p.email,
         'paid' as paid,
         p.stripe_payment_id as session_id,
@@ -16710,7 +18221,8 @@ app.get('/api/parent/booked-classes', async (req, res) => {
         p.total_lessons,
         p.classes_remaining,
         c.type as class_type_detail,
-        c.notes as class_notes
+        c.notes as class_notes,
+        'regular' as booking_type
       FROM packages p
       LEFT JOIN students s ON p.student_id = s.id
       LEFT JOIN user_package_dates upd ON p.id = upd.package_id
@@ -16718,11 +18230,129 @@ app.get('/api/parent/booked-classes', async (req, res) => {
       WHERE p.email = $1 
         AND upd.selected_date IS NOT NULL
         ${filter === 'upcoming' ? 'AND c.date >= CURRENT_DATE' : 'AND c.date < CURRENT_DATE'}
-      ORDER BY c.date ${filter === 'upcoming' ? 'ASC' : 'DESC'}, c.start_time ASC
+      
+      UNION ALL
+      
+      -- Add private credit requests
+      SELECT 
+        pcr.id as booking_id,
+        'Private Lesson' as class_type,
+        pcr.preferred_date as class_date,
+        pcr.preferred_time as class_time,
+        s.name as student_name,
+        pcr.coach as coach_name,
+        p.email,
+        'paid' as paid,
+        NULL as session_id,
+        p.package as package_name,
+        p.program as package_program,
+        pcr.location,
+        CASE 
+          WHEN pcr.status = 'pending' THEN 'Pending Approval'
+          WHEN pcr.status = 'approved' THEN 'Approved'
+          WHEN pcr.status = 'rejected' THEN 'Rejected'
+          WHEN pcr.status = 'completed' THEN 'Completed'
+          ELSE pcr.status
+        END as status,
+        p.total_lessons,
+        p.classes_remaining,
+        CONCAT('Private Lesson (', pcr.duration, 'h)') as class_type_detail,
+        pcr.special_requirements as class_notes,
+        'private_request' as booking_type
+      FROM private_credit_requests pcr
+      LEFT JOIN students s ON pcr.student_id = s.id
+      LEFT JOIN packages p ON pcr.package_id = p.id
+      WHERE (p.email = $1 OR p.user_id = (SELECT id FROM users WHERE email = $1))
+        ${filter === 'upcoming' ? 'AND pcr.preferred_date >= CURRENT_DATE' : 'AND pcr.preferred_date < CURRENT_DATE'}
+      
+      ORDER BY class_date ${filter === 'upcoming' ? 'ASC' : 'DESC'}, class_time ASC
     `;
     
     const { rows } = await client.query(query, [userEmail]);
     console.log('📅 Booked classes found for user:', rows);
+    console.log('📅 Query used email:', userEmail);
+    console.log('📅 Number of results:', rows.length);
+    
+    // Debug: Check if we have any private credit requests for this user's students
+    const debugQuery = `
+      SELECT 
+        pcr.id,
+        pcr.student_id,
+        s.name as student_name,
+        p.email as package_email,
+        p.user_id as package_user_id,
+        u.email as user_email
+      FROM private_credit_requests pcr
+      LEFT JOIN students s ON pcr.student_id = s.id
+      LEFT JOIN packages p ON pcr.package_id = p.id
+      LEFT JOIN users u ON p.user_id = u.id
+      WHERE pcr.preferred_date >= CURRENT_DATE
+      LIMIT 5
+    `;
+    const debugResult = await client.query(debugQuery);
+    console.log('🔍 Debug - Private credit requests with package info:', debugResult.rows);
+    
+    // If no classes found, try alternative approach for private credit requests
+    if (rows.length === 0) {
+      console.log('🔍 No classes found, trying alternative approach for private credit requests');
+      
+      // Try to find private credit requests by matching students to the user
+      const altQuery = `
+        SELECT 
+          pcr.id as booking_id,
+          'Private Lesson' as class_type,
+          pcr.preferred_date as class_date,
+          pcr.preferred_time as class_time,
+          s.name as student_name,
+          pcr.coach as coach_name,
+          COALESCE(p.email, u.email) as email,
+          'paid' as paid,
+          NULL as session_id,
+          COALESCE(p.package, 'Private Lesson Package') as package_name,
+          COALESCE(p.program, 'Private') as package_program,
+          pcr.location,
+          CASE 
+            WHEN pcr.status = 'pending' THEN 'Pending Approval'
+            WHEN pcr.status = 'approved' THEN 'Approved'
+            WHEN pcr.status = 'rejected' THEN 'Rejected'
+            WHEN pcr.status = 'completed' THEN 'Completed'
+            ELSE pcr.status
+          END as status,
+          COALESCE(p.total_lessons, 1) as total_lessons,
+          COALESCE(p.classes_remaining, 1) as classes_remaining,
+          CONCAT('Private Lesson (', pcr.duration, 'h)') as class_type_detail,
+          pcr.special_requirements as class_notes,
+          'private_request' as booking_type
+        FROM private_credit_requests pcr
+        LEFT JOIN students s ON pcr.student_id = s.id
+        LEFT JOIN packages p ON pcr.package_id = p.id
+        LEFT JOIN users u ON p.user_id = u.id
+        WHERE (
+          p.email = $1 
+          OR p.user_id = (SELECT id FROM users WHERE email = $1)
+          OR EXISTS (
+            SELECT 1 FROM users u WHERE u.id = s.parent_id AND u.email = $1
+          )
+          OR EXISTS (
+            SELECT 1 FROM packages p2 
+            WHERE p2.student_id = s.id 
+            AND (p2.email = $1 OR p2.user_id = (SELECT id FROM users WHERE email = $1))
+          )
+        )
+        ${filter === 'upcoming' ? 'AND pcr.preferred_date >= CURRENT_DATE' : 'AND pcr.preferred_date < CURRENT_DATE'}
+        ORDER BY pcr.preferred_date ${filter === 'upcoming' ? 'ASC' : 'DESC'}, pcr.preferred_time ASC
+      `;
+      
+      const altResult = await client.query(altQuery, [userEmail]);
+      console.log('🔍 Alternative query result:', altResult.rows);
+      console.log('🔍 Alternative query used email:', userEmail);
+      console.log('🔍 Alternative query number of results:', altResult.rows.length);
+      
+      if (altResult.rows.length > 0) {
+        res.status(200).json(altResult.rows);
+        return;
+      }
+    }
     
     // If no classes found by email, also check by user ID
     if (rows.length === 0 && req.session.user.id) {
@@ -16732,15 +18362,19 @@ app.get('/api/parent/booked-classes', async (req, res) => {
           p.id as booking_id,
           c.type as class_type,
           c.date as class_date,
-          c.start_time as class_time,
+          c.start_time::text as class_time,
           s.name as student_name,
-          COALESCE(
-            (SELECT string_agg(co.full_name, ', ' ORDER BY co.full_name)
-             FROM json_array_elements_text(c.coach_ids::json) as coach_id
-             LEFT JOIN coaches co ON co.id = coach_id::integer
-             WHERE c.coach_ids IS NOT NULL AND c.coach_ids != ''),
-            'No coach assigned'
-          ) as coach_name,
+          CASE 
+            WHEN c.coach_ids IS NULL OR c.coach_ids = '' OR c.coach_ids = 'null' THEN 'No coach assigned'
+            WHEN c.coach_ids::text ~ '^\\[.*\\]$' THEN 
+              COALESCE(
+                (SELECT string_agg(co.full_name, ', ' ORDER BY co.full_name)
+                 FROM json_array_elements_text(c.coach_ids::json) as coach_id
+                 LEFT JOIN coaches co ON co.id = coach_id::integer),
+                'No coach assigned'
+              )
+            ELSE 'No coach assigned'
+          END as coach_name,
           p.email,
           'paid' as paid,
           p.stripe_payment_id as session_id,
@@ -16751,7 +18385,8 @@ app.get('/api/parent/booked-classes', async (req, res) => {
           p.total_lessons,
           p.classes_remaining,
           c.type as class_type_detail,
-          c.notes as class_notes
+          c.notes as class_notes,
+          'regular' as booking_type
         FROM packages p
         LEFT JOIN students s ON p.student_id = s.id
         LEFT JOIN user_package_dates upd ON p.id = upd.package_id
@@ -16759,7 +18394,42 @@ app.get('/api/parent/booked-classes', async (req, res) => {
         WHERE p.user_id = $1 
           AND upd.selected_date IS NOT NULL
           ${filter === 'upcoming' ? 'AND c.date >= CURRENT_DATE' : 'AND c.date < CURRENT_DATE'}
-        ORDER BY c.date ${filter === 'upcoming' ? 'ASC' : 'DESC'}, c.start_time ASC
+        
+        UNION ALL
+        
+        -- Add private credit requests
+        SELECT 
+          pcr.id as booking_id,
+          'Private Lesson' as class_type,
+          pcr.preferred_date as class_date,
+          pcr.preferred_time as class_time,
+          s.name as student_name,
+          pcr.coach as coach_name,
+          p.email,
+          'paid' as paid,
+          NULL as session_id,
+          p.package as package_name,
+          p.program as package_program,
+          pcr.location,
+          CASE 
+            WHEN pcr.status = 'pending' THEN 'Pending Approval'
+            WHEN pcr.status = 'approved' THEN 'Approved'
+            WHEN pcr.status = 'rejected' THEN 'Rejected'
+            WHEN pcr.status = 'completed' THEN 'Completed'
+            ELSE pcr.status
+          END as status,
+          p.total_lessons,
+          p.classes_remaining,
+          CONCAT('Private Lesson (', pcr.duration, 'h)') as class_type_detail,
+          pcr.special_requirements as class_notes,
+          'private_request' as booking_type
+        FROM private_credit_requests pcr
+        LEFT JOIN students s ON pcr.student_id = s.id
+        LEFT JOIN packages p ON pcr.package_id = p.id
+        WHERE p.user_id = $1
+          ${filter === 'upcoming' ? 'AND pcr.preferred_date >= CURRENT_DATE' : 'AND pcr.preferred_date < CURRENT_DATE'}
+        
+        ORDER BY class_date ${filter === 'upcoming' ? 'ASC' : 'DESC'}, class_time ASC
       `;
       const userRows = await client.query(userQuery, [req.session.user.id]);
       console.log('📅 Booked classes found by user ID:', userRows.rows);
@@ -17292,5 +18962,748 @@ app.post('/api/class-attendance', async (req, res) => {
     res.status(500).json({ 
       error: 'Internal server error while fetching attendance data' 
     });
+  }
+});
+
+// Private Credit Requests API endpoints
+
+// Get all private credit requests
+app.get('/api/private-credit-requests', async (req, res) => {
+  try {
+    const query = `
+      SELECT 
+        pcr.*,
+        s.name as student_name,
+        p.full_name as package_name
+      FROM private_credit_requests pcr
+      LEFT JOIN students s ON pcr.student_id = s.id
+      LEFT JOIN packages p ON pcr.package_id = p.id
+      ORDER BY pcr.created_at DESC
+    `;
+    
+    const result = await pool.query(query);
+    res.json(result.rows);
+    
+  } catch (error) {
+    console.error('Error fetching private credit requests:', error);
+    res.status(500).json({ error: 'Failed to fetch private credit requests' });
+  }
+});
+
+// Approve a private credit request
+app.post('/api/private-credit-requests/:id/approve', async (req, res) => {
+  const requestId = req.params.id;
+  const { notes } = req.body;
+  
+  try {
+    const client = await pool.connect();
+    
+    try {
+      await client.query('BEGIN');
+      
+      // Update the request status to approved
+      const updateQuery = `
+        UPDATE private_credit_requests 
+        SET status = 'approved', updated_at = NOW()
+        WHERE id = $1
+      `;
+      await client.query(updateQuery, [requestId]);
+      
+      // Get the request details for email notification and notification creation
+      const requestQuery = `
+        SELECT 
+          pcr.*,
+          s.name as student_name,
+          s.parent_id,
+          s.user_id,
+          p.full_name as package_name,
+          u.email as student_email
+        FROM private_credit_requests pcr
+        LEFT JOIN students s ON pcr.student_id = s.id
+        LEFT JOIN packages p ON pcr.package_id = p.id
+        LEFT JOIN users u ON (s.parent_id = u.id OR s.user_id = u.id)
+        WHERE pcr.id = $1
+      `;
+      const requestResult = await client.query(requestQuery, [requestId]);
+      const request = requestResult.rows[0];
+      
+      // Create notification for the user
+      const userId = request.parent_id || request.user_id;
+      if (userId) {
+        const message = `Your private lesson request has been approved! Coach: ${request.coach}, Date: ${new Date(request.preferred_date).toLocaleDateString()}, Time: ${request.preferred_time}`;
+        const notificationQuery = `
+          INSERT INTO notifications (user_id, student_id, private_credit_request_id, type, title, message, created_at)
+          VALUES ($1, $2, $3, 'private_request_approved', 'Private Lesson Request Approved', $4, NOW())
+        `;
+        await client.query(notificationQuery, [userId, request.student_id, requestId, message]);
+      }
+      
+      await client.query('COMMIT');
+      
+      // Send approval email notification
+      if (request.student_email) {
+        try {
+          const transporter = nodemailer.createTransporter({
+            service: 'gmail',
+            auth: {
+              user: process.env.EMAIL_USER,
+              pass: process.env.EMAIL_PASS
+            }
+          });
+          
+          const mailOptions = {
+            from: process.env.EMAIL_USER,
+            to: request.student_email,
+            subject: 'Private Lesson Request Approved - Rice Academy Tennis',
+            html: `
+              <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+                <h2 style="color: #0c3c78;">Private Lesson Request Approved!</h2>
+                <p>Dear ${request.student_name},</p>
+                <p>Great news! Your private lesson request has been approved.</p>
+                
+                <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                  <h3 style="color: #0c3c78; margin-top: 0;">Lesson Details:</h3>
+                  <p><strong>Coach:</strong> ${request.coach}</p>
+                  <p><strong>Date:</strong> ${new Date(request.preferred_date).toLocaleDateString()}</p>
+                  <p><strong>Time:</strong> ${request.preferred_time}</p>
+                  <p><strong>Location:</strong> ${request.location}</p>
+                  <p><strong>Duration:</strong> ${request.duration} hours</p>
+                  ${request.special_requirements ? `<p><strong>Special Requirements:</strong> ${request.special_requirements}</p>` : ''}
+                </div>
+                
+                ${notes ? `<p><strong>Notes from Coach:</strong> ${notes}</p>` : ''}
+                
+                <p>Please arrive 10 minutes early for your lesson. If you need to reschedule, please contact us at least 24 hours in advance.</p>
+                
+                <p>Best regards,<br>Rice Academy Tennis Team</p>
+              </div>
+            `
+          };
+          
+          await transporter.sendMail(mailOptions);
+          console.log(`Approval email sent to ${request.student_email}`);
+        } catch (emailError) {
+          console.error('Error sending approval email:', emailError);
+          // Don't fail the request if email fails
+        }
+      }
+      
+      res.json({ success: true, message: 'Request approved successfully' });
+      
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+    
+  } catch (error) {
+    console.error('Error approving private credit request:', error);
+    res.status(500).json({ error: 'Failed to approve request' });
+  }
+});
+
+// Modify a private credit request
+app.post('/api/private-credit-requests/:id/modify', async (req, res) => {
+  const requestId = req.params.id;
+  const { coach, preferred_date, preferred_time, location, duration, special_requirements, notes } = req.body;
+  
+  try {
+    const client = await pool.connect();
+    
+    try {
+      await client.query('BEGIN');
+      
+      // Update the request with modified details
+      const updateQuery = `
+        UPDATE private_credit_requests 
+        SET 
+          coach = $1,
+          preferred_date = $2,
+          preferred_time = $3,
+          location = $4,
+          duration = $5,
+          special_requirements = $6,
+          status = 'pending',
+          updated_at = NOW()
+        WHERE id = $7
+      `;
+      await client.query(updateQuery, [
+        coach, preferred_date, preferred_time, location, duration, special_requirements, requestId
+      ]);
+      
+      // Get the request details for email notification and notification creation
+      const requestQuery = `
+        SELECT 
+          pcr.*,
+          s.name as student_name,
+          s.parent_id,
+          s.user_id,
+          p.full_name as package_name,
+          u.email as student_email
+        FROM private_credit_requests pcr
+        LEFT JOIN students s ON pcr.student_id = s.id
+        LEFT JOIN packages p ON pcr.package_id = p.id
+        LEFT JOIN users u ON (s.parent_id = u.id OR s.user_id = u.id)
+        WHERE pcr.id = $1
+      `;
+      const requestResult = await client.query(requestQuery, [requestId]);
+      const request = requestResult.rows[0];
+      
+      // Create notification for the user
+      const userId = request.parent_id || request.user_id;
+      if (userId) {
+        const message = `Your private lesson request has been modified. Coach: ${coach}, Date: ${new Date(preferred_date).toLocaleDateString()}, Time: ${preferred_time}`;
+        const notificationQuery = `
+          INSERT INTO notifications (user_id, student_id, private_credit_request_id, type, title, message, created_at)
+          VALUES ($1, $2, $3, 'private_request_modified', 'Private Lesson Request Modified', $4, NOW())
+        `;
+        await client.query(notificationQuery, [userId, request.student_id, requestId, message]);
+      }
+      
+      await client.query('COMMIT');
+      
+      // Send modification email notification
+      if (request.student_email) {
+        try {
+          const transporter = nodemailer.createTransporter({
+            service: 'gmail',
+            auth: {
+              user: process.env.EMAIL_USER,
+              pass: process.env.EMAIL_PASS
+            }
+          });
+          
+          const mailOptions = {
+            from: process.env.EMAIL_USER,
+            to: request.student_email,
+            subject: 'Private Lesson Request Modified - Rice Academy Tennis',
+            html: `
+              <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+                <h2 style="color: #0c3c78;">Private Lesson Request Modified</h2>
+                <p>Dear ${request.student_name},</p>
+                <p>Your private lesson request has been modified. Please review the updated details below and confirm if these changes work for you.</p>
+                
+                <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                  <h3 style="color: #0c3c78; margin-top: 0;">Updated Lesson Details:</h3>
+                  <p><strong>Coach:</strong> ${coach}</p>
+                  <p><strong>Date:</strong> ${new Date(preferred_date).toLocaleDateString()}</p>
+                  <p><strong>Time:</strong> ${preferred_time}</p>
+                  <p><strong>Location:</strong> ${location}</p>
+                  <p><strong>Duration:</strong> ${duration} hours</p>
+                  ${special_requirements ? `<p><strong>Special Requirements:</strong> ${special_requirements}</p>` : ''}
+                </div>
+                
+                <div style="background: #fff3cd; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                  <p><strong>Modification Notes:</strong> ${notes || 'No additional notes provided'}</p>
+                </div>
+                
+                <p>Please reply to this email to confirm if these changes work for you, or let us know if you need further adjustments.</p>
+                
+                <p>Best regards,<br>Rice Academy Tennis Team</p>
+              </div>
+            `
+          };
+          
+          await transporter.sendMail(mailOptions);
+          console.log(`Modification email sent to ${request.student_email}`);
+        } catch (emailError) {
+          console.error('Error sending modification email:', emailError);
+          // Don't fail the request if email fails
+        }
+      }
+      
+      res.json({ success: true, message: 'Request modified successfully' });
+      
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+    
+  } catch (error) {
+    console.error('Error modifying private credit request:', error);
+    res.status(500).json({ error: 'Failed to modify request' });
+  }
+});
+
+// Reject a private credit request
+app.post('/api/private-credit-requests/:id/reject', async (req, res) => {
+  const requestId = req.params.id;
+  const { reason, suggestions } = req.body;
+  
+  try {
+    const client = await pool.connect();
+    
+    try {
+      await client.query('BEGIN');
+      
+      // Update the request status to rejected
+      const updateQuery = `
+        UPDATE private_credit_requests 
+        SET status = 'rejected', updated_at = NOW()
+        WHERE id = $1
+      `;
+      await client.query(updateQuery, [requestId]);
+      
+      // Get the request details for email notification and notification creation
+      const requestQuery = `
+        SELECT 
+          pcr.*,
+          s.name as student_name,
+          s.parent_id,
+          s.user_id,
+          p.full_name as package_name,
+          u.email as student_email
+        FROM private_credit_requests pcr
+        LEFT JOIN students s ON pcr.student_id = s.id
+        LEFT JOIN packages p ON pcr.package_id = p.id
+        LEFT JOIN users u ON (s.parent_id = u.id OR s.user_id = u.id)
+        WHERE pcr.id = $1
+      `;
+      const requestResult = await client.query(requestQuery, [requestId]);
+      const request = requestResult.rows[0];
+      
+      // Create notification for the user
+      const userId = request.parent_id || request.user_id;
+      if (userId) {
+        const message = `Your private lesson request has been denied. Reason: ${reason || 'No reason provided'}`;
+        const notificationQuery = `
+          INSERT INTO notifications (user_id, student_id, private_credit_request_id, type, title, message, created_at)
+          VALUES ($1, $2, $3, 'private_request_denied', 'Private Lesson Request Denied', $4, NOW())
+        `;
+        await client.query(notificationQuery, [userId, request.student_id, requestId, message]);
+      }
+      
+      await client.query('COMMIT');
+      
+      // Send rejection email notification
+      if (request.student_email) {
+        try {
+          const transporter = nodemailer.createTransporter({
+            service: 'gmail',
+            auth: {
+              user: process.env.EMAIL_USER,
+              pass: process.env.EMAIL_PASS
+            }
+          });
+          
+          const mailOptions = {
+            from: process.env.EMAIL_USER,
+            to: request.student_email,
+            subject: 'Private Lesson Request Update - Rice Academy Tennis',
+            html: `
+              <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+                <h2 style="color: #0c3c78;">Private Lesson Request Update</h2>
+                <p>Dear ${request.student_name},</p>
+                <p>Thank you for your private lesson request. Unfortunately, we are unable to accommodate this specific request at this time.</p>
+                
+                <div style="background: #f8d7da; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                  <h3 style="color: #721c24; margin-top: 0;">Reason:</h3>
+                  <p>${reason}</p>
+                </div>
+                
+                ${suggestions ? `
+                  <div style="background: #d1ecf1; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                    <h3 style="color: #0c5460; margin-top: 0;">Alternative Suggestions:</h3>
+                    <p>${suggestions}</p>
+                  </div>
+                ` : ''}
+                
+                <p>We encourage you to submit a new request with alternative dates, times, or coaches that might work better for your schedule.</p>
+                
+                <p>Best regards,<br>Rice Academy Tennis Team</p>
+              </div>
+            `
+          };
+          
+          await transporter.sendMail(mailOptions);
+          console.log(`Rejection email sent to ${request.student_email}`);
+        } catch (emailError) {
+          console.error('Error sending rejection email:', emailError);
+          // Don't fail the request if email fails
+        }
+      }
+      
+      res.json({ success: true, message: 'Request rejected successfully' });
+      
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+    
+  } catch (error) {
+    console.error('Error rejecting private credit request:', error);
+    res.status(500).json({ error: 'Failed to reject request' });
+  }
+});
+
+// ---- Notification API Endpoints ----
+
+// Get unread notifications for the current user
+app.get('/api/notifications/unread', async (req, res) => {
+  try {
+    if (!req.session?.user?.id) {
+      return res.status(401).json({ error: 'User not authenticated' });
+    }
+
+    const userId = req.session.user.id;
+    
+    const query = `
+      SELECT 
+        n.*,
+        s.name as student_name,
+        pcr.coach,
+        pcr.preferred_date,
+        pcr.preferred_time,
+        pcr.location
+      FROM notifications n
+      LEFT JOIN students s ON n.student_id = s.id
+      LEFT JOIN private_credit_requests pcr ON n.private_credit_request_id = pcr.id
+      WHERE n.user_id = $1 AND n.is_read = false
+      ORDER BY n.created_at DESC
+    `;
+    
+    const result = await pool.query(query, [userId]);
+    res.json(result.rows);
+    
+  } catch (error) {
+    console.error('Error fetching unread notifications:', error);
+    res.status(500).json({ error: 'Failed to fetch notifications' });
+  }
+});
+
+// Get all notifications (both read and unread) for the current user
+app.get('/api/notifications/all', async (req, res) => {
+  try {
+    if (!req.session?.user?.id) {
+      return res.status(401).json({ error: 'User not authenticated' });
+    }
+
+    const userId = req.session.user.id;
+    
+    const query = `
+      SELECT 
+        n.*,
+        s.name as student_name,
+        pcr.coach,
+        pcr.preferred_date,
+        pcr.preferred_time,
+        pcr.location
+      FROM notifications n
+      LEFT JOIN students s ON n.student_id = s.id
+      LEFT JOIN private_credit_requests pcr ON n.private_credit_request_id = pcr.id
+      WHERE n.user_id = $1
+      ORDER BY n.created_at DESC
+    `;
+    
+    const result = await pool.query(query, [userId]);
+    res.json(result.rows);
+    
+  } catch (error) {
+    console.error('Error fetching all notifications:', error);
+    res.status(500).json({ error: 'Failed to fetch notifications' });
+  }
+});
+
+// Mark notification as read
+app.put('/api/notifications/:id/read', async (req, res) => {
+  try {
+    if (!req.session?.user?.id) {
+      return res.status(401).json({ error: 'User not authenticated' });
+    }
+
+    const notificationId = req.params.id;
+    const userId = req.session.user.id;
+    
+    const query = `
+      UPDATE notifications 
+      SET is_read = true, read_at = NOW()
+      WHERE id = $1 AND user_id = $2
+      RETURNING id
+    `;
+    
+    const result = await pool.query(query, [notificationId, userId]);
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Notification not found or access denied' });
+    }
+    
+    res.json({ success: true, message: 'Notification marked as read' });
+    
+  } catch (error) {
+    console.error('Error marking notification as read:', error);
+    res.status(500).json({ error: 'Failed to mark notification as read' });
+  }
+});
+
+// Mark all notifications as read for the current user
+app.put('/api/notifications/mark-all-read', async (req, res) => {
+  try {
+    if (!req.session?.user?.id) {
+      return res.status(401).json({ error: 'User not authenticated' });
+    }
+
+    const userId = req.session.user.id;
+    
+    const query = `
+      UPDATE notifications 
+      SET is_read = true, read_at = NOW()
+      WHERE user_id = $1 AND is_read = false
+    `;
+    
+    const result = await pool.query(query, [userId]);
+    
+    res.json({ 
+      success: true, 
+      message: 'All notifications marked as read',
+      updatedCount: result.rowCount
+    });
+    
+  } catch (error) {
+    console.error('Error marking all notifications as read:', error);
+    res.status(500).json({ error: 'Failed to mark all notifications as read' });
+  }
+});
+
+// Delete a specific notification
+app.delete('/api/notifications/:id', async (req, res) => {
+  try {
+    if (!req.session?.user?.id) {
+      return res.status(401).json({ error: 'User not authenticated' });
+    }
+
+    const notificationId = req.params.id;
+    const userId = req.session.user.id;
+    
+    console.log(`🗑️ [NOTIFICATION DELETE] Attempting to delete notification ${notificationId} for user ${userId}`);
+    
+    // First verify the notification belongs to the current user
+    const verifyQuery = `
+      SELECT id FROM notifications 
+      WHERE id = $1 AND user_id = $2
+    `;
+    
+    const verifyResult = await pool.query(verifyQuery, [notificationId, userId]);
+    
+    if (verifyResult.rows.length === 0) {
+      console.log(`❌ [NOTIFICATION DELETE] Notification ${notificationId} not found or access denied for user ${userId}`);
+      return res.status(404).json({ error: 'Notification not found or access denied' });
+    }
+    
+    console.log(`✅ [NOTIFICATION DELETE] Notification ${notificationId} found, proceeding with deletion`);
+    
+    // Delete the notification
+    const deleteQuery = `
+      DELETE FROM notifications 
+      WHERE id = $1 AND user_id = $2
+    `;
+    
+    const result = await pool.query(deleteQuery, [notificationId, userId]);
+    
+    if (result.rowCount === 0) {
+      console.log(`❌ [NOTIFICATION DELETE] No rows affected when deleting notification ${notificationId}`);
+      return res.status(404).json({ error: 'Notification not found' });
+    }
+    
+    console.log(`✅ [NOTIFICATION DELETE] Successfully deleted notification ${notificationId}`);
+    
+    res.json({ 
+      success: true, 
+      message: 'Notification deleted successfully'
+    });
+    
+  } catch (error) {
+    console.error('❌ [NOTIFICATION DELETE] Error deleting notification:', error);
+    res.status(500).json({ error: 'Failed to delete notification' });
+  }
+});
+
+// ---- Admin Notification Management Endpoints ----
+
+// Get all users for notification management
+app.get('/api/admin/users', async (req, res) => {
+  try {
+    if (!req.session?.user?.isAdmin) {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
+
+    const query = `
+      SELECT id, name, email, created_at
+      FROM users 
+      WHERE deleted_at IS NULL
+      ORDER BY name ASC, email ASC
+    `;
+    
+    const result = await pool.query(query);
+    res.json(result.rows);
+    
+  } catch (error) {
+    console.error('Error fetching users for notification management:', error);
+    res.status(500).json({ error: 'Failed to fetch users' });
+  }
+});
+
+// Send notification (admin only)
+app.post('/api/admin/notifications/send', notificationUpload.single('image'), async (req, res) => {
+  try {
+    if (!req.session?.user?.isAdmin) {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
+
+    const { type, title, message, recipientType, userId } = req.body;
+    let imageUrl = null;
+
+    // Handle image upload if present
+    if (req.file) {
+      imageUrl = `/uploads/notifications/${req.file.filename}`;
+    }
+
+    if (!type || !title || !message || !recipientType) {
+      return res.status(400).json({ error: 'Missing required fields' });
+    }
+
+    const validTypes = ['important', 'event', 'info', 'warning', 'success'];
+    if (!validTypes.includes(type)) {
+      return res.status(400).json({ error: 'Invalid notification type' });
+    }
+
+    let targetUsers = [];
+    
+    if (recipientType === 'everyone') {
+      // Get all active users
+      const usersQuery = `SELECT id FROM users WHERE deleted_at IS NULL`;
+      const usersResult = await pool.query(usersQuery);
+      targetUsers = usersResult.rows;
+    } else if (recipientType === 'specific') {
+      if (!userId) {
+        return res.status(400).json({ error: 'User ID required for specific notifications' });
+      }
+      // Verify user exists
+      const userQuery = `SELECT id FROM users WHERE id = $1 AND deleted_at IS NULL`;
+      const userResult = await pool.query(userQuery, [userId]);
+      if (userResult.rows.length === 0) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+      targetUsers = [{ id: userId }];
+    } else {
+      return res.status(400).json({ error: 'Invalid recipient type' });
+    }
+
+    // Create notifications for all target users
+    const notificationPromises = targetUsers.map(user => {
+      const insertQuery = `
+        INSERT INTO notifications (user_id, type, title, message, image_url, created_at)
+        VALUES ($1, $2, $3, $4, $5, NOW())
+        RETURNING id
+      `;
+      return pool.query(insertQuery, [user.id, type, title, message, imageUrl]);
+    });
+
+    const results = await Promise.all(notificationPromises);
+    const notificationIds = results.map(result => result.rows[0].id);
+
+    console.log(`📢 [ADMIN NOTIFICATION] Created ${notificationIds.length} notifications of type '${type}'`);
+
+    res.json({
+      success: true,
+      message: `Notification sent to ${targetUsers.length} user(s)`,
+      notificationIds,
+      recipientCount: targetUsers.length
+    });
+
+  } catch (error) {
+    console.error('Error sending admin notification:', error);
+    res.status(500).json({ error: 'Failed to send notification' });
+  }
+});
+
+// Get recent notifications sent by admin
+app.get('/api/admin/notifications/recent', async (req, res) => {
+  try {
+    if (!req.session?.user?.isAdmin) {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
+
+    const query = `
+      SELECT 
+        n.id,
+        n.type,
+        n.title,
+        n.message,
+        n.image_url,
+        n.created_at,
+        COUNT(n2.id) as recipient_count,
+        CASE 
+          WHEN COUNT(DISTINCT n2.user_id) = (SELECT COUNT(*) FROM users WHERE deleted_at IS NULL) 
+          THEN 'everyone'
+          ELSE 'specific'
+        END as recipient_type
+      FROM notifications n
+      LEFT JOIN notifications n2 ON n2.title = n.title AND n2.message = n.message AND n2.type = n.type
+      WHERE n.created_at >= NOW() - INTERVAL '7 days'
+      GROUP BY n.id, n.type, n.title, n.message, n.image_url, n.created_at
+      ORDER BY n.created_at DESC
+      LIMIT 20
+    `;
+    
+    const result = await pool.query(query);
+    res.json(result.rows);
+    
+  } catch (error) {
+    console.error('Error fetching recent admin notifications:', error);
+    res.status(500).json({ error: 'Failed to fetch recent notifications' });
+  }
+});
+
+// Get notification stats (admin only)
+app.get('/api/admin/notifications/stats', async (req, res) => {
+  try {
+    if (!req.session?.user?.isAdmin) {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
+
+    const client = await pool.connect();
+    
+    try {
+      // Get total notifications sent
+      const totalQuery = `SELECT COUNT(*) as total FROM notifications`;
+      const totalResult = await client.query(totalQuery);
+      const total = parseInt(totalResult.rows[0].total) || 0;
+
+      // Get notifications sent this week
+      const thisWeekQuery = `
+        SELECT COUNT(*) as this_week 
+        FROM notifications 
+        WHERE created_at >= NOW() - INTERVAL '7 days'
+      `;
+      const thisWeekResult = await client.query(thisWeekQuery);
+      const thisWeek = parseInt(thisWeekResult.rows[0].this_week) || 0;
+
+      // Get active users count
+      const activeUsersQuery = `
+        SELECT COUNT(*) as active_users 
+        FROM users 
+        WHERE deleted_at IS NULL
+      `;
+      const activeUsersResult = await client.query(activeUsersQuery);
+      const activeUsers = parseInt(activeUsersResult.rows[0].active_users) || 0;
+
+      res.json({
+        total,
+        thisWeek,
+        activeUsers
+      });
+
+    } finally {
+      client.release();
+    }
+    
+  } catch (error) {
+    console.error('Error fetching notification stats:', error);
+    res.status(500).json({ error: 'Failed to fetch notification stats' });
   }
 });

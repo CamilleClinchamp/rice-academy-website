@@ -1514,31 +1514,8 @@
 
     // Book class function
     async function bookClass() {
-      try {
-        // Check if user is logged in by making a request to check session
-        const response = await fetch('/api/check-session', {
-          method: 'GET',
-          credentials: 'include'
-        });
-        
-        if (response.ok) {
-          const data = await response.json();
-          if (data.loggedIn) {
-            // User is logged in, redirect to parent portal
-            window.location.href = '/parent_portal.html';
-          } else {
-            // User is not logged in, show booking modal
-            showBookingModal();
-          }
-        } else {
-          // Error checking session, show booking modal
-          showBookingModal();
-        }
-      } catch (error) {
-        console.error('Error checking session:', error);
-        // Error occurred, show booking modal
-        showBookingModal();
-      }
+      // Always show the booking modal regardless of login status
+      showBookingModal();
     }
 
     // Show more info function

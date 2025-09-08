@@ -27,7 +27,7 @@ if (config.isUsingLocalDatabase()) {
 }
 
 // Set port for local backend
-process.env.PORT = config.LOCAL_BACKEND_PORT;
+process.env.PORT = 3000;
 
 console.log('🚀 [LOCAL BACKEND] Starting local backend server...');
 console.log(`📍 Backend URL: http://localhost:${config.LOCAL_BACKEND_PORT}`);

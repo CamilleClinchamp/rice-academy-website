@@ -9,7 +9,7 @@ This setup allows you to run your frontend and backend locally while connecting 
 Your `.env` file is configured with:
 - **Live Database**: Render PostgreSQL database
 - **Stripe Keys**: Live Stripe configuration
-- **Local Development**: Frontend on port 3001, Backend on port 3000
+- **Local Development**: Frontend on port 3001, Backend on port 3001 (same server)
 
 ### Database Connection
 - **Host**: `dpg-d2i2hifdiees73cq8mqg-a.oregon-postgres.render.com`
@@ -37,7 +37,7 @@ npm run local:dev      # Frontend only (port 3001)
 ## Available URLs
 
 - **Frontend**: http://localhost:3001
-- **Backend API**: http://localhost:3000
+- **Backend API**: http://localhost:3001
 - **Health Check**: http://localhost:3001/health
 - **Dev Info**: http://localhost:3001/dev-info
 
@@ -62,7 +62,7 @@ npm run local:dev:proxy
 
 ### Full Local Mode (Default)
 - Frontend: Local (port 3001)
-- Backend: Local (port 3000)
+- Backend: Local (port 3001)
 - Database: Live (Render)
 
 ### Proxy Mode
