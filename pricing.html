@@ -757,10 +757,30 @@
           console.log('🔍 [Cart Checkout] Current user:', currentUser);
           
           // Create a combined checkout session for all cart items
-          const lineItems = cart.map(item => ({
-            price: getPriceId(item.program, item.packageName),
-            quantity: 1
-          })).filter(item => item.price); // Remove items without valid price IDs
+          const lineItems = cart.map(item => {
+            const priceId = getPriceId(item.program, item.packageName);
+            if (priceId) {
+              return {
+                price: priceId,
+                quantity: 1
+              };
+            } else {
+              // Create custom line item for unmapped products
+              console.log('🔍 [DEBUG] Creating custom line item for unmapped product:', item);
+              const unitAmount = Math.round(parseFloat(item.planPrice) * 100); // Convert to cents
+              return {
+                price_data: {
+                  currency: 'usd',
+                  product_data: {
+                    name: `${item.program} - ${item.packageName}`,
+                    description: `Custom pricing for ${item.program} package`
+                  },
+                  unit_amount: unitAmount
+                },
+                quantity: 1
+              };
+            }
+          }); // No longer filter out items - handle all items
           
           console.log('🔍 [Cart Checkout] Line items:', lineItems);
           
@@ -834,6 +854,9 @@
           },
           'Private': {
             'Private': 'price_1RhcHFRwmEclK3zKxIzrZlwb'
+          },
+          'Covenant Christian Academy': {
+            'Standard Package': null // Custom pricing - will use product_data
           }
         };
         
@@ -847,6 +870,8 @@
           baseProgram = 'Adult Clinic';
         } else if (program.includes('Private')) {
           baseProgram = 'Private';
+        } else if (program.includes('Covenant Christian Academy')) {
+          baseProgram = 'Covenant Christian Academy';
         }
         
         console.log('🔍 [DEBUG] getPriceId called with:', { program, packageName });

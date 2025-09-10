@@ -2814,21 +2814,32 @@
             productId: productId
           });
           
-          return {
-            price_data: {
-              currency: 'usd',
-              product: productId,
-              unit_amount: unitAmount // Convert to cents per unit
-            },
-            quantity: stripeQuantity
-          };
-        }).filter(item => {
-          const hasProduct = item.price_data.product;
-          if (!hasProduct) {
-            console.log('🔍 [DEBUG] Filtering out item without product ID:', item);
+          // If no product ID found, create a custom line item with product_data
+          if (productId) {
+            return {
+              price_data: {
+                currency: 'usd',
+                product: productId,
+                unit_amount: unitAmount // Convert to cents per unit
+              },
+              quantity: stripeQuantity
+            };
+          } else {
+            // Create custom line item for unmapped products
+            console.log('🔍 [DEBUG] Creating custom line item for unmapped product:', item);
+            return {
+              price_data: {
+                currency: 'usd',
+                product_data: {
+                  name: `${item.program} - ${item.packageName}`,
+                  description: `Custom pricing for ${item.program} package`
+                },
+                unit_amount: unitAmount // Convert to cents per unit
+              },
+              quantity: stripeQuantity
+            };
           }
-          return hasProduct;
-        }); // Remove items without valid product IDs
+        }); // No longer filter out items - handle all items
         
         // Calculate the subtotal
         const subtotal = cart.reduce((sum, item) => sum + parseFloat(item.planPrice || 0), 0);
@@ -2948,6 +2959,9 @@
             'Red Ball': {
               'Red Ball': 'prod_SbVG8mVzhWBwoW', // 3 Credits Red Ball
               'Single day': 'prod_SbVHZEGgnTYJ6E' // Red Ball single day drop in
+            },
+            'Covenant Christian Academy': {
+              'Standard Package': null // Custom pricing - will use product_data
             }
           };
          
@@ -2963,6 +2977,8 @@
            baseProgram = 'Private';
          } else if (program.includes('Red Ball')) {
            baseProgram = 'Red Ball';
+         } else if (program.includes('Covenant Christian Academy')) {
+           baseProgram = 'Covenant Christian Academy';
          }
          
          // Clean up package name to remove common suffixes
