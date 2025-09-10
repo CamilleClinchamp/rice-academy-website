@@ -7824,8 +7824,8 @@ app.get('/api/users/search', async (req, res) => {
   }
 });
 
-// ---- API Endpoint for Admin User Search ----
-app.get('/api/admin/users', async (req, res) => {
+// ---- API Endpoint for Admin User and Student Search ----
+app.get('/api/admin/users-and-students', async (req, res) => {
   // Optional: Add admin authentication/authorization if needed
   // if (!req.session?.user?.isAdmin) {
   //   return res.status(403).json({ message: 'Forbidden: Admin access required.' });
@@ -18569,7 +18569,8 @@ app.post('/api/submit-private-credit-request', async (req, res) => {
 // API endpoint to fetch offer classes
 app.get('/api/offer-classes', async (req, res) => {
   try {
-    const result = await pool.query('SELECT id, class_name FROM offer_classes ORDER BY id');
+    const result = await pool.query('SELECT id, class_name, price FROM offer_classes ORDER BY id');
+    console.log('🔍 [API DEBUG] Offer classes fetched:', result.rows);
     res.json(result.rows);
   } catch (err) {
     console.error('Error fetching offer classes:', err);
@@ -19532,7 +19533,10 @@ app.get('/api/admin/users', async (req, res) => {
     }
 
     const query = `
-      SELECT id, name, email, created_at
+      SELECT id, 
+             COALESCE(full_name, first_name || ' ' || last_name, email) AS name, 
+             email, 
+             created_at
       FROM users 
       WHERE deleted_at IS NULL
       ORDER BY name ASC, email ASC

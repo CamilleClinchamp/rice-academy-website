@@ -311,7 +311,7 @@
 
     async function fetchUsers() { // Renamed from fetchAdminUsers
       try {
-        const res = await fetch('/api/admin/users'); 
+        const res = await fetch('/api/admin/users-and-students'); 
         if (!res.ok) {
           throw new Error(`HTTP error! status: ${res.status}`);
         }

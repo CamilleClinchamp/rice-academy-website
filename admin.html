@@ -2230,7 +2230,7 @@
       try {
         // Instructors might need a different endpoint or filtered list of users.
         // Using the admin endpoint for now.
-        const res = await fetch('/api/admin/users'); 
+        const res = await fetch('/api/admin/users-and-students'); 
         if (!res.ok) {
           throw new Error(`HTTP error! status: ${res.status}`);
         }

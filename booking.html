@@ -843,6 +843,7 @@
       coaches: ["Zachary Capone", "Jacop Capone", "Ricardo Carvajalino"],
       packageId: null,
       packagePrice: null,
+      basePrice: null, // Store the base price from database (before transaction fees)
       packageDescription: null,
       packageDuration: null,
       offerClasses: [] // Store the fetched classes from database
@@ -882,34 +883,42 @@
         // Set data attributes based on class name
         let packageId, price, description, duration;
         
+        // Get base price from database, with fallback to hardcoded values
+        const basePrice = parseFloat(classItem.price) || 25; // Use database price or default to 25
+        console.log('🔍 [PRICE DEBUG] Class:', classItem.class_name, 'Raw price:', classItem.price, 'Parsed price:', basePrice);
+        
+        // Calculate total price with transaction fees (2.9% + $0.30)
+        const transactionFee = (basePrice * 0.029) + 0.30;
+        price = (basePrice + transactionFee).toFixed(2);
+        
         switch(classItem.class_name) {
           case 'Privates':
             packageId = 'private';
-            price = '80';
             description = 'Private lesson with a certified coach';
             duration = '60';
             break;
           case 'Red Ball':
             packageId = 'red-ball';
-            price = '25';
             description = 'Red ball tennis for young beginners';
             duration = '60';
             break;
           case 'Adult Clinic':
             packageId = 'adult-clinic';
-            price = '25';
             description = 'Group clinic for adults';
             duration = '60';
             break;
           case 'High Performance':
             packageId = 'high-performance';
-            price = '100';
             description = 'Elite training for advanced players';
             duration = '90';
             break;
+          case 'Covenant Christian Academy':
+            packageId = 'covenant-christian-academy';
+            description = 'Covenant Christian Academy tennis program';
+            duration = '60';
+            break;
           default:
             packageId = classItem.class_name.toLowerCase().replace(/\s+/g, '-');
-            price = '25';
             description = `${classItem.class_name} class`;
             duration = '60';
         }
@@ -930,8 +939,11 @@
           state.classType = classItem.class_name;
           state.packageId = packageId;
           state.packagePrice = price;
+          state.basePrice = basePrice; // Store the base price from database
           state.packageDescription = classItem.class_name;
           state.packageDuration = duration;
+          
+          console.log('🔍 [STATE DEBUG] Stored basePrice:', state.basePrice, 'for class:', state.classType);
             
             console.log('🔍 [CLASS SELECTION DEBUG] New state.classType:', state.classType);
             console.log('🔍 [CLASS SELECTION DEBUG] New state.packagePrice:', state.packagePrice);
@@ -982,6 +994,12 @@
       if (state.step === 3 && state.classType !== "High Performance") {
         // Skip step 3 for non-High Performance classes
         state.step = 4;
+      }
+      
+      // For Covenant Christian Academy, skip step 4 (quantity selection) since everyone pays the same
+      if (state.step === 4 && state.classType === "Covenant Christian Academy") {
+        state.step = 5; // Skip directly to contact info
+        state.selectedQuantity = 1; // Set default quantity
       }
       
       document.getElementById(`step-${state.step}`).classList.remove("hidden");
@@ -1414,25 +1432,14 @@
         packageNameDisplay.textContent = state.classType;
         packageOptionDisplay.textContent = state.selectedOption || 'Standard Package';
         
-        // Set the base price display
+        // Set the base price display using database price
         let basePrice = 0;
-        switch (state.classType) {
-          case "Privates":
-            basePrice = state.privatePrice;
-            break;
-          case "High Performance":
-            const hpOpt = state.highPerformanceOptions.find(opt => opt.label === state.selectedOption);
-            basePrice = hpOpt ? hpOpt.price : 0;
-            break;
-          case "Red Ball":
-            basePrice = 25;
-            break;
-          case "Adult Clinic":
-            basePrice = state.adultDailyPrice;
-            break;
-          default:
-            basePrice = 25;
-            break;
+        if (state.classType === "High Performance") {
+          const hpOpt = state.highPerformanceOptions.find(opt => opt.label === state.selectedOption);
+          basePrice = hpOpt ? hpOpt.price : 0;
+        } else {
+          // For all other class types, use the database price
+          basePrice = state.basePrice || 25; // Fallback to 25 if no base price set
         }
         
         basePriceDisplay.textContent = `$${basePrice.toFixed(2)}`;
@@ -1458,24 +1465,15 @@
 
     function calculateTotal() {
       let basePrice = 0;
-      switch (state.classType) {
-        case "Privates":
-          basePrice = state.privatePrice;
-          break;
-        case "High Performance":
-          const hpOpt = state.highPerformanceOptions.find(opt => opt.label === state.selectedOption);
-          basePrice = hpOpt ? hpOpt.price : 0;
-          break;
-        case "Red Ball":
-          basePrice = 25; // Red Ball price
-          break;
-        case "Adult Clinic":
-          basePrice = state.adultDailyPrice;
-          break;
-        default:
-          // For any other class types, use a default price
-          basePrice = 25;
-          break;
+      
+      // For High Performance, use the selected option price
+      if (state.classType === "High Performance") {
+        const hpOpt = state.highPerformanceOptions.find(opt => opt.label === state.selectedOption);
+        basePrice = hpOpt ? hpOpt.price : 0;
+      } else {
+        // For all other class types, use the database price
+        basePrice = state.basePrice || 25; // Fallback to 25 if no base price set
+        console.log('🔍 [CALCULATE TOTAL DEBUG] Class:', state.classType, 'basePrice:', basePrice, 'state.basePrice:', state.basePrice);
       }
       
       // Multiply by selected quantity
@@ -1660,6 +1658,10 @@
         // Skip step 3 (Choose Your Plan) for all classes except High Performance
         if (state.classType === "High Performance") {
           state.step = 3; // Go to plan selection for High Performance
+        } else if (state.classType === "Covenant Christian Academy") {
+          state.step = 5; // Skip directly to contact info for Covenant Christian Academy
+          state.selectedOption = "Standard Package"; // Set default option
+          state.selectedQuantity = 1; // Set default quantity
         } else {
           state.step = 4; // Skip directly to quantity selection for other classes
           state.selectedOption = "Standard Package"; // Set default option
@@ -1671,8 +1673,8 @@
     document.getElementById("next-step-3").addEventListener("click", () => {
       const hasSelection = state.classType === "Adult Clinic" || state.selectedOption;
       if (hasSelection) {
-        // Skip quantity selection step for High Performance
-        if (state.classType === "High Performance") {
+        // Skip quantity selection step for High Performance and Covenant Christian Academy
+        if (state.classType === "High Performance" || state.classType === "Covenant Christian Academy") {
           state.step = 5; // Go directly to contact info
           state.selectedQuantity = 1; // Set default quantity
         } else {
@@ -1710,9 +1712,12 @@
 
     document.getElementById("back-step-5").addEventListener("click", () => {
       // For High Performance, go back to step 3 (plan selection)
+      // For Covenant Christian Academy, go back to step 2 (class selection) since we skipped quantity
       // For other classes, go back to step 4 (quantity selection)
       if (state.classType === "High Performance") {
         state.step = 3;
+      } else if (state.classType === "Covenant Christian Academy") {
+        state.step = 2;
       } else {
         state.step = 4;
       }
@@ -1846,25 +1851,14 @@
         packageName = state.classType;
       }
       
-      // Calculate the price using the existing logic (same as Proceed to Cart)
+      // Calculate the price using the database price
       let basePrice = 0;
-      switch (state.classType) {
-        case "Privates":
-          basePrice = state.privatePrice;
-          break;
-        case "High Performance":
-          const hpOpt = state.highPerformanceOptions.find(opt => opt.label === state.selectedOption);
-          basePrice = hpOpt ? hpOpt.price : 0;
-          break;
-        case "Red Ball":
-          basePrice = 25; // Red Ball price
-          break;
-        case "Adult Clinic":
-          basePrice = state.adultDailyPrice;
-          break;
-        default:
-          basePrice = 25;
-          break;
+      if (state.classType === "High Performance") {
+        const hpOpt = state.highPerformanceOptions.find(opt => opt.label === state.selectedOption);
+        basePrice = hpOpt ? hpOpt.price : 0;
+      } else {
+        // For all other class types, use the database price
+        basePrice = state.basePrice || 25; // Fallback to 25 if no base price set
       }
       
       let planPrice = basePrice * (state.selectedQuantity || 1);
@@ -2068,25 +2062,14 @@
           program = state.classType;
         }
 
-        // Calculate the price using the existing logic
+        // Calculate the price using the database price
         let basePrice = 0;
-        switch (state.classType) {
-          case "Privates":
-            basePrice = state.privatePrice;
-            break;
-          case "High Performance":
-            const hpOpt = state.highPerformanceOptions.find(opt => opt.label === state.selectedOption);
-            basePrice = hpOpt ? hpOpt.price : 0;
-            break;
-          case "Red Ball":
-            basePrice = 25; // Red Ball price
-            break;
-          case "Adult Clinic":
-            basePrice = state.adultDailyPrice;
-            break;
-          default:
-            basePrice = 25;
-            break;
+        if (state.classType === "High Performance") {
+          const hpOpt = state.highPerformanceOptions.find(opt => opt.label === state.selectedOption);
+          basePrice = hpOpt ? hpOpt.price : 0;
+        } else {
+          // For all other class types, use the database price
+          basePrice = state.basePrice || 25; // Fallback to 25 if no base price set
         }
         
         let planPrice = basePrice * (state.selectedQuantity || 1);
