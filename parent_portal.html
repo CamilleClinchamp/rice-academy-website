@@ -8010,6 +8010,13 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             console.log('🔍 [CREDIT VALIDATION DEBUG] Checking variation:', variation, 'includes:', includesVariation);
             return includesVariation;
           });
+          
+          // Additional fallback: if no exact match found, check if package program contains "adult" and "clinic"
+          if (!matches) {
+            const programLower = packageProgram.toLowerCase();
+            matches = programLower.includes('adult') && programLower.includes('clinic');
+            console.log('🔍 [CREDIT VALIDATION DEBUG] Fallback check - adult + clinic:', matches);
+          }
         } else if (requiredCreditType === 'High Performance') {
           // Check for High Performance variations
           const highPerformanceVariations = ['high performance', 'high-performance'];
@@ -8094,6 +8101,13 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             return result;
           });
           console.log('🔍 [CREDIT VALIDATION DEBUG] Final Adult Clinics match result:', matches);
+          
+          // Additional fallback: if no exact match found, check if package program contains "adult" and "clinic"
+          if (!matches) {
+            const programLower = packageProgram.toLowerCase();
+            matches = programLower.includes('adult') && programLower.includes('clinic');
+            console.log('🔍 [CREDIT VALIDATION DEBUG] Fallback check - adult + clinic:', matches);
+          }
         } else if (requiredCreditType === 'High Performance') {
           // Check for High Performance variations
           const highPerformanceVariations = ['high performance', 'high-performance'];

@@ -8073,18 +8073,34 @@ app.delete('/api/admin/delete-user-account', async (req, res) => {
     
     console.log(`🗑️ [DELETE ACCOUNT] Starting deletion of user account: ${userName} (ID: ${userId})`);
     
+    // First, verify the user exists
+    const userCheck = await client.query('SELECT id, first_name, last_name, email FROM users WHERE id = $1', [userId]);
+    if (userCheck.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ message: 'User account not found' });
+    }
+    
+    const user = userCheck.rows[0];
+    console.log(`🔍 [DELETE ACCOUNT] User found: ${user.first_name} ${user.last_name} (${user.email})`);
+    
     // Initialize counters
     let deletedData = {
       students: 0,
       packages: 0,
       packageDates: 0,
       classUpdates: 0,
-      privateRequests: 0
+      privateRequests: 0,
+      messageReadReceipts: 0,
+      messages: 0,
+      conversationMembers: 0,
+      conversations: 0,
+      bookings: 0
     };
     
     // 1. Get all students associated with this user
+    console.log(`🔍 [DELETE ACCOUNT] Step 1: Getting students for user ${userId}`);
     const studentsQuery = await client.query(
-      'SELECT id, name FROM students WHERE parent_id = $1',
+      'SELECT id, name FROM students WHERE parent_id = $1 OR user_id = $1',
       [userId]
     );
     
@@ -8097,88 +8113,241 @@ app.delete('/api/admin/delete-user-account', async (req, res) => {
       
       console.log(`🗑️ [DELETE ACCOUNT] Deleting student: ${studentName} (ID: ${studentId})`);
       
-      // Delete user_package_dates entries for this student
-      const deletedDates = await client.query(
-        'DELETE FROM user_package_dates WHERE student_id = $1',
-        [studentId]
-      );
-      deletedData.packageDates += deletedDates.rowCount;
-      
-      // Delete packages associated with this student
-      const deletedPackages = await client.query(
-        'DELETE FROM packages WHERE student_id = $1',
-        [studentId]
-      );
-      deletedData.packages += deletedPackages.rowCount;
-      
-      // Remove student from classes (update students field)
-      const classesQuery = await client.query(
-        'SELECT id, students FROM classes WHERE students LIKE $1',
-        [`%${studentName}%`]
-      );
-      
-      for (const classRow of classesQuery.rows) {
-        const currentStudents = classRow.students || '';
-        const studentsList = currentStudents.split(',').map(s => s.trim()).filter(s => s !== studentName);
-        const updatedStudents = studentsList.join(', ');
-        
-        await client.query(
-          'UPDATE classes SET students = $1 WHERE id = $2',
-          [updatedStudents, classRow.id]
+      try {
+        // Delete user_package_dates entries for this student
+        console.log(`🔍 [DELETE ACCOUNT] Deleting user_package_dates for student ${studentId}`);
+        const deletedDates = await client.query(
+          'DELETE FROM user_package_dates WHERE student_id = $1',
+          [studentId]
         );
+        deletedData.packageDates += deletedDates.rowCount;
+        console.log(`✅ [DELETE ACCOUNT] Deleted ${deletedDates.rowCount} user_package_dates`);
+      } catch (error) {
+        console.error(`❌ [DELETE ACCOUNT] Error deleting user_package_dates for student ${studentId}:`, error.message);
+        throw error;
       }
-      deletedData.classUpdates += classesQuery.rows.length;
       
-      // Delete private credit requests for this student
-      const deletedRequests = await client.query(
-        'DELETE FROM private_credit_requests WHERE student_id = $1',
-        [studentId]
-      );
-      deletedData.privateRequests += deletedRequests.rowCount;
+      try {
+        // Delete packages associated with this student
+        console.log(`🔍 [DELETE ACCOUNT] Deleting packages for student ${studentId}`);
+        const deletedPackages = await client.query(
+          'DELETE FROM packages WHERE student_id = $1',
+          [studentId]
+        );
+        deletedData.packages += deletedPackages.rowCount;
+        console.log(`✅ [DELETE ACCOUNT] Deleted ${deletedPackages.rowCount} packages`);
+      } catch (error) {
+        console.error(`❌ [DELETE ACCOUNT] Error deleting packages for student ${studentId}:`, error.message);
+        throw error;
+      }
       
-      // Delete the student record
-      await client.query(
-        'DELETE FROM students WHERE id = $1',
-        [studentId]
-      );
-      deletedData.students += 1;
+      try {
+        // Remove student from classes (update students field)
+        console.log(`🔍 [DELETE ACCOUNT] Updating classes for student ${studentName}`);
+        const classesQuery = await client.query(
+          'SELECT id, students FROM classes WHERE students LIKE $1',
+          [`%${studentName}%`]
+        );
+        
+        for (const classRow of classesQuery.rows) {
+          const currentStudents = classRow.students || '';
+          const studentsList = currentStudents.split(',').map(s => s.trim()).filter(s => s !== studentName);
+          const updatedStudents = studentsList.join(', ');
+          
+          await client.query(
+            'UPDATE classes SET students = $1 WHERE id = $2',
+            [updatedStudents, classRow.id]
+          );
+        }
+        deletedData.classUpdates += classesQuery.rows.length;
+        console.log(`✅ [DELETE ACCOUNT] Updated ${classesQuery.rows.length} classes`);
+      } catch (error) {
+        console.error(`❌ [DELETE ACCOUNT] Error updating classes for student ${studentName}:`, error.message);
+        throw error;
+      }
+      
+      try {
+        // Delete private credit requests for this student
+        console.log(`🔍 [DELETE ACCOUNT] Deleting private credit requests for student ${studentId}`);
+        const deletedRequests = await client.query(
+          'DELETE FROM private_credit_requests WHERE student_id = $1',
+          [studentId]
+        );
+        deletedData.privateRequests += deletedRequests.rowCount;
+        console.log(`✅ [DELETE ACCOUNT] Deleted ${deletedRequests.rowCount} private credit requests`);
+      } catch (error) {
+        console.error(`❌ [DELETE ACCOUNT] Error deleting private credit requests for student ${studentId}:`, error.message);
+        throw error;
+      }
+      
+      try {
+        // Delete the student record
+        console.log(`🔍 [DELETE ACCOUNT] Deleting student record ${studentId}`);
+        await client.query(
+          'DELETE FROM students WHERE id = $1',
+          [studentId]
+        );
+        deletedData.students += 1;
+        console.log(`✅ [DELETE ACCOUNT] Deleted student record ${studentId}`);
+      } catch (error) {
+        console.error(`❌ [DELETE ACCOUNT] Error deleting student record ${studentId}:`, error.message);
+        throw error;
+      }
     }
     
     // 2. Delete packages directly associated with the user (not through students)
-    const directPackages = await client.query(
-      'DELETE FROM packages WHERE user_id = $1',
-      [userId]
-    );
-    deletedData.packages += directPackages.rowCount;
+    try {
+      console.log(`🔍 [DELETE ACCOUNT] Step 2: Deleting packages directly associated with user ${userId}`);
+      const directPackages = await client.query(
+        'DELETE FROM packages WHERE user_id = $1',
+        [userId]
+      );
+      deletedData.packages += directPackages.rowCount;
+      console.log(`✅ [DELETE ACCOUNT] Deleted ${directPackages.rowCount} direct packages`);
+    } catch (error) {
+      console.error(`❌ [DELETE ACCOUNT] Error deleting direct packages for user ${userId}:`, error.message);
+      throw error;
+    }
     
     // 3. Delete user_package_dates entries directly associated with packages owned by this user
-    const directPackageDates = await client.query(
-      `DELETE FROM user_package_dates 
-       WHERE package_id IN (
-         SELECT id FROM packages WHERE user_id = $1
-       )`,
-      [userId]
-    );
-    deletedData.packageDates += directPackageDates.rowCount;
+    try {
+      console.log(`🔍 [DELETE ACCOUNT] Step 3: Deleting user_package_dates for user packages`);
+      const directPackageDates = await client.query(
+        `DELETE FROM user_package_dates 
+         WHERE package_id IN (
+           SELECT id FROM packages WHERE user_id = $1
+         )`,
+        [userId]
+      );
+      deletedData.packageDates += directPackageDates.rowCount;
+      console.log(`✅ [DELETE ACCOUNT] Deleted ${directPackageDates.rowCount} direct package dates`);
+    } catch (error) {
+      console.error(`❌ [DELETE ACCOUNT] Error deleting direct package dates for user ${userId}:`, error.message);
+      throw error;
+    }
     
     // 4. Delete any remaining user_package_dates entries by checking package ownership
-    const remainingDates = await client.query(
-      `DELETE FROM user_package_dates upd
-       USING packages p 
-       WHERE upd.package_id = p.id AND p.user_id = $1`,
-      [userId]
-    );
-    deletedData.packageDates += remainingDates.rowCount;
+    try {
+      console.log(`🔍 [DELETE ACCOUNT] Step 4: Deleting remaining user_package_dates`);
+      const remainingDates = await client.query(
+        `DELETE FROM user_package_dates upd
+         USING packages p 
+         WHERE upd.package_id = p.id AND p.user_id = $1`,
+        [userId]
+      );
+      deletedData.packageDates += remainingDates.rowCount;
+      console.log(`✅ [DELETE ACCOUNT] Deleted ${remainingDates.rowCount} remaining package dates`);
+    } catch (error) {
+      console.error(`❌ [DELETE ACCOUNT] Error deleting remaining package dates for user ${userId}:`, error.message);
+      throw error;
+    }
     
-    // 5. Delete the user account itself
-    const deletedUser = await client.query(
-      'DELETE FROM users WHERE id = $1',
-      [userId]
-    );
+    // 5. Delete chat-related data (conversations, messages, etc.)
+    try {
+      console.log(`🔍 [DELETE ACCOUNT] Step 5: Deleting chat-related data`);
+      
+      // Delete message read receipts first (references messages)
+      const deletedReadReceipts = await client.query(
+        'DELETE FROM message_read_receipts WHERE user_id = $1',
+        [userId]
+      );
+      deletedData.messageReadReceipts = deletedReadReceipts.rowCount;
+      console.log(`✅ [DELETE ACCOUNT] Deleted ${deletedReadReceipts.rowCount} message read receipts`);
+      
+      // Delete messages sent by this user
+      const deletedMessages = await client.query(
+        'DELETE FROM messages WHERE sender_id = $1',
+        [userId]
+      );
+      deletedData.messages = deletedMessages.rowCount;
+      console.log(`✅ [DELETE ACCOUNT] Deleted ${deletedMessages.rowCount} messages`);
+      
+      // Delete conversation memberships
+      const deletedConversationMembers = await client.query(
+        'DELETE FROM conversation_members WHERE user_id = $1',
+        [userId]
+      );
+      deletedData.conversationMembers = deletedConversationMembers.rowCount;
+      console.log(`✅ [DELETE ACCOUNT] Deleted ${deletedConversationMembers.rowCount} conversation memberships`);
+      
+      // Note: We don't delete conversations themselves, just the user's membership
+      // Conversations will remain but the user won't be a member anymore
+      deletedData.conversations = 0;
+      console.log(`✅ [DELETE ACCOUNT] Skipped conversation deletion (user removed from memberships only)`);
+    } catch (error) {
+      console.error(`❌ [DELETE ACCOUNT] Error deleting chat data for user ${userId}:`, error.message);
+      throw error;
+    }
     
-    if (deletedUser.rowCount === 0) {
-      await client.query('ROLLBACK');
-      return res.status(404).json({ message: 'User account not found' });
+    // 6. Delete any other user-related data
+    try {
+      console.log(`🔍 [DELETE ACCOUNT] Step 6: Deleting other user-related data`);
+      
+      // Delete from bookings if there are any direct user references
+      const deletedBookings = await client.query(
+        'DELETE FROM bookings WHERE email = (SELECT email FROM users WHERE id = $1)',
+        [userId]
+      );
+      deletedData.bookings = deletedBookings.rowCount;
+      console.log(`✅ [DELETE ACCOUNT] Deleted ${deletedBookings.rowCount} bookings`);
+    } catch (error) {
+      console.error(`❌ [DELETE ACCOUNT] Error deleting other user data for user ${userId}:`, error.message);
+      throw error;
+    }
+    
+    // 7. Check for any remaining foreign key references before deleting the user
+    const remainingReferencesQuery = `
+      SELECT 
+        tc.table_name,
+        kcu.column_name,
+        tc.constraint_name
+      FROM
+        information_schema.table_constraints AS tc
+        JOIN information_schema.key_column_usage AS kcu
+          ON tc.constraint_name = kcu.constraint_name
+          AND tc.table_schema = kcu.table_schema
+        JOIN information_schema.constraint_column_usage AS ccu
+          ON ccu.constraint_name = tc.constraint_name
+          AND ccu.table_schema = tc.table_schema
+      WHERE tc.constraint_type = 'FOREIGN KEY'
+        AND ccu.table_name = 'users'
+        AND ccu.column_name = 'id'
+    `;
+    
+    const remainingRefs = await client.query(remainingReferencesQuery);
+    console.log(`🔍 [DELETE ACCOUNT] Found ${remainingRefs.rows.length} foreign key constraints referencing users table`);
+    
+    // Check if any of these tables still have data for this user
+    for (const ref of remainingRefs.rows) {
+      const checkQuery = `SELECT COUNT(*) as count FROM ${ref.table_name} WHERE ${ref.column_name} = $1`;
+      try {
+        const checkResult = await client.query(checkQuery, [userId]);
+        const count = parseInt(checkResult.rows[0].count);
+        if (count > 0) {
+          console.log(`⚠️ [DELETE ACCOUNT] Table ${ref.table_name} still has ${count} records referencing user ${userId}`);
+        }
+      } catch (checkError) {
+        console.log(`⚠️ [DELETE ACCOUNT] Could not check table ${ref.table_name}: ${checkError.message}`);
+      }
+    }
+    
+    // 8. Delete the user account itself
+    try {
+      console.log(`🔍 [DELETE ACCOUNT] Step 8: Deleting user account ${userId}`);
+      const deletedUser = await client.query(
+        'DELETE FROM users WHERE id = $1',
+        [userId]
+      );
+      
+      if (deletedUser.rowCount === 0) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ message: 'User account not found' });
+      }
+      
+      console.log(`✅ [DELETE ACCOUNT] Successfully deleted user account ${userId}`);
+    } catch (error) {
+      console.error(`❌ [DELETE ACCOUNT] Error deleting user account ${userId}:`, error.message);
+      throw error;
     }
     
     await client.query('COMMIT');
@@ -8194,10 +8363,32 @@ app.delete('/api/admin/delete-user-account', async (req, res) => {
     
   } catch (error) {
     await client.query('ROLLBACK');
-    console.error('Error deleting user account:', error);
+    console.error('❌ [DELETE ACCOUNT] Error deleting user account:', {
+      message: error.message,
+      code: error.code,
+      detail: error.detail,
+      hint: error.hint,
+      constraint: error.constraint,
+      table: error.table,
+      column: error.column,
+      stack: error.stack
+    });
+    
+    // Provide more specific error messages based on the error type
+    let errorMessage = 'Error deleting user account from database';
+    if (error.code === '23503') { // Foreign key violation
+      errorMessage = `Cannot delete user account: ${error.detail || 'Foreign key constraint violation'}`;
+    } else if (error.code === '23502') { // Not null violation
+      errorMessage = `Cannot delete user account: ${error.detail || 'Required field is null'}`;
+    } else if (error.code === '23505') { // Unique violation
+      errorMessage = `Cannot delete user account: ${error.detail || 'Unique constraint violation'}`;
+    }
+    
     res.status(500).json({ 
-      message: 'Error deleting user account from database',
-      error: error.message 
+      message: errorMessage,
+      error: error.message,
+      code: error.code,
+      detail: error.detail
     });
   } finally {
     client.release();
@@ -18729,9 +18920,15 @@ app.post('/api/payroll-data', async (req, res) => {
         s.name as student_name,
         p.package as package_name,
         -- Extract payment amount from payments table (convert from cents to dollars)
+        -- If no payment found, use standard program pricing as fallback
         CASE 
-          WHEN pay.amount IS NOT NULL THEN pay.amount / 100.0
-          ELSE 0 
+          WHEN pay.amount IS NOT NULL AND pay.amount > 0 THEN pay.amount / 100.0
+          -- Fallback to standard program pricing when payment data is missing
+          WHEN LOWER(up.program) LIKE '%adult%clinic%' THEN 25.00
+          WHEN LOWER(up.program) LIKE '%kids%camp%' THEN 35.00
+          WHEN LOWER(up.program) LIKE '%high%performance%' THEN 40.00
+          WHEN LOWER(up.program) LIKE '%private%' THEN 80.00
+          ELSE 25.00 -- Default fallback price
         END as amount_paid,
         pay.status as payment_status,
         c.id as coach_id,
@@ -18769,40 +18966,78 @@ app.post('/api/payroll-data', async (req, res) => {
     let totalClasses = 0;
     let totalAttendance = 0;
 
-    // Group attendance data by class (date + coach + program)
+    // Group attendance data by class (date + program) to handle co-teaching
     const classGroups = {};
     
     classAttendanceResult.rows.forEach(row => {
-      const classKey = `${row.selected_date}-${row.coach_name}-${row.program}`;
+      // Normalize program names to group similar classes together
+      let normalizedProgram = row.program;
+      
+      // Combine Adult Clinic variations
+      if (normalizedProgram.includes('Adult Clinic')) {
+        normalizedProgram = 'Adult Clinic';
+      }
+      // Combine Kids Camp variations
+      else if (normalizedProgram.includes('Kids Camp')) {
+        normalizedProgram = 'Kids Camp';
+      }
+      // Combine High Performance variations
+      else if (normalizedProgram.includes('High Performance')) {
+        normalizedProgram = 'High Performance';
+      }
+      // Combine Private Lesson variations
+      else if (normalizedProgram.includes('Private')) {
+        normalizedProgram = 'Private Lesson';
+      }
+      
+      // Use date + normalized program as key to group all coaches teaching the same class
+      const classKey = `${row.selected_date}-${normalizedProgram}`;
       
       if (!classGroups[classKey]) {
         classGroups[classKey] = {
           date: row.selected_date,
-          program: row.program,
-          coach: row.coach_name,
-          coach_id: row.coach_id,
-          coach_rate: row.coach_rate,
+          program: normalizedProgram, // Use normalized program name
+          originalPrograms: new Set(), // Track original program names for display
+          coaches: new Map(), // Use Map to track unique coaches
           students: [],
           total_payment: 0,
           attendance_count: 0
         };
       }
       
-      // Add student to class
-      classGroups[classKey].students.push({
-        student_id: row.student_id,
-        student_name: row.student_name,
-        package_name: row.package_name,
-        amount_paid: row.amount_paid || 0,
-        payment_status: row.payment_status
-      });
+      // Track original program names for reference
+      classGroups[classKey].originalPrograms.add(row.program);
       
-      // Sum up payments for this class
-      if (row.amount_paid) {
-        classGroups[classKey].total_payment += parseFloat(row.amount_paid);
+      // Add coach to this class if not already present
+      if (!classGroups[classKey].coaches.has(row.coach_id)) {
+        classGroups[classKey].coaches.set(row.coach_id, {
+          coach_id: row.coach_id,
+          coach_name: row.coach_name,
+          coach_rate: row.coach_rate
+        });
       }
       
-      classGroups[classKey].attendance_count++;
+      // Check if this student is already in the class (deduplicate by student_id)
+      const existingStudent = classGroups[classKey].students.find(s => s.student_id === row.student_id);
+      
+      if (!existingStudent) {
+        // Add new student to class
+        classGroups[classKey].students.push({
+          student_id: row.student_id,
+          student_name: row.student_name,
+          package_name: row.package_name,
+          amount_paid: row.amount_paid || 0,
+          payment_status: row.payment_status
+        });
+        
+        // Count this student for attendance
+        classGroups[classKey].attendance_count++;
+        
+        // Add payment amount only once per student
+        if (row.amount_paid) {
+          classGroups[classKey].total_payment += parseFloat(row.amount_paid);
+        }
+      }
     });
 
     // Process each class group
@@ -18812,10 +19047,35 @@ app.post('/api/payroll-data', async (req, res) => {
       const week = Math.min(weekOfMonth, 4);
       
       const classRevenue = classInfo.total_payment;
-      const coachPay = classRevenue * (parseFloat(classInfo.coach_rate) / 100);
+      const coaches = Array.from(classInfo.coaches.values());
+      const numCoaches = coaches.length;
+      
+      // Calculate total coach pay for this class (split among coaches)
+      let totalClassCoachPay = 0;
+      
+      coaches.forEach(coach => {
+        // Each coach gets their rate percentage of the revenue, divided by number of coaches
+        const coachShare = classRevenue * (parseFloat(coach.coach_rate) / 100) / numCoaches;
+        totalClassCoachPay += coachShare;
+        
+        // Initialize coach data - group by coach ID only (for aggregated table display)
+        const coachKey = coach.coach_id;
+        if (!coachData[coachKey]) {
+          coachData[coachKey] = {
+            id: coach.coach_id,
+            name: coach.coach_name,
+            program: 'All Programs', // Aggregate all programs for display
+            rate: parseFloat(coach.coach_rate),
+            weeks: { 1: { classes: 0, totalPay: 0 }, 2: { classes: 0, totalPay: 0 }, 3: { classes: 0, totalPay: 0 }, 4: { classes: 0, totalPay: 0 } }
+          };
+        }
+
+        coachData[coachKey].weeks[week].classes++;
+        coachData[coachKey].weeks[week].totalPay += coachShare;
+      });
       
       totalRevenue += classRevenue;
-      totalPayroll += coachPay;
+      totalPayroll += totalClassCoachPay;
       totalClasses++;
       totalAttendance += classInfo.attendance_count;
 
@@ -18825,36 +19085,39 @@ app.post('/api/payroll-data', async (req, res) => {
       if (!weeks[week].totalClasses) weeks[week].totalClasses = 0;
 
       // Add class to week (detailed data for modal)
-      weeks[week].classes.push({
-        date: classInfo.date.toISOString().split('T')[0], // Format as YYYY-MM-DD
-        time: 'Class',
-        program: classInfo.program,
-        coach: classInfo.coach,
-        attendance: classInfo.attendance_count,
-        capacity: 10, // Default capacity
-        revenue: classRevenue,
-        coachPay: coachPay,
-        coachRate: parseFloat(classInfo.coach_rate),
-        students: classInfo.students // Include student details
+      // Create one entry per coach for the modal display
+      coaches.forEach(coach => {
+        const coachShare = classRevenue * (parseFloat(coach.coach_rate) / 100) / numCoaches;
+        
+        // Set appropriate capacity based on program type
+        let capacity = 10; // Default capacity
+        if (classInfo.program === 'Adult Clinic') {
+          capacity = 20; // Adult Clinic can accommodate up to 20 students
+        } else if (classInfo.program === 'Kids Camp') {
+          capacity = 15; // Kids Camp capacity
+        } else if (classInfo.program === 'High Performance') {
+          capacity = 12; // High Performance capacity
+        } else if (classInfo.program === 'Private Lesson') {
+          capacity = 1; // Private lessons are 1-on-1
+        }
+        
+        weeks[week].classes.push({
+          date: classInfo.date.toISOString().split('T')[0], // Format as YYYY-MM-DD
+          time: 'Class',
+          program: classInfo.program, // Use normalized program name
+          coach: coach.coach_name,
+          attendance: classInfo.attendance_count,
+          capacity: capacity,
+          revenue: classRevenue,
+          coachPay: coachShare,
+          coachRate: parseFloat(coach.coach_rate),
+          students: classInfo.students, // Include student details
+          originalPrograms: Array.from(classInfo.originalPrograms) // Include original program names for reference
+        });
       });
 
       weeks[week].totalRevenue += classRevenue;
       weeks[week].totalClasses++;
-
-      // Initialize coach data - group by coach ID only (for aggregated table display)
-      const coachKey = classInfo.coach_id;
-      if (!coachData[coachKey]) {
-        coachData[coachKey] = {
-          id: classInfo.coach_id,
-          name: classInfo.coach,
-          program: 'All Programs', // Aggregate all programs for display
-          rate: parseFloat(classInfo.coach_rate),
-          weeks: { 1: { classes: 0, totalPay: 0 }, 2: { classes: 0, totalPay: 0 }, 3: { classes: 0, totalPay: 0 }, 4: { classes: 0, totalPay: 0 } }
-        };
-      }
-
-      coachData[coachKey].weeks[week].classes++;
-      coachData[coachKey].weeks[week].totalPay += coachPay;
     });
 
     // Convert coach data to array
