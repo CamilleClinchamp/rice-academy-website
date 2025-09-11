@@ -1842,6 +1842,9 @@ async function handleCheckoutSessionCompleted(session) {
     // Commit the transaction
     await client.query('COMMIT');
     console.log(`✅ Successfully processed checkout session: ${session.id}`);
+    
+    // Log that cart should be cleared for this customer
+    console.log(`🛒 [Cart Clear] Payment successful for customer: ${customerEmail} - Cart should be cleared`);
 
   } catch (error) {
     // Rollback the transaction on error
@@ -13107,6 +13110,26 @@ app.post('/api/create-cart-checkout-session', async (req, res) => {
   } catch (error) {
     console.error('[create-cart-checkout-session] Error:', error);
     res.status(500).json({ error: 'Failed to create checkout session', details: error.message });
+  }
+});
+
+// ---- Cart Management Endpoints ----
+
+// POST /api/clear-cart - Clear the user's cart (called after successful payment)
+app.post('/api/clear-cart', async (req, res) => {
+  try {
+    console.log('🛒 [Cart Clear] API endpoint called');
+    
+    // This endpoint is mainly for logging purposes since cart clearing happens client-side
+    // The actual cart clearing is handled by the success page JavaScript
+    res.json({ 
+      success: true, 
+      message: 'Cart clear request received. Cart should be cleared client-side.' 
+    });
+    
+  } catch (error) {
+    console.error('❌ [Cart Clear] Error:', error);
+    res.status(500).json({ error: 'Failed to process cart clear request' });
   }
 });
 

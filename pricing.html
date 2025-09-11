@@ -934,6 +934,31 @@
         await fetchCurrentUserSession(); // Fetch session data first
         // initializeStripe(); // Commented out since we're using direct URL redirects
         
+        // Check if this is a successful payment return and clear cart
+        const urlParams = new URLSearchParams(window.location.search);
+        const paymentSuccess = urlParams.get('payment_success');
+        
+        if (paymentSuccess === 'true') {
+          console.log('🎉 Payment successful! Clearing cart...');
+          
+          // Clear the cart from localStorage
+          localStorage.removeItem('riceAcademyCart');
+          
+          // Reload cart from localStorage (should be empty now)
+          cart = JSON.parse(localStorage.getItem('riceAcademyCart')) || [];
+          
+          // Call API endpoint for logging purposes
+          fetch('/api/clear-cart', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ cleared: true })
+          }).catch(error => {
+            console.warn('Failed to log cart clear to server:', error);
+          });
+          
+          console.log('✅ Cart cleared successfully');
+        }
+        
         // Initialize cart UI
         updateCartUI();
         

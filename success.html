@@ -55,5 +55,42 @@
   <footer class="mt-12 text-sm text-gray-500">
     &copy; <script>document.write(new Date().getFullYear())</script> C2 Tennis Academy.
   </footer>
+
+  <script>
+    // Clear cart when user returns from successful payment
+    document.addEventListener('DOMContentLoaded', function() {
+      // Check if this is a successful payment return
+      const urlParams = new URLSearchParams(window.location.search);
+      const paymentSuccess = urlParams.get('payment_success');
+      
+      if (paymentSuccess === 'true') {
+        console.log('🎉 Payment successful! Clearing cart...');
+        
+        // Clear the cart from localStorage
+        localStorage.removeItem('riceAcademyCart');
+        
+        // Call API endpoint for logging purposes
+        fetch('/api/clear-cart', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cleared: true })
+        }).catch(error => {
+          console.warn('Failed to log cart clear to server:', error);
+        });
+        
+        // Show success notification
+        const notification = document.createElement('div');
+        notification.className = 'fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+        notification.textContent = 'Payment successful! Cart has been cleared.';
+        document.body.appendChild(notification);
+        
+        setTimeout(() => {
+          notification.remove();
+        }, 5000);
+        
+        console.log('✅ Cart cleared successfully');
+      }
+    });
+  </script>
 </body>
 </html>

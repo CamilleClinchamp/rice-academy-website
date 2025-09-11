@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Cart Clearing</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-gray-100 p-8">
+    <div class="max-w-2xl mx-auto">
+        <h1 class="text-3xl font-bold mb-6">Cart Clearing Test</h1>
+        
+        <div class="bg-white p-6 rounded-lg shadow-lg mb-6">
+            <h2 class="text-xl font-semibold mb-4">Test Cart Clearing After Payment</h2>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Add items to cart:</label>
+                    <button onclick="addTestItem()" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">
+                        Add Test Item
+                    </button>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Current cart items:</label>
+                    <div id="cart-display" class="bg-gray-50 p-3 rounded min-h-[50px]">
+                        <p class="text-gray-500">No items in cart</p>
+                    </div>
+                </div>
+                
+                <div class="flex space-x-4">
+                    <button onclick="simulatePaymentSuccess()" class="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600">
+                        Simulate Payment Success
+                    </button>
+                    <button onclick="clearCart()" class="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600">
+                        Clear Cart Manually
+                    </button>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Test with URL parameter:</label>
+                    <a href="?payment_success=true" class="text-blue-500 hover:text-blue-700 underline">
+                        Reload with payment_success=true
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white p-6 rounded-lg shadow-lg">
+            <h2 class="text-xl font-semibold mb-4">Console Logs</h2>
+            <div id="console-logs" class="bg-black text-green-400 p-4 rounded font-mono text-sm h-32 overflow-y-auto">
+                <p>Console logs will appear here...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Override console.log to display in the page
+        const originalLog = console.log;
+        const consoleDiv = document.getElementById('console-logs');
+        
+        console.log = function(...args) {
+            originalLog.apply(console, args);
+            const logEntry = document.createElement('div');
+            logEntry.textContent = args.join(' ');
+            logEntry.className = 'mb-1';
+            consoleDiv.appendChild(logEntry);
+            consoleDiv.scrollTop = consoleDiv.scrollHeight;
+        };
+
+        // Cart management
+        let cart = JSON.parse(localStorage.getItem('riceAcademyCart')) || [];
+        
+        function addTestItem() {
+            const testItem = {
+                id: Date.now(),
+                program: 'Test Program',
+                packageName: 'Test Package',
+                planPrice: 100,
+                timestamp: new Date().toISOString()
+            };
+            
+            cart.push(testItem);
+            localStorage.setItem('riceAcademyCart', JSON.stringify(cart));
+            updateCartDisplay();
+            console.log('Added test item to cart');
+        }
+        
+        function clearCart() {
+            cart = [];
+            localStorage.removeItem('riceAcademyCart');
+            updateCartDisplay();
+            console.log('Cart cleared manually');
+        }
+        
+        function updateCartDisplay() {
+            const cartDisplay = document.getElementById('cart-display');
+            if (cart.length === 0) {
+                cartDisplay.innerHTML = '<p class="text-gray-500">No items in cart</p>';
+            } else {
+                cartDisplay.innerHTML = cart.map(item => 
+                    `<div class="flex justify-between items-center p-2 bg-white rounded border">
+                        <span>${item.program} - ${item.packageName} ($${item.planPrice})</span>
+                        <button onclick="removeItem(${item.id})" class="text-red-500 hover:text-red-700">×</button>
+                    </div>`
+                ).join('');
+            }
+        }
+        
+        function removeItem(id) {
+            cart = cart.filter(item => item.id !== id);
+            localStorage.setItem('riceAcademyCart', JSON.stringify(cart));
+            updateCartDisplay();
+            console.log('Removed item from cart');
+        }
+        
+        function simulatePaymentSuccess() {
+            // Simulate the cart clearing logic from success page
+            console.log('🎉 Payment successful! Clearing cart...');
+            
+            // Clear the cart from localStorage
+            localStorage.removeItem('riceAcademyCart');
+            
+            // Call API endpoint for logging purposes
+            fetch('/api/clear-cart', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ cleared: true })
+            }).then(response => {
+                if (response.ok) {
+                    console.log('✅ Cart clear logged to server');
+                } else {
+                    console.warn('⚠️ Failed to log cart clear to server');
+                }
+            }).catch(error => {
+                console.warn('Failed to log cart clear to server:', error);
+            });
+            
+            // Reload cart from localStorage (should be empty now)
+            cart = JSON.parse(localStorage.getItem('riceAcademyCart')) || [];
+            updateCartDisplay();
+            
+            console.log('✅ Cart cleared successfully');
+        }
+        
+        // Check for payment success parameter on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const paymentSuccess = urlParams.get('payment_success');
+            
+            if (paymentSuccess === 'true') {
+                console.log('🎉 Payment success parameter detected! Clearing cart...');
+                simulatePaymentSuccess();
+            }
+            
+            updateCartDisplay();
+            console.log('Page loaded. Cart has', cart.length, 'items');
+        });
+    </script>
+</body>
+</html>
