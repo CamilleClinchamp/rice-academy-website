@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Coach Management & Compensation</title>
+  <script src="https://unpkg.com/react@17/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@17/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      color: #1f2937;
+    }
+    
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+    
+    .header {
+      text-align: center;
+      margin-bottom: 3rem;
+      color: white;
+    }
+    
+    .header h1 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .header p {
+      font-size: 1.1rem;
+      opacity: 0.9;
+    }
+    
+    .main-content {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+      margin-bottom: 2rem;
+    }
+    
+    .tabs-container {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+      overflow: hidden;
+      margin-bottom: 2rem;
+    }
+    
+    .tabs-header {
+      display: flex;
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+      border-bottom: 1px solid #e5e7eb;
+    }
+    
+    .tab-button {
+      flex: 1;
+      padding: 1rem 1.5rem;
+      background: none;
+      border: none;
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      font-size: 1rem;
+    }
+    
+    .tab-button:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+    
+    .tab-button.active {
+      background: rgba(255, 255, 255, 0.2);
+      border-bottom: 3px solid white;
+    }
+    
+    .tab-content {
+      padding: 2rem;
+    }
+    
+    .coach-form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    
+    .coach-form-full {
+      grid-column: 1 / -1;
+    }
+    
+    .coach-table-actions {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    
+    .status-badge {
+      padding: 0.25rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    
+    .status-active {
+      background: #d1fae5;
+      color: #065f46;
+    }
+    
+    .status-inactive {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    
+    .card {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+      overflow: hidden;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+    }
+    
+    .card-header {
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+      color: white;
+      padding: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    
+    .card-header i {
+      font-size: 1.5rem;
+    }
+    
+    .card-header h2 {
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+    
+    .card-body {
+      padding: 2rem;
+    }
+    
+    .form-group {
+      margin-bottom: 1.5rem;
+    }
+    
+    .form-label {
+      display: block;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 0.5rem;
+      font-size: 0.875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    
+    .form-input, .form-select {
+      width: 100%;
+      padding: 0.875rem 1rem;
+      border: 2px solid #e5e7eb;
+      border-radius: 8px;
+      font-size: 1rem;
+      transition: all 0.3s ease;
+      background: #f9fafb;
+    }
+    
+    .form-input:focus, .form-select:focus {
+      outline: none;
+      border-color: #4f46e5;
+      background: white;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+    }
+    
+    .form-select {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e");
+      background-position: right 0.5rem center;
+      background-repeat: no-repeat;
+      background-size: 1.5em 1.5em;
+      padding-right: 2.5rem;
+    }
+    
+    .radio-group {
+      display: flex;
+      gap: 1.5rem;
+      margin-top: 0.5rem;
+    }
+    
+    .radio-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+      padding: 0.5rem;
+      border-radius: 8px;
+      transition: background-color 0.2s ease;
+    }
+    
+    .radio-item:hover {
+      background-color: #f3f4f6;
+    }
+    
+    .radio-input {
+      width: 1.25rem;
+      height: 1.25rem;
+      accent-color: #4f46e5;
+    }
+    
+    .radio-label {
+      font-weight: 500;
+      color: #374151;
+    }
+    
+    .amount-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    
+    .btn {
+      padding: 0.875rem 2rem;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+      color: white;
+    }
+    
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.3);
+    }
+    
+    .btn-secondary {
+      background: #f3f4f6;
+      color: #374151;
+      border: 2px solid #e5e7eb;
+    }
+    
+    .btn-secondary:hover {
+      background: #e5e7eb;
+    }
+    
+    .btn-danger {
+      background: #ef4444;
+      color: white;
+    }
+    
+    .btn-danger:hover {
+      background: #dc2626;
+    }
+    
+    .btn-info {
+      background: #3b82f6;
+      color: white;
+    }
+    
+    .btn-info:hover {
+      background: #2563eb;
+    }
+    
+    .btn-sm {
+      padding: 0.5rem 1rem;
+      font-size: 0.875rem;
+    }
+    
+    .search-container {
+      position: relative;
+      margin-bottom: 1.5rem;
+    }
+    
+    .search-input {
+      padding-left: 3rem;
+    }
+    
+    .search-icon {
+      position: absolute;
+      left: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #6b7280;
+    }
+    
+    .table-container {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+    
+    .table-header {
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+      color: white;
+      padding: 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    
+    .table-title {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+    
+    .table-count {
+      background: rgba(255,255,255,0.2);
+      padding: 0.25rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+    
+    .table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    
+    .table th {
+      background: #f8fafc;
+      padding: 1rem;
+      text-align: left;
+      font-weight: 600;
+      color: #374151;
+      border-bottom: 2px solid #e5e7eb;
+      font-size: 0.875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    
+    .table td {
+      padding: 1rem;
+      border-bottom: 1px solid #e5e7eb;
+      vertical-align: middle;
+    }
+    
+    .table tbody tr {
+      transition: background-color 0.2s ease;
+    }
+    
+    .table tbody tr:hover {
+      background-color: #f8fafc;
+    }
+    
+    .coach-name {
+      font-weight: 600;
+      color: #1f2937;
+    }
+    
+    .camp-type {
+      background: #dbeafe;
+      color: #1e40af;
+      padding: 0.25rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+    
+    .compensation-amount {
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+    
+    .compensation-fixed {
+      color: #059669;
+    }
+    
+    .compensation-percentage {
+      color: #7c3aed;
+    }
+    
+    .actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+    
+    .empty-state {
+      text-align: center;
+      padding: 3rem;
+      color: #6b7280;
+    }
+    
+    .empty-state i {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+      opacity: 0.5;
+    }
+    
+    .empty-state h3 {
+      font-size: 1.25rem;
+      margin-bottom: 0.5rem;
+      color: #374151;
+    }
+    
+    .alert {
+      padding: 1rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    
+    .alert-success {
+      background: #d1fae5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+    
+    .alert-error {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+    
+    .alert-info {
+      background: #dbeafe;
+      color: #1e40af;
+      border: 1px solid #93c5fd;
+    }
+    
+    .hidden {
+      display: none;
+    }
+    
+    .fade-in {
+      animation: fadeIn 0.3s ease-in;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    /* Modal Styles */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 1rem;
+    }
+    
+    .modal {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
+      max-width: 600px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    
+    .modal-header {
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+      color: white;
+      padding: 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    
+    .modal-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    
+    .modal-close {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 1.5rem;
+      cursor: pointer;
+      padding: 0.5rem;
+      border-radius: 8px;
+      transition: background-color 0.2s ease;
+    }
+    
+    .modal-close:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+    
+    .modal-body {
+      padding: 2rem;
+    }
+    
+    .coach-info {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      padding: 1.5rem;
+      background: #f8fafc;
+      border-radius: 12px;
+    }
+    
+    .info-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    
+    .info-label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    
+    .info-value {
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: #1f2937;
+    }
+    
+    .rates-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    
+    .rate-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem;
+      background: white;
+      border: 2px solid #e5e7eb;
+      border-radius: 12px;
+      transition: all 0.2s ease;
+    }
+    
+    .rate-item:hover {
+      border-color: #4f46e5;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.1);
+    }
+    
+    .rate-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    
+    .rate-camp {
+      font-weight: 600;
+      color: #1f2937;
+    }
+    
+    .rate-type {
+      font-size: 0.875rem;
+      color: #6b7280;
+    }
+    
+    .rate-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #4f46e5;
+    }
+    
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      color: #6b7280;
+    }
+    
+    .loading i {
+      animation: spin 1s linear infinite;
+      margin-right: 0.5rem;
+    }
+    
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    
+    @media (max-width: 768px) {
+      .main-content {
+        grid-template-columns: 1fr;
+      }
+      
+      .amount-inputs {
+        grid-template-columns: 1fr;
+      }
+      
+      .radio-group {
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+      
+      .container {
+        padding: 1rem;
+      }
+      
+      .header h1 {
+        font-size: 2rem;
+      }
+      
+      .coach-info {
+        grid-template-columns: 1fr;
+      }
+      
+      .rate-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    function App() {
+      // State management
+      const [coaches, setCoaches] = useState([]);
+      const [rates, setRates] = useState([]);
+      const [selectedCoach, setSelectedCoach] = useState("");
+      const [selectedCampType, setSelectedCampType] = useState("");
+      const [compensationType, setCompensationType] = useState("fixed");
+      const [amount, setAmount] = useState("");
+      const [percentage, setPercentage] = useState("");
+      const [searchTerm, setSearchTerm] = useState("");
+      const [editingRate, setEditingRate] = useState(null);
+      const [alert, setAlert] = useState(null);
+      const [loading, setLoading] = useState(true);
+      const [selectedCoachForModal, setSelectedCoachForModal] = useState(null);
+      const [showModal, setShowModal] = useState(false);
+      
+      // Coach management state
+      const [activeTab, setActiveTab] = useState("compensation");
+      const [showCoachFormModal, setShowCoachFormModal] = useState(false);
+      const [editingCoach, setEditingCoach] = useState(null);
+      const [coachForm, setCoachForm] = useState({
+        full_name: "",
+        username: "",
+        password: "",
+        phone: "",
+        email: "",
+        carrier_gateway: ""
+      });
+      const [coachSearchTerm, setCoachSearchTerm] = useState("");
+      
+      const campTypes = [
+        { value: "Kids Camp", label: "Kids Camp", color: "#10b981" },
+        { value: "Adult Clinic", label: "Adult Clinic", color: "#3b82f6" },
+        { value: "High Performance", label: "High Performance", color: "#ef4444" },
+        { value: "Private Lessons", label: "Private Lessons", color: "#8b5cf6" },
+        { value: "Group Lessons", label: "Group Lessons", color: "#f59e0b" }
+      ];
+      
+      // Fetch coaches from database
+      const fetchCoaches = async () => {
+        try {
+          const response = await fetch('/api/admin/coaches');
+          if (response.ok) {
+            const data = await response.json();
+            setCoaches(data);
+          } else {
+            console.error('Failed to fetch coaches');
+          }
+        } catch (error) {
+          console.error('Error fetching coaches:', error);
+        }
+      };
+      
+      // Fetch rates from database
+      const fetchRates = async () => {
+        try {
+          const response = await fetch('/api/admin/coach-camp-rates');
+          if (response.ok) {
+            const data = await response.json();
+            setRates(data);
+          } else {
+            console.error('Failed to fetch rates');
+          }
+        } catch (error) {
+          console.error('Error fetching rates:', error);
+        }
+      };
+      
+      // Load data on component mount
+      useEffect(() => {
+        const loadData = async () => {
+          setLoading(true);
+          await Promise.all([fetchCoaches(), fetchRates()]);
+          setLoading(false);
+        };
+        loadData();
+      }, []);
+      
+      // Show alert function
+      const showAlert = (message, type = 'success') => {
+        setAlert({ message, type });
+        setTimeout(() => setAlert(null), 3000);
+      };
+      
+      // Save compensation rate
+      const handleSaveRate = async () => {
+        if (!selectedCoach || !selectedCampType || 
+            (compensationType === "fixed" && !amount) ||
+            (compensationType === "percentage" && !percentage)) {
+          showAlert("Please fill in all required fields.", 'error');
+          return;
+        }
+        
+        try {
+          const rateData = {
+            coach_id: parseInt(selectedCoach),
+            camp_name: selectedCampType,
+            rate_type: compensationType === "fixed" ? "fixed" : "percent",
+            rate_value: compensationType === "fixed" ? parseFloat(amount) : parseFloat(percentage)
+          };
+          
+          const response = await fetch('/api/admin/coach-camp-rates', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(rateData)
+          });
+          
+          if (response.ok) {
+            showAlert("Compensation rate saved successfully!");
+            resetForm();
+            fetchRates(); // Refresh rates
+          } else {
+            const error = await response.json();
+            showAlert(error.message || "Failed to save rate", 'error');
+          }
+        } catch (error) {
+          console.error('Error saving rate:', error);
+          showAlert("Failed to save rate", 'error');
+        }
+      };
+      
+      // Edit rate
+      const handleEditRate = (rate) => {
+        setEditingRate(rate);
+        setSelectedCoach(rate.coach_id.toString());
+        setSelectedCampType(rate.camp_name);
+        setCompensationType(rate.rate_type === "fixed" ? "fixed" : "percentage");
+        setAmount(rate.rate_type === "fixed" ? rate.rate_value.toString() : "");
+        setPercentage(rate.rate_type === "percent" ? rate.rate_value.toString() : "");
+      };
+      
+      // Delete rate
+      const handleDeleteRate = async (rateId) => {
+        if (window.confirm("Are you sure you want to delete this compensation rate?")) {
+          try {
+            const response = await fetch(`/api/admin/coach-camp-rates/${rateId}`, {
+              method: 'DELETE'
+            });
+            
+            if (response.ok) {
+              showAlert("Compensation rate deleted successfully!");
+              fetchRates(); // Refresh rates
+            } else {
+              showAlert("Failed to delete rate", 'error');
+            }
+          } catch (error) {
+            console.error('Error deleting rate:', error);
+            showAlert("Failed to delete rate", 'error');
+          }
+        }
+      };
+      
+      // Reset form after saving
+      const resetForm = () => {
+        setSelectedCoach("");
+        setSelectedCampType("");
+        setCompensationType("fixed");
+        setAmount("");
+        setPercentage("");
+        setEditingRate(null);
+      };
+      
+      // Group rates by coach and filter based on search term
+      const ratesByCoach = rates.reduce((acc, rate) => {
+        if (!acc[rate.coach_id]) {
+          acc[rate.coach_id] = {
+            coach_id: rate.coach_id,
+            coach_name: rate.coach_name,
+            rates: []
+          };
+        }
+        acc[rate.coach_id].rates.push(rate);
+        return acc;
+      }, {});
+      
+      // Convert to array and filter based on search term
+      const filteredCoaches = Object.values(ratesByCoach).filter(
+        (coach) =>
+          coach.coach_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          coach.rates.some(rate => 
+            rate.camp_name.toLowerCase().includes(searchTerm.toLowerCase())
+          )
+      );
+      
+      // Group rates by coach for modal display (for backward compatibility)
+      const ratesByCoachForModal = rates.reduce((acc, rate) => {
+        if (!acc[rate.coach_id]) {
+          acc[rate.coach_id] = {
+            coach: coaches.find(c => c.id === rate.coach_id),
+            rates: []
+          };
+        }
+        acc[rate.coach_id].rates.push(rate);
+        return acc;
+      }, {});
+      
+      // Show coach details modal
+      const showCoachModal = (coachId) => {
+        const coachData = ratesByCoachForModal[coachId];
+        if (coachData) {
+          setSelectedCoachForModal(coachData);
+          setShowModal(true);
+        }
+      };
+      
+      // Coach management functions
+      const handleCoachFormChange = (field, value) => {
+        setCoachForm(prev => ({
+          ...prev,
+          [field]: value
+        }));
+      };
+      
+      const resetCoachForm = () => {
+        setCoachForm({
+          full_name: "",
+          username: "",
+          password: "",
+          phone: "",
+          email: "",
+          carrier_gateway: ""
+        });
+        setEditingCoach(null);
+      };
+      
+      const handleSaveCoach = async () => {
+        if (!coachForm.full_name || !coachForm.username || (!editingCoach && !coachForm.password)) {
+          showAlert("Please fill in all required fields (Name, Username, and Password for new coaches).", 'error');
+          return;
+        }
+        
+        try {
+          const url = editingCoach 
+            ? `/api/admin/coaches/${editingCoach.id}` 
+            : '/api/admin/coaches';
+          const method = editingCoach ? 'PUT' : 'POST';
+          
+          const response = await fetch(url, {
+            method,
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(coachForm)
+          });
+          
+          if (response.ok) {
+            const coach = await response.json();
+            showAlert(editingCoach ? "Coach updated successfully!" : "Coach created successfully!");
+            resetCoachForm();
+            fetchCoaches(); // Refresh coaches list
+            setShowCoachFormModal(false);
+          } else {
+            const error = await response.json();
+            showAlert(error.message || "Failed to save coach", 'error');
+          }
+        } catch (error) {
+          console.error('Error saving coach:', error);
+          showAlert("Failed to save coach", 'error');
+        }
+      };
+      
+      const handleEditCoach = (coach) => {
+        setEditingCoach(coach);
+        setCoachForm({
+          full_name: coach.full_name,
+          username: coach.username,
+          password: "", // Don't pre-fill password for security
+          phone: coach.phone || "",
+          email: coach.email || "",
+          carrier_gateway: coach.carrier_gateway || ""
+        });
+        setShowCoachFormModal(true);
+      };
+      
+      const handleDeleteCoach = async (coach) => {
+        if (window.confirm(`Are you sure you want to delete coach "${coach.full_name}"? This action cannot be undone.`)) {
+          try {
+            const response = await fetch(`/api/admin/coaches/${coach.id}`, {
+              method: 'DELETE'
+            });
+            
+            if (response.ok) {
+              showAlert("Coach deleted successfully!");
+              fetchCoaches(); // Refresh coaches list
+            } else {
+              const error = await response.json();
+              showAlert(error.message || "Failed to delete coach", 'error');
+            }
+          } catch (error) {
+            console.error('Error deleting coach:', error);
+            showAlert("Failed to delete coach", 'error');
+          }
+        }
+      };
+      
+      // Filter coaches based on search term
+      const filteredCoachesList = coaches.filter(coach =>
+        coach.full_name.toLowerCase().includes(coachSearchTerm.toLowerCase()) ||
+        coach.username.toLowerCase().includes(coachSearchTerm.toLowerCase()) ||
+        (coach.email && coach.email.toLowerCase().includes(coachSearchTerm.toLowerCase()))
+      );
+      
+      if (loading) {
+        return (
+          <div className="container">
+            <div className="loading">
+              <i className="fas fa-spinner"></i>
+              Loading coach compensation data...
+            </div>
+          </div>
+        );
+      }
+      
+      return (
+        <div className="container">
+          <div className="header">
+            <h1><i className="fas fa-users"></i> Coach Management & Compensation</h1>
+            <p>Manage coaches and their payment rates and compensation structures</p>
+          </div>
+          
+          {alert && (
+            <div className={`alert alert-${alert.type} fade-in`}>
+              <i className={`fas ${alert.type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}`}></i>
+              {alert.message}
+            </div>
+          )}
+          
+          {/* Tabs Navigation */}
+          <div className="tabs-container">
+            <div className="tabs-header">
+              <button
+                className={`tab-button ${activeTab === 'compensation' ? 'active' : ''}`}
+                onClick={() => setActiveTab('compensation')}
+              >
+                <i className="fas fa-dollar-sign"></i>
+                Compensation
+              </button>
+              <button
+                className={`tab-button ${activeTab === 'coaches' ? 'active' : ''}`}
+                onClick={() => setActiveTab('coaches')}
+              >
+                <i className="fas fa-users"></i>
+                Coach Management
+              </button>
+            </div>
+            
+            <div className="tab-content">
+              {activeTab === 'compensation' && (
+                <div>
+                  <div className="main-content">
+            {/* Form Section */}
+            <div className="card">
+              <div className="card-header">
+                <i className="fas fa-plus-circle"></i>
+                <h2>{editingRate ? 'Edit Compensation Rate' : 'Add New Rate'}</h2>
+              </div>
+              <div className="card-body">
+                <div className="form-group">
+                  <label className="form-label">Select Coach</label>
+                  <select
+                    value={selectedCoach}
+                    onChange={(e) => setSelectedCoach(e.target.value)}
+                    className="form-select"
+                  >
+                    <option value="">-- Choose a coach --</option>
+                    {coaches.map((coach) => (
+                      <option key={coach.id} value={coach.id}>
+                        {coach.full_name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                
+                <div className="form-group">
+                  <label className="form-label">Camp Type</label>
+                  <select
+                    value={selectedCampType}
+                    onChange={(e) => setSelectedCampType(e.target.value)}
+                    className="form-select"
+                  >
+                    <option value="">-- Select camp type --</option>
+                    {campTypes.map((type) => (
+                      <option key={type.value} value={type.value}>
+                        {type.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                
+                <div className="form-group">
+                  <label className="form-label">Compensation Type</label>
+                  <div className="radio-group">
+                    <div className="radio-item">
+                      <input
+                        type="radio"
+                        id="fixed"
+                        name="compensation-type"
+                        checked={compensationType === "fixed"}
+                        onChange={() => setCompensationType("fixed")}
+                        className="radio-input"
+                      />
+                      <label htmlFor="fixed" className="radio-label">
+                        <i className="fas fa-dollar-sign"></i> Fixed Amount
+                      </label>
+                    </div>
+                    <div className="radio-item">
+                      <input
+                        type="radio"
+                        id="percentage"
+                        name="compensation-type"
+                        checked={compensationType === "percentage"}
+                        onChange={() => setCompensationType("percentage")}
+                        className="radio-input"
+                      />
+                      <label htmlFor="percentage" className="radio-label">
+                        <i className="fas fa-percentage"></i> Percentage
+                      </label>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="amount-inputs">
+                  {compensationType === "fixed" ? (
+                    <div className="form-group">
+                      <label className="form-label">Fixed Amount ($)</label>
+                      <input
+                        type="number"
+                        value={amount}
+                        onChange={(e) => setAmount(e.target.value)}
+                        className="form-input"
+                        placeholder="e.g., 500"
+                        min="0"
+                        step="0.01"
+                      />
+                    </div>
+                  ) : (
+                    <div className="form-group">
+                      <label className="form-label">Percentage (%)</label>
+                      <input
+                        type="number"
+                        value={percentage}
+                        onChange={(e) => setPercentage(e.target.value.replace(/[^0-9.]/g, ""))}
+                        className="form-input"
+                        placeholder="e.g., 10"
+                        min="0"
+                        max="100"
+                        step="0.1"
+                      />
+                    </div>
+                  )}
+                </div>
+                
+                <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem' }}>
+                  <button
+                    onClick={handleSaveRate}
+                    className="btn btn-primary"
+                  >
+                    <i className="fas fa-save"></i>
+                    {editingRate ? 'Update Rate' : 'Save Rate'}
+                  </button>
+                  {editingRate && (
+                    <button
+                      onClick={resetForm}
+                      className="btn btn-secondary"
+                    >
+                      <i className="fas fa-times"></i>
+                      Cancel
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+            
+            {/* Stats Card */}
+            <div className="card">
+              <div className="card-header">
+                <i className="fas fa-chart-bar"></i>
+                <h2>Compensation Overview</h2>
+              </div>
+              <div className="card-body">
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
+                  <div style={{ textAlign: 'center' }}>
+                    <div style={{ fontSize: '2rem', fontWeight: '700', color: '#4f46e5', marginBottom: '0.5rem' }}>
+                      {rates.length}
+                    </div>
+                    <div style={{ color: '#6b7280', fontSize: '0.875rem' }}>Total Rates</div>
+                  </div>
+                  <div style={{ textAlign: 'center' }}>
+                    <div style={{ fontSize: '2rem', fontWeight: '700', color: '#10b981', marginBottom: '0.5rem' }}>
+                      {coaches.length}
+                    </div>
+                    <div style={{ color: '#6b7280', fontSize: '0.875rem' }}>Active Coaches</div>
+                  </div>
+                </div>
+                <div style={{ marginTop: '1.5rem', padding: '1rem', background: '#f8fafc', borderRadius: '8px' }}>
+                  <div style={{ fontSize: '0.875rem', color: '#6b7280', marginBottom: '0.5rem' }}>Recent Activity</div>
+                  <div style={{ fontSize: '0.875rem', color: '#374151' }}>
+                    {rates.length > 0 
+                      ? `Last updated: ${new Date().toLocaleDateString()}`
+                      : 'No rates saved yet'
+                    }
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          {/* Saved Rates Section */}
+          <div className="table-container">
+            <div className="table-header">
+              <div className="table-title">
+                <i className="fas fa-users"></i>
+                Coaches & Compensation
+              </div>
+              <div className="table-count">
+                {filteredCoaches.length} coach{filteredCoaches.length !== 1 ? 'es' : ''}
+              </div>
+            </div>
+            
+            <div style={{ padding: '1.5rem' }}>
+              <div className="search-container">
+                <i className="fas fa-search search-icon"></i>
+                <input
+                  type="text"
+                  placeholder="Search by coach name..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="form-input search-input"
+                />
+              </div>
+              
+              {filteredCoaches.length === 0 ? (
+                <div className="empty-state">
+                  <i className="fas fa-inbox"></i>
+                  <h3>No coaches found</h3>
+                  <p>{searchTerm ? 'Try adjusting your search terms' : 'Start by adding your first compensation rate above'}</p>
+                </div>
+              ) : (
+                <div style={{ overflowX: 'auto' }}>
+                  <table className="table">
+                    <thead>
+                      <tr>
+                        <th>Coach Name</th>
+                        <th>Total Rates</th>
+                        <th>Camp Types</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredCoaches.map((coach) => (
+                        <tr key={coach.coach_id} className="fade-in">
+                          <td>
+                            <button
+                              onClick={() => showCoachModal(coach.coach_id)}
+                              className="coach-name"
+                              style={{
+                                background: 'none',
+                                border: 'none',
+                                cursor: 'pointer',
+                                textAlign: 'left',
+                                fontSize: '1rem',
+                                fontWeight: '600',
+                                color: '#4f46e5',
+                                textDecoration: 'underline',
+                                padding: 0
+                              }}
+                              title="Click to view all compensation rates"
+                            >
+                              {coach.coach_name}
+                            </button>
+                          </td>
+                          <td>
+                            <div style={{ 
+                              background: '#dbeafe', 
+                              color: '#1e40af', 
+                              padding: '0.25rem 0.75rem', 
+                              borderRadius: '20px', 
+                              fontSize: '0.875rem', 
+                              fontWeight: '500',
+                              display: 'inline-block'
+                            }}>
+                              {coach.rates.length} rate{coach.rates.length !== 1 ? 's' : ''}
+                            </div>
+                          </td>
+                          <td>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                              {coach.rates.map((rate, index) => (
+                                <span key={index} className="camp-type">
+                                  {rate.camp_name}
+                                </span>
+                              ))}
+                            </div>
+                          </td>
+                          <td>
+                            <div className="actions">
+                              <button
+                                onClick={() => showCoachModal(coach.coach_id)}
+                                className="btn btn-info btn-sm"
+                                title="View all rates for this coach"
+                              >
+                                <i className="fas fa-eye"></i>
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                </div>
+              )}
+              
+              {activeTab === 'coaches' && (
+                <div>
+                  {/* Coach Management Section */}
+                  <div className="main-content">
+                    <div className="card">
+                      <div className="card-header">
+                        <i className="fas fa-plus-circle"></i>
+                        <h2>{editingCoach ? 'Edit Coach' : 'Add New Coach'}</h2>
+                      </div>
+                      <div className="card-body">
+                        <div className="coach-form-grid">
+                          <div className="form-group">
+                            <label className="form-label">Full Name *</label>
+                            <input
+                              type="text"
+                              value={coachForm.full_name}
+                              onChange={(e) => handleCoachFormChange('full_name', e.target.value)}
+                              className="form-input"
+                              placeholder="Enter full name"
+                            />
+                          </div>
+                          <div className="form-group">
+                            <label className="form-label">Username *</label>
+                            <input
+                              type="text"
+                              value={coachForm.username}
+                              onChange={(e) => handleCoachFormChange('username', e.target.value)}
+                              className="form-input"
+                              placeholder="Enter username"
+                            />
+                          </div>
+                          <div className="form-group">
+                            <label className="form-label">Password {!editingCoach && '*'}</label>
+                            <input
+                              type="password"
+                              value={coachForm.password}
+                              onChange={(e) => handleCoachFormChange('password', e.target.value)}
+                              className="form-input"
+                              placeholder={editingCoach ? "Leave blank to keep current password" : "Enter password"}
+                            />
+                          </div>
+                          <div className="form-group">
+                            <label className="form-label">Phone</label>
+                            <input
+                              type="tel"
+                              value={coachForm.phone}
+                              onChange={(e) => handleCoachFormChange('phone', e.target.value)}
+                              className="form-input"
+                              placeholder="Enter phone number"
+                            />
+                          </div>
+                          <div className="form-group coach-form-full">
+                            <label className="form-label">Email</label>
+                            <input
+                              type="email"
+                              value={coachForm.email}
+                              onChange={(e) => handleCoachFormChange('email', e.target.value)}
+                              className="form-input"
+                              placeholder="Enter email address"
+                            />
+                          </div>
+                          <div className="form-group coach-form-full">
+                            <label className="form-label">Carrier Gateway</label>
+                            <input
+                              type="text"
+                              value={coachForm.carrier_gateway}
+                              onChange={(e) => handleCoachFormChange('carrier_gateway', e.target.value)}
+                              className="form-input"
+                              placeholder="e.g., vtext.com, tmomail.net"
+                            />
+                          </div>
+                        </div>
+                        
+                        <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem' }}>
+                          <button
+                            onClick={handleSaveCoach}
+                            className="btn btn-primary"
+                          >
+                            <i className="fas fa-save"></i>
+                            {editingCoach ? 'Update Coach' : 'Add Coach'}
+                          </button>
+                          {editingCoach && (
+                            <button
+                              onClick={resetCoachForm}
+                              className="btn btn-secondary"
+                            >
+                              <i className="fas fa-times"></i>
+                              Cancel
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="card">
+                      <div className="card-header">
+                        <i className="fas fa-chart-bar"></i>
+                        <h2>Coach Statistics</h2>
+                      </div>
+                      <div className="card-body">
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
+                          <div style={{ textAlign: 'center' }}>
+                            <div style={{ fontSize: '2rem', fontWeight: '700', color: '#4f46e5', marginBottom: '0.5rem' }}>
+                              {coaches.length}
+                            </div>
+                            <div style={{ color: '#6b7280', fontSize: '0.875rem' }}>Total Coaches</div>
+                          </div>
+                          <div style={{ textAlign: 'center' }}>
+                            <div style={{ fontSize: '2rem', fontWeight: '700', color: '#10b981', marginBottom: '0.5rem' }}>
+                              {rates.length}
+                            </div>
+                            <div style={{ color: '#6b7280', fontSize: '0.875rem' }}>Active Rates</div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {/* Coaches List */}
+                  <div className="table-container">
+                    <div className="table-header">
+                      <div className="table-title">
+                        <i className="fas fa-users"></i>
+                        All Coaches
+                      </div>
+                      <div className="table-count">
+                        {filteredCoachesList.length} coach{filteredCoachesList.length !== 1 ? 'es' : ''}
+                      </div>
+                    </div>
+                    
+                    <div style={{ padding: '1.5rem' }}>
+                      <div className="search-container">
+                        <i className="fas fa-search search-icon"></i>
+                        <input
+                          type="text"
+                          placeholder="Search coaches..."
+                          value={coachSearchTerm}
+                          onChange={(e) => setCoachSearchTerm(e.target.value)}
+                          className="form-input search-input"
+                        />
+                      </div>
+                      
+                      {filteredCoachesList.length === 0 ? (
+                        <div className="empty-state">
+                          <i className="fas fa-users"></i>
+                          <h3>No coaches found</h3>
+                          <p>{coachSearchTerm ? 'Try adjusting your search terms' : 'Start by adding your first coach above'}</p>
+                        </div>
+                      ) : (
+                        <div style={{ overflowX: 'auto' }}>
+                          <table className="table">
+                            <thead>
+                              <tr>
+                                <th>Name</th>
+                                <th>Username</th>
+                                <th>Phone</th>
+                                <th>Email</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {filteredCoachesList.map((coach) => (
+                                <tr key={coach.id} className="fade-in">
+                                  <td className="coach-name">{coach.full_name}</td>
+                                  <td>{coach.username}</td>
+                                  <td>{coach.phone || '-'}</td>
+                                  <td>{coach.email || '-'}</td>
+                                  <td>
+                                    <span className="status-badge status-active">Active</span>
+                                  </td>
+                                  <td>
+                                    <div className="coach-table-actions">
+                                      <button
+                                        onClick={() => handleEditCoach(coach)}
+                                        className="btn btn-info btn-sm"
+                                        title="Edit coach"
+                                      >
+                                        <i className="fas fa-edit"></i>
+                                      </button>
+                                      <button
+                                        onClick={() => handleDeleteCoach(coach)}
+                                        className="btn btn-danger btn-sm"
+                                        title="Delete coach"
+                                      >
+                                        <i className="fas fa-trash"></i>
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+          
+          {/* Coach Details Modal */}
+          {showModal && selectedCoachForModal && (
+            <div className="modal-overlay" onClick={() => setShowModal(false)}>
+              <div className="modal" onClick={(e) => e.stopPropagation()}>
+                <div className="modal-header">
+                  <div className="modal-title">
+                    <i className="fas fa-user"></i>
+                    {selectedCoachForModal.coach ? selectedCoachForModal.coach.full_name : 'Coach Details'}
+                  </div>
+                  <button className="modal-close" onClick={() => setShowModal(false)}>
+                    <i className="fas fa-times"></i>
+                  </button>
+                </div>
+                <div className="modal-body">
+                  <div className="coach-info">
+                    <div className="info-item">
+                      <div className="info-label">Coach Name</div>
+                      <div className="info-value">
+                        {selectedCoachForModal.coach ? selectedCoachForModal.coach.full_name : 'Unknown'}
+                      </div>
+                    </div>
+                    <div className="info-item">
+                      <div className="info-label">Total Rates</div>
+                      <div className="info-value">{selectedCoachForModal.rates.length}</div>
+                    </div>
+                  </div>
+                  
+                  <h3 style={{ marginBottom: '1rem', color: '#374151' }}>Compensation Rates</h3>
+                  <div className="rates-list">
+                    {selectedCoachForModal.rates.map((rate) => (
+                      <div key={rate.id} className="rate-item">
+                        <div className="rate-info">
+                          <div className="rate-camp">{rate.camp_name}</div>
+                          <div className="rate-type">
+                            {rate.rate_type === "fixed" ? "Fixed Amount" : "Percentage"}
+                          </div>
+                        </div>
+                        <div className="rate-value">
+                          {rate.rate_type === "fixed"
+                            ? `$${rate.rate_value.toFixed(2)}`
+                            : `${rate.rate_value}%`}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.render(<App />, document.getElementById('root'));
+  </script>
+</body>
+</html>

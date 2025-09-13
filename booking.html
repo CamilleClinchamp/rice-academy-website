@@ -884,7 +884,12 @@
         let packageId, price, description, duration;
         
         // Get base price from database, with fallback to hardcoded values
-        const basePrice = parseFloat(classItem.price) || 25; // Use database price or default to 25
+        let basePrice = parseFloat(classItem.price) || 25; // Use database price or default to 25
+        
+        // Special pricing for Covenant Christian Academy
+        if (classItem.class_name === 'Covenant Christian Academy') {
+          basePrice = 700; // $700 base price
+        }
         console.log('🔍 [PRICE DEBUG] Class:', classItem.class_name, 'Raw price:', classItem.price, 'Parsed price:', basePrice);
         
         // Calculate total price with transaction fees (2.9% + $0.30)
@@ -1660,9 +1665,10 @@
           state.step = 3; // Go to plan selection for High Performance
           updateStep();
         } else if (state.classType === "Covenant Christian Academy") {
-          // Show modal instead of proceeding for Covenant Christian Academy
-          showCovenantModal();
-          return; // Don't proceed to next step
+          // Skip directly to contact info for Covenant Christian Academy
+          state.step = 5;
+          state.selectedQuantity = 1; // Set default quantity
+          updateStep();
         } else {
           state.step = 4; // Skip directly to quantity selection for other classes
           state.selectedOption = "Standard Package"; // Set default option
@@ -3363,90 +3369,6 @@
     </div>
   </div>
 
-  <!-- Covenant Christian Academy Signup Modal -->
-  <div id="covenant-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden">
-    <div class="flex items-center justify-center min-h-screen p-4">
-      <div class="bg-white rounded-3xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-hidden transform transition-all duration-300 scale-95 opacity-0 flex flex-col" id="covenant-modal-content">
-        <!-- Modal Header -->
-        <div class="bg-gradient-to-r from-blue-600 to-blue-700 px-8 py-6 text-white rounded-t-3xl">
-          <div class="flex items-center justify-center relative">
-            <div class="flex items-center space-x-3 pr-12">
-              <div class="w-12 h-12 bg-white bg-opacity-20 rounded-full flex items-center justify-center">
-                <img src="images/time-left.png" alt="Time Left" class="w-8 h-8 brightness-0 invert">
-              </div>
-              <div class="text-center">
-                <h2 class="text-2xl font-bold">We're Almost Ready!</h2>
-                <p class="text-blue-100 text-sm">Covenant Christian Academy Program</p>
-              </div>
-            </div>
-            <button onclick="closeCovenantModal()" class="absolute right-0 text-white hover:text-blue-200 transition-colors">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        <!-- Modal Body -->
-        <div class="p-8 overflow-y-auto flex-1">
-          <!-- Progress Indicator -->
-          <div class="mb-8">
-            <div class="flex items-center justify-between mb-4">
-              <span class="text-sm font-medium text-gray-600">Current Signups</span>
-              <span class="text-2xl font-bold text-blue-600">13</span>
-            </div>
-            <div class="w-full bg-gray-200 rounded-full h-3">
-              <div class="bg-gradient-to-r from-blue-500 to-blue-600 h-3 rounded-full" style="width: 90%"></div>
-            </div>
-          </div>
-
-          <!-- Main Message -->
-          <div class="space-y-6">
-            <div class="bg-blue-50 p-4 rounded-lg">
-              <div class="flex items-center space-x-3">
-                <img src="images/fireworks.png" alt="Fireworks" class="w-10 h-10 flex-shrink-0">
-                <p class="text-gray-800 leading-relaxed">
-                  We have 13 sign-ups so far! We're keeping registration open until Friday, Sept 12 to help lower the cost—the more who join, the cheaper for everyone. Please remind any Covenant Christian Academy parents who haven't signed up yet!
-                </p>
-              </div>
-            </div>
-
-            <div class="bg-amber-50 p-4 rounded-lg">
-              <div class="flex items-center space-x-3">
-                <img src="images/contract.png" alt="Contract" class="w-10 h-10 flex-shrink-0">
-                <div>
-                  <p class="text-gray-800 font-medium mb-2">Next Steps:</p>
-                  <ol class="text-gray-700 space-y-1 text-base">
-                    <li>1. Click the sign up button below to complete the Google form if you haven't already</li>
-                    <li>2. Come back on Saturday, September 14</li>
-                    <li>3. Complete the final sign-up process and payment</li>
-                  </ol>
-                </div>
-              </div>
-            </div>
-
-            <!-- Signup Form Button -->
-            <div class="text-center">
-              <a href="https://docs.google.com/forms/d/e/1FAIpQLSefbeJc0VhYnQuyEWCLoU-GruyXllTrpMCn3dyjr11DxCAXUw/viewform?usp=header" target="_blank" class="inline-flex items-center px-8 py-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white font-semibold rounded-lg hover:from-blue-700 hover:to-blue-800 transform hover:scale-105 transition-all duration-200 shadow-lg hover:shadow-xl">
-                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                </svg>
-                Sign Up Form
-              </a>
-            </div>
-
-            <!-- Thank You Message -->
-            <div class="text-center pt-4">
-              <p class="text-gray-600 italic">
-                Thank you for your patience and for helping make this program more affordable for everyone! Any questions call 682-702-2027.
-              </p>
-            </div>
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </div>
 
   <!-- Sign Up Required Modal -->
   <div id="signup-required-modal" class="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm z-50 hidden">
@@ -4575,36 +4497,6 @@
       }
     }
 
-    // Covenant Christian Academy Modal Functions
-    function showCovenantModal() {
-      const modal = document.getElementById('covenant-modal');
-      const modalContent = document.getElementById('covenant-modal-content');
-      
-      if (modal && modalContent) {
-        modal.classList.remove('hidden');
-        
-        // Animate modal opening
-        setTimeout(() => {
-          modalContent.classList.remove('scale-95', 'opacity-0');
-          modalContent.classList.add('scale-100', 'opacity-100');
-        }, 10);
-      }
-    }
-
-    function closeCovenantModal() {
-      const modal = document.getElementById('covenant-modal');
-      const modalContent = document.getElementById('covenant-modal-content');
-      
-      if (modal && modalContent) {
-        // Animate modal closing
-        modalContent.classList.remove('scale-100', 'opacity-100');
-        modalContent.classList.add('scale-95', 'opacity-0');
-        
-        setTimeout(() => {
-          modal.classList.add('hidden');
-        }, 300);
-      }
-    }
 
     function goToRegister() {
       window.location.href = '/register.html';

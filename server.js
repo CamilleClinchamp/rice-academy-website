@@ -12735,6 +12735,149 @@ app.get('/api/coaches', async (req, res) => {
     }
 });
 
+// GET /api/admin/coaches - Fetch all coaches with full details (admin only)
+app.get('/api/admin/coaches', async (req, res) => {
+    if (!req.session?.user?.isAdmin) {
+        return res.status(403).json({ message: 'Forbidden: Admin access required.' });
+    }
+    try {
+        const { rows } = await pool.query(`
+            SELECT id, full_name, username, phone, email, carrier_gateway, created_at 
+            FROM coaches 
+            ORDER BY full_name
+        `);
+        res.json(rows);
+    } catch (err) {
+        console.error('Error fetching coaches:', err);
+        res.status(500).json({ message: 'Failed to fetch coaches.' });
+    }
+});
+
+// POST /api/admin/coaches - Create new coach (admin only)
+app.post('/api/admin/coaches', async (req, res) => {
+    if (!req.session?.user?.isAdmin) {
+        return res.status(403).json({ message: 'Forbidden: Admin access required.' });
+    }
+    
+    const { full_name, username, password, phone, email, carrier_gateway } = req.body;
+    
+    if (!full_name || !username || !password) {
+        return res.status(400).json({ message: 'Full name, username, and password are required.' });
+    }
+    
+    try {
+        // Check if username already exists
+        const existingCoach = await pool.query('SELECT id FROM coaches WHERE username = $1', [username]);
+        if (existingCoach.rows.length > 0) {
+            return res.status(400).json({ message: 'Username already exists.' });
+        }
+        
+        // Hash password
+        const bcrypt = require('bcrypt');
+        const saltRounds = 10;
+        const password_hash = await bcrypt.hash(password, saltRounds);
+        
+        // Insert new coach
+        const { rows } = await pool.query(`
+            INSERT INTO coaches (full_name, username, password_hash, phone, email, carrier_gateway)
+            VALUES ($1, $2, $3, $4, $5, $6)
+            RETURNING id, full_name, username, phone, email, carrier_gateway, created_at
+        `, [full_name, username, password_hash, phone || null, email || null, carrier_gateway || null]);
+        
+        res.status(201).json(rows[0]);
+    } catch (err) {
+        console.error('Error creating coach:', err);
+        res.status(500).json({ message: 'Failed to create coach.' });
+    }
+});
+
+// PUT /api/admin/coaches/:id - Update coach (admin only)
+app.put('/api/admin/coaches/:id', async (req, res) => {
+    if (!req.session?.user?.isAdmin) {
+        return res.status(403).json({ message: 'Forbidden: Admin access required.' });
+    }
+    
+    const { id } = req.params;
+    const { full_name, username, password, phone, email, carrier_gateway } = req.body;
+    
+    if (!full_name || !username) {
+        return res.status(400).json({ message: 'Full name and username are required.' });
+    }
+    
+    try {
+        // Check if username already exists (excluding current coach)
+        const existingCoach = await pool.query('SELECT id FROM coaches WHERE username = $1 AND id != $2', [username, id]);
+        if (existingCoach.rows.length > 0) {
+            return res.status(400).json({ message: 'Username already exists.' });
+        }
+        
+        let query, params;
+        
+        if (password && password.trim() !== '') {
+            // Hash new password
+            const bcrypt = require('bcrypt');
+            const saltRounds = 10;
+            const password_hash = await bcrypt.hash(password, saltRounds);
+            
+            query = `
+                UPDATE coaches 
+                SET full_name = $1, username = $2, password_hash = $3, phone = $4, email = $5, carrier_gateway = $6
+                WHERE id = $7
+                RETURNING id, full_name, username, phone, email, carrier_gateway, created_at
+            `;
+            params = [full_name, username, password_hash, phone || null, email || null, carrier_gateway || null, id];
+        } else {
+            // Keep existing password
+            query = `
+                UPDATE coaches 
+                SET full_name = $1, username = $2, phone = $3, email = $4, carrier_gateway = $5
+                WHERE id = $6
+                RETURNING id, full_name, username, phone, email, carrier_gateway, created_at
+            `;
+            params = [full_name, username, phone || null, email || null, carrier_gateway || null, id];
+        }
+        
+        const { rows } = await pool.query(query, params);
+        
+        if (rows.length === 0) {
+            return res.status(404).json({ message: 'Coach not found.' });
+        }
+        
+        res.json(rows[0]);
+    } catch (err) {
+        console.error('Error updating coach:', err);
+        res.status(500).json({ message: 'Failed to update coach.' });
+    }
+});
+
+// DELETE /api/admin/coaches/:id - Delete coach (admin only)
+app.delete('/api/admin/coaches/:id', async (req, res) => {
+    if (!req.session?.user?.isAdmin) {
+        return res.status(403).json({ message: 'Forbidden: Admin access required.' });
+    }
+    
+    const { id } = req.params;
+    
+    try {
+        // Check if coach has any rates
+        const ratesCheck = await pool.query('SELECT COUNT(*) FROM coach_camp_rates WHERE coach_id = $1', [id]);
+        if (parseInt(ratesCheck.rows[0].count) > 0) {
+            return res.status(400).json({ message: 'Cannot delete coach with existing compensation rates. Please delete rates first.' });
+        }
+        
+        const { rows } = await pool.query('DELETE FROM coaches WHERE id = $1 RETURNING id, full_name', [id]);
+        
+        if (rows.length === 0) {
+            return res.status(404).json({ message: 'Coach not found.' });
+        }
+        
+        res.json({ message: 'Coach deleted successfully.', coach: rows[0] });
+    } catch (err) {
+        console.error('Error deleting coach:', err);
+        res.status(500).json({ message: 'Failed to delete coach.' });
+    }
+});
+
 // GET /api/general-schedule - Fetches the general weekly schedule
 app.get('/api/general-schedule', async (req, res) => {
   try {
@@ -18899,6 +19042,9 @@ app.post('/api/payroll-data', async (req, res) => {
   }
 
   try {
+    console.log('🔍 [PAYROLL DEBUG] Starting payroll data fetch...');
+    console.log('🔍 [PAYROLL DEBUG] Date range:', { startDate, endDate });
+    
     // Get all coaches and their rates
     const coachesQuery = `
       SELECT c.id, c.full_name as name, cr.camp_name as program, 
@@ -18908,52 +19054,55 @@ app.post('/api/payroll-data', async (req, res) => {
       WHERE cr.camp_name IS NOT NULL
       ORDER BY c.full_name, cr.camp_name
     `;
+    console.log('🔍 [PAYROLL DEBUG] Executing coaches query...');
     const coachesResult = await pool.query(coachesQuery);
+    console.log('🔍 [PAYROLL DEBUG] Coaches query successful, found', coachesResult.rows.length, 'coaches');
     
     // Get detailed class attendance with payments for each student
+    // SIMPLIFIED: Use user_package_dates data and manually handle multi-coach classes
     const classAttendanceQuery = `
       SELECT 
         up.selected_date,
         up.program,
         up.coach_name,
         up.student_id,
-        s.name as student_name,
-        p.package as package_name,
-        -- Extract payment amount from payments table (convert from cents to dollars)
-        -- If no payment found, use standard program pricing as fallback
-        CASE 
-          WHEN pay.amount IS NOT NULL AND pay.amount > 0 THEN pay.amount / 100.0
-          -- Fallback to standard program pricing when payment data is missing
-          WHEN LOWER(up.program) LIKE '%adult%clinic%' THEN 25.00
-          WHEN LOWER(up.program) LIKE '%kids%camp%' THEN 35.00
-          WHEN LOWER(up.program) LIKE '%high%performance%' THEN 40.00
-          WHEN LOWER(up.program) LIKE '%private%' THEN 80.00
-          ELSE 25.00 -- Default fallback price
-        END as amount_paid,
-        pay.status as payment_status,
-        c.id as coach_id,
-        COALESCE(cr.rate_value, 90) as coach_rate,
-        pay.created_at as payment_date
+        up.id as record_id,
+        25.00 as amount_paid,
+        'completed' as payment_status,
+        90 as coach_rate,
+        up.selected_date as payment_date,
+        -- Get coach_ids from classes table for multi-coach handling
+        cls.coach_ids as class_coach_ids,
+        cls.type as class_type
       FROM user_package_dates up
-      JOIN packages p ON up.package_id = p.id
-      JOIN students s ON up.student_id = s.id
-      JOIN coaches c ON c.full_name = up.coach_name
-      LEFT JOIN coach_camp_rates cr ON cr.coach_id = c.id AND cr.camp_name = up.program
-      -- Join with payments using user_id (from students table) and program from metadata
-      LEFT JOIN payments pay ON pay.user_id = s.user_id 
-        AND pay.status = 'completed'
-        AND pay.metadata->>'program' = up.program
-        -- Relax the date matching - allow payments within a few days of the class
-        AND pay.created_at::date BETWEEN up.selected_date - INTERVAL '7 days' AND up.selected_date + INTERVAL '7 days'
+      LEFT JOIN classes cls ON cls.date = up.selected_date 
+        AND (
+          LOWER(cls.type) = LOWER(up.program) OR
+          (LOWER(cls.type) LIKE '%adult%clinic%' AND LOWER(up.program) LIKE '%adult%clinic%') OR
+          (LOWER(cls.type) LIKE '%high%performance%' AND LOWER(up.program) LIKE '%high%performance%') OR
+          (LOWER(cls.type) LIKE '%kids%camp%' AND LOWER(up.program) LIKE '%kids%camp%')
+        )
       WHERE up.selected_date BETWEEN $1 AND $2
       ORDER BY up.selected_date, up.coach_name, up.program
     `;
     
+    console.log('🔍 [PAYROLL DEBUG] Executing class attendance query...');
     const classAttendanceResult = await pool.query(classAttendanceQuery, [startDate, endDate]);
+    console.log('🔍 [PAYROLL DEBUG] Class attendance query successful, found', classAttendanceResult.rows.length, 'records');
+    
+    // DEBUG: Check what's in the classes table for the problematic date
+    console.log('🔍 [PAYROLL DEBUG] Checking classes table for 2025-09-11...');
+    const classesCheckQuery = `SELECT date, type, coach_ids FROM classes WHERE date = '2025-09-11'`;
+    const classesCheckResult = await pool.query(classesCheckQuery);
+    console.log('🔍 [PAYROLL DEBUG] Classes table data for 2025-09-11:', classesCheckResult.rows);
     
     console.log(`📊 Found ${classAttendanceResult.rows.length} class attendance records for date range ${startDate} to ${endDate}`);
     if (classAttendanceResult.rows.length > 0) {
       console.log('Sample class attendance data:', classAttendanceResult.rows[0]);
+        console.log('🔍 [PAYROLL DEBUG] First 5 rows:', classAttendanceResult.rows.slice(0, 5));
+        console.log('🔍 [PAYROLL DEBUG] All unique program names:', [...new Set(classAttendanceResult.rows.map(row => row.program))]);
+        console.log('🔍 [PAYROLL DEBUG] All unique coach names:', [...new Set(classAttendanceResult.rows.map(row => row.coach_name))]);
+        console.log('🔍 [PAYROLL DEBUG] Sample row structure:', classAttendanceResult.rows[0]);
     }
     
 
@@ -18971,7 +19120,17 @@ app.post('/api/payroll-data', async (req, res) => {
     
     classAttendanceResult.rows.forEach(row => {
       // Normalize program names to group similar classes together
-      let normalizedProgram = row.program;
+      let normalizedProgram = row.program || ''; // Handle null/undefined program names
+      
+      // Skip records with null/empty program or coach names
+      if (!normalizedProgram || !row.coach_name) {
+        console.log('🔍 [PAYROLL DEBUG] Skipping record with missing data:', { 
+          program: row.program, 
+          coach_name: row.coach_name, 
+          student_id: row.student_id 
+        });
+        return; // Skip this record
+      }
       
       // Combine Adult Clinic variations
       if (normalizedProgram.includes('Adult Clinic')) {
@@ -19008,14 +19167,53 @@ app.post('/api/payroll-data', async (req, res) => {
       // Track original program names for reference
       classGroups[classKey].originalPrograms.add(row.program);
       
-      // Add coach to this class if not already present
-      if (!classGroups[classKey].coaches.has(row.coach_id)) {
-        classGroups[classKey].coaches.set(row.coach_id, {
-          coach_id: row.coach_id,
+      // Handle multi-coach classes by parsing coach_ids from classes table
+      let coachesForThisClass = [];
+      
+      if (row.class_coach_ids && row.class_coach_ids !== 'null' && row.class_coach_ids !== '') {
+        try {
+          // Parse the coach_ids JSON array
+          const coachIdsArray = JSON.parse(row.class_coach_ids);
+          console.log(`🔍 [PAYROLL DEBUG] Found coach_ids for ${row.selected_date}:`, coachIdsArray);
+          
+          // Get coach names for each coach ID using the coaches data we already have
+          coachIdsArray.forEach(coachId => {
+            const coach = coachesResult.rows.find(c => c.id == coachId);
+            if (coach) {
+              coachesForThisClass.push({
+                coach_id: coach.id,
+                coach_name: coach.name,
+                coach_rate: row.coach_rate
+              });
+              console.log(`🔍 [PAYROLL DEBUG] Added coach: ${coach.name} (ID: ${coach.id})`);
+            } else {
+              console.log(`🔍 [PAYROLL DEBUG] Coach ID ${coachId} not found in coaches data`);
+            }
+          });
+        } catch (error) {
+          console.log(`🔍 [PAYROLL DEBUG] Error parsing coach_ids: ${error.message}`);
+          // Fallback to single coach from user_package_dates
+          coachesForThisClass = [{
+            coach_id: 0,
+            coach_name: row.coach_name,
+            coach_rate: row.coach_rate
+          }];
+        }
+      } else {
+        // No multi-coach data, use single coach from user_package_dates
+        coachesForThisClass = [{
+          coach_id: 0,
           coach_name: row.coach_name,
           coach_rate: row.coach_rate
-        });
+        }];
       }
+      
+      // Add coaches to this class if not already present
+      coachesForThisClass.forEach(coach => {
+        if (!classGroups[classKey].coaches.has(coach.coach_id)) {
+          classGroups[classKey].coaches.set(coach.coach_id, coach);
+        }
+      });
       
       // Check if this student is already in the class (deduplicate by student_id)
       const existingStudent = classGroups[classKey].students.find(s => s.student_id === row.student_id);
@@ -19056,6 +19254,8 @@ app.post('/api/payroll-data', async (req, res) => {
       coaches.forEach(coach => {
         // Each coach gets their rate percentage of the revenue, divided by number of coaches
         const coachShare = classRevenue * (parseFloat(coach.coach_rate) / 100) / numCoaches;
+        console.log(`🔍 [PAYROLL DEBUG] Coach ${coach.coach_name} (ID: ${coach.coach_id}): classRevenue=${classRevenue}, rate=${coach.coach_rate}%, numCoaches=${numCoaches}, coachShare=${coachShare}`);
+        console.log(`🔍 [PAYROLL DEBUG] Class details: date=${date}, program=${classInfo.program}, students=${classInfo.attendance_count}`);
         totalClassCoachPay += coachShare;
         
         // Initialize coach data - group by coach ID only (for aggregated table display)
@@ -19091,13 +19291,14 @@ app.post('/api/payroll-data', async (req, res) => {
         
         // Set appropriate capacity based on program type
         let capacity = 10; // Default capacity
-        if (classInfo.program === 'Adult Clinic') {
+        const program = classInfo.program || ''; // Handle null/undefined program names
+        if (program === 'Adult Clinic' || program.toLowerCase().includes('adult clinic')) {
           capacity = 20; // Adult Clinic can accommodate up to 20 students
-        } else if (classInfo.program === 'Kids Camp') {
+        } else if (program === 'Kids Camp' || program.toLowerCase().includes('kids camp')) {
           capacity = 15; // Kids Camp capacity
-        } else if (classInfo.program === 'High Performance') {
+        } else if (program === 'High Performance' || program.toLowerCase().includes('high performance')) {
           capacity = 12; // High Performance capacity
-        } else if (classInfo.program === 'Private Lesson') {
+        } else if (program === 'Private Lesson' || program.toLowerCase().includes('private')) {
           capacity = 1; // Private lessons are 1-on-1
         }
         
@@ -19134,7 +19335,13 @@ app.post('/api/payroll-data', async (req, res) => {
 
   } catch (err) {
     console.error('Error fetching payroll data:', err);
-    res.status(500).json({ error: 'Failed to fetch payroll data' });
+    console.error('Error stack:', err.stack);
+    console.error('Error details:', {
+      message: err.message,
+      code: err.code,
+      detail: err.detail
+    });
+    res.status(500).json({ error: 'Failed to fetch payroll data', details: err.message });
   }
 });
 
