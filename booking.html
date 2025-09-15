@@ -1930,7 +1930,7 @@
       } else if (program.includes("Private")) {
         totalLessons = 1;
       } else if (program.includes("Covenant Christian Academy") || program.includes("Covenant Christian")) {
-        totalLessons = 999999; // Unlimited credits
+            totalLessons = 38; // 38 credits for Covenant Christian Academy
       } else {
         // Default to 1 lesson for any other class types
         totalLessons = 1;
@@ -2058,7 +2058,7 @@
       } else if (program.includes("Private")) {
         totalLessons = state.selectedQuantity || 1;
       } else if (program.includes("Covenant Christian Academy") || program.includes("Covenant Christian")) {
-        totalLessons = 999999; // Unlimited credits
+            totalLessons = 38; // 38 credits for Covenant Christian Academy
       } else {
         // Default to 1 lesson for any other class types
         totalLessons = 1;
@@ -2131,7 +2131,7 @@
         } else if (state.classType === "Privates") {
           totalLessons = state.selectedQuantity || 1;
         } else if (state.classType === "Covenant Christian Academy") {
-          totalLessons = 999999; // Unlimited credits
+            totalLessons = 38; // 38 credits for Covenant Christian Academy
         } else {
           totalLessons = 1;
         }

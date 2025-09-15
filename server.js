@@ -3383,11 +3383,11 @@ function calculateTotalLessonsFromProgram(programName) {
   else if (program.includes('3 classes') || program.includes('3/wk') || program.includes('3 per week')) {
     totalLessons = 3; // 3 classes per week
   }
-  // Covenant Christian Academy - Unlimited credits
-  else if (program.includes('covenant christian academy') || program.includes('covenant christian')) {
-    totalLessons = 999999; // Unlimited credits (represented as very large number)
-    console.log(`📊 [Lesson Calculation] Covenant Christian Academy detected - setting unlimited credits`);
-  }
+        // Covenant Christian Academy - 38 credits
+        else if (program.includes('covenant christian academy') || program.includes('covenant christian')) {
+          totalLessons = 38; // 38 credits for Covenant Christian Academy
+          console.log(`📊 [Lesson Calculation] Covenant Christian Academy detected - setting 38 credits`);
+        }
   
   console.log(`📊 [Lesson Calculation] Program: "${programName}" → ${totalLessons} lessons`);
   console.log(`📊 [Lesson Calculation] Debug - Program lowercase: "${program}", Total lessons: ${totalLessons}`);

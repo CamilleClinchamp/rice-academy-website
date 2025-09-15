@@ -4808,10 +4808,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
 
     // Helper function to format credits display for Covenant Christian Academy
     function formatCreditsDisplay(credits, program) {
-      // Check if this is a Covenant Christian Academy package with unlimited credits
-      if (program && (program.toLowerCase().includes('covenant christian academy') || program.toLowerCase().includes('covenant christian')) && credits >= 999999) {
-        return `<img src="images/infinity.png" alt="Unlimited" class="inline-block w-4 h-4 mr-1" /> credits left`;
-      }
+      // Covenant Christian Academy packages now have 38 credits, not unlimited
       return `${credits} credits left`;
     }
 
@@ -5468,9 +5465,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           const creditsText = card.querySelector('.text-sm.font-medium');
           if (creditsText) {
             const oldText = creditsText.textContent;
-            // Get the program name from the group data
-            const group = groupedPackages.find(g => g.package_ids.includes(packageId));
-            const programName = group ? group.program : '';
+            // Get the program name from the package data
+            const package = userPackagesData.find(pkg => pkg.id === packageId);
+            const programName = package ? package.program : '';
             creditsText.innerHTML = formatCreditsDisplay(totalRemainingLessons, programName);
             
             // Update color based on remaining credits
@@ -10672,9 +10669,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
               const creditsText = packageCard.querySelector('.text-sm.font-medium');
               if (creditsText) {
                 const oldText = creditsText.textContent;
-                // Get the program name from the group data
-                const group = groupedPackages.find(g => g.package_ids.includes(parseInt(activePackageId)));
-                const programName = group ? group.program : '';
+                // Get the program name from the package data
+                const package = userPackagesData.find(pkg => pkg.id === parseInt(finalPackageId));
+                const programName = package ? package.program : '';
                 creditsText.innerHTML = formatCreditsDisplay(totalGroupCredits, programName);
                 // Update color based on remaining credits
                 creditsText.classList.remove('text-green-600', 'text-red-600', 'text-blue-800');
@@ -10806,9 +10803,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                 
                 const creditsText = packageCard.querySelector('.text-sm.font-medium');
                 if (creditsText) {
-                  // Get the program name from the group data
-                  const group = groupedPackages.find(g => g.package_ids.includes(parseInt(packageId)));
-                  const programName = group ? group.program : '';
+                  // Get the program name from the package data
+                  const package = userPackagesData.find(pkg => pkg.id === parseInt(finalPackageId));
+                  const programName = package ? package.program : '';
                   const finalText = formatCreditsDisplay(totalGroupCredits, programName);
                   creditsText.innerHTML = finalText;
                   // Update color based on remaining credits
