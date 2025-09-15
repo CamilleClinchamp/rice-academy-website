@@ -225,6 +225,10 @@
       background: linear-gradient(135deg, #ffcc00 0%, #e6b800 100%);
     }
 
+    .class-item.type-covenant {
+      background: linear-gradient(135deg, #d946ef 0%, #c026d3 100%);
+    }
+
     .class-item.type-default {
       background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
     }
@@ -336,6 +340,11 @@
     .class-indicator.type-adult {
       background: linear-gradient(135deg, #ffcc00 0%, #e6b800 100%);
       color: white; /* White text for yellow background */
+    }
+
+    .class-indicator.type-covenant {
+      background: linear-gradient(135deg, #d946ef 0%, #c026d3 100%);
+      color: white;
     }
 
     .class-indicator.type-default {
@@ -793,6 +802,10 @@
         background: #ffcc00;
       }
 
+      .mobile-class-dot.type-covenant {
+        background: #d946ef;
+      }
+
       .mobile-class-dot.type-default {
         background: #6b7280;
       }
@@ -990,6 +1003,10 @@
         background: #ffcc00;
       }
 
+      .mobile-class-dot.type-covenant {
+        background: #d946ef;
+      }
+
       .mobile-class-dot.type-default {
         background: #6b7280;
       }
@@ -1077,6 +1094,10 @@
 
       .mobile-class-dot.type-adult {
         background: #ffcc00;
+      }
+
+      .mobile-class-dot.type-covenant {
+        background: #d946ef;
       }
 
       .mobile-class-dot.type-default {
@@ -1883,6 +1904,11 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       if (!programName) return 'Tennis Class';
       
       const normalized = programName.trim();
+      
+      // Normalize Covenant Christian Academy to just "Covenant Christian"
+      if (normalized.toLowerCase().includes('covenant christian academy')) {
+        return 'Covenant Christian';
+      }
       
       // Normalize High Performance variations
       if (normalized.toLowerCase().includes('high performance')) {
@@ -3548,7 +3574,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                   </div>
                   <div class="text-right">
                     <p class="text-sm font-medium ${isSelected ? 'text-blue-800' : creditsColor}">
-                      ${totalRemainingLessons} credits left
+                      ${formatCreditsDisplay(totalRemainingLessons, group.program)}
                     </p>
                   </div>
                 </div>
@@ -4780,6 +4806,15 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
     // Global variable to store current settings view state (e.g., which field is being edited)
     let editingField = null; // null, 'username', 'email', 'phone'
 
+    // Helper function to format credits display for Covenant Christian Academy
+    function formatCreditsDisplay(credits, program) {
+      // Check if this is a Covenant Christian Academy package with unlimited credits
+      if (program && (program.toLowerCase().includes('covenant christian academy') || program.toLowerCase().includes('covenant christian')) && credits >= 999999) {
+        return `<img src="images/infinity.png" alt="Unlimited" class="inline-block w-4 h-4 mr-1" /> credits left`;
+      }
+      return `${credits} credits left`;
+    }
+
     async function renderSettingsPage(userData) {
       if (!userData) {
         pageContent.innerHTML = `<p class="text-red-500">Could not load user settings.</p>`;
@@ -5433,7 +5468,10 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           const creditsText = card.querySelector('.text-sm.font-medium');
           if (creditsText) {
             const oldText = creditsText.textContent;
-            creditsText.textContent = `${totalRemainingLessons} credits left`;
+            // Get the program name from the group data
+            const group = groupedPackages.find(g => g.package_ids.includes(packageId));
+            const programName = group ? group.program : '';
+            creditsText.innerHTML = formatCreditsDisplay(totalRemainingLessons, programName);
             
             // Update color based on remaining credits
             creditsText.classList.remove('text-green-600', 'text-red-600', 'text-blue-800');
@@ -5443,7 +5481,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
               creditsText.classList.add('text-red-600');
             }
             
-            console.log(`🔍 [PARENT PORTAL] Updated grouped package ${packageId}: "${oldText}" → "${totalRemainingLessons} credits left"`);
+            console.log(`🔍 [PARENT PORTAL] Updated grouped package ${packageId}: "${oldText}" → "${formatCreditsDisplay(totalRemainingLessons, programName)}"`);
           } else {
             console.log(`🔍 [UPDATE PACKAGE CARDS DEBUG] Could not find credits text element for grouped package ${packageId}`);
           }
@@ -5474,7 +5512,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             
             if (creditsText) {
               const oldText = creditsText.textContent;
-              creditsText.textContent = `${numericRemainingLessons} credits left`;
+              creditsText.innerHTML = formatCreditsDisplay(numericRemainingLessons, package.program);
               
               // Update color based on remaining credits
               creditsText.classList.remove('text-green-600', 'text-red-600', 'text-blue-800');
@@ -5484,7 +5522,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                 creditsText.classList.add('text-red-600');
               }
               
-              console.log(`🔍 [PARENT PORTAL] Updated individual package ${packageId}: "${oldText}" → "${numericRemainingLessons} credits left"`);
+              console.log(`🔍 [PARENT PORTAL] Updated individual package ${packageId}: "${oldText}" → "${formatCreditsDisplay(numericRemainingLessons, package.program)}"`);
             } else {
               console.log(`🔍 [UPDATE PACKAGE CARDS DEBUG] Could not find credits text element for individual package ${packageId}`);
             }
@@ -6282,8 +6320,8 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                 console.log('🔍 [DESKTOP INDICATOR DEBUG] Creating indicator for class:', cls.type);
               const classItem = document.createElement("div");
               classItem.className = `class-item ${getClassTypeClass(cls.type)}`;
-              classItem.textContent = cls.type;
-              classItem.title = `${cls.type} at ${convertTo12HourFormat(cls.start_time)}`;
+              classItem.textContent = normalizeProgramName(cls.type);
+              classItem.title = `${normalizeProgramName(cls.type)} at ${convertTo12HourFormat(cls.start_time)}`;
               
               // Add subtle animation delay for staggered appearance
               classItem.style.animationDelay = `${index * 0.1}s`;
@@ -6340,6 +6378,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                   'type-adult': '#ffcc00', 
                   'type-red-ball': '#ef4444',
                   'type-private': '#8b5cf6',
+                  'type-covenant': '#d946ef',
                   'type-default': '#6b7280'
                 };
                 const color = colorMap[colorClass] || '#6b7280';
@@ -6639,8 +6678,8 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             sortedClasses.forEach((cls, index) => {
               const classItem = document.createElement("div");
               classItem.className = `class-item ${getClassTypeClass(cls.type)}`;
-              classItem.textContent = cls.type;
-              classItem.title = `${cls.type} at ${convertTo12HourFormat(cls.start_time)}`;
+              classItem.textContent = normalizeProgramName(cls.type);
+              classItem.title = `${normalizeProgramName(cls.type)} at ${convertTo12HourFormat(cls.start_time)}`;
               
               // Add subtle animation delay for staggered appearance
               classItem.style.animationDelay = `${index * 0.1}s`;
@@ -6692,6 +6731,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                 'type-adult': '#ffcc00', 
                 'type-red-ball': '#ef4444',
                 'type-private': '#8b5cf6',
+                'type-covenant': '#d946ef',
                 'type-default': '#6b7280'
               };
               const color = colorMap[colorClass] || '#6b7280';
@@ -7039,6 +7079,12 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       }
       
       // Handle both hyphenated and space-separated versions
+      if (type.includes('covenant-christian')) {
+        if (DEBUG_LOGGING) {
+          console.log('🔍 [CLASS INDICATOR DEBUG] Returning: type-covenant');
+        }
+        return 'type-covenant';
+      }
       if (type.includes('high-performance')) {
         if (DEBUG_LOGGING) {
           console.log('🔍 [CLASS INDICATOR DEBUG] Returning: type-performance');
@@ -7075,6 +7121,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       const type = classType.toLowerCase().replace(/\s+/g, '-');
       
       // Handle both hyphenated and space-separated versions
+      if (type.includes('covenant-christian')) {
+        return 'type-covenant';
+      }
       if (type.includes('high-performance')) {
         return 'type-performance';
       }
@@ -7148,6 +7197,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       const type = classType.toLowerCase();
       
       switch (type) {
+        case 'covenant christian academy':
+        case 'covenant christian':
+          return 'Covenant';
         case 'high performance':
           return 'High Perf';
         case 'red ball':
@@ -7165,7 +7217,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
     function getDesktopClassText(classType) {
       // Return abbreviated text or empty string to avoid momentary display of full names
       const type = classType.toLowerCase();
-      if (type.includes('high performance')) {
+      if (type.includes('covenant christian')) {
+        return 'CC';
+      } else if (type.includes('high performance')) {
         return 'HP';
       } else if (type.includes('adult clinic')) {
         return 'AC';
@@ -10618,7 +10672,10 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
               const creditsText = packageCard.querySelector('.text-sm.font-medium');
               if (creditsText) {
                 const oldText = creditsText.textContent;
-                creditsText.textContent = `${totalGroupCredits} credits left`;
+                // Get the program name from the group data
+                const group = groupedPackages.find(g => g.package_ids.includes(parseInt(activePackageId)));
+                const programName = group ? group.program : '';
+                creditsText.innerHTML = formatCreditsDisplay(totalGroupCredits, programName);
                 // Update color based on remaining credits
                 creditsText.classList.remove('text-green-600', 'text-red-600', 'text-blue-800');
                 if (totalGroupCredits > 0) {
@@ -10641,7 +10698,10 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
               
               if (creditsText) {
                 const oldText = creditsText.textContent;
-                creditsText.textContent = `${newRemainingLessons} credits left`;
+                // Get the program name from the package data
+                const package = userPackagesData.find(pkg => pkg.id === activePackageId);
+                const programName = package ? package.program : '';
+                creditsText.innerHTML = formatCreditsDisplay(newRemainingLessons, programName);
                 // Update color based on remaining credits
                 creditsText.classList.remove('text-green-600', 'text-red-600', 'text-blue-800');
                 if (newRemainingLessons > 0) {
@@ -10746,8 +10806,11 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                 
                 const creditsText = packageCard.querySelector('.text-sm.font-medium');
                 if (creditsText) {
-                  const finalText = `${totalGroupCredits} credits left`;
-                  creditsText.textContent = finalText;
+                  // Get the program name from the group data
+                  const group = groupedPackages.find(g => g.package_ids.includes(parseInt(packageId)));
+                  const programName = group ? group.program : '';
+                  const finalText = formatCreditsDisplay(totalGroupCredits, programName);
+                  creditsText.innerHTML = finalText;
                   // Update color based on remaining credits
                   creditsText.classList.remove('text-green-600', 'text-red-600', 'text-blue-800');
                   if (totalGroupCredits > 0) {
@@ -12353,7 +12416,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             </div>
             <div class="text-right">
               <p class="text-sm font-medium ${isSelected ? 'text-blue-800' : creditsColor}">
-                ${totalRemainingLessons} credits left
+                ${formatCreditsDisplay(totalRemainingLessons, group.program)}
               </p>
             </div>
           </div>
@@ -12367,6 +12430,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       const type = classType.toLowerCase();
       
       switch (type) {
+        case 'covenant christian academy':
+        case 'covenant christian':
+          return 'Covenant';
         case 'high performance':
           return 'High Perf';
         case 'red ball':

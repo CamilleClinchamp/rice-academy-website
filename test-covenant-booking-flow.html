@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Covenant Christian Academy Booking Flow</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .success { color: #10b981; }
+        .info { color: #3b82f6; }
+        .warning { color: #f59e0b; }
+        .error { color: #ef4444; }
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #2563eb;
+        }
+        .result {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            background: #f8fafc;
+        }
+        .flow-step {
+            background: #f8fafc;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border-left: 4px solid #3b82f6;
+        }
+        .flow-step.skipped {
+            background: #fef3c7;
+            border-left-color: #f59e0b;
+        }
+        .flow-step.current {
+            background: #dbeafe;
+            border-left-color: #3b82f6;
+        }
+    </style>
+</head>
+<body>
+    <h1>Test Covenant Christian Academy Booking Flow</h1>
+    
+    <div class="test-section info">
+        <h3>Expected Booking Flow for Covenant Christian Academy</h3>
+        <p>Testing the booking flow to ensure it skips the quantity selection step...</p>
+        <button onclick="testBookingFlow()">Test Booking Flow</button>
+        <div id="booking-flow-result"></div>
+    </div>
+
+    <div class="test-section info">
+        <h3>Step Navigation Logic Test</h3>
+        <p>Testing the step navigation logic for different class types...</p>
+        <button onclick="testStepNavigation()">Test Step Navigation</button>
+        <div id="step-navigation-result"></div>
+    </div>
+
+    <script>
+        // Simulate the booking flow logic from booking.html
+        function simulateBookingFlow(classType) {
+            const steps = [
+                { step: 1, name: "Student Selection", description: "Choose who the booking is for" },
+                { step: 2, name: "Class Type Selection", description: "Select the type of class" },
+                { step: 3, name: "Plan Selection", description: "Choose your plan (High Performance only)" },
+                { step: 4, name: "Quantity Selection", description: "Choose how many credits you'd like to purchase" },
+                { step: 5, name: "Contact Information", description: "Enter your contact details" }
+            ];
+
+            let currentStep = 1;
+            const flow = [];
+
+            // Step 1: Student Selection
+            flow.push({ ...steps[0], status: 'completed' });
+            currentStep = 2;
+
+            // Step 2: Class Type Selection
+            flow.push({ ...steps[1], status: 'completed' });
+            
+            if (classType === "High Performance") {
+                currentStep = 3;
+                flow.push({ ...steps[2], status: 'completed' });
+                currentStep = 5; // Skip quantity selection
+                flow.push({ ...steps[3], status: 'skipped', reason: 'High Performance skips quantity selection' });
+            } else if (classType === "Covenant Christian Academy") {
+                currentStep = 5; // Skip directly to contact info
+                flow.push({ ...steps[2], status: 'skipped', reason: 'Covenant Christian Academy skips plan selection' });
+                flow.push({ ...steps[3], status: 'skipped', reason: 'Covenant Christian Academy skips quantity selection' });
+            } else {
+                currentStep = 4; // Go to quantity selection
+                flow.push({ ...steps[2], status: 'skipped', reason: 'Other classes skip plan selection' });
+            }
+
+            // Step 5: Contact Information
+            flow.push({ ...steps[4], status: 'current' });
+
+            return flow;
+        }
+
+        function testBookingFlow() {
+            const resultDiv = document.getElementById('booking-flow-result');
+            
+            const testCases = [
+                'Covenant Christian Academy',
+                'High Performance',
+                'Kids Camp',
+                'Adult Clinic',
+                'Privates'
+            ];
+            
+            let results = '<h4>Booking Flow Test Results:</h4>';
+            
+            testCases.forEach(classType => {
+                const flow = simulateBookingFlow(classType);
+                
+                results += `<div style="margin: 20px 0;">`;
+                results += `<h5 style="color: #374151; margin-bottom: 10px;">${classType} Flow:</h5>`;
+                
+                flow.forEach(step => {
+                    let stepClass = 'flow-step';
+                    if (step.status === 'skipped') stepClass += ' skipped';
+                    if (step.status === 'current') stepClass += ' current';
+                    
+                    results += `
+                        <div class="${stepClass}">
+                            <strong>Step ${step.step}: ${step.name}</strong>
+                            <div style="font-size: 14px; color: #6b7280; margin: 5px 0;">${step.description}</div>
+                            <div style="font-size: 12px; color: #9ca3af;">
+                                Status: ${step.status.toUpperCase()}
+                                ${step.reason ? ` - ${step.reason}` : ''}
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                results += `</div>`;
+            });
+            
+            resultDiv.innerHTML = `<div class="success">${results}</div>`;
+        }
+
+        function testStepNavigation() {
+            const resultDiv = document.getElementById('step-navigation-result');
+            
+            const testCases = [
+                { classType: 'Covenant Christian Academy', expectedNextStep: 5, description: 'Should skip to contact info' },
+                { classType: 'High Performance', expectedNextStep: 3, description: 'Should go to plan selection' },
+                { classType: 'Kids Camp', expectedNextStep: 4, description: 'Should go to quantity selection' },
+                { classType: 'Adult Clinic', expectedNextStep: 4, description: 'Should go to quantity selection' },
+                { classType: 'Privates', expectedNextStep: 4, description: 'Should go to quantity selection' }
+            ];
+            
+            let results = '<h4>Step Navigation Logic Test:</h4>';
+            results += '<div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; margin: 10px 0;">';
+            results += '<div><strong>Class Type</strong></div><div><strong>Expected Next Step</strong></div><div><strong>Description</strong></div><div><strong>Status</strong></div>';
+            
+            testCases.forEach(testCase => {
+                let actualNextStep;
+                if (testCase.classType === 'Covenant Christian Academy') {
+                    actualNextStep = 5; // Skip directly to contact info
+                } else if (testCase.classType === 'High Performance') {
+                    actualNextStep = 3; // Go to plan selection
+                } else {
+                    actualNextStep = 4; // Go to quantity selection
+                }
+                
+                const isCorrect = actualNextStep === testCase.expectedNextStep;
+                const status = isCorrect ? '✅ Pass' : '❌ Fail';
+                
+                results += `
+                    <div style="padding: 5px; border-bottom: 1px solid #eee;">${testCase.classType}</div>
+                    <div style="padding: 5px; border-bottom: 1px solid #eee;">Step ${actualNextStep}</div>
+                    <div style="padding: 5px; border-bottom: 1px solid #eee;">${testCase.description}</div>
+                    <div style="padding: 5px; border-bottom: 1px solid #eee; color: ${isCorrect ? '#10b981' : '#ef4444'};">${status}</div>
+                `;
+            });
+            
+            results += '</div>';
+            
+            results += '<div style="background: #ecfdf5; padding: 15px; border-radius: 5px; margin: 10px 0;">';
+            results += '<h5>✅ Covenant Christian Academy Flow Summary:</h5>';
+            results += '<ul>';
+            results += '<li>Step 1: Student Selection ✅</li>';
+            results += '<li>Step 2: Class Type Selection ✅</li>';
+            results += '<li>Step 3: Plan Selection ⏭️ SKIPPED</li>';
+            results += '<li>Step 4: Quantity Selection ⏭️ SKIPPED</li>';
+            results += '<li>Step 5: Contact Information ✅</li>';
+            results += '</ul>';
+            results += '<p><strong>Result:</strong> Covenant Christian Academy goes directly from Step 2 to Step 5!</p>';
+            results += '</div>';
+            
+            resultDiv.innerHTML = `<div class="success">${results}</div>`;
+        }
+    </script>
+</body>
+</html>

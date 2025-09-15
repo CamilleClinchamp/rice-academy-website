@@ -942,6 +942,7 @@
             console.log('🔍 [CLASS SELECTION DEBUG] Previous state.classType:', state.classType);
             
           state.classType = classItem.class_name;
+          console.log('🔍 [CLASS SELECTION DEBUG] Set state.classType to:', state.classType);
           state.packageId = packageId;
           state.packagePrice = price;
           state.basePrice = basePrice; // Store the base price from database
@@ -981,6 +982,8 @@
             state.totalLessons = 1; // Assuming day pass
           } else if (classItem.class_name === "Privates") {
             state.totalLessons = state.selectedQuantity || 1;
+          } else if (classItem.class_name === "Covenant Christian Academy") {
+            state.totalLessons = 999999; // Unlimited credits
           } else {
             state.totalLessons = parseInt(state.packageDuration) || 1;
           }
@@ -993,20 +996,24 @@
     }
 
     function updateStep() {
+      console.log('🔍 [UPDATE STEP DEBUG] updateStep called, current step:', state.step, 'classType:', state.classType);
       document.querySelectorAll("[id^='step-']").forEach(el => el.classList.add("hidden"));
       
       // For non-High Performance classes, skip step 3 (Choose Your Plan)
       if (state.step === 3 && state.classType !== "High Performance") {
+        console.log('🔍 [UPDATE STEP DEBUG] Skipping step 3 for non-High Performance class');
         // Skip step 3 for non-High Performance classes
         state.step = 4;
       }
       
       // For Covenant Christian Academy, skip step 4 (quantity selection) since everyone pays the same
-      if (state.step === 4 && state.classType === "Covenant Christian Academy") {
+      if (state.step === 4 && state.classType && (state.classType.trim() === "Covenant Christian Academy" || state.classType.trim() === "Covenant Christian")) {
+        console.log('🔍 [UPDATE STEP DEBUG] Skipping step 4 for Covenant Christian');
         state.step = 5; // Skip directly to contact info
         state.selectedQuantity = 1; // Set default quantity
       }
       
+      console.log('🔍 [UPDATE STEP DEBUG] Final step:', state.step);
       document.getElementById(`step-${state.step}`).classList.remove("hidden");
 
       // Show/hide header based on step
@@ -1588,6 +1595,7 @@
     }
     
     function enableNextButtons() {
+      console.log('🔍 [ENABLE BUTTONS DEBUG] enableNextButtons called, classType:', state.classType);
       const nextStep1Button = document.getElementById("next-step-1");
       const isNameEntered = state.name && state.name.trim() !== "";
       nextStep1Button.disabled = !isNameEntered;
@@ -1600,9 +1608,11 @@
       step2Btn.className = state.classType
         ? "py-3 px-6 rounded-lg text-white text-lg font-semibold transition-all bg-blue-600 hover:bg-blue-700"
         : "py-3 px-6 rounded-lg text-white text-lg font-semibold transition-all bg-gray-400 cursor-not-allowed";
+      
+      console.log('🔍 [ENABLE BUTTONS DEBUG] Step 2 button disabled:', step2Btn.disabled, 'classType:', state.classType);
 
       const step3Btn = document.getElementById("next-step-3");
-      const hasSelection = state.classType === "Adult Clinic" || state.classType === "Privates" || state.classType === "Red Ball" || state.selectedOption;
+      const hasSelection = state.classType === "Adult Clinic" || state.classType === "Privates" || state.classType === "Red Ball" || (state.classType && (state.classType.trim() === "Covenant Christian Academy" || state.classType.trim() === "Covenant Christian")) || state.selectedOption;
       step3Btn.disabled = !hasSelection;
       step3Btn.className = hasSelection
         ? "py-3 px-6 rounded-lg text-white font-semibold text-lg transition-all bg-blue-600 hover:bg-blue-700"
@@ -1659,29 +1669,35 @@
     });
 
     document.getElementById("next-step-2").addEventListener("click", () => {
+      console.log('🔍 [STEP 2 DEBUG] Next button clicked, current classType:', state.classType);
       if (state.classType) {
         // Skip step 3 (Choose Your Plan) for all classes except High Performance
         if (state.classType === "High Performance") {
+          console.log('🔍 [STEP 2 DEBUG] High Performance detected, going to step 3');
           state.step = 3; // Go to plan selection for High Performance
           updateStep();
-        } else if (state.classType === "Covenant Christian Academy") {
+        } else if (state.classType && (state.classType.trim() === "Covenant Christian Academy" || state.classType.trim() === "Covenant Christian")) {
+          console.log('🔍 [STEP 2 DEBUG] Covenant Christian detected, going to step 5');
           // Skip directly to contact info for Covenant Christian Academy
           state.step = 5;
           state.selectedQuantity = 1; // Set default quantity
           updateStep();
         } else {
+          console.log('🔍 [STEP 2 DEBUG] Other class detected, going to step 4');
           state.step = 4; // Skip directly to quantity selection for other classes
           state.selectedOption = "Standard Package"; // Set default option
           updateStep();
         }
+      } else {
+        console.log('🔍 [STEP 2 DEBUG] No classType selected');
       }
     });
 
     document.getElementById("next-step-3").addEventListener("click", () => {
-      const hasSelection = state.classType === "Adult Clinic" || state.selectedOption;
+      const hasSelection = state.classType === "Adult Clinic" || (state.classType && (state.classType.trim() === "Covenant Christian Academy" || state.classType.trim() === "Covenant Christian")) || state.selectedOption;
       if (hasSelection) {
         // Skip quantity selection step for High Performance and Covenant Christian Academy
-        if (state.classType === "High Performance" || state.classType === "Covenant Christian Academy") {
+        if (state.classType === "High Performance" || (state.classType && (state.classType.trim() === "Covenant Christian Academy" || state.classType.trim() === "Covenant Christian"))) {
           state.step = 5; // Go directly to contact info
           state.selectedQuantity = 1; // Set default quantity
         } else {
@@ -1913,6 +1929,8 @@
         totalLessons = 1;
       } else if (program.includes("Private")) {
         totalLessons = 1;
+      } else if (program.includes("Covenant Christian Academy") || program.includes("Covenant Christian")) {
+        totalLessons = 999999; // Unlimited credits
       } else {
         // Default to 1 lesson for any other class types
         totalLessons = 1;
@@ -2039,6 +2057,8 @@
         totalLessons = 1;
       } else if (program.includes("Private")) {
         totalLessons = state.selectedQuantity || 1;
+      } else if (program.includes("Covenant Christian Academy") || program.includes("Covenant Christian")) {
+        totalLessons = 999999; // Unlimited credits
       } else {
         // Default to 1 lesson for any other class types
         totalLessons = 1;
@@ -2110,6 +2130,8 @@
           totalLessons = state.selectedQuantity || 1;
         } else if (state.classType === "Privates") {
           totalLessons = state.selectedQuantity || 1;
+        } else if (state.classType === "Covenant Christian Academy") {
+          totalLessons = 999999; // Unlimited credits
         } else {
           totalLessons = 1;
         }

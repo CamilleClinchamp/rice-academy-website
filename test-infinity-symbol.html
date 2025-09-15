@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Infinity Symbol Display for Covenant Christian Academy</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .success { color: #10b981; }
+        .info { color: #3b82f6; }
+        .warning { color: #f59e0b; }
+        .error { color: #ef4444; }
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #2563eb;
+        }
+        .result {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            background: #f8fafc;
+        }
+        .package-card {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border: 2px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .package-card.selected {
+            border-color: #3b82f6;
+            background: #eff6ff;
+        }
+        .credits-display {
+            font-weight: 500;
+            font-size: 14px;
+        }
+        .credits-display.unlimited {
+            color: #d946ef;
+        }
+        .credits-display.available {
+            color: #10b981;
+        }
+        .credits-display.empty {
+            color: #ef4444;
+        }
+    </style>
+</head>
+<body>
+    <h1>Test Infinity Symbol Display for Covenant Christian Academy</h1>
+    
+    <div class="test-section info">
+        <h3>Test 1: Credits Display Function</h3>
+        <p>Testing the formatCreditsDisplay helper function...</p>
+        <button onclick="testCreditsDisplayFunction()">Test Credits Display Function</button>
+        <div id="credits-function-result"></div>
+    </div>
+
+    <div class="test-section info">
+        <h3>Test 2: Package Card Rendering</h3>
+        <p>Testing how package cards would look with different credit amounts...</p>
+        <button onclick="testPackageCardRendering()">Test Package Card Rendering</button>
+        <div id="package-cards-result"></div>
+    </div>
+
+    <div class="test-section info">
+        <h3>Test 3: Infinity Symbol Image</h3>
+        <p>Testing if the infinity symbol image exists and displays correctly...</p>
+        <button onclick="testInfinityImage()">Test Infinity Image</button>
+        <div id="infinity-image-result"></div>
+    </div>
+
+    <script>
+        // Copy the formatCreditsDisplay function from parent_portal.html
+        function formatCreditsDisplay(credits, program) {
+          // Check if this is a Covenant Christian Academy package with unlimited credits
+          if (program && (program.toLowerCase().includes('covenant christian academy') || program.toLowerCase().includes('covenant christian')) && credits >= 999999) {
+            return `<img src="images/infinity.png" alt="Unlimited" class="inline-block w-4 h-4 mr-1" /> credits left`;
+          }
+          return `${credits} credits left`;
+        }
+
+        function testCreditsDisplayFunction() {
+          const resultDiv = document.getElementById('credits-function-result');
+          
+          const testCases = [
+            { credits: 999999, program: 'Covenant Christian Academy', expected: 'infinity' },
+            { credits: 999999, program: 'covenant christian academy', expected: 'infinity' },
+            { credits: 999999, program: 'Covenant Christian', expected: 'infinity' },
+            { credits: 999999, program: 'High Performance', expected: 'number' },
+            { credits: 5, program: 'Covenant Christian Academy', expected: 'number' },
+            { credits: 0, program: 'Covenant Christian Academy', expected: 'number' },
+            { credits: 10, program: 'Kids Camp', expected: 'number' },
+            { credits: 999999, program: 'Adult Clinic', expected: 'number' }
+          ];
+          
+          let results = '<h4>Credits Display Function Test Results:</h4>';
+          results += '<div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; margin: 10px 0;">';
+          results += '<div><strong>Credits</strong></div><div><strong>Program</strong></div><div><strong>Result</strong></div><div><strong>Status</strong></div>';
+          
+          testCases.forEach(testCase => {
+            const result = formatCreditsDisplay(testCase.credits, testCase.program);
+            const isInfinity = result.includes('infinity.png');
+            const expectedInfinity = testCase.expected === 'infinity';
+            const status = (isInfinity === expectedInfinity) ? '✅ Pass' : '❌ Fail';
+            
+            results += `
+              <div style="padding: 5px; border-bottom: 1px solid #eee;">${testCase.credits}</div>
+              <div style="padding: 5px; border-bottom: 1px solid #eee;">${testCase.program}</div>
+              <div style="padding: 5px; border-bottom: 1px solid #eee;">${result}</div>
+              <div style="padding: 5px; border-bottom: 1px solid #eee; color: ${isInfinity === expectedInfinity ? '#10b981' : '#ef4444'};">${status}</div>
+            `;
+          });
+          
+          results += '</div>';
+          resultDiv.innerHTML = `<div class="success">${results}</div>`;
+        }
+
+        function testPackageCardRendering() {
+          const resultDiv = document.getElementById('package-cards-result');
+          
+          const testPackages = [
+            { id: 1, program: 'Covenant Christian Academy', student: 'John Doe', credits: 999999 },
+            { id: 2, program: 'High Performance', student: 'Jane Smith', credits: 5 },
+            { id: 3, program: 'Kids Camp', student: 'Bob Johnson', credits: 0 },
+            { id: 4, program: 'Covenant Christian', student: 'Alice Brown', credits: 999999 },
+            { id: 5, program: 'Adult Clinic', student: 'Charlie Wilson', credits: 1 }
+          ];
+          
+          let results = '<h4>Package Card Rendering Test:</h4>';
+          results += '<div style="display: flex; flex-direction: column; gap: 10px;">';
+          
+          testPackages.forEach(pkg => {
+            const isSelected = pkg.id === 1;
+            const creditsDisplay = formatCreditsDisplay(pkg.credits, pkg.program);
+            const isUnlimited = pkg.credits >= 999999 && (pkg.program.toLowerCase().includes('covenant christian'));
+            
+            let creditsColor = 'available';
+            if (isUnlimited) {
+              creditsColor = 'unlimited';
+            } else if (pkg.credits === 0) {
+              creditsColor = 'empty';
+            }
+            
+            results += `
+              <div class="package-card ${isSelected ? 'selected' : ''}">
+                <div>
+                  <div style="display: flex; align-items: center; margin-bottom: 8px;">
+                    <img src="images/tennis-ball.png" alt="Tennis Ball" style="width: 20px; height: 20px; margin-right: 8px;">
+                    <span style="font-weight: 600; ${isSelected ? 'color: #1e40af;' : 'color: #111827;'}">${pkg.program}</span>
+                  </div>
+                  <p style="font-size: 14px; color: ${isSelected ? '#1e40af' : '#6b7280'}; margin: 0;">${pkg.student}</p>
+                </div>
+                <div class="credits-display ${creditsColor}">
+                  ${creditsDisplay}
+                </div>
+              </div>
+            `;
+          });
+          
+          results += '</div>';
+          resultDiv.innerHTML = `<div class="success">${results}</div>`;
+        }
+
+        function testInfinityImage() {
+          const resultDiv = document.getElementById('infinity-image-result');
+          
+          // Test if the infinity image exists
+          const img = new Image();
+          img.onload = function() {
+            resultDiv.innerHTML = `
+              <div class="success">
+                <h4>Infinity Image Test Results:</h4>
+                <p>✅ Infinity image found and loaded successfully!</p>
+                <p>Image dimensions: ${this.width}x${this.height} pixels</p>
+                <div style="margin: 10px 0;">
+                  <img src="images/infinity.png" alt="Infinity Symbol" style="width: 32px; height: 32px; border: 1px solid #ddd; padding: 5px; background: white; border-radius: 4px;">
+                  <span style="margin-left: 10px; font-size: 14px; color: #666;">Sample display</span>
+                </div>
+                <p><strong>Usage in credits display:</strong></p>
+                <div style="background: #f8fafc; padding: 10px; border-radius: 4px; margin: 10px 0;">
+                  <span style="font-weight: 500; color: #d946ef;">
+                    <img src="images/infinity.png" alt="Unlimited" style="width: 16px; height: 16px; margin-right: 4px; vertical-align: middle;"> credits left
+                  </span>
+                </div>
+              </div>
+            `;
+          };
+          
+          img.onerror = function() {
+            resultDiv.innerHTML = `
+              <div class="error">
+                <h4>Infinity Image Test Results:</h4>
+                <p>❌ Infinity image not found or failed to load!</p>
+                <p>Expected path: images/infinity.png</p>
+                <p>Please ensure the infinity.png file exists in the images directory.</p>
+              </div>
+            `;
+          };
+          
+          img.src = 'images/infinity.png';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test Covenant Christian Styling</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+    .success { background-color: #d4edda; border-color: #c3e6cb; }
+    .error { background-color: #f8d7da; border-color: #f5c6cb; }
+    .info { background-color: #d1ecf1; border-color: #bee5eb; }
+    
+    /* Copy the CSS from parent portal for testing */
+    .class-item.type-covenant {
+      background: linear-gradient(135deg, #d946ef 0%, #c026d3 100%);
+      color: white;
+      padding: 8px 12px;
+      border-radius: 6px;
+      margin: 4px 0;
+      display: inline-block;
+    }
+    
+    .class-indicator.type-covenant {
+      background: linear-gradient(135deg, #d946ef 0%, #c026d3 100%);
+      color: white;
+      padding: 4px 8px;
+      border-radius: 4px;
+      margin: 2px;
+      display: inline-block;
+    }
+    
+    .mobile-class-dot.type-covenant {
+      background: #d946ef;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+      margin: 2px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Covenant Christian Academy Styling Test</h1>
+  
+  <div class="test-section info">
+    <h3>Test 1: Name Normalization</h3>
+    <p>Testing if "Covenant Christian Academy" displays as "Covenant Christian"...</p>
+    <button onclick="testNormalization()">Test Normalization</button>
+    <div id="normalization-result"></div>
+  </div>
+
+  <div class="test-section info">
+    <h3>Test 2: CSS Class Detection</h3>
+    <p>Testing if class type detection works for Covenant Christian...</p>
+    <button onclick="testClassDetection()">Test Class Detection</button>
+    <div id="class-detection-result"></div>
+  </div>
+
+  <div class="test-section info">
+    <h3>Test 3: Visual Styling</h3>
+    <p>Testing the magenta color styling for Covenant Christian events...</p>
+    <div id="visual-test">
+      <h4>Class Item (Calendar Event):</h4>
+      <div class="class-item type-covenant">Covenant Christian</div>
+      
+      <h4>Class Indicator (Small Badge):</h4>
+      <div class="class-indicator type-covenant">Covenant Christian</div>
+      
+      <h4>Mobile Class Dot:</h4>
+      <div class="mobile-class-dot type-covenant"></div>
+      <span>Magenta dot for mobile view</span>
+    </div>
+  </div>
+
+  <div class="test-section info">
+    <h3>Test 4: Text Display Functions</h3>
+    <p>Testing the text display functions for different screen sizes...</p>
+    <button onclick="testTextFunctions()">Test Text Functions</button>
+    <div id="text-functions-result"></div>
+  </div>
+
+  <div class="test-section info">
+    <h3>Test 5: Mobile Dot Color</h3>
+    <p>Testing that mobile dots are properly colored magenta for Covenant Christian...</p>
+    <button onclick="testMobileDotColor()">Test Mobile Dot Color</button>
+    <div id="mobile-dot-result"></div>
+  </div>
+
+  <script>
+    // Copy the functions from parent portal for testing
+    function normalizeProgramName(programName) {
+      if (!programName) return 'Tennis Class';
+      
+      const normalized = programName.trim();
+      
+      // Normalize Covenant Christian Academy to just "Covenant Christian"
+      if (normalized.toLowerCase().includes('covenant christian academy')) {
+        return 'Covenant Christian';
+      }
+      
+      // Normalize High Performance variations
+      if (normalized.toLowerCase().includes('high performance')) {
+        return 'High Performance';
+      }
+      
+      // Normalize other common variations
+      if (normalized.toLowerCase().includes('red ball')) {
+        return 'Red Ball';
+      }
+      
+      if (normalized.toLowerCase().includes('adult clinic') || normalized.toLowerCase().includes('adult clinics')) {
+        return 'Adult Clinics';
+      }
+      
+      if (normalized.toLowerCase().includes('private lesson') || normalized.toLowerCase().includes('private')) {
+        return 'Private Lesson';
+      }
+      
+      // Return the original name if no normalization applies
+      return normalized;
+    }
+
+    function getClassTypeClass(classType) {
+      const type = classType.toLowerCase().replace(/\s+/g, '-');
+      
+      // Handle both hyphenated and space-separated versions
+      if (type.includes('covenant-christian')) {
+        return 'type-covenant';
+      }
+      if (type.includes('high-performance')) {
+        return 'type-performance';
+      }
+      if (type.includes('red-ball')) {
+        return 'type-red-ball';
+      }
+      if (type.includes('private-lesson') || type.includes('private')) {
+        return 'type-private';
+      }
+      if (type.includes('adult-clinics') || type.includes('adult')) {
+        return 'type-adult';
+      }
+      
+      return 'type-default';
+    }
+
+    function testNormalization() {
+      const resultDiv = document.getElementById('normalization-result');
+      
+      const testCases = [
+        'Covenant Christian Academy',
+        'covenant christian academy',
+        'COVENANT CHRISTIAN ACADEMY',
+        'Covenant Christian Academy Tennis Program',
+        'High Performance',
+        'Adult Clinic',
+        'Red Ball'
+      ];
+      
+      let results = '<h4>Normalization Test Results:</h4>';
+      testCases.forEach(testCase => {
+        const normalized = normalizeProgramName(testCase);
+        results += `
+          <div style="margin: 5px 0; padding: 5px; border: 1px solid #ccc; border-radius: 3px;">
+            <strong>Input:</strong> "${testCase}"<br>
+            <strong>Output:</strong> "${normalized}"
+          </div>
+        `;
+      });
+      
+      resultDiv.innerHTML = `<div class="success">${results}</div>`;
+    }
+
+    function testClassDetection() {
+      const resultDiv = document.getElementById('class-detection-result');
+      
+      const testCases = [
+        'Covenant Christian',
+        'covenant-christian',
+        'Covenant Christian Academy',
+        'High Performance',
+        'Adult Clinics',
+        'Red Ball',
+        'Private Lesson'
+      ];
+      
+      let results = '<h4>Class Detection Test Results:</h4>';
+      testCases.forEach(testCase => {
+        const cssClass = getClassTypeClass(testCase);
+        results += `
+          <div style="margin: 5px 0; padding: 5px; border: 1px solid #ccc; border-radius: 3px;">
+            <strong>Input:</strong> "${testCase}"<br>
+            <strong>CSS Class:</strong> "${cssClass}"
+          </div>
+        `;
+      });
+      
+      resultDiv.innerHTML = `<div class="success">${results}</div>`;
+    }
+
+    function testTextFunctions() {
+      const resultDiv = document.getElementById('text-functions-result');
+      
+      const testCases = [
+        'Covenant Christian Academy',
+        'covenant christian academy',
+        'High Performance',
+        'Adult Clinics',
+        'Red Ball',
+        'Private Lesson'
+      ];
+      
+      let results = '<h4>Text Display Function Test Results:</h4>';
+      results += '<div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 10px 0;">';
+      results += '<div><strong>Input</strong></div><div><strong>Mobile Text</strong></div><div><strong>Desktop Text</strong></div>';
+      
+      testCases.forEach(testCase => {
+        const mobileText = getMobileClassText(testCase);
+        const desktopText = getDesktopClassText(testCase);
+        
+        results += `
+          <div style="padding: 5px; border-bottom: 1px solid #eee;">${testCase}</div>
+          <div style="padding: 5px; border-bottom: 1px solid #eee;">${mobileText}</div>
+          <div style="padding: 5px; border-bottom: 1px solid #eee;">${desktopText}</div>
+        `;
+      });
+      
+      results += '</div>';
+      resultDiv.innerHTML = `<div class="success">${results}</div>`;
+    }
+
+    function testMobileDotColor() {
+      const resultDiv = document.getElementById('mobile-dot-result');
+      
+      const testCases = [
+        'Covenant Christian Academy',
+        'covenant christian academy',
+        'High Performance',
+        'Adult Clinics',
+        'Red Ball',
+        'Private Lesson'
+      ];
+      
+      let results = '<h4>Mobile Dot Color Test Results:</h4>';
+      results += '<div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 10px 0;">';
+      results += '<div><strong>Input</strong></div><div><strong>CSS Class</strong></div><div><strong>Expected Color</strong></div>';
+      
+      testCases.forEach(testCase => {
+        const cssClass = getClassIndicatorClass(testCase);
+        const color = getMobileDotColor(cssClass);
+        
+        results += `
+          <div style="padding: 5px; border-bottom: 1px solid #eee;">${testCase}</div>
+          <div style="padding: 5px; border-bottom: 1px solid #eee;">${cssClass}</div>
+          <div style="padding: 5px; border-bottom: 1px solid #eee;">
+            <span style="background: ${color}; color: white; padding: 2px 6px; border-radius: 3px;">${color}</span>
+          </div>
+        `;
+      });
+      
+      results += '</div>';
+      resultDiv.innerHTML = `<div class="success">${results}</div>`;
+    }
+
+    // Copy the functions from parent portal for testing
+    function getMobileClassText(classType) {
+      const type = classType.toLowerCase();
+      
+      switch (type) {
+        case 'covenant christian academy':
+        case 'covenant christian':
+          return 'Covenant';
+        case 'high performance':
+          return 'High Perf';
+        case 'red ball':
+          return 'Red Ball';
+        case 'private lesson':
+          return 'Private';
+        case 'adult clinics':
+          return 'Adult';
+        default:
+          return classType.length > 12 ? classType.substring(0, 12) + '...' : classType;
+      }
+    }
+
+    function getDesktopClassText(classType) {
+      const type = classType.toLowerCase();
+      if (type.includes('covenant christian')) {
+        return 'CC';
+      } else if (type.includes('high performance')) {
+        return 'HP';
+      } else if (type.includes('adult clinic')) {
+        return 'AC';
+      } else if (type.includes('red ball')) {
+        return 'RB';
+      } else if (type.includes('private')) {
+        return 'P';
+      } else {
+        return '';
+      }
+    }
+
+    function getClassIndicatorClass(classType) {
+      const type = classType.toLowerCase().replace(/\s+/g, '-');
+      
+      if (type.includes('covenant-christian')) {
+        return 'type-covenant';
+      }
+      if (type.includes('high-performance')) {
+        return 'type-performance';
+      }
+      if (type.includes('red-ball') || type.includes('red') || type.includes('ball')) {
+        return 'type-red-ball';
+      }
+      if (type.includes('private-lesson') || type.includes('private')) {
+        return 'type-private';
+      }
+      if (type.includes('adult-clinics') || type.includes('adult')) {
+        return 'type-adult';
+      }
+      
+      return 'type-default';
+    }
+
+    function getMobileDotColor(cssClass) {
+      const colorMap = {
+        'type-performance': '#3b82f6',
+        'type-adult': '#ffcc00', 
+        'type-red-ball': '#ef4444',
+        'type-private': '#8b5cf6',
+        'type-covenant': '#d946ef',
+        'type-default': '#6b7280'
+      };
+      return colorMap[cssClass] || '#6b7280';
+    }
+  </script>
+</body>
+</html>

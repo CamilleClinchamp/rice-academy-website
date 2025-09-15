@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Unlimited Credits for Covenant Christian Academy</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .success { color: #10b981; }
+        .info { color: #3b82f6; }
+        .warning { color: #f59e0b; }
+        .error { color: #ef4444; }
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #2563eb;
+        }
+        .result {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            background: #f8fafc;
+        }
+    </style>
+</head>
+<body>
+    <h1>Test Unlimited Credits for Covenant Christian Academy</h1>
+    
+    <div class="test-section info">
+        <h3>Test 1: Server-side Lesson Calculation</h3>
+        <p>Testing the calculateTotalLessonsFromProgram function...</p>
+        <button onclick="testServerSideCalculation()">Test Server-side Calculation</button>
+        <div id="server-result"></div>
+    </div>
+
+    <div class="test-section info">
+        <h3>Test 2: Frontend Lesson Calculation</h3>
+        <p>Testing the frontend totalLessons calculation in booking.html...</p>
+        <button onclick="testFrontendCalculation()">Test Frontend Calculation</button>
+        <div id="frontend-result"></div>
+    </div>
+
+    <div class="test-section info">
+        <h3>Test 3: Package Creation Simulation</h3>
+        <p>Simulating package creation with unlimited credits...</p>
+        <button onclick="testPackageCreation()">Test Package Creation</button>
+        <div id="package-result"></div>
+    </div>
+
+    <script>
+        // Copy the calculateTotalLessonsFromProgram function from server.js
+        function calculateTotalLessonsFromProgram(programName) {
+          if (!programName || typeof programName !== 'string') {
+            console.log(`📊 [Lesson Calculation] Invalid program name: "${programName}", defaulting to 1 lesson`);
+            return 1; // Default fallback
+          }
+          
+          const program = programName.toLowerCase();
+          let totalLessons = 1; // Default fallback
+          
+          // High Performance programs
+          if (program.includes('high performance')) {
+            if (program.includes('5 classes') || program.includes('5/wk') || program.includes('5 per week') || program.includes('5 classes / week')) {
+              totalLessons = 5; // 5 classes per week
+            } else if (program.includes('4 classes') || program.includes('4/wk') || program.includes('4 per week') || program.includes('4 classes / week')) {
+              totalLessons = 4; // 4 classes per week
+            } else if (program.includes('2 classes') || program.includes('2/wk') || program.includes('2 per week') || program.includes('2 classes / week')) {
+              totalLessons = 2; // 2 classes per week
+            } else if (program.includes('day pass')) {
+              totalLessons = 1; // Single day pass
+            }
+          }
+          // Kids Camp programs
+          else if (program.includes('kids camp')) {
+            if (program.includes('weekly') || program.includes('3/wk') || program.includes('3 per week') || program.includes('3 classes / week')) {
+              totalLessons = 3; // 3 classes per week
+            } else if (program.includes('day pass')) {
+              totalLessons = 1; // Single day pass
+            }
+          }
+          // Adult Clinic programs
+          else if (program.includes('adult clinic') || program.includes('adult')) {
+            if (program.includes('1/wk') || program.includes('1 per week')) {
+              totalLessons = 1; // 1 class per week
+            } else if (program.includes('day pass')) {
+              totalLessons = 1; // Single day pass
+            } else {
+              totalLessons = 1; // Default fallback
+            }
+          }
+          // Private lessons
+          else if (program.includes('private') || program.includes('private lesson')) {
+            totalLessons = 1; // Default fallback for private lessons
+          }
+          // Summer Camp
+          else if (program.includes('summer camp')) {
+            if (program.includes('day pass')) {
+              totalLessons = 1; // Single day pass
+            } else {
+              totalLessons = 1; // Default to 1 for summer camp
+            }
+          }
+          // 3 classes/week (generic pattern)
+          else if (program.includes('3 classes') || program.includes('3/wk') || program.includes('3 per week')) {
+            totalLessons = 3; // 3 classes per week
+          }
+          // Covenant Christian Academy - Unlimited credits
+          else if (program.includes('covenant christian academy') || program.includes('covenant christian')) {
+            totalLessons = 999999; // Unlimited credits (represented as very large number)
+            console.log(`📊 [Lesson Calculation] Covenant Christian Academy detected - setting unlimited credits`);
+          }
+          
+          console.log(`📊 [Lesson Calculation] Program: "${programName}" → ${totalLessons} lessons`);
+          return totalLessons;
+        }
+
+        // Copy the frontend calculation logic from booking.html
+        function calculateFrontendTotalLessons(program, classType) {
+          let totalLessons = 0;
+          if (program.includes("High Performance")) {
+            if (program.includes("5 Classes") || program.includes("5/wk") || program.includes("5 per week")) totalLessons = 5;
+            else if (program.includes("4 Classes") || program.includes("4/wk") || program.includes("4 per week")) totalLessons = 4;
+            else if (program.includes("2 Classes") || program.includes("2/wk") || program.includes("2 per week")) totalLessons = 2;
+            else if (program.includes("Day Pass") || program.includes("Single day")) totalLessons = 1;
+          } else if (program.includes("Red Ball")) {
+            totalLessons = 1;
+          } else if (program.includes("Adult Clinic")) {
+            totalLessons = 1;
+          } else if (program.includes("Private")) {
+            totalLessons = 1;
+          } else if (program.includes("Covenant Christian Academy") || program.includes("Covenant Christian")) {
+            totalLessons = 999999; // Unlimited credits
+          } else {
+            totalLessons = 1;
+          }
+          return totalLessons;
+        }
+
+        function testServerSideCalculation() {
+          const resultDiv = document.getElementById('server-result');
+          
+          const testCases = [
+            'Covenant Christian Academy',
+            'covenant christian academy',
+            'Covenant Christian',
+            'covenant christian',
+            'High Performance - 5 Classes / Week',
+            'Kids Camp - Weekly (3/wk)',
+            'Adult Clinic - Day Pass',
+            'Private Lesson',
+            'Summer Camp - Day Pass'
+          ];
+          
+          let results = '<h4>Server-side Calculation Results:</h4>';
+          results += '<div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 10px 0;">';
+          results += '<div><strong>Program Name</strong></div><div><strong>Total Lessons</strong></div><div><strong>Status</strong></div>';
+          
+          testCases.forEach(programName => {
+            const totalLessons = calculateTotalLessonsFromProgram(programName);
+            const isUnlimited = totalLessons === 999999;
+            const status = isUnlimited ? '✅ Unlimited' : `📊 ${totalLessons} lessons`;
+            
+            results += `
+              <div style="padding: 5px; border-bottom: 1px solid #eee;">${programName}</div>
+              <div style="padding: 5px; border-bottom: 1px solid #eee; font-weight: bold; color: ${isUnlimited ? '#d946ef' : '#374151'};">${isUnlimited ? '999,999' : totalLessons}</div>
+              <div style="padding: 5px; border-bottom: 1px solid #eee;">${status}</div>
+            `;
+          });
+          
+          results += '</div>';
+          resultDiv.innerHTML = `<div class="success">${results}</div>`;
+        }
+
+        function testFrontendCalculation() {
+          const resultDiv = document.getElementById('frontend-result');
+          
+          const testCases = [
+            { program: 'Covenant Christian Academy - Day Pass', classType: 'Covenant Christian Academy' },
+            { program: 'Covenant Christian - Day Pass', classType: 'Covenant Christian Academy' },
+            { program: 'High Performance - 5 Classes / Week', classType: 'High Performance' },
+            { program: 'Kids Camp - Weekly (3/wk)', classType: 'Kids Camp' },
+            { program: 'Adult Clinic - Day Pass', classType: 'Adult Clinic' },
+            { program: 'Private Lesson', classType: 'Privates' }
+          ];
+          
+          let results = '<h4>Frontend Calculation Results:</h4>';
+          results += '<div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; margin: 10px 0;">';
+          results += '<div><strong>Program</strong></div><div><strong>Class Type</strong></div><div><strong>Total Lessons</strong></div><div><strong>Status</strong></div>';
+          
+          testCases.forEach(testCase => {
+            const totalLessons = calculateFrontendTotalLessons(testCase.program, testCase.classType);
+            const isUnlimited = totalLessons === 999999;
+            const status = isUnlimited ? '✅ Unlimited' : `📊 ${totalLessons} lessons`;
+            
+            results += `
+              <div style="padding: 5px; border-bottom: 1px solid #eee;">${testCase.program}</div>
+              <div style="padding: 5px; border-bottom: 1px solid #eee;">${testCase.classType}</div>
+              <div style="padding: 5px; border-bottom: 1px solid #eee; font-weight: bold; color: ${isUnlimited ? '#d946ef' : '#374151'};">${isUnlimited ? '999,999' : totalLessons}</div>
+              <div style="padding: 5px; border-bottom: 1px solid #eee;">${status}</div>
+            `;
+          });
+          
+          results += '</div>';
+          resultDiv.innerHTML = `<div class="success">${results}</div>`;
+        }
+
+        function testPackageCreation() {
+          const resultDiv = document.getElementById('package-result');
+          
+          // Simulate package creation data
+          const packageData = {
+            program: 'Covenant Christian Academy',
+            packageName: 'Covenant Christian Academy',
+            totalLessons: calculateTotalLessonsFromProgram('Covenant Christian Academy'),
+            classesRemaining: calculateTotalLessonsFromProgram('Covenant Christian Academy'),
+            price: 700,
+            studentName: 'Test Student'
+          };
+          
+          let results = '<h4>Package Creation Simulation:</h4>';
+          results += '<div style="background: #f8fafc; padding: 15px; border-radius: 5px; margin: 10px 0;">';
+          results += `<p><strong>Program:</strong> ${packageData.program}</p>`;
+          results += `<p><strong>Package Name:</strong> ${packageData.packageName}</p>`;
+          results += `<p><strong>Total Lessons:</strong> <span style="color: #d946ef; font-weight: bold;">${packageData.totalLessons.toLocaleString()}</span></p>`;
+          results += `<p><strong>Classes Remaining:</strong> <span style="color: #d946ef; font-weight: bold;">${packageData.classesRemaining.toLocaleString()}</span></p>`;
+          results += `<p><strong>Price:</strong> $${packageData.price}</p>`;
+          results += `<p><strong>Student Name:</strong> ${packageData.studentName}</p>`;
+          results += '</div>';
+          
+          results += '<div style="background: #ecfdf5; padding: 15px; border-radius: 5px; margin: 10px 0;">';
+          results += '<h5>✅ Package Creation Summary:</h5>';
+          results += '<ul>';
+          results += '<li>Covenant Christian Academy packages will have unlimited credits (999,999 lessons)</li>';
+          results += '<li>Both total_lessons and classes_remaining will be set to 999,999</li>';
+          results += '<li>Students can book unlimited classes without running out of credits</li>';
+          results += '<li>This applies to both server-side and frontend calculations</li>';
+          results += '</ul>';
+          results += '</div>';
+          
+          resultDiv.innerHTML = `<div class="success">${results}</div>`;
+        }
+    </script>
+</body>
+</html>

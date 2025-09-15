@@ -416,12 +416,7 @@
           <div class="form-group">
             <label class="form-label required">Class Type</label>
             <select id="classType" class="form-select" required>
-              <option value="">Select class type</option>
-              <option value="Private Lessons">Private Lessons</option>
-              <option value="High Performance">High Performance</option>
-              <option value="Adult Clinics">Adult Clinics</option>
-              <option value="Paula's Private Drill">Paula's Private Drill</option>
-              <option value="Red Ball">Red Ball</option>
+              <option value="">Loading class types...</option>
             </select>
           </div>
           
@@ -597,6 +592,7 @@
     let calendar;
     let mobileCalendar;
     let coaches = [];
+    let classTypes = []; // Store class types from database
     let selectedEvent = null;
     let isEditMode = false;
     let editingEventId = null; // Store the event ID separately for editing
@@ -632,8 +628,9 @@
       
       // Load data after calendars are initialized
       setTimeout(() => {
-        console.log('🚀 [CALENDAR DEBUG] Loading coaches and classes...');
+        console.log('🚀 [CALENDAR DEBUG] Loading coaches, class types, and classes...');
         loadCoaches();
+        loadClassTypes();
         loadClasses();
       }, 100);
       
@@ -719,17 +716,8 @@
             console.log('Event mounted:', event.title);
             console.log('Event element:', info.el);
             
-            // Get class-specific colors
-            const classColors = {
-              'High Performance': '#dc2626',
-              'Private Lessons': '#059669',
-              'Private Lesson': '#059669',
-              'Adult Clinics': '#7c3aed',
-              "Paula's Private Drill": '#8b5cf6',
-              'Red Ball': '#ea580c'
-            };
-            
-            const backgroundColor = classColors[event.title] || '#dc2626';
+            // Get dynamic color for class type
+            const backgroundColor = getClassTypeColor(event.title);
             
             // Clear any existing content and set the enhanced title
             info.el.innerHTML = `
@@ -837,17 +825,8 @@
             console.log('Mobile event mounted:', event.title);
             console.log('Mobile event element:', info.el);
             
-            // Get class-specific colors
-            const classColors = {
-              'High Performance': '#dc2626',
-              'Private Lessons': '#059669',
-              'Private Lesson': '#059669',
-              'Adult Clinics': '#7c3aed',
-              "Paula's Private Drill": '#8b5cf6',
-              'Red Ball': '#ea580c'
-            };
-            
-            const backgroundColor = classColors[event.title] || '#dc2626';
+            // Get dynamic color for class type
+            const backgroundColor = getClassTypeColor(event.title);
             
             // Clear any existing content and set the enhanced title for mobile
             info.el.innerHTML = `
@@ -948,6 +927,53 @@
       document.getElementById('eventsSection').style.display = 'none';
     }
 
+    // Load class types from API
+    async function loadClassTypes() {
+      console.log('🏃 [CALENDAR DEBUG] loadClassTypes() called');
+      try {
+        console.log('🏃 [CALENDAR DEBUG] Fetching /api/offer-classes...');
+        const response = await fetch('/api/offer-classes');
+        console.log('🏃 [CALENDAR DEBUG] Response status:', response.status);
+        console.log('🏃 [CALENDAR DEBUG] Response ok:', response.ok);
+        
+        if (response.ok) {
+          classTypes = await response.json();
+          console.log('✅ [CALENDAR DEBUG] Class types loaded:', classTypes.length);
+          console.log('✅ [CALENDAR DEBUG] Class types:', classTypes);
+          // Store class types globally for reference
+          window.classTypes = classTypes;
+          populateClassTypeDropdown();
+          generateClassTypeCSS();
+        } else {
+          console.error('❌ [CALENDAR DEBUG] Failed to load class types:', response.status, response.statusText);
+          // Use fallback class types if API fails
+          classTypes = [
+            { id: 1, class_name: 'Private Lessons', class_type: 'Private Lesson' },
+            { id: 2, class_name: 'High Performance', class_type: 'High Performance' },
+            { id: 3, class_name: 'Adult Clinic', class_type: 'Adult Clinic' },
+            { id: 4, class_name: "Paula's Private Drill", class_type: "Paula's Private Drill" },
+            { id: 5, class_name: 'Red Ball', class_type: 'Red Ball' }
+        ];
+        window.classTypes = classTypes;
+        populateClassTypeDropdown();
+        generateClassTypeCSS();
+      }
+    } catch (error) {
+      console.error('Error loading class types:', error);
+      // Use fallback class types if API fails
+      classTypes = [
+        { id: 1, class_name: 'Private Lessons', class_type: 'Private Lesson' },
+        { id: 2, class_name: 'High Performance', class_type: 'High Performance' },
+        { id: 3, class_name: 'Adult Clinic', class_type: 'Adult Clinic' },
+        { id: 4, class_name: "Paula's Private Drill", class_type: "Paula's Private Drill" },
+        { id: 5, class_name: 'Red Ball', class_type: 'Red Ball' }
+      ];
+      window.classTypes = classTypes;
+      populateClassTypeDropdown();
+      generateClassTypeCSS();
+      }
+    }
+
     // Load coaches from API
     async function loadCoaches() {
       console.log('🏃 [CALENDAR DEBUG] loadCoaches() called');
@@ -989,6 +1015,24 @@
         window.coaches = coaches;
         populateCoachCheckboxes();
       }
+    }
+
+    // Populate class type dropdown
+    function populateClassTypeDropdown() {
+      const select = document.getElementById('classType');
+      if (!select) return;
+      
+      // Clear existing options except the first one
+      select.innerHTML = '<option value="">Select class type</option>';
+      
+      classTypes.forEach(classType => {
+        const option = document.createElement('option');
+        option.value = classType.class_name;
+        option.textContent = classType.class_name;
+        select.appendChild(option);
+      });
+      
+      console.log('✅ [CALENDAR DEBUG] Class type dropdown populated with', classTypes.length, 'options');
     }
 
     // Populate coach checkboxes
@@ -1093,6 +1137,7 @@
     function refreshCalendar() {
       loadClasses();
       loadCoaches();
+      loadClassTypes();
     }
     
     // Navigate to specific month
@@ -1231,22 +1276,66 @@
 
     // Get event CSS class based on type
     function getEventClassName(type) {
-      switch (type) {
-        case 'High Performance':
-          return 'event-high-performance';
-        case 'Private Lesson':
-          return 'event-private-lesson';
-        case 'Private Lessons':
-          return 'event-private-lesson';
-        case 'Adult Clinics':
-          return 'event-adult-clinic';
-        case "Paula's Private Drill":
-          return 'event-paula-private-drill';
-        case 'Red Ball':
-          return 'event-red-ball';
-        default:
-          return 'event-high-performance'; // Default to high performance styling
+      // Convert type to a CSS-safe class name
+      const className = type.toLowerCase()
+        .replace(/[^a-z0-9\s]/g, '') // Remove special characters
+        .replace(/\s+/g, '-') // Replace spaces with hyphens
+        .replace(/'/g, ''); // Remove apostrophes
+      
+      return `event-${className}`;
+    }
+
+    // Get color for class type (dynamic)
+    function getClassTypeColor(type) {
+      // Define a color palette
+      const colors = [
+        '#dc2626', // Red
+        '#059669', // Green
+        '#7c3aed', // Purple
+        '#8b5cf6', // Violet
+        '#ea580c', // Orange
+        '#0891b2', // Cyan
+        '#be123c', // Rose
+        '#65a30d', // Lime
+        '#7c2d12', // Amber
+        '#1e40af'  // Blue
+      ];
+      
+      // Create a simple hash from the type name to get consistent colors
+      let hash = 0;
+      for (let i = 0; i < type.length; i++) {
+        const char = type.charCodeAt(i);
+        hash = ((hash << 5) - hash) + char;
+        hash = hash & hash; // Convert to 32-bit integer
       }
+      
+      // Use absolute value and modulo to get a valid index
+      const colorIndex = Math.abs(hash) % colors.length;
+      return colors[colorIndex];
+    }
+
+    // Generate CSS for class types dynamically
+    function generateClassTypeCSS() {
+      if (!classTypes || classTypes.length === 0) return;
+      
+      // Check if we already have a style element for dynamic classes
+      let styleElement = document.getElementById('dynamic-class-styles');
+      if (!styleElement) {
+        styleElement = document.createElement('style');
+        styleElement.id = 'dynamic-class-styles';
+        document.head.appendChild(styleElement);
+      }
+      
+      // Generate CSS for each class type
+      let css = '';
+      classTypes.forEach(classType => {
+        const className = getEventClassName(classType.class_name);
+        const color = getClassTypeColor(classType.class_name);
+        css += `.${className} { background: ${color} !important; }\n`;
+      });
+      
+      styleElement.textContent = css;
+      console.log('✅ [CALENDAR DEBUG] Generated dynamic CSS for', classTypes.length, 'class types');
     }
 
     // Get coach names by IDs
@@ -1507,14 +1596,11 @@
     }
 
     function getEventType(title) {
-      const types = {
-        'Private Lessons': 'private',
-        'High Performance': 'high-performance',
-        'Adult Clinics': 'adult-clinic',
-        "Paula's Private Drill": 'paula-private-drill',
-        'Red Ball': 'red-ball'
-      };
-      return types[title] || 'private';
+      // Convert title to a CSS-safe class name
+      return title.toLowerCase()
+        .replace(/[^a-z0-9\s]/g, '') // Remove special characters
+        .replace(/\s+/g, '-') // Replace spaces with hyphens
+        .replace(/'/g, ''); // Remove apostrophes
     }
 
     function editMobileEvent(eventId) {

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Covenant Christian Academy Booking Flow</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .success { color: #10b981; }
+        .info { color: #3b82f6; }
+        .warning { color: #f59e0b; }
+        .error { color: #ef4444; }
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #2563eb;
+        }
+        .result {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            background: #f8fafc;
+        }
+        .debug-log {
+            background: #1f2937;
+            color: #f9fafb;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    <h1>Debug Covenant Christian Academy Booking Flow</h1>
+    
+    <div class="test-section info">
+        <h3>Debug Instructions</h3>
+        <p>Open the browser console and follow these steps:</p>
+        <ol>
+            <li>Go to the booking page</li>
+            <li>Complete Step 1 (Student Selection)</li>
+            <li>In Step 2, select "Covenant Christian Academy"</li>
+            <li>Click the "Next" button</li>
+            <li>Check the console logs to see what's happening</li>
+        </ol>
+        <p>Look for these debug messages:</p>
+        <ul>
+            <li><code>🔍 [CLASS SELECTION DEBUG]</code> - When you select the class</li>
+            <li><code>🔍 [ENABLE BUTTONS DEBUG]</code> - When buttons are enabled/disabled</li>
+            <li><code>🔍 [STEP 2 DEBUG]</code> - When you click Next on step 2</li>
+            <li><code>🔍 [UPDATE STEP DEBUG]</code> - When the step is updated</li>
+        </ul>
+        <p><strong>Note:</strong> The class name in the database is "Covenant Christian" (not "Covenant Christian Academy")</p>
+    </div>
+
+    <div class="test-section info">
+        <h3>Expected Behavior</h3>
+        <p>When you select "Covenant Christian" and click "Next":</p>
+        <div class="debug-log">
+🔍 [CLASS SELECTION DEBUG] Clicked on class: Covenant Christian
+🔍 [CLASS SELECTION DEBUG] Previous state.classType: undefined
+🔍 [CLASS SELECTION DEBUG] Set state.classType to: Covenant Christian
+🔍 [ENABLE BUTTONS DEBUG] enableNextButtons called, classType: Covenant Christian
+🔍 [ENABLE BUTTONS DEBUG] Step 2 button disabled: false, classType: Covenant Christian
+🔍 [UPDATE STEP DEBUG] updateStep called, current step: 2, classType: Covenant Christian
+🔍 [UPDATE STEP DEBUG] Final step: 2
+
+[User clicks Next button]
+
+🔍 [STEP 2 DEBUG] Next button clicked, current classType: Covenant Christian
+🔍 [STEP 2 DEBUG] Covenant Christian detected, going to step 5
+🔍 [UPDATE STEP DEBUG] updateStep called, current step: 5, classType: Covenant Christian
+🔍 [UPDATE STEP DEBUG] Final step: 5
+        </div>
+    </div>
+
+    <div class="test-section info">
+        <h3>Common Issues to Check</h3>
+        <ul>
+            <li><strong>Class name mismatch:</strong> Check if the class name is exactly "Covenant Christian Academy"</li>
+            <li><strong>Step 2 button not enabled:</strong> Check if the button is disabled when you try to click it</li>
+            <li><strong>Step 2 click handler not called:</strong> Check if you see the "Next button clicked" message</li>
+            <li><strong>Wrong step being set:</strong> Check if the step is being set to 4 instead of 5</li>
+        </ul>
+    </div>
+
+    <div class="test-section info">
+        <h3>Quick Fix Test</h3>
+        <p>If the issue persists, try this quick test:</p>
+        <button onclick="testClassComparison()">Test Class Name Comparison</button>
+        <div id="comparison-result"></div>
+    </div>
+
+    <script>
+        function testClassComparison() {
+            const resultDiv = document.getElementById('comparison-result');
+            
+            const testNames = [
+                'Covenant Christian Academy',
+                'covenant christian academy',
+                'Covenant Christian',
+                'covenant christian',
+                'Covenant Christian Academy ',
+                ' Covenant Christian Academy',
+                'Covenant Christian Academy\n',
+                'Covenant Christian Academy\t'
+            ];
+            
+            let results = '<h4>Class Name Comparison Test:</h4>';
+            results += '<div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 10px 0;">';
+            results += '<div><strong>Class Name</strong></div><div><strong>Exact Match</strong></div><div><strong>Trimmed Match</strong></div>';
+            
+            testNames.forEach(name => {
+                const exactMatch = name === 'Covenant Christian Academy';
+                const trimmedMatch = name.trim() === 'Covenant Christian Academy';
+                
+                results += `
+                    <div style="padding: 5px; border-bottom: 1px solid #eee; font-family: monospace;">"${name}"</div>
+                    <div style="padding: 5px; border-bottom: 1px solid #eee; color: ${exactMatch ? '#10b981' : '#ef4444'};">${exactMatch ? '✅' : '❌'}</div>
+                    <div style="padding: 5px; border-bottom: 1px solid #eee; color: ${trimmedMatch ? '#10b981' : '#ef4444'};">${trimmedMatch ? '✅' : '❌'}</div>
+                `;
+            });
+            
+            results += '</div>';
+            
+            results += '<div style="background: #fef3c7; padding: 15px; border-radius: 5px; margin: 10px 0;">';
+            results += '<h5>💡 Recommendation:</h5>';
+            results += '<p>If the exact match fails but trimmed match works, the issue might be extra whitespace in the class name. Consider using <code>classItem.class_name.trim()</code> in the comparison.</p>';
+            results += '</div>';
+            
+            resultDiv.innerHTML = `<div class="success">${results}</div>`;
+        }
+    </script>
+</body>
+</html>
