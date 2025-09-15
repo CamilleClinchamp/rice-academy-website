@@ -5234,6 +5234,11 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         const packageId = parseInt(card.getAttribute('data-package-id'));
         const groupPackageIds = card.getAttribute('data-group-package-ids');
         
+        // Skip cards that don't have a valid package ID (like register cards)
+        if (isNaN(packageId)) {
+          return;
+        }
+        
         // Check if this card represents a group that contains the selected package
         let isSelected = false;
         if (groupPackageIds) {
@@ -5432,6 +5437,12 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       packageCards.forEach(card => {
         const packageId = parseInt(card.getAttribute('data-package-id'));
         const groupPackageIds = card.getAttribute('data-group-package-ids');
+        
+        // Skip cards that don't have a valid package ID (like register cards)
+        if (isNaN(packageId)) {
+          console.log(`🔍 [UPDATE PACKAGE CARDS DEBUG] Skipping card without valid package ID:`, card);
+          return;
+        }
         
         console.log(`🔍 [UPDATE PACKAGE CARDS DEBUG] Processing package card ${packageId}:`, {
           hasGroupPackageIds: !!groupPackageIds,

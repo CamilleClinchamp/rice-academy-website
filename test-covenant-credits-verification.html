@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Covenant Christian Credits Verification</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .success { color: #10b981; }
+        .info { color: #3b82f6; }
+        .warning { color: #f59e0b; }
+        .error { color: #ef4444; }
+        .code-block {
+            background: #1f2937;
+            color: #f9fafb;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 12px;
+            overflow-x: auto;
+        }
+        .highlight {
+            background: #fef3c7;
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+        .verification-steps {
+            background: #f0f9ff;
+            border-left: 4px solid #3b82f6;
+            padding: 15px;
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 Covenant Christian Credits Verification</h1>
+    
+    <div class="test-section success">
+        <h3>✅ Fix Applied</h3>
+        <p>Covenant Christian Academy packages should now be created with <strong>38 credits</strong> instead of 1 credit.</p>
+    </div>
+
+    <div class="test-section info">
+        <h3>🔧 What Was Fixed</h3>
+        <p>The issue was in <code>booking.html</code> where Covenant Christian packages were still being set to 999999 (unlimited) instead of 38 credits.</p>
+        
+        <div class="code-block">
+// BEFORE (booking.html line 986):
+} else if (classItem.class_name === "Covenant Christian Academy") {
+  state.totalLessons = 999999; // Unlimited credits
+
+// AFTER (booking.html line 986):
+} else if (classItem.class_name === "Covenant Christian Academy") {
+  state.totalLessons = 38; // 38 credits for Covenant Christian Academy
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h3>📋 Verification Steps</h3>
+        <div class="verification-steps">
+            <h4>1. Test New Package Creation</h4>
+            <ol>
+                <li>Go to the booking page</li>
+                <li>Select "Covenant Christian Academy" as the class type</li>
+                <li>Complete the booking process</li>
+                <li>Check that the package is created with 38 credits</li>
+            </ol>
+            
+            <h4>2. Check Parent Portal</h4>
+            <ol>
+                <li>Go to the parent portal</li>
+                <li>Look for Covenant Christian Academy packages</li>
+                <li>Verify they show "38 credits left" instead of "1 credits left"</li>
+            </ol>
+            
+            <h4>3. Database Verification</h4>
+            <ol>
+                <li>Check the packages table in the database</li>
+                <li>Look for recent Covenant Christian Academy packages</li>
+                <li>Verify that <code>total_lessons = 38</code> and <code>classes_remaining = 38</code></li>
+            </ol>
+        </div>
+    </div>
+
+    <div class="test-section warning">
+        <h3>⚠️ Important Notes</h3>
+        <ul>
+            <li><strong>Existing Packages:</strong> This fix only affects <em>new</em> Covenant Christian Academy packages created after this update.</li>
+            <li><strong>Old Packages:</strong> Any existing packages with 1 credit or 999999 credits will not be automatically updated.</li>
+            <li><strong>Manual Fix:</strong> If you need to fix existing packages, you would need to run a database update query.</li>
+        </ul>
+    </div>
+
+    <div class="test-section">
+        <h3>🔍 Code Verification</h3>
+        <p>All references to Covenant Christian Academy in the codebase have been verified:</p>
+        <ul>
+            <li>✅ <strong>booking.html</strong> - Frontend package creation (38 credits)</li>
+            <li>✅ <strong>server.js</strong> - Backend package processing (38 credits)</li>
+            <li>✅ <strong>parent_portal.html</strong> - Display logic (shows 38 credits)</li>
+        </ul>
+    </div>
+
+    <div class="test-section success">
+        <h3>✅ Expected Result</h3>
+        <p>New Covenant Christian Academy packages should now be created with:</p>
+        <ul>
+            <li><code>total_lessons = 38</code></li>
+            <li><code>classes_remaining = 38</code></li>
+            <li>Display as "38 credits left" in the parent portal</li>
+        </ul>
+    </div>
+
+    <div class="test-section">
+        <h3>🐛 If Still Getting 1 Credit</h3>
+        <p>If you're still seeing 1 credit instead of 38, check:</p>
+        <ol>
+            <li>Clear your browser cache and try again</li>
+            <li>Make sure you're testing with a <em>new</em> booking (not an existing package)</li>
+            <li>Check the browser console for any JavaScript errors</li>
+            <li>Verify the package was created after this fix was applied</li>
+        </ol>
+    </div>
+
+    <script>
+        console.log('🔍 Covenant Christian Credits Verification Page Loaded');
+        console.log('📊 Expected: 38 credits for Covenant Christian Academy packages');
+        console.log('🔧 Fix applied: booking.html line 986 updated to use 38 instead of 999999');
+    </script>
+</body>
+</html>
