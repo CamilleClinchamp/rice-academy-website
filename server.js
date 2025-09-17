@@ -1730,6 +1730,9 @@ async function handleCheckoutSessionCompleted(session) {
               stripePriceId: item.stripePriceId,
               quantity: item.quantity || 1,
               totalPrice: item.planPrice,
+              // Ensure selectedStudentId and selectedStudentSource are passed from session metadata
+              selectedStudentId: session.metadata?.selectedStudentId,
+              selectedStudentSource: session.metadata?.selectedStudentSource,
             }
           });
           
@@ -1799,6 +1802,9 @@ async function handleCheckoutSessionCompleted(session) {
             stripePriceId: item.stripePriceId,
             quantity: item.quantity,
             totalPrice: item.totalPrice,
+            // Ensure selectedStudentId and selectedStudentSource are passed from session metadata
+            selectedStudentId: session.metadata?.selectedStudentId,
+            selectedStudentSource: session.metadata?.selectedStudentSource,
           }
         });
         
@@ -7335,6 +7341,16 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
       metadataEmail,
       customerDetails: session.customer_details
     });
+    
+    console.log('🔍 [DEBUG] Package creation metadata:', {
+      sessionId: session.id,
+      selectedStudentId: metadataSelectedStudentId,
+      selectedStudentSource: metadataSelectedStudentSource,
+      actualStudentName: metadataActualStudentName,
+      studentName: studentName,
+      itemMetadata: itemMetadata ? 'present' : 'not present',
+      sessionMetadata: session.metadata ? 'present' : 'not present'
+    });
 
     // Validate required metadata
     if (!customerEmail) {
@@ -7505,8 +7521,18 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
         // Check if this is the account owner booking for themselves
         // This happens when selectedStudentId is null and selectedStudentSource is 'selection'
         // and the student name matches the account owner name
+        console.log(`🔍 [DEBUG] Checking account owner self-booking conditions:`, {
+          metadataSelectedStudentId,
+          metadataSelectedStudentSource,
+          metadataActualStudentName,
+          accountOwnerName,
+          studentNameToStore,
+          selectedStudentIdType: typeof metadataSelectedStudentId,
+          selectedStudentSourceType: typeof metadataSelectedStudentSource
+        });
+        
         const isAccountOwnerBookingForSelf = (
-          metadataSelectedStudentId === null && 
+          (metadataSelectedStudentId === null || metadataSelectedStudentId === 'null' || metadataSelectedStudentId === '') && 
           metadataSelectedStudentSource === 'selection' &&
           (metadataActualStudentName === accountOwnerName || studentNameToStore === accountOwnerName)
         );
