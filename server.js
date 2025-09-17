@@ -7490,6 +7490,19 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
       parentUserId = userResult.rows[0].id;
       accountOwnerName = userResult.rows[0].full_name;
       console.log(`👤 Found account owner: ID ${parentUserId}, Name: ${accountOwnerName}`);
+      console.log(`🔍 [USER DEBUG] Full user record:`, userResult.rows[0]);
+      
+      // If full_name is null, try to get the name from Stripe customer details
+      if (!accountOwnerName && session.customer_details && session.customer_details.name) {
+        accountOwnerName = session.customer_details.name;
+        console.log(`👤 Using Stripe customer name as account owner: ${accountOwnerName}`);
+      }
+      
+      // If still no name, use the student name as fallback
+      if (!accountOwnerName && metadataActualStudentName) {
+        accountOwnerName = metadataActualStudentName;
+        console.log(`👤 Using student name as account owner fallback: ${accountOwnerName}`);
+      }
       
       // Handle student information
       if (metadataSelectedStudentId && metadataSelectedStudentId.trim() !== '') {
