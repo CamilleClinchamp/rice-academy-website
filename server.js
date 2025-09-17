@@ -11496,9 +11496,27 @@ async function handleCartPurchase(req, res, cartItems) {
         source: 'cart_checkout'
       },
       allow_promotion_codes: true, // Enable Stripe's built-in coupon functionality
+      // Add payment intent data to save card for future use
+      payment_intent_data: {
+        setup_future_usage: 'off_session',
+        metadata: {
+          cart_id: cartId,
+          user_email: email,
+          studentName: studentName,
+          program: 'Cart Purchase',
+          packageDescription: `Cart Purchase with ${cartItems.length} items`,
+          packagePrice: totalAmount.toFixed(2),
+          totalLessons: cartItems.reduce((sum, item) => sum + (item.days || 1), 0).toString(),
+          phone: phone || '',
+          isCartPurchase: 'true',
+          cartItemsCount: cartItems.length.toString(),
+          source: 'cart_checkout'
+        }
+      }
     };
     
     console.log('🚨 [Server] DEBUG: Creating checkout session for cart total:', totalAmount);
+    console.log('🚨 [Server] DEBUG: Card saving enabled with setup_future_usage: off_session');
     console.log('🚨 [Server] DEBUG: Session params:', JSON.stringify(sessionCreateParams, null, 2));
     
     const session = await stripe.checkout.sessions.create(sessionCreateParams);
@@ -14476,6 +14494,7 @@ async function ensureUserPackageDatesTable() {
           student_id INTEGER REFERENCES students(id) ON DELETE CASCADE,
           package_id INTEGER REFERENCES packages(id) ON DELETE CASCADE,
           selected_date DATE NOT NULL,
+          class_id INTEGER REFERENCES classes(id) ON DELETE CASCADE,
           coach_name TEXT,
           program TEXT,
           created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
@@ -14490,7 +14509,8 @@ async function ensureUserPackageDatesTable() {
       const columnsToCheck = [
         { name: 'coach_name', type: 'TEXT' },
         { name: 'program', type: 'TEXT' },
-        { name: 'student_id', type: 'INTEGER REFERENCES students(id) ON DELETE CASCADE' }
+        { name: 'student_id', type: 'INTEGER REFERENCES students(id) ON DELETE CASCADE' },
+        { name: 'class_id', type: 'INTEGER REFERENCES classes(id) ON DELETE CASCADE' }
       ];
       
       for (const column of columnsToCheck) {
@@ -15787,22 +15807,22 @@ app.post('/api/book-student-into-class', async (req, res) => {
       return res.status(400).json({ message: 'No remaining lessons in this package.' });
     }
 
-    // 4. Check if student is already booked for this class
+    // 4. Check if student is already booked for this specific class
     const existingBookingQuery = `
       SELECT id FROM user_package_dates 
-      WHERE student_id = $1 AND selected_date = $2
+      WHERE student_id = $1 AND selected_date = $2 AND class_id = $3
     `;
-    const existingResult = await client.query(existingBookingQuery, [student_id, classData.date]);
+    const existingResult = await client.query(existingBookingQuery, [student_id, classData.date, class_id]);
     
     if (existingResult.rows.length > 0) {
       await client.query('ROLLBACK');
-      return res.status(400).json({ message: 'Student is already booked for this date.' });
+      return res.status(400).json({ message: 'Student is already booked for this class.' });
     }
 
     // 5. Insert the booking
     const insertQuery = `
-      INSERT INTO user_package_dates (student_id, package_id, selected_date, coach_name, program)
-      VALUES ($1, $2, $3, $4, $5)
+      INSERT INTO user_package_dates (student_id, package_id, selected_date, class_id, coach_name, program)
+      VALUES ($1, $2, $3, $4, $5, $6)
     `;
     
     // Extract coach name from coach_ids if available
@@ -15827,6 +15847,7 @@ app.post('/api/book-student-into-class', async (req, res) => {
       student_id,
       package_id,
       classData.date,
+      class_id,
       coachName,
       packageData.program
     ]);

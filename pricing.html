@@ -443,7 +443,7 @@
                     <li class="text-xs italic text-gray-500 mt-2">+ 2.9% + 30 ct card fee applies</li>
                 </ul>
                 <button class="bg-${colorClass}-600 text-white px-8 py-4 rounded-full hover:bg-${colorClass}-700 transition-colors text-xl font-semibold w-full" data-program-title="${plan.title}" data-package-name="${plan.packageName}">
-                    Add to Cart
+                    Book Now
                 </button>
                 </div>
             `;
@@ -1012,96 +1012,10 @@
       document.getElementById('pricing-grid').addEventListener('click', async function(event) {
         const purchaseButton = event.target.closest('button');
 
-        if (purchaseButton && purchaseButton.textContent.trim().toLowerCase() === 'add to cart') {
-          // Check login status from `currentUser`
-          if (!currentUser.loggedIn) {
-            window.location.href = 'booking.html'; // Redirect to booking.html
-            return;
-          }
-
-          const originalButtonText = purchaseButton.textContent;
-          purchaseButton.disabled = true;
-          purchaseButton.textContent = 'Adding to cart...';
-
-          try {
-            const cardElement = purchaseButton.closest('.bg-white.rounded-2xl.shadow-2xl');
-            if (!cardElement) throw new Error("Could not find plan card details.");
-
-            const programTitle = purchaseButton.dataset.programTitle; // This is plan.title
-            const packageName = purchaseButton.dataset.packageName; // This is plan.packageName
-            if (!programTitle) throw new Error("Could not extract program title from the button's data attribute.");
-            if (!packageName) throw new Error("Could not extract package name from the button's data attribute.");
-
-            // Extract program name from title
-            let programName;
-
-            if (programTitle.toLowerCase().includes("high performance")) {
-                programName = "High Performance";
-            } else if (programTitle.toLowerCase().includes("kids camp")) {
-                programName = "Kids Camp";
-            } else if (programTitle.toLowerCase().includes("adult clinic")) {
-                programName = "Adult Clinic";
-            } else if (programTitle.toLowerCase().includes("private")) {
-                programName = "Private";
-            } else {
-                console.error("Could not determine program type from title:", programTitle);
-                throw new Error("Invalid program type.");
-            }
-
-            // Get the price ID for this program/package combination
-            console.log('🔍 [DEBUG] Program name:', programName);
-            console.log('🔍 [DEBUG] Package name:', packageName);
-            console.log('🔍 [DEBUG] Program title from button:', programTitle);
-            const priceId = getPriceId(programName, packageName);
-            console.log('🔍 [DEBUG] Price ID:', priceId);
-            const basePriceInCents = getStripePriceAmount(priceId);
-            console.log('🔍 [DEBUG] Base price in cents:', basePriceInCents);
-            const basePrice = basePriceInCents / 100; // Convert cents to dollars
-            
-            // Use base price without individual Stripe fees - fees will be applied to total transaction
-            const planPrice = basePrice;
-            
-            console.log('Price calculation debug:', {
-              programName: programName,
-              packageName: packageName,
-              basePrice: basePrice,
-              totalPrice: planPrice
-            });
-
-            // Determine totalLessons based on package name
-            let totalLessons = 0;
-            if (programName === "High Performance") {
-                if (packageName === "5 Classes / Week") totalLessons = 5;
-                else if (packageName === "4 Classes / Week") totalLessons = 4;
-                else if (packageName === "2 Classes / Week") totalLessons = 2;
-                else if (packageName === "Single Day Drop-in") totalLessons = 1;
-            } else if (programName === "Kids Camp") {
-                if (packageName === "Kids Weekly Plan") totalLessons = 3;
-                else if (packageName === "Kids Daily Rate") totalLessons = 1;
-            } else if (programName === "Adult Clinic") {
-                totalLessons = 1;
-            } else if (programName === "Private") {
-                totalLessons = 1;
-            }
-
-            // Add to cart
-            addToCart(programName, packageName, planPrice, totalLessons, currentUser.firstName || 'N/A');
-            
-            purchaseButton.textContent = 'Added to Cart!';
-            setTimeout(() => {
-              purchaseButton.disabled = false;
-              purchaseButton.textContent = originalButtonText;
-            }, 2000);
-            
-            return;
-          } catch (error) {
-            console.error("Purchase process error:", error);
-            alert(`Error: ${error.message}`); // Bonus: Error message
-            if (document.contains(purchaseButton)) {
-                purchaseButton.disabled = false;
-                purchaseButton.textContent = originalButtonText;
-            }
-          }
+        if (purchaseButton && purchaseButton.textContent.trim().toLowerCase() === 'book now') {
+          // Redirect to booking.html instead of adding to cart
+          window.location.href = 'booking.html';
+          return;
         }
       });
       // ---- END: Stripe Integration Code ----

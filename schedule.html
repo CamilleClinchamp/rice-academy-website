@@ -126,6 +126,10 @@
       background: linear-gradient(135deg, #ffcc00 0%, #e6b800 100%);
     }
 
+    .class-item.type-covenant {
+      background: linear-gradient(135deg, #d946ef 0%, #c026d3 100%);
+    }
+
     .class-item.type-default {
       background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
     }
@@ -182,6 +186,10 @@
 
     .mobile-class-dot.type-adult {
       background: #ffcc00;
+    }
+
+    .mobile-class-dot.type-covenant {
+      background: #d946ef;
     }
 
     .mobile-class-dot.type-default {
@@ -821,6 +829,9 @@
     function getClassTypeClass(classType) {
       const type = classType.toLowerCase().replace(/\s+/g, '-');
       
+      if (type.includes('covenant-christian')) {
+        return 'type-covenant';
+      }
       if (type.includes('high-performance')) {
         return 'type-performance';
       }
@@ -1320,7 +1331,10 @@
     // Open class details modal
     async function openClassModal(dateStr) {
       selectedDate = dateStr;
-      const formattedDate = new Date(dateStr).toLocaleDateString('en-US', { 
+      // Parse date in local timezone to avoid day shift issues
+      const [year, month, day] = dateStr.split('-').map(Number);
+      const date = new Date(year, month - 1, day); // month is 0-indexed
+      const formattedDate = date.toLocaleDateString('en-US', { 
         weekday: 'long', 
         year: 'numeric', 
         month: 'long', 
@@ -1467,6 +1481,9 @@
     // Helper function to get class type color
     function getClassTypeColor(type) {
       switch(type.toLowerCase()) {
+        case 'covenant christian':
+        case 'covenant christian academy':
+          return 'bg-pink-500';
         case 'high performance':
           return 'bg-blue-500';
         case 'red ball':
