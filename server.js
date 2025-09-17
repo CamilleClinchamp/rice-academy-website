@@ -7554,7 +7554,7 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
         });
         
         const isAccountOwnerBookingForSelf = (
-          (metadataSelectedStudentId === null || metadataSelectedStudentId === 'null' || metadataSelectedStudentId === '') && 
+          (metadataSelectedStudentId === null || metadataSelectedStudentId === 'null' || metadataSelectedStudentId === '' || !metadataSelectedStudentId) && 
           metadataSelectedStudentSource === 'selection' &&
           (metadataActualStudentName === accountOwnerName || studentNameToStore === accountOwnerName)
         );
@@ -11262,7 +11262,7 @@ app.post('/api/create-checkout-session', async (req, res) => {
   let lessonCount = totalLessons || packageDuration || '1';
   
   // Determine student ID for metadata
-  let studentId = selectedStudentId || null;
+  let studentId = selectedStudentId === null ? null : selectedStudentId;
   
   // Validate and sanitize metadata values
   if (typeof packagePriceValue === 'string') {
@@ -12061,7 +12061,7 @@ app.post('/api/test-metadata', (req, res) => {
   let packageName = packageDescription || program;
   let packagePriceValue = packagePrice || '0';
   let lessonCount = totalLessons || packageDuration || '1';
-  let studentId = selectedStudentId || null;
+  let studentId = selectedStudentId === null ? null : selectedStudentId;
 
   // Validate and sanitize metadata values
   if (typeof packagePriceValue === 'string') {
@@ -12143,7 +12143,7 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
   let packageName = packageDescription || program;
   let packagePriceValue = packagePrice || '0';
   let lessonCount = totalLessons || packageDuration || '1';
-  let studentId = selectedStudentId || null;
+  let studentId = selectedStudentId === null ? null : selectedStudentId;
   
   // Validate and sanitize metadata values
   if (typeof packagePriceValue === 'string') {
@@ -13533,7 +13533,7 @@ app.post('/api/create-cart-checkout-session', async (req, res) => {
         source: 'cart_checkout',
         email: email,
         phone: phone,
-        selectedStudentId: selectedStudentId || null,
+        selectedStudentId: selectedStudentId === null ? null : selectedStudentId,
         selectedStudentSource: selectedStudentSource || 'input'
       }
     };
