@@ -1710,6 +1710,12 @@ async function handleCheckoutSessionCompleted(session) {
         try {
           // Create package for each cart item
           console.log(`🔧 [CART DEBUG] Calling createPackageFromStripeSession for item ${i + 1}`);
+          console.log(`🔍 [CART ITEM DEBUG] Item ${i + 1} details:`, {
+            studentName: item.studentName,
+            program: item.program,
+            sessionSelectedStudentId: session.metadata?.selectedStudentId,
+            sessionSelectedStudentSource: session.metadata?.selectedStudentSource
+          });
           
           const packageResult = await createPackageFromStripeSession(session, client, {
             ...productInfo,
@@ -7356,7 +7362,9 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
       actualStudentName: metadataActualStudentName,
       studentName: studentName,
       itemMetadata: itemMetadata ? 'present' : 'not present',
-      sessionMetadata: session.metadata ? 'present' : 'not present'
+      sessionMetadata: session.metadata ? 'present' : 'not present',
+      fullItemMetadata: itemMetadata,
+      fullSessionMetadata: session.metadata
     });
 
     // Validate required metadata
@@ -13531,6 +13539,12 @@ app.post('/api/create-cart-checkout-session', async (req, res) => {
     };
     
     console.log('[create-cart-checkout-session] Creating session with params:', sessionCreateParams);
+    console.log('🔍 [CART CHECKOUT DEBUG] Metadata being sent to Stripe:', {
+      selectedStudentId: selectedStudentId,
+      selectedStudentSource: selectedStudentSource,
+      email: email,
+      cartItemsCount: cartItems.length
+    });
     
     const session = await stripe.checkout.sessions.create(sessionCreateParams);
     console.log(`[create-cart-checkout-session] Session created: ${session.id}`);
