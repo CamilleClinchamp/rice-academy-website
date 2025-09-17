@@ -1403,6 +1403,8 @@ async function handleCheckoutSessionCompleted(session) {
     metadata: session.metadata
   });
   
+  console.log(`🔍 [WEBHOOK DEBUG] Processing webhook for session ${session.id} at ${new Date().toISOString()}`);
+  
   console.log('🔍 [FULL DEBUG] Session metadata keys:', Object.keys(session.metadata || {}));
   console.log('🔍 [FULL DEBUG] Session metadata values:', session.metadata);
 
@@ -1695,6 +1697,11 @@ async function handleCheckoutSessionCompleted(session) {
       
       // Process each item in the cart purchase
       console.log(`🔄 [CART DEBUG] Starting to process ${cartItems.length} cart items`);
+      console.log(`🔍 [CART DEBUG] Session metadata for cart processing:`, {
+        selectedStudentId: session.metadata?.selectedStudentId,
+        selectedStudentSource: session.metadata?.selectedStudentSource,
+        email: session.metadata?.email
+      });
       
       for (let i = 0; i < cartItems.length; i++) {
         const item = cartItems[i];
@@ -7507,6 +7514,7 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
           console.log(`👤 Found existing student: ID ${linkedStudentId}, Name: ${studentNameToStore}`);
         } else {
           // Create new student for this parent
+          console.log(`🔍 [STUDENT CREATION DEBUG] Creating new student for parent ${parentUserId} with name: ${metadataActualStudentName}`);
           const newStudentResult = await client.query(
             'INSERT INTO students (name, parent_id) VALUES ($1, $2) RETURNING id, name',
             [metadataActualStudentName, parentUserId]
@@ -7528,7 +7536,13 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
           accountOwnerName,
           studentNameToStore,
           selectedStudentIdType: typeof metadataSelectedStudentId,
-          selectedStudentSourceType: typeof metadataSelectedStudentSource
+          selectedStudentSourceType: typeof metadataSelectedStudentSource,
+          isNullCheck: metadataSelectedStudentId === null,
+          isStringNullCheck: metadataSelectedStudentId === 'null',
+          isEmptyCheck: metadataSelectedStudentId === '',
+          isSelectionCheck: metadataSelectedStudentSource === 'selection',
+          nameMatchCheck: metadataActualStudentName === accountOwnerName,
+          studentNameMatchCheck: studentNameToStore === accountOwnerName
         });
         
         const isAccountOwnerBookingForSelf = (
@@ -7546,7 +7560,14 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
           console.log(`👤 Account owner booking for self - no student record needed. Student ID: ${linkedStudentId}, Name: ${studentNameToStore}`);
         } else if (metadataActualStudentName === accountOwnerName || studentNameToStore === accountOwnerName) {
           // This is a fallback for cases where the logic above doesn't catch it
-          console.log(`👤 Creating student record for account owner: ${accountOwnerName}`);
+          console.log(`🔍 [FALLBACK STUDENT CREATION DEBUG] Creating student record for account owner: ${accountOwnerName} (parent: ${parentUserId})`);
+          console.log(`🔍 [FALLBACK DEBUG] Conditions:`, {
+            metadataActualStudentName,
+            accountOwnerName,
+            studentNameToStore,
+            isActualNameMatch: metadataActualStudentName === accountOwnerName,
+            isStudentNameMatch: studentNameToStore === accountOwnerName
+          });
           const newStudentResult = await client.query(
             'INSERT INTO students (name, parent_id) VALUES ($1, $2) RETURNING id, name',
             [accountOwnerName, parentUserId]
