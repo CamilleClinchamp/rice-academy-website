@@ -7317,6 +7317,7 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
       package_price: metadataPackagePrice,
       lesson_count: metadataLessonCount,
       selectedStudentId: metadataSelectedStudentId,
+      selectedStudentSource: metadataSelectedStudentSource,
       actualStudentName: metadataActualStudentName,
       packageId: metadataPackageId,
       packageDescription: metadataPackageDescription,
@@ -7499,8 +7500,25 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
         }
       } else {
         console.log(`👤 No specific student identified, using account owner name: ${studentNameToStore}`);
-        // If the student name is the same as the account owner, create a student record for the account owner
-        if (metadataActualStudentName === accountOwnerName || studentNameToStore === accountOwnerName) {
+        
+        // Check if this is the account owner booking for themselves
+        // This happens when selectedStudentId is null and selectedStudentSource is 'selection'
+        // and the student name matches the account owner name
+        const isAccountOwnerBookingForSelf = (
+          metadataSelectedStudentId === null && 
+          metadataSelectedStudentSource === 'selection' &&
+          (metadataActualStudentName === accountOwnerName || studentNameToStore === accountOwnerName)
+        );
+        
+        if (isAccountOwnerBookingForSelf) {
+          console.log(`👤 Account owner booking for themselves: ${accountOwnerName}`);
+          // For account owner booking for themselves, we should NOT create a student record
+          // Instead, we should set the student_id to null to indicate this is for the account owner
+          linkedStudentId = null;
+          studentNameToStore = accountOwnerName;
+          console.log(`👤 Account owner booking for self - no student record needed. Student ID: ${linkedStudentId}, Name: ${studentNameToStore}`);
+        } else if (metadataActualStudentName === accountOwnerName || studentNameToStore === accountOwnerName) {
+          // This is a fallback for cases where the logic above doesn't catch it
           console.log(`👤 Creating student record for account owner: ${accountOwnerName}`);
           const newStudentResult = await client.query(
             'INSERT INTO students (name, parent_id) VALUES ($1, $2) RETURNING id, name',
@@ -13372,7 +13390,7 @@ app.post('/api/create-cart-checkout-session', async (req, res) => {
   console.log('🔍 [Server] Request body:', req.body);
   
   try {
-    const { lineItems, cartItems, email, phone } = req.body;
+    const { lineItems, cartItems, email, phone, selectedStudentId, selectedStudentSource } = req.body;
     
     if (!lineItems || !Array.isArray(lineItems) || lineItems.length === 0) {
       return res.status(400).json({ error: 'No valid line items provided' });
@@ -13453,7 +13471,9 @@ app.post('/api/create-cart-checkout-session', async (req, res) => {
           }))) : JSON.stringify(cartItems),
         source: 'cart_checkout',
         email: email,
-        phone: phone
+        phone: phone,
+        selectedStudentId: selectedStudentId || null,
+        selectedStudentSource: selectedStudentSource || 'input'
       }
     };
     

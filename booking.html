@@ -2923,7 +2923,9 @@
           phone: state.currentUser?.phone || '',
           couponCode: cart.couponCode || null,
           couponDiscount: cart.couponDiscount || 0,
-          couponType: cart.couponType || null
+          couponType: cart.couponType || null,
+          selectedStudentId: state.selectedStudentId,
+          selectedStudentSource: state.selectedStudentSource
         };
         
         console.log('🔍 [Cart Checkout] Stripe payload:', stripePayload);
