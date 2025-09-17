@@ -2051,6 +2051,7 @@ async function handleChargeSucceeded(charge) {
 // Stripe Webhook Handler - MUST be defined BEFORE express.json() middleware
 // This route handles raw body data for signature verification
 app.post('/api/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
+  console.log('🔔 ===== WEBHOOK RECEIVED =====');
   console.log('🔔 Webhook received:', {
     method: req.method,
     url: req.url,
@@ -2083,6 +2084,8 @@ app.post('/api/webhook', express.raw({ type: 'application/json' }), async (req, 
     );
     console.log('✅ Webhook signature verified successfully');
     console.log('📋 Event type:', event.type);
+    console.log('🔍 [WEBHOOK EVENT DEBUG] Event ID:', event.id);
+    console.log('🔍 [WEBHOOK EVENT DEBUG] Event created:', event.created);
   } catch (err) {
     console.error('❌ Webhook signature verification failed:', {
       error: err.message,
@@ -7510,26 +7513,60 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
         // If no student ID but we have a different student name, try to find/create the student
         console.log(`👤 Looking for student with name: ${metadataActualStudentName}`);
         
-        // First, check if this student already exists for this parent
-        const existingStudentResult = await client.query(
-          'SELECT id, name FROM students WHERE name = $1 AND parent_id = $2',
-          [metadataActualStudentName, parentUserId]
+        // Check if this is the account owner booking for themselves FIRST
+        // This happens when selectedStudentId is null/empty and selectedStudentSource is 'selection'
+        // and the student name matches the account owner name
+        console.log(`🔍 [DEBUG] Checking account owner self-booking conditions:`, {
+          metadataSelectedStudentId,
+          metadataSelectedStudentSource,
+          metadataActualStudentName,
+          accountOwnerName,
+          studentNameToStore,
+          selectedStudentIdType: typeof metadataSelectedStudentId,
+          selectedStudentSourceType: typeof metadataSelectedStudentSource,
+          isNullCheck: metadataSelectedStudentId === null,
+          isStringNullCheck: metadataSelectedStudentId === 'null',
+          isEmptyCheck: metadataSelectedStudentId === '',
+          isSelectionCheck: metadataSelectedStudentSource === 'selection',
+          nameMatchCheck: metadataActualStudentName === accountOwnerName,
+          studentNameMatchCheck: studentNameToStore === accountOwnerName
+        });
+        
+        const isAccountOwnerBookingForSelf = (
+          (metadataSelectedStudentId === null || metadataSelectedStudentId === 'null' || metadataSelectedStudentId === '' || !metadataSelectedStudentId) && 
+          metadataSelectedStudentSource === 'selection' &&
+          (metadataActualStudentName === accountOwnerName || studentNameToStore === accountOwnerName)
         );
         
-        if (existingStudentResult.rows.length > 0) {
-          linkedStudentId = existingStudentResult.rows[0].id;
-          studentNameToStore = existingStudentResult.rows[0].name;
-          console.log(`👤 Found existing student: ID ${linkedStudentId}, Name: ${studentNameToStore}`);
+        if (isAccountOwnerBookingForSelf) {
+          console.log(`👤 Account owner booking for themselves: ${accountOwnerName}`);
+          // For account owner booking for themselves, we should NOT create a student record
+          // Instead, we should set the student_id to null to indicate this is for the account owner
+          linkedStudentId = null;
+          studentNameToStore = accountOwnerName;
+          console.log(`👤 Account owner booking for self - no student record needed. Student ID: ${linkedStudentId}, Name: ${studentNameToStore}`);
         } else {
-          // Create new student for this parent
-          console.log(`🔍 [STUDENT CREATION DEBUG] Creating new student for parent ${parentUserId} with name: ${metadataActualStudentName}`);
-          const newStudentResult = await client.query(
-            'INSERT INTO students (name, parent_id) VALUES ($1, $2) RETURNING id, name',
+          // First, check if this student already exists for this parent
+          const existingStudentResult = await client.query(
+            'SELECT id, name FROM students WHERE name = $1 AND parent_id = $2',
             [metadataActualStudentName, parentUserId]
           );
-          linkedStudentId = newStudentResult.rows[0].id;
-          studentNameToStore = newStudentResult.rows[0].name;
-          console.log(`👤 Created new student: ID ${linkedStudentId}, Name: ${studentNameToStore}`);
+          
+          if (existingStudentResult.rows.length > 0) {
+            linkedStudentId = existingStudentResult.rows[0].id;
+            studentNameToStore = existingStudentResult.rows[0].name;
+            console.log(`👤 Found existing student: ID ${linkedStudentId}, Name: ${studentNameToStore}`);
+          } else {
+            // Create new student for this parent
+            console.log(`🔍 [STUDENT CREATION DEBUG] Creating new student for parent ${parentUserId} with name: ${metadataActualStudentName}`);
+            const newStudentResult = await client.query(
+              'INSERT INTO students (name, parent_id) VALUES ($1, $2) RETURNING id, name',
+              [metadataActualStudentName, parentUserId]
+            );
+            linkedStudentId = newStudentResult.rows[0].id;
+            studentNameToStore = newStudentResult.rows[0].name;
+            console.log(`👤 Created new student: ID ${linkedStudentId}, Name: ${studentNameToStore}`);
+          }
         }
       } else {
         console.log(`👤 No specific student identified, using account owner name: ${studentNameToStore}`);
