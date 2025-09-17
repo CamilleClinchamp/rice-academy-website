@@ -1888,6 +1888,7 @@ async function handleChargeSucceeded(charge) {
       package_price: metadataPackagePrice,
       lesson_count: metadataLessonCount,
       selectedStudentId: metadataSelectedStudentId,
+      selectedStudentSource: metadataSelectedStudentSource,
       actualStudentName: metadataActualStudentName,
       packageId: metadataPackageId,
       packageDescription: metadataPackageDescription,
@@ -11157,6 +11158,7 @@ app.post('/api/create-checkout-session', async (req, res) => {
     packageDescription, 
     packageDuration,
     selectedStudentId,
+    selectedStudentSource,
     actualStudentName,
     totalLessons,
     stripePriceId,
@@ -11319,6 +11321,7 @@ app.post('/api/create-checkout-session', async (req, res) => {
         
         // Additional metadata for enhanced functionality
         selectedStudentId: studentId,
+        selectedStudentSource: selectedStudentSource || 'input',
         actualStudentName: actualStudentName || studentName,
         packageId: packageId || req.body.packageId || '',
         packagePrice: packagePriceValue,
@@ -11360,6 +11363,7 @@ app.post('/api/create-checkout-session', async (req, res) => {
       
       // Additional metadata for enhanced functionality
       selectedStudentId: studentId,
+      selectedStudentSource: selectedStudentSource || 'input',
       actualStudentName: actualStudentName || studentName,
       packageId: packageId || '',
       packagePrice: packagePriceValue,
@@ -12064,6 +12068,7 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
     phone, 
     promoCode,
     selectedStudentId,
+    selectedStudentSource,
     actualStudentName,
     packageId,
     packagePrice,
@@ -12148,6 +12153,7 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
       
       // Additional metadata for enhanced functionality
       selectedStudentId: studentId,
+      selectedStudentSource: selectedStudentSource || 'input',
       actualStudentName: actualStudentName || studentName,
       packageId: packageId || '',
       packagePrice: packagePriceValue,
