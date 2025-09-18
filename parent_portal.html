@@ -11579,7 +11579,15 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
 
     // Function to start the booking process with guided tour
     function startBookingProcess() {
-      hideHowItWorksModal();
+      // Check which modal is currently open and close it
+      const howItWorksModal = document.getElementById('howItWorksModal');
+      const paymentSuccessModal = document.getElementById('paymentSuccessModal');
+      
+      if (howItWorksModal && !howItWorksModal.classList.contains('hidden')) {
+        hideHowItWorksModal();
+      } else if (paymentSuccessModal && !paymentSuccessModal.classList.contains('hidden')) {
+        hidePaymentSuccessModal();
+      }
       
       // Wait for modal to close, then start the guided tour
       setTimeout(() => {
@@ -12970,6 +12978,13 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         
         <!-- Success Animation Container -->
         <div class="relative overflow-hidden rounded-t-2xl bg-gradient-to-br from-blue-400 to-blue-600 p-4 text-white">
+          <!-- Close Button -->
+          <button onclick="hidePaymentSuccessModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white bg-opacity-20 hover:bg-opacity-30 flex items-center justify-center transition-all duration-200 z-20">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+          
           <!-- Animated Background Elements -->
           <div class="absolute top-0 left-0 w-full h-full overflow-hidden">
             <div class="absolute top-4 left-4 w-8 h-8 bg-white bg-opacity-20 rounded-full animate-bounce" style="animation-delay: 0s;"></div>
@@ -13068,7 +13083,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
             </div>
             
             <!-- Mock Class Selection Modal -->
-            <div class="bg-white rounded-lg border border-gray-200 shadow-lg overflow-hidden">
+            <div class="bg-white rounded-lg border border-gray-200 shadow-lg overflow-hidden max-w-md mx-auto">
               <!-- Modal Header -->
               <div class="flex items-center justify-between p-4 border-b border-gray-100 bg-gradient-to-r from-blue-50 to-indigo-50">
                 <div class="flex items-center space-x-3">
@@ -13928,6 +13943,26 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
   <!-- Success Modal for Private Credit Request -->
   <div id="successModal" class="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
     <div class="relative bg-white rounded-2xl shadow-2xl max-w-md w-full transform transition-all duration-300 scale-95 opacity-0" id="successModalContent">
+      <!-- Modal Header with Close Button -->
+      <div class="flex items-center justify-between p-6 border-b border-gray-100 bg-gradient-to-r from-green-50 to-emerald-50 rounded-t-2xl">
+        <div class="flex items-center space-x-3">
+          <div class="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-lg font-bold text-gray-900">Success!</h3>
+            <p class="text-sm text-gray-600">Request submitted successfully</p>
+          </div>
+        </div>
+        <button onclick="closeSuccessModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors duration-200">
+          <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      
       <!-- Success Icon and Content -->
       <div class="p-8 text-center">
         <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
@@ -13936,7 +13971,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           </svg>
         </div>
         
-        <h3 class="text-2xl font-bold text-gray-900 mb-4">Request Submitted!</h3>
+        <h3 class="text-xl font-bold text-gray-900 mb-4">Request Submitted!</h3>
         
         <div class="space-y-3 text-gray-600 mb-8">
           <p class="text-lg">Your private lesson request has been successfully submitted.</p>

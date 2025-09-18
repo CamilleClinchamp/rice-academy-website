@@ -1145,9 +1145,18 @@
               return button;
             };
 
-            // "Myself" button
-            const myselfButton = createStudentButton(state.currentUser.id.toString(), `${state.currentUser.fullName}`, false, true);
-            studentDropdownArea.appendChild(myselfButton);
+            // Check if there's a student with the same name as the current user
+            const duplicateStudent = state.studentsList.find(student => 
+              student.name === state.currentUser.fullName
+            );
+
+            // Only show "Myself" button if there's no duplicate student with the same name
+            if (!duplicateStudent) {
+              const myselfButton = createStudentButton(state.currentUser.id.toString(), `${state.currentUser.fullName}`, false, true);
+              studentDropdownArea.appendChild(myselfButton);
+            } else {
+              console.log("🔍 [DUPLICATE STUDENT DEBUG] Found student with same name as parent, skipping 'Myself' button:", duplicateStudent);
+            }
 
             // Student buttons
             console.log("🔍 [BUTTON CREATION DEBUG] Creating student buttons for:", state.studentsList);
@@ -1180,8 +1189,23 @@
                     if (preSelectedStudent) nameInput.value = preSelectedStudent.name;
                     else nameInput.value = state.name; // Fallback, should be set
                 } else if (state.currentUser && state.name === state.currentUser.fullName) { // "Myself" is selected (studentId is null)
-                    activeBtn = studentDropdownArea.querySelector(`button[data-myself-button="true"]`);
-                    nameInput.value = state.currentUser.fullName;
+                    // Check if there's a duplicate student with the same name
+                    const duplicateStudent = state.studentsList.find(student => 
+                      student.name === state.currentUser.fullName
+                    );
+                    
+                    if (duplicateStudent) {
+                      // If there's a duplicate student, select that instead of "Myself"
+                      console.log("🔍 [DUPLICATE STUDENT DEBUG] Switching from 'Myself' to duplicate student:", duplicateStudent);
+                      state.selectedStudentId = duplicateStudent.id;
+                      state.name = duplicateStudent.name;
+                      nameInput.value = duplicateStudent.name;
+                      activeBtn = studentDropdownArea.querySelector(`button[data-student-id="${duplicateStudent.id}"]`);
+                    } else {
+                      // No duplicate student, use "Myself" option
+                      activeBtn = studentDropdownArea.querySelector(`button[data-myself-button="true"]`);
+                      nameInput.value = state.currentUser.fullName;
+                    }
                 }
 
                 if (activeBtn) {
@@ -1277,29 +1301,61 @@
               return button;
             };
 
-            // "Myself" button
+            // "Myself" button - only show if no student with same name exists
             if (state.currentUser && state.currentUser.fullName) {
-              const myselfButton = createStudentButton(state.currentUser.id.toString(), `${state.currentUser.fullName}`, false, true);
-              studentDropdownArea.appendChild(myselfButton);
+              // Check if there's a student with the same name as the current user
+              const duplicateStudent = state.studentsList.find(student => 
+                student.name === state.currentUser.fullName
+              );
+              
+              if (!duplicateStudent) {
+                const myselfButton = createStudentButton(state.currentUser.id.toString(), `${state.currentUser.fullName}`, false, true);
+                studentDropdownArea.appendChild(myselfButton);
+              } else {
+                console.log("🔍 [DUPLICATE STUDENT DEBUG] Found student with same name as parent, skipping 'Myself' button:", duplicateStudent);
+              }
             }
 
             // "Enter name manually" button
             const manualInputButton = createStudentButton("manual", "Enter name manually...", true, false);
             studentDropdownArea.appendChild(manualInputButton);
             
-            // Set initial state - default to "Myself" if available
+            // Set initial state - default to "Myself" if available, or to duplicate student if exists
             if (state.currentUser && state.currentUser.fullName) {
-              state.name = state.currentUser.fullName;
-              nameInput.value = state.currentUser.fullName;
-              nameInput.readOnly = true;
-              state.selectedStudentId = null;
-              state.selectedStudentSource = 'selection';
+              // Check if there's a student with the same name as the current user
+              const duplicateStudent = state.studentsList.find(student => 
+                student.name === state.currentUser.fullName
+              );
               
-              // Highlight the "Myself" button
-              const myselfBtn = studentDropdownArea.querySelector(`button[data-myself-button="true"]`);
-              if (myselfBtn) {
-                myselfBtn.classList.add("border-blue-500", "bg-blue-50", "text-blue-800");
-                myselfBtn.classList.remove("hover:border-blue-300", "hover:bg-gray-50", "text-gray-700");
+              if (duplicateStudent) {
+                // If there's a duplicate student, select that student instead of "Myself"
+                console.log("🔍 [DUPLICATE STUDENT DEBUG] Defaulting to duplicate student instead of 'Myself':", duplicateStudent);
+                state.name = duplicateStudent.name;
+                nameInput.value = duplicateStudent.name;
+                nameInput.readOnly = true;
+                state.selectedStudentId = duplicateStudent.id;
+                state.selectedStudentSource = 'selection';
+                
+                // Highlight the duplicate student button
+                const studentBtn = studentDropdownArea.querySelector(`button[data-student-id="${duplicateStudent.id}"]`);
+                if (studentBtn) {
+                  studentBtn.classList.add("border-blue-500", "bg-blue-50", "text-blue-800");
+                  studentBtn.classList.remove("hover:border-blue-300", "hover:bg-gray-50", "text-gray-700");
+                }
+              } else {
+                // No duplicate student, use "Myself" option
+                state.name = state.currentUser.fullName;
+                nameInput.value = state.currentUser.fullName;
+                nameInput.readOnly = true;
+                state.selectedStudentId = null;
+                state.selectedStudentSource = 'selection';
+                
+                // Highlight the "Myself" button
+                const myselfBtn = studentDropdownArea.querySelector(`button[data-myself-button="true"]`);
+                if (myselfBtn) {
+                  myselfBtn.classList.add("border-blue-500", "bg-blue-50", "text-blue-800");
+                  myselfBtn.classList.remove("hover:border-blue-300", "hover:bg-gray-50", "text-gray-700");
+                }
               }
             } else {
               // Fallback if no fullName available
@@ -2466,11 +2522,15 @@
     function addToCart(program, packageName, planPrice, totalLessons, studentNameForStripePayload, quantity = 1) {
       console.log('Adding to cart:', { program, packageName, planPrice, totalLessons, studentNameForStripePayload, quantity });
       
+      // Calculate unit price (price per individual item)
+      const unitPrice = planPrice / quantity;
+      
       const cartItem = {
         id: Date.now() + Math.random(), // Unique ID
         program: program,
         packageName: packageName,
-        planPrice: planPrice,
+        planPrice: planPrice, // Keep total price for display
+        unitPrice: unitPrice, // Add unit price for Stripe calculations
         totalLessons: totalLessons,
         studentName: studentNameForStripePayload,
         quantity: quantity,
@@ -2697,7 +2757,7 @@
               </div>
               <div>
                 <h4 class="font-bold text-gray-900 text-lg">${primaryClassName}</h4>
-                <p class="text-sm text-gray-600">credits: ${item.totalLessons}</p>
+                <p class="text-sm text-gray-600">credits: ${item.totalLessons} (qty: ${item.quantity || 1})</p>
               </div>
             </div>
             <div class="ml-11">
@@ -2800,6 +2860,19 @@
         return;
       }
       
+      // Disable checkout button and show loading state
+      const checkoutBtn = document.querySelector('button[onclick="checkoutCart()"]');
+      if (checkoutBtn) {
+        checkoutBtn.disabled = true;
+        checkoutBtn.innerHTML = `
+          <svg class="w-6 h-6 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+          </svg>
+          <span>Processing...</span>
+        `;
+        checkoutBtn.classList.add('opacity-75', 'cursor-not-allowed');
+      }
+      
       // Process all cart items
       processCartCheckout();
     }
@@ -2813,7 +2886,6 @@
         // Create a combined checkout session for all cart items
         const lineItems = cart.map(item => {
           const originalQuantity = item.quantity || 1;
-          const originalPrice = parseFloat(item.planPrice || 0);
           
           // For private credits with decimal quantities, convert to whole numbers for Stripe
           // but keep the original price calculation
@@ -2826,9 +2898,13 @@
             stripeQuantity = Math.round(originalQuantity);
           }
           
-          // Calculate unit price based on the converted quantity
-          // For private credits: if 1.5 hours = $120, then 3 half-hour units = $120, so each unit = $40
-          const unitPrice = originalPrice / stripeQuantity;
+          // Use the stored unit price, or calculate it if not available (for backward compatibility)
+          let unitPrice = item.unitPrice;
+          if (!unitPrice) {
+            const originalPrice = parseFloat(item.planPrice || 0);
+            unitPrice = originalPrice / originalQuantity;
+          }
+          
           const unitAmount = Math.round(unitPrice * 100);
           const productId = getProductId(item.program, item.packageName);
           
@@ -2836,9 +2912,10 @@
             program: item.program,
             packageName: item.packageName,
             planPrice: item.planPrice,
+            unitPrice: item.unitPrice,
             originalQuantity: originalQuantity,
             stripeQuantity: stripeQuantity,
-            unitPrice: unitPrice,
+            calculatedUnitPrice: unitPrice,
             unitAmount: unitAmount,
             productId: productId
           });
@@ -2952,10 +3029,20 @@
         
         if (sessionData.url) {
           console.log('🔍 [Cart Checkout] Redirecting to Stripe checkout...');
+          
+          // Clear cart immediately before redirecting to prevent modifications
+          console.log('🧹 [Cart Checkout] Clearing cart before redirect...');
+          clearCart();
+          
           // Use the session URL directly from Stripe
           window.location.href = sessionData.url;
         } else if (sessionData.sessionId) {
           console.log('🔍 [Cart Checkout] Fallback: Redirecting to Stripe checkout...');
+          
+          // Clear cart immediately before redirecting to prevent modifications
+          console.log('🧹 [Cart Checkout] Clearing cart before redirect...');
+          clearCart();
+          
           // Fallback to constructed URL if session URL is not available
           window.location.href = `https://checkout.stripe.com/pay/${sessionData.sessionId}`;
         } else {
@@ -2965,6 +3052,19 @@
       } catch (error) {
         console.error('Cart checkout error:', error);
         alert('Failed to process cart checkout');
+        
+        // Reset checkout button state on error
+        const checkoutBtn = document.querySelector('button[onclick="checkoutCart()"]');
+        if (checkoutBtn) {
+          checkoutBtn.disabled = false;
+          checkoutBtn.innerHTML = `
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+            </svg>
+            <span>Proceed to Checkout</span>
+          `;
+          checkoutBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+        }
       }
     }
     
