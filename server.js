@@ -1403,8 +1403,6 @@ async function handleCheckoutSessionCompleted(session) {
     metadata: session.metadata
   });
   
-  console.log(`🔍 [WEBHOOK DEBUG] Processing webhook for session ${session.id} at ${new Date().toISOString()}`);
-  
   console.log('🔍 [FULL DEBUG] Session metadata keys:', Object.keys(session.metadata || {}));
   console.log('🔍 [FULL DEBUG] Session metadata values:', session.metadata);
 
@@ -1697,11 +1695,6 @@ async function handleCheckoutSessionCompleted(session) {
       
       // Process each item in the cart purchase
       console.log(`🔄 [CART DEBUG] Starting to process ${cartItems.length} cart items`);
-      console.log(`🔍 [CART DEBUG] Session metadata for cart processing:`, {
-        selectedStudentId: session.metadata?.selectedStudentId,
-        selectedStudentSource: session.metadata?.selectedStudentSource,
-        email: session.metadata?.email
-      });
       
       for (let i = 0; i < cartItems.length; i++) {
         const item = cartItems[i];
@@ -1710,12 +1703,6 @@ async function handleCheckoutSessionCompleted(session) {
         try {
           // Create package for each cart item
           console.log(`🔧 [CART DEBUG] Calling createPackageFromStripeSession for item ${i + 1}`);
-          console.log(`🔍 [CART ITEM DEBUG] Item ${i + 1} details:`, {
-            studentName: item.studentName,
-            program: item.program,
-            sessionSelectedStudentId: session.metadata?.selectedStudentId,
-            sessionSelectedStudentSource: session.metadata?.selectedStudentSource
-          });
           
           const packageResult = await createPackageFromStripeSession(session, client, {
             ...productInfo,
@@ -1743,9 +1730,6 @@ async function handleCheckoutSessionCompleted(session) {
               stripePriceId: item.stripePriceId,
               quantity: item.quantity || 1,
               totalPrice: item.planPrice,
-              // Ensure selectedStudentId and selectedStudentSource are passed from session metadata
-              selectedStudentId: session.metadata?.selectedStudentId,
-              selectedStudentSource: session.metadata?.selectedStudentSource,
             }
           });
           
@@ -1815,9 +1799,6 @@ async function handleCheckoutSessionCompleted(session) {
             stripePriceId: item.stripePriceId,
             quantity: item.quantity,
             totalPrice: item.totalPrice,
-            // Ensure selectedStudentId and selectedStudentSource are passed from session metadata
-            selectedStudentId: session.metadata?.selectedStudentId,
-            selectedStudentSource: session.metadata?.selectedStudentSource,
           }
         });
         
@@ -1907,7 +1888,6 @@ async function handleChargeSucceeded(charge) {
       package_price: metadataPackagePrice,
       lesson_count: metadataLessonCount,
       selectedStudentId: metadataSelectedStudentId,
-      selectedStudentSource: metadataSelectedStudentSource,
       actualStudentName: metadataActualStudentName,
       packageId: metadataPackageId,
       packageDescription: metadataPackageDescription,
@@ -2051,7 +2031,6 @@ async function handleChargeSucceeded(charge) {
 // Stripe Webhook Handler - MUST be defined BEFORE express.json() middleware
 // This route handles raw body data for signature verification
 app.post('/api/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
-  console.log('🔔 ===== WEBHOOK RECEIVED =====');
   console.log('🔔 Webhook received:', {
     method: req.method,
     url: req.url,
@@ -2084,8 +2063,6 @@ app.post('/api/webhook', express.raw({ type: 'application/json' }), async (req, 
     );
     console.log('✅ Webhook signature verified successfully');
     console.log('📋 Event type:', event.type);
-    console.log('🔍 [WEBHOOK EVENT DEBUG] Event ID:', event.id);
-    console.log('🔍 [WEBHOOK EVENT DEBUG] Event created:', event.created);
   } catch (err) {
     console.error('❌ Webhook signature verification failed:', {
       error: err.message,
@@ -7340,7 +7317,6 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
       package_price: metadataPackagePrice,
       lesson_count: metadataLessonCount,
       selectedStudentId: metadataSelectedStudentId,
-      selectedStudentSource: metadataSelectedStudentSource,
       actualStudentName: metadataActualStudentName,
       packageId: metadataPackageId,
       packageDescription: metadataPackageDescription,
@@ -7356,18 +7332,6 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
       customerEmail,
       metadataEmail,
       customerDetails: session.customer_details
-    });
-    
-    console.log('🔍 [DEBUG] Package creation metadata:', {
-      sessionId: session.id,
-      selectedStudentId: metadataSelectedStudentId,
-      selectedStudentSource: metadataSelectedStudentSource,
-      actualStudentName: metadataActualStudentName,
-      studentName: studentName,
-      itemMetadata: itemMetadata ? 'present' : 'not present',
-      sessionMetadata: session.metadata ? 'present' : 'not present',
-      fullItemMetadata: itemMetadata,
-      fullSessionMetadata: session.metadata
     });
 
     // Validate required metadata
@@ -7490,19 +7454,6 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
       parentUserId = userResult.rows[0].id;
       accountOwnerName = userResult.rows[0].full_name;
       console.log(`👤 Found account owner: ID ${parentUserId}, Name: ${accountOwnerName}`);
-      console.log(`🔍 [USER DEBUG] Full user record:`, userResult.rows[0]);
-      
-      // If full_name is null, try to get the name from Stripe customer details
-      if (!accountOwnerName && session.customer_details && session.customer_details.name) {
-        accountOwnerName = session.customer_details.name;
-        console.log(`👤 Using Stripe customer name as account owner: ${accountOwnerName}`);
-      }
-      
-      // If still no name, use the student name as fallback
-      if (!accountOwnerName && metadataActualStudentName) {
-        accountOwnerName = metadataActualStudentName;
-        console.log(`👤 Using student name as account owner fallback: ${accountOwnerName}`);
-      }
       
       // Handle student information
       if (metadataSelectedStudentId && metadataSelectedStudentId.trim() !== '') {
@@ -7526,106 +7477,31 @@ async function createPackageFromStripeSession(session, client, productInfo = nul
         // If no student ID but we have a different student name, try to find/create the student
         console.log(`👤 Looking for student with name: ${metadataActualStudentName}`);
         
-        // Check if this is the account owner booking for themselves FIRST
-        // This happens when selectedStudentId is null/empty and selectedStudentSource is 'selection'
-        // and the student name matches the account owner name
-        console.log(`🔍 [DEBUG] Checking account owner self-booking conditions:`, {
-          metadataSelectedStudentId,
-          metadataSelectedStudentSource,
-          metadataActualStudentName,
-          accountOwnerName,
-          studentNameToStore,
-          selectedStudentIdType: typeof metadataSelectedStudentId,
-          selectedStudentSourceType: typeof metadataSelectedStudentSource,
-          isNullCheck: metadataSelectedStudentId === null,
-          isStringNullCheck: metadataSelectedStudentId === 'null',
-          isEmptyCheck: metadataSelectedStudentId === '',
-          isSelectionCheck: metadataSelectedStudentSource === 'selection',
-          nameMatchCheck: metadataActualStudentName === accountOwnerName,
-          studentNameMatchCheck: studentNameToStore === accountOwnerName
-        });
-        
-        const isAccountOwnerBookingForSelf = (
-          (metadataSelectedStudentId === null || metadataSelectedStudentId === 'null' || metadataSelectedStudentId === '' || !metadataSelectedStudentId) && 
-          metadataSelectedStudentSource === 'selection' &&
-          (metadataActualStudentName === accountOwnerName || studentNameToStore === accountOwnerName)
+        // First, check if this student already exists for this parent
+        const existingStudentResult = await client.query(
+          'SELECT id, name FROM students WHERE name = $1 AND parent_id = $2',
+          [metadataActualStudentName, parentUserId]
         );
         
-        if (isAccountOwnerBookingForSelf) {
-          console.log(`👤 Account owner booking for themselves: ${accountOwnerName}`);
-          // For account owner booking for themselves, we should NOT create a student record
-          // Instead, we should set the student_id to null to indicate this is for the account owner
-          linkedStudentId = null;
-          studentNameToStore = accountOwnerName;
-          console.log(`👤 Account owner booking for self - no student record needed. Student ID: ${linkedStudentId}, Name: ${studentNameToStore}`);
+        if (existingStudentResult.rows.length > 0) {
+          linkedStudentId = existingStudentResult.rows[0].id;
+          studentNameToStore = existingStudentResult.rows[0].name;
+          console.log(`👤 Found existing student: ID ${linkedStudentId}, Name: ${studentNameToStore}`);
         } else {
-          // First, check if this student already exists for this parent
-          const existingStudentResult = await client.query(
-            'SELECT id, name FROM students WHERE name = $1 AND parent_id = $2',
+          // Create new student for this parent
+          const newStudentResult = await client.query(
+            'INSERT INTO students (name, parent_id) VALUES ($1, $2) RETURNING id, name',
             [metadataActualStudentName, parentUserId]
           );
-          
-          if (existingStudentResult.rows.length > 0) {
-            linkedStudentId = existingStudentResult.rows[0].id;
-            studentNameToStore = existingStudentResult.rows[0].name;
-            console.log(`👤 Found existing student: ID ${linkedStudentId}, Name: ${studentNameToStore}`);
-          } else {
-            // Create new student for this parent
-            console.log(`🔍 [STUDENT CREATION DEBUG] Creating new student for parent ${parentUserId} with name: ${metadataActualStudentName}`);
-            const newStudentResult = await client.query(
-              'INSERT INTO students (name, parent_id) VALUES ($1, $2) RETURNING id, name',
-              [metadataActualStudentName, parentUserId]
-            );
-            linkedStudentId = newStudentResult.rows[0].id;
-            studentNameToStore = newStudentResult.rows[0].name;
-            console.log(`👤 Created new student: ID ${linkedStudentId}, Name: ${studentNameToStore}`);
-          }
+          linkedStudentId = newStudentResult.rows[0].id;
+          studentNameToStore = newStudentResult.rows[0].name;
+          console.log(`👤 Created new student: ID ${linkedStudentId}, Name: ${studentNameToStore}`);
         }
       } else {
         console.log(`👤 No specific student identified, using account owner name: ${studentNameToStore}`);
-        
-        // Check if this is the account owner booking for themselves
-        // This happens when selectedStudentId is null and selectedStudentSource is 'selection'
-        // and the student name matches the account owner name
-        console.log(`🔍 [DEBUG] Checking account owner self-booking conditions:`, {
-          metadataSelectedStudentId,
-          metadataSelectedStudentSource,
-          metadataActualStudentName,
-          accountOwnerName,
-          studentNameToStore,
-          selectedStudentIdType: typeof metadataSelectedStudentId,
-          selectedStudentSourceType: typeof metadataSelectedStudentSource,
-          isNullCheck: metadataSelectedStudentId === null,
-          isStringNullCheck: metadataSelectedStudentId === 'null',
-          isEmptyCheck: metadataSelectedStudentId === '',
-          isSelectionCheck: metadataSelectedStudentSource === 'selection',
-          nameMatchCheck: metadataActualStudentName === accountOwnerName,
-          studentNameMatchCheck: studentNameToStore === accountOwnerName
-        });
-        
-        const isAccountOwnerBookingForSelf = (
-          (metadataSelectedStudentId === null || metadataSelectedStudentId === 'null' || metadataSelectedStudentId === '' || !metadataSelectedStudentId) && 
-          metadataSelectedStudentSource === 'selection' &&
-          (metadataActualStudentName === accountOwnerName || studentNameToStore === accountOwnerName)
-        );
-        
-        if (isAccountOwnerBookingForSelf) {
-          console.log(`👤 Account owner booking for themselves: ${accountOwnerName}`);
-          // For account owner booking for themselves, we should NOT create a student record
-          // Instead, we should set the student_id to null to indicate this is for the account owner
-          linkedStudentId = null;
-          studentNameToStore = accountOwnerName;
-          console.log(`👤 Account owner booking for self - no student record needed. Student ID: ${linkedStudentId}, Name: ${studentNameToStore}`);
-        } else if (metadataActualStudentName === accountOwnerName || studentNameToStore === accountOwnerName) {
-          // This is a fallback for cases where the logic above doesn't catch it
-          console.log(`🔍 [FALLBACK STUDENT CREATION DEBUG] Creating student record for account owner: ${accountOwnerName} (parent: ${parentUserId})`);
-          console.log(`🔍 [FALLBACK DEBUG] Conditions:`, {
-            metadataActualStudentName,
-            accountOwnerName,
-            studentNameToStore,
-            isActualNameMatch: metadataActualStudentName === accountOwnerName,
-            isStudentNameMatch: studentNameToStore === accountOwnerName
-          });
+        // If the student name is the same as the account owner, create a student record for the account owner
+        if (metadataActualStudentName === accountOwnerName || studentNameToStore === accountOwnerName) {
+          console.log(`👤 Creating student record for account owner: ${accountOwnerName}`);
           const newStudentResult = await client.query(
             'INSERT INTO students (name, parent_id) VALUES ($1, $2) RETURNING id, name',
             [accountOwnerName, parentUserId]
@@ -11263,7 +11139,6 @@ app.post('/api/create-checkout-session', async (req, res) => {
     packageDescription, 
     packageDuration,
     selectedStudentId,
-    selectedStudentSource,
     actualStudentName,
     totalLessons,
     stripePriceId,
@@ -11312,7 +11187,7 @@ app.post('/api/create-checkout-session', async (req, res) => {
   let lessonCount = totalLessons || packageDuration || '1';
   
   // Determine student ID for metadata
-  let studentId = selectedStudentId === null ? null : selectedStudentId;
+  let studentId = selectedStudentId || null;
   
   // Validate and sanitize metadata values
   if (typeof packagePriceValue === 'string') {
@@ -11426,7 +11301,6 @@ app.post('/api/create-checkout-session', async (req, res) => {
         
         // Additional metadata for enhanced functionality
         selectedStudentId: studentId,
-        selectedStudentSource: selectedStudentSource || 'input',
         actualStudentName: actualStudentName || studentName,
         packageId: packageId || req.body.packageId || '',
         packagePrice: packagePriceValue,
@@ -11468,7 +11342,6 @@ app.post('/api/create-checkout-session', async (req, res) => {
       
       // Additional metadata for enhanced functionality
       selectedStudentId: studentId,
-      selectedStudentSource: selectedStudentSource || 'input',
       actualStudentName: actualStudentName || studentName,
       packageId: packageId || '',
       packagePrice: packagePriceValue,
@@ -12111,7 +11984,7 @@ app.post('/api/test-metadata', (req, res) => {
   let packageName = packageDescription || program;
   let packagePriceValue = packagePrice || '0';
   let lessonCount = totalLessons || packageDuration || '1';
-  let studentId = selectedStudentId === null ? null : selectedStudentId;
+  let studentId = selectedStudentId || null;
 
   // Validate and sanitize metadata values
   if (typeof packagePriceValue === 'string') {
@@ -12173,7 +12046,6 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
     phone, 
     promoCode,
     selectedStudentId,
-    selectedStudentSource,
     actualStudentName,
     packageId,
     packagePrice,
@@ -12193,7 +12065,7 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
   let packageName = packageDescription || program;
   let packagePriceValue = packagePrice || '0';
   let lessonCount = totalLessons || packageDuration || '1';
-  let studentId = selectedStudentId === null ? null : selectedStudentId;
+  let studentId = selectedStudentId || null;
   
   // Validate and sanitize metadata values
   if (typeof packagePriceValue === 'string') {
@@ -12258,7 +12130,6 @@ app.post('/api/create-setup-intent-checkout-session', async (req, res) => {
       
       // Additional metadata for enhanced functionality
       selectedStudentId: studentId,
-      selectedStudentSource: selectedStudentSource || 'input',
       actualStudentName: actualStudentName || studentName,
       packageId: packageId || '',
       packagePrice: packagePriceValue,
@@ -13501,7 +13372,7 @@ app.post('/api/create-cart-checkout-session', async (req, res) => {
   console.log('🔍 [Server] Request body:', req.body);
   
   try {
-    const { lineItems, cartItems, email, phone, selectedStudentId, selectedStudentSource } = req.body;
+    const { lineItems, cartItems, email, phone } = req.body;
     
     if (!lineItems || !Array.isArray(lineItems) || lineItems.length === 0) {
       return res.status(400).json({ error: 'No valid line items provided' });
@@ -13582,19 +13453,11 @@ app.post('/api/create-cart-checkout-session', async (req, res) => {
           }))) : JSON.stringify(cartItems),
         source: 'cart_checkout',
         email: email,
-        phone: phone,
-        selectedStudentId: selectedStudentId === null ? null : selectedStudentId,
-        selectedStudentSource: selectedStudentSource || 'input'
+        phone: phone
       }
     };
     
     console.log('[create-cart-checkout-session] Creating session with params:', sessionCreateParams);
-    console.log('🔍 [CART CHECKOUT DEBUG] Metadata being sent to Stripe:', {
-      selectedStudentId: selectedStudentId,
-      selectedStudentSource: selectedStudentSource,
-      email: email,
-      cartItemsCount: cartItems.length
-    });
     
     const session = await stripe.checkout.sessions.create(sessionCreateParams);
     console.log(`[create-cart-checkout-session] Session created: ${session.id}`);
@@ -14631,7 +14494,6 @@ async function ensureUserPackageDatesTable() {
           student_id INTEGER REFERENCES students(id) ON DELETE CASCADE,
           package_id INTEGER REFERENCES packages(id) ON DELETE CASCADE,
           selected_date DATE NOT NULL,
-          class_id INTEGER REFERENCES classes(id) ON DELETE CASCADE,
           coach_name TEXT,
           program TEXT,
           created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
@@ -14646,8 +14508,7 @@ async function ensureUserPackageDatesTable() {
       const columnsToCheck = [
         { name: 'coach_name', type: 'TEXT' },
         { name: 'program', type: 'TEXT' },
-        { name: 'student_id', type: 'INTEGER REFERENCES students(id) ON DELETE CASCADE' },
-        { name: 'class_id', type: 'INTEGER REFERENCES classes(id) ON DELETE CASCADE' }
+        { name: 'student_id', type: 'INTEGER REFERENCES students(id) ON DELETE CASCADE' }
       ];
       
       for (const column of columnsToCheck) {
@@ -15944,22 +15805,22 @@ app.post('/api/book-student-into-class', async (req, res) => {
       return res.status(400).json({ message: 'No remaining lessons in this package.' });
     }
 
-    // 4. Check if student is already booked for this specific class
+    // 4. Check if student is already booked for this class
     const existingBookingQuery = `
       SELECT id FROM user_package_dates 
-      WHERE student_id = $1 AND selected_date = $2 AND class_id = $3
+      WHERE student_id = $1 AND selected_date = $2
     `;
-    const existingResult = await client.query(existingBookingQuery, [student_id, classData.date, class_id]);
+    const existingResult = await client.query(existingBookingQuery, [student_id, classData.date]);
     
     if (existingResult.rows.length > 0) {
       await client.query('ROLLBACK');
-      return res.status(400).json({ message: 'Student is already booked for this class.' });
+      return res.status(400).json({ message: 'Student is already booked for this date.' });
     }
 
     // 5. Insert the booking
     const insertQuery = `
-      INSERT INTO user_package_dates (student_id, package_id, selected_date, class_id, coach_name, program)
-      VALUES ($1, $2, $3, $4, $5, $6)
+      INSERT INTO user_package_dates (student_id, package_id, selected_date, coach_name, program)
+      VALUES ($1, $2, $3, $4, $5)
     `;
     
     // Extract coach name from coach_ids if available
@@ -15984,7 +15845,6 @@ app.post('/api/book-student-into-class', async (req, res) => {
       student_id,
       package_id,
       classData.date,
-      class_id,
       coachName,
       packageData.program
     ]);

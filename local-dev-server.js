@@ -38,8 +38,10 @@ if (config.isFullLocalMode()) {
     target: config.getApiUrl(),
     changeOrigin: true,
     secure: false, // Local backend doesn't use HTTPS
+    cookieDomainRewrite: false, // Preserve cookie domain
     onProxyReq: (proxyReq, req, res) => {
       console.log(`🔄 [LOCAL PROXY] ${req.method} ${req.url} → ${config.getApiUrl()}${req.url}`);
+      console.log(`🍪 [LOCAL PROXY] Cookies: ${req.headers.cookie || 'None'}`);
     },
     onProxyRes: (proxyRes, req, res) => {
       console.log(`✅ [LOCAL PROXY] ${req.method} ${req.url} → ${proxyRes.statusCode}`);

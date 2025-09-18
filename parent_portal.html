@@ -2584,7 +2584,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
     // Calendar data cache to prevent redundant API calls
     let calendarDataCache = {};
     let calendarDataCacheTimestamp = 0;
-    const CALENDAR_CACHE_DURATION = 15 * 60 * 1000; // 15 minutes - calendar data doesn't change frequently
+    const CALENDAR_CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
     
     // API call cache to prevent redundant requests
     let apiCallCache = {};
@@ -3301,7 +3301,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
                   </div>
                   <h3 class="text-lg font-semibold text-gray-900 mb-2">Class Already Booked</h3>
                   <p class="text-gray-600 mb-4 text-sm sm:text-base">
-                    This class has already been booked with your credits. You can view all your booked classes and their details in the Booked Classes tab.
+                    This day has already been booked with your credits. You can view all your booked classes and their details in the Booked Classes tab.
                   </p>
                 </div>
               </div>
@@ -5208,11 +5208,21 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       // Update calendar with selected package information
       await updateCalendarForSelectedPackage(packageId);
       
+      // Force refresh the calendar to recalculate locks based on new package
+      console.log('🔍 [PACKAGE SELECTION] Refreshing calendar to update locks for new package:', packageId);
+      
       // Migrate any legacy bookings to include package information
       migrateLegacyBookings();
       
-      // Note: renderNewCalendar and updatePackageCards are already called within updateCalendarForSelectedPackage
-      // No need to call them again here to avoid duplicate renders
+      // Only render if not during initialization
+      if (!calendarRenderInProgress) {
+        await renderNewCalendar();
+      } else {
+        console.log('🔍 [PACKAGE SELECTION] Skipping calendar render during initialization');
+      }
+      
+      // Update package cards to ensure they show current remaining credits
+      await updatePackageCards();
       
       // Hide loading state after calendar update
       hideCalendarLoading();
@@ -5323,52 +5333,33 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         console.log('🔍 [CALENDAR UPDATE] Set currentActiveStudentId to:', currentActiveStudentId);
         console.log('🔍 [CALENDAR UPDATE] Selected package student_id:', selectedPackage.student_id);
         console.log('🔍 [CALENDAR UPDATE] Selected package details:', selectedPackage);
-      } else {
-        // Parent package selected - set currentActiveStudentId to null for parent booking mode
-        currentActiveStudentId = null;
         
-        // Clear the last active student ID from session storage
-        sessionStorage.removeItem('lastActiveStudentId');
-        console.log('🔍 [SESSION SAVE] Cleared last active student ID from storage (parent package selected)');
-        
-        console.log('🔍 [CALENDAR UPDATE] Set currentActiveStudentId to null for parent package');
-        console.log('🔍 [CALENDAR UPDATE] Selected package student_id:', selectedPackage.student_id);
-        console.log('🔍 [CALENDAR UPDATE] Selected package details:', selectedPackage);
-      }
-        
-        // Only initialize studentSchedulesState if we have a student ID (not for parent packages)
-        if (currentActiveStudentId) {
-          // Ensure studentSchedulesState is initialized for this student
-          if (!studentSchedulesState[currentActiveStudentId]) {
-            console.log('🔍 [CALENDAR UPDATE] Initializing studentSchedulesState for student:', currentActiveStudentId);
-            studentSchedulesState[currentActiveStudentId] = {
-              selectedDays: [],
-              previouslySavedDates: [],
-              activePackageId: selectedPackage.id,
-              remainingLessons: remainingLessons
-            };
-          } else {
-            // Update the active package and remaining lessons
-            studentSchedulesState[currentActiveStudentId].activePackageId = selectedPackage.id;
-            studentSchedulesState[currentActiveStudentId].remainingLessons = remainingLessons;
-            
-            // Refresh the remaining lessons from the database, preserving the selected package ID
-            await refreshStudentRemainingLessons(currentActiveStudentId, true);
-          }
-          
-          console.log('🔍 [CALENDAR UPDATE] studentSchedulesState for student', currentActiveStudentId, ':', studentSchedulesState[currentActiveStudentId]);
+        // Ensure studentSchedulesState is initialized for this student
+        if (!studentSchedulesState[currentActiveStudentId]) {
+          console.log('🔍 [CALENDAR UPDATE] Initializing studentSchedulesState for student:', currentActiveStudentId);
+          studentSchedulesState[currentActiveStudentId] = {
+            selectedDays: [],
+            previouslySavedDates: [],
+            activePackageId: selectedPackage.id,
+            remainingLessons: remainingLessons
+          };
         } else {
-          console.log('🔍 [CALENDAR UPDATE] Parent package selected - no studentSchedulesState needed');
+                  // Update the active package and remaining lessons
+        studentSchedulesState[currentActiveStudentId].activePackageId = selectedPackage.id;
+        studentSchedulesState[currentActiveStudentId].remainingLessons = remainingLessons;
+        
+        // Refresh the remaining lessons from the database, preserving the selected package ID
+        await refreshStudentRemainingLessons(currentActiveStudentId, true);
         }
+        
+        console.log('🔍 [CALENDAR UPDATE] studentSchedulesState for student', currentActiveStudentId, ':', studentSchedulesState[currentActiveStudentId]);
         
         // Re-render the calendar with the new student context
         console.log('🔍 [CALENDAR UPDATE] About to re-render calendar with student ID:', currentActiveStudentId);
         
         // Initialize calendar data for the new student (this will also render the calendar)
         await initializeCalendarData(currentActiveStudentId);
-        
-        // Update package cards once after all data is loaded to avoid duplicate updates
-        await updatePackageCards();
+      }
     }
 
 
@@ -5808,8 +5799,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         }
         
         // Fetch booked classes data from API (same source as booked classes section)
-        // Skip package card updates during package switching to avoid duplicates
-        await fetchBookedClassesData(false);
+        await fetchBookedClassesData();
         
         // Ensure calendar data is loaded before rendering
         await ensureCalendarDataLoaded();
@@ -5850,18 +5840,6 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       // Ensure calendar class data is loaded and calendar is properly rendered
       const year = newCalendarCurrentMonthDate.getFullYear();
       const month = newCalendarCurrentMonthDate.getMonth();
-      
-      // Check cache first before making API calls
-      const cacheKey = `${year}-${month}`;
-      const now = Date.now();
-      
-      if (calendarDataCache[cacheKey] && (now - calendarDataCacheTimestamp) < CALENDAR_CACHE_DURATION) {
-        if (window.debugMode) {
-          console.log('🔍 [ENSURE CALENDAR DATA DEBUG] Using cached calendar data for', cacheKey);
-        }
-        calendarClassData = calendarDataCache[cacheKey];
-        return;
-      }
       
       // If calendar data is not loaded, fetch it
       if (!calendarClassData || Object.keys(calendarClassData).length === 0) {
@@ -5937,7 +5915,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           console.log(`🔍 [DISABLED DEBUG] Date ${dateStr}: hasPackages = ${hasPackages}, currentActiveStudentId = ${currentActiveStudentId}, selectedPackageId = ${selectedPackageId}`);
         }
         
-        const isDisabled = isSaved || (isPast && !isToday) || isWeekend;
+        const isDisabled = (hasPackages && !currentActiveStudentId) || isSaved || (isPast && !isToday) || isWeekend;
         
 
         
@@ -6060,19 +6038,15 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         console.log('🚀 [PERFORMANCE] renderNewCalendar() started');
       }
       
-      // Check if we're already rendering to prevent multiple simultaneous renders
-      if (calendarRenderInProgress) {
-        console.log("🔍 [RENDER NEW CALENDAR DEBUG] Skipping render - already in progress");
+      // Check if we're in the middle of initialization and should skip this render
+      if (calendarRenderInProgress && !calendarInitialized) {
+        console.log("🔍 [RENDER NEW CALENDAR DEBUG] Skipping render during initialization");
         return;
       }
-      
-      // Set render lock
-      calendarRenderInProgress = true;
       
       // Check if we're on a page that should show the calendar (dashboard or calendar)
       if (activePage !== 'dashboard' && activePage !== 'calendar') {
         console.log("🔍 [RENDER NEW CALENDAR DEBUG] Not on dashboard or calendar page, skipping render");
-        calendarRenderInProgress = false; // Clear render lock
         return;
       }
       
@@ -6864,9 +6838,6 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       // Ensure legend visibility after calendar is rendered
       ensureLegendVisibility();
       
-      // Clear render lock
-      calendarRenderInProgress = false;
-      
       if (PERFORMANCE_DEBUG) {
         const renderEndTime = performance.now();
         const renderDuration = renderEndTime - renderStartTime;
@@ -6884,7 +6855,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       }
       
       // Allow users without packages or with packages but no active student to view class information
-      if (!currentActiveStudentId || (currentActiveStudentId && !studentSchedulesState[currentActiveStudentId])) {
+      if (!currentActiveStudentId || !studentSchedulesState[currentActiveStudentId]) {
           console.log("🔍 [DATE CLICK DEBUG] No active student selected - allowing class viewing");
           // For users without packages or with packages but no active student, open the class modal
           // They will see the insufficient credits modal when trying to book
@@ -7015,7 +6986,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
     }
     
     // Function to fetch booked classes data from API (same as booked classes section)
-    async function fetchBookedClassesData(updatePackageCards = true) {
+    async function fetchBookedClassesData() {
       try {
         console.log('🔍 [CALENDAR DEBUG] Fetching booked classes data from API...');
         const bookedClassesData = await cachedFetch('/api/parent/booked-classes?filter=upcoming', {
@@ -7028,8 +6999,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
         window.bookedClassesData = bookedClassesData;
         
         // Refresh package cards to update remaining credits based on new booking data
-        // Skip this during package switching to avoid duplicate updates
-        if (updatePackageCards && bookedClassesData && bookedClassesData.length > 0) {
+        if (bookedClassesData && bookedClassesData.length > 0) {
           console.log('🔍 [FETCH BOOKED CLASSES] Refreshing package cards with new booking data');
           await updatePackageCards();
         }
@@ -7063,9 +7033,6 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
       }
       
       try {
-        // Show loading state during API call
-        showCalendarLoading();
-        
         const startDate = `${year}-${String(month + 1).padStart(2, '0')}-01`;
         const endDate = new Date(year, month + 1, 0).toISOString().split('T')[0];
         
@@ -7104,14 +7071,9 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
           console.log(`🚀 [PERFORMANCE] fetchCalendarClassData() completed in ${apiDuration.toFixed(2)}ms`);
         }
         
-        // Hide loading state after successful fetch
-        hideCalendarLoading();
-        
         return classDataByDate;
       } catch (error) {
         console.error('Error fetching calendar class data:', error);
-        // Hide loading state even on error
-        hideCalendarLoading();
         return {};
       }
     }
@@ -10962,7 +10924,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
               
               // Check if the error is "already booked" - this means the booking already exists
               if (errorData && errorData.message && errorData.message.includes('already booked')) {
-                console.log('🔍 [BOOKING DEBUG] Student is already booked for this class - this is expected behavior');
+                console.log('🔍 [BOOKING DEBUG] Student is already booked for this date - this is expected behavior');
                 
                 // Mark the class as booked in the UI since it's already booked
                 const manualBookedClasses = JSON.parse(localStorage.getItem('manualBookedClasses') || '[]');
@@ -11617,7 +11579,7 @@ let dashboardLogicInitialized = false; // Flag to prevent multiple dashboard log
 
     // Function to start the booking process with guided tour
     function startBookingProcess() {
-      hidePaymentSuccessModal();
+      hideHowItWorksModal();
       
       // Wait for modal to close, then start the guided tour
       setTimeout(() => {
