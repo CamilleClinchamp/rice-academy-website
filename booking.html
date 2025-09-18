@@ -3795,6 +3795,134 @@
     </div>
   </div>
 
+  <!-- Party Drill Request Modal -->
+  <div id="party-drill-modal" class="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm z-50 hidden">
+    <div class="flex items-center justify-center min-h-screen p-4">
+      <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col transform transition-all duration-300 scale-95 opacity-0" id="party-drill-modal-content">
+        <!-- Header -->
+        <div class="flex items-center justify-between p-6 border-b border-gray-100 bg-gradient-to-r from-pink-50 to-pink-100 rounded-t-2xl">
+          <div class="flex items-center space-x-4">
+            <div class="w-12 h-12 bg-pink-500 rounded-full flex items-center justify-center">
+              <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9 9 4.03 9 9"></path>
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-2xl font-bold text-gray-900">Request Party Drill</h2>
+              <p class="text-gray-600">Let's plan your perfect tennis party event!</p>
+            </div>
+          </div>
+          <button onclick="closePartyDrillModal()" class="text-gray-400 hover:text-gray-600 transition-colors">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Modal Content -->
+        <div class="p-6 flex-1 overflow-y-auto">
+          <form id="party-drill-form" class="space-y-6">
+            <!-- Contact Information -->
+            <div class="space-y-4">
+              <h3 class="text-lg font-semibold text-gray-900 border-b border-gray-200 pb-2">Contact Information</h3>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label for="party-first-name" class="block text-sm font-medium text-gray-700 mb-1">First Name *</label>
+                  <input type="text" id="party-first-name" name="first_name" required
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent transition-all">
+                </div>
+                <div>
+                  <label for="party-last-name" class="block text-sm font-medium text-gray-700 mb-1">Last Name *</label>
+                  <input type="text" id="party-last-name" name="last_name" required
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent transition-all">
+                </div>
+              </div>
+              <div>
+                <label for="party-email" class="block text-sm font-medium text-gray-700 mb-1">Email Address *</label>
+                <input type="email" id="party-email" name="email" required
+                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent transition-all">
+              </div>
+              <div>
+                <label for="party-phone" class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+                <input type="tel" id="party-phone" name="phone"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent transition-all">
+              </div>
+            </div>
+
+            <!-- Event Details -->
+            <div class="space-y-4">
+              <h3 class="text-lg font-semibold text-gray-900 border-b border-gray-200 pb-2">Event Details</h3>
+              <div>
+                <label for="party-date" class="block text-sm font-medium text-gray-700 mb-1">Preferred Date</label>
+                <input type="date" id="party-date" name="preferred_date"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent transition-all">
+              </div>
+              <div>
+                <label for="party-time" class="block text-sm font-medium text-gray-700 mb-1">Preferred Time</label>
+                <select id="party-time" name="preferred_time"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent transition-all">
+                  <option value="">Select a time</option>
+                  <option value="morning">Morning (9:00 AM - 12:00 PM)</option>
+                  <option value="afternoon">Afternoon (12:00 PM - 5:00 PM)</option>
+                  <option value="evening">Evening (5:00 PM - 8:00 PM)</option>
+                </select>
+              </div>
+              <div>
+                <label for="party-duration" class="block text-sm font-medium text-gray-700 mb-1">Duration</label>
+                <select id="party-duration" name="duration"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent transition-all">
+                  <option value="">Select duration</option>
+                  <option value="1-hour">1 Hour</option>
+                  <option value="1.5-hours">1.5 Hours</option>
+                  <option value="2-hours">2 Hours</option>
+                  <option value="3-hours">3 Hours</option>
+                </select>
+              </div>
+              <div>
+                <label for="party-participants" class="block text-sm font-medium text-gray-700 mb-1">Number of Participants</label>
+                <input type="number" id="party-participants" name="participants" min="1" max="50"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent transition-all">
+              </div>
+              <div>
+                <label for="party-age-group" class="block text-sm font-medium text-gray-700 mb-1">Age Group</label>
+                <select id="party-age-group" name="age_group"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent transition-all">
+                  <option value="">Select age group</option>
+                  <option value="kids">Kids (5-12 years)</option>
+                  <option value="teens">Teens (13-17 years)</option>
+                  <option value="adults">Adults (18+ years)</option>
+                  <option value="mixed">Mixed ages</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Special Requirements -->
+            <div class="space-y-4">
+              <h3 class="text-lg font-semibold text-gray-900 border-b border-gray-200 pb-2">Special Requirements</h3>
+              <div>
+                <label for="party-requirements" class="block text-sm font-medium text-gray-700 mb-1">Special Requests or Requirements</label>
+                <textarea id="party-requirements" name="special_requirements" rows="4"
+                  placeholder="Any special requests, themes, or requirements for your party drill event..."
+                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent transition-all resize-none"></textarea>
+              </div>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="pt-4">
+              <button type="submit" id="party-drill-submit"
+                class="w-full bg-gradient-to-r from-pink-500 to-pink-600 text-white font-semibold py-4 px-6 rounded-lg hover:from-pink-600 hover:to-pink-700 transition-all duration-200 transform hover:scale-105 shadow-lg flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                </svg>
+                <span>Send Party Drill Request</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Tutorial Modal -->
   <div id="tutorial-modal" class="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm z-50 hidden">
     <div class="flex items-center justify-center min-h-screen p-4">
@@ -4676,8 +4804,124 @@
 
     // Function to handle party drill requests
     function requestPartyDrill() {
-      alert('Thank you for your interest in Party Drill! Please contact us to schedule your event.');
-      // You can replace this alert with a proper booking form or redirect
+      openPartyDrillModal();
+    }
+
+    // Function to open party drill modal
+    function openPartyDrillModal() {
+      const modal = document.getElementById('party-drill-modal');
+      const modalContent = document.getElementById('party-drill-modal-content');
+      
+      if (modal && modalContent) {
+        modal.classList.remove('hidden');
+        // Trigger animation
+        setTimeout(() => {
+          modalContent.classList.remove('scale-95', 'opacity-0');
+          modalContent.classList.add('scale-100', 'opacity-100');
+        }, 10);
+      }
+    }
+
+    // Function to close party drill modal
+    function closePartyDrillModal() {
+      const modal = document.getElementById('party-drill-modal');
+      const modalContent = document.getElementById('party-drill-modal-content');
+      
+      if (modal && modalContent) {
+        modalContent.classList.remove('scale-100', 'opacity-100');
+        modalContent.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => {
+          modal.classList.add('hidden');
+        }, 300);
+      }
+    }
+
+    // Function to validate email
+    function isValidEmail(email) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      return emailRegex.test(email);
+    }
+
+    // Function to handle party drill form submission
+    async function handlePartyDrillSubmission(event) {
+      event.preventDefault();
+      
+      const form = event.target;
+      const submitButton = document.getElementById('party-drill-submit');
+      const formData = new FormData(form);
+      
+      // Extract form data
+      const data = {
+        first_name: formData.get('first_name'),
+        last_name: formData.get('last_name'),
+        email: formData.get('email'),
+        phone: formData.get('phone') || '',
+        preferred_date: formData.get('preferred_date') || '',
+        preferred_time: formData.get('preferred_time') || '',
+        duration: formData.get('duration') || '',
+        participants: formData.get('participants') || '',
+        age_group: formData.get('age_group') || '',
+        special_requirements: formData.get('special_requirements') || '',
+        request_type: 'party_drill'
+      };
+
+      // Validate required fields
+      if (!data.first_name || !data.last_name || !data.email) {
+        alert('Please fill in all required fields (First Name, Last Name, and Email).');
+        return;
+      }
+
+      // Validate email format
+      if (!isValidEmail(data.email)) {
+        alert('Please enter a valid email address.');
+        return;
+      }
+
+      // Disable submit button and show loading state
+      submitButton.disabled = true;
+      submitButton.innerHTML = `
+        <svg class="animate-spin w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+        </svg>
+        <span>Sending Request...</span>
+      `;
+
+      try {
+        // Use local backend when running locally, production backend otherwise
+        const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+        const apiUrl = isLocal ? '/api/contact' : 'https://rice-academy-backend-907885790859.us-central1.run.app/api/contact';
+        
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        if (response.ok && result.success) {
+          // Success - show confirmation and close modal
+          alert('Thank you for your party drill request! We\'ll contact you within 24 hours to discuss your event details.');
+          form.reset();
+          closePartyDrillModal();
+        } else {
+          alert(result.message || 'Failed to send your request. Please try again.');
+        }
+      } catch (error) {
+        console.error('Error submitting party drill request:', error);
+        alert('An error occurred while sending your request. Please try again later.');
+      } finally {
+        // Re-enable submit button
+        submitButton.disabled = false;
+        submitButton.innerHTML = `
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+          </svg>
+          <span>Send Party Drill Request</span>
+        `;
+      }
     }
 
 
@@ -4754,6 +4998,14 @@
       const tutorialBtn = document.getElementById('tutorial-btn');
       if (tutorialBtn) {
         tutorialBtn.addEventListener('click', openTutorial);
+      }
+    });
+
+    // Add event listener for party drill form
+    document.addEventListener('DOMContentLoaded', () => {
+      const partyDrillForm = document.getElementById('party-drill-form');
+      if (partyDrillForm) {
+        partyDrillForm.addEventListener('submit', handlePartyDrillSubmission);
       }
     });
 

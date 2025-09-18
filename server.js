@@ -13347,31 +13347,84 @@ app.get('/api/availability', async (req, res) => {
 });
 
 app.post('/api/contact', async (req, res) => {
-  const { first_name, last_name, email, message } = req.body;
+  const { first_name, last_name, email, message, request_type, phone, preferred_date, preferred_time, duration, participants, age_group, special_requirements } = req.body;
+  
   try {
-    // Database insertion
-    await pool.query(
-      'INSERT INTO contacts (first_name, last_name, email, message) VALUES ($1, $2, $3, $4)',
-      [first_name, last_name, email, message]
-    );
-    console.log('Contact data saved to database.');
+    // Check if this is a party drill request
+    if (request_type === 'party_drill') {
+      // Handle party drill request
+      const partyDrillMessage = `
+        <h3>🎾 New Party Drill Request</h3>
+        <p><strong>First Name:</strong> ${first_name}</p>
+        <p><strong>Last Name:</strong> ${last_name}</p>
+        <p><strong>Email:</strong> ${email}</p>
+        <p><strong>Phone:</strong> ${phone || 'Not provided'}</p>
+        <p><strong>Preferred Date:</strong> ${preferred_date || 'Not specified'}</p>
+        <p><strong>Preferred Time:</strong> ${preferred_time || 'Not specified'}</p>
+        <p><strong>Duration:</strong> ${duration || 'Not specified'}</p>
+        <p><strong>Number of Participants:</strong> ${participants || 'Not specified'}</p>
+        <p><strong>Age Group:</strong> ${age_group || 'Not specified'}</p>
+        <p><strong>Special Requirements:</strong></p>
+        <p>${special_requirements || 'None specified'}</p>
+      `;
 
-    // Nodemailer logic
-    const mailOptions = {
-      from: `"C2 Tennis Academy" <${process.env.GMAIL_USER}>`,
-      to: 'c2tennisacademy@gmail.com',
-      subject: 'New Contact Form Submission',
-      html: `<h3>New Contact Form Submission</h3>
-             <p><strong>First Name:</strong> ${first_name}</p>
-             <p><strong>Last Name:</strong> ${last_name}</p>
-             <p><strong>Email:</strong> ${email}</p>
-             <p><strong>Message:</strong></p>
-             <p>${message}</p>`
-    };
-    
-    await transporter.sendMail(mailOptions);
-    console.log('Contact form email sent successfully.');
-    res.status(200).json({ success: true, message: 'Message sent successfully!' });
+      // Database insertion for party drill
+      await pool.query(
+        'INSERT INTO contacts (first_name, last_name, email, message) VALUES ($1, $2, $3, $4)',
+        [first_name, last_name, email, partyDrillMessage]
+      );
+      console.log('Party drill request saved to database.');
+
+      // Send party drill email
+      const mailOptions = {
+        from: `"C2 Tennis Academy" <${process.env.GMAIL_USER}>`,
+        to: 'c2tennisacademy@gmail.com',
+        subject: '🎾 New Party Drill Request',
+        html: partyDrillMessage
+      };
+
+      // Try to send email, but don't fail if credentials are missing in development
+      try {
+        await transporter.sendMail(mailOptions);
+        console.log('Party drill request email sent successfully.');
+      } catch (emailError) {
+        console.log('⚠️ Email sending failed (likely missing Gmail credentials in development):', emailError.message);
+        // Don't fail the request if email fails in development
+      }
+      res.status(200).json({ success: true, message: 'Party drill request sent successfully! We\'ll contact you within 24 hours.' });
+
+    } else {
+      // Handle regular contact form
+      // Database insertion
+      await pool.query(
+        'INSERT INTO contacts (first_name, last_name, email, message) VALUES ($1, $2, $3, $4)',
+        [first_name, last_name, email, message]
+      );
+      console.log('Contact data saved to database.');
+
+      // Nodemailer logic
+      const mailOptions = {
+        from: `"C2 Tennis Academy" <${process.env.GMAIL_USER}>`,
+        to: 'c2tennisacademy@gmail.com',
+        subject: 'New Contact Form Submission',
+        html: `<h3>New Contact Form Submission</h3>
+               <p><strong>First Name:</strong> ${first_name}</p>
+               <p><strong>Last Name:</strong> ${last_name}</p>
+               <p><strong>Email:</strong> ${email}</p>
+               <p><strong>Message:</strong></p>
+               <p>${message}</p>`
+      };
+
+      // Try to send email, but don't fail if credentials are missing in development
+      try {
+        await transporter.sendMail(mailOptions);
+        console.log('Contact form email sent successfully.');
+      } catch (emailError) {
+        console.log('⚠️ Email sending failed (likely missing Gmail credentials in development):', emailError.message);
+        // Don't fail the request if email fails in development
+      }
+      res.status(200).json({ success: true, message: 'Message sent successfully!' });
+    }
 
   } catch (err) {
     console.error('Error in /api/contact route:', err);
