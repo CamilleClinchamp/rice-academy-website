@@ -1531,6 +1531,16 @@
       enableNextButtons();
     }
 
+    // New function to calculate the correct charge amount to net the target price after Stripe fees
+    function calculateChargeAmount(targetPrice) {
+      if (targetPrice <= 0) return 0;
+      
+      // Formula: chargeAmount = (targetPrice + 0.30) / 0.971
+      // This ensures that after Stripe takes 2.9% + $0.30, we net exactly the target price
+      const chargeAmount = (targetPrice + 0.30) / 0.971;
+      return Math.round(chargeAmount * 100) / 100; // Round to 2 decimal places
+    }
+
     function calculateTotal() {
       let basePrice = 0;
       
@@ -1544,14 +1554,14 @@
         console.log('🔍 [CALCULATE TOTAL DEBUG] Class:', state.classType, 'basePrice:', basePrice, 'state.basePrice:', state.basePrice);
       }
       
-      // Multiply by selected quantity
-      const totalBeforeFees = basePrice * (state.selectedQuantity || 1);
+      // Multiply by selected quantity to get target price (what we want to net)
+      const targetPrice = basePrice * (state.selectedQuantity || 1);
       
-      // Apply Stripe fee: 2.9% + $0.30
-      if (totalBeforeFees > 0) { // Only apply fee if there's a price
-        return (totalBeforeFees * 1.029) + 0.30;
+      // Calculate the charge amount that will net us the target price after Stripe fees
+      if (targetPrice > 0) {
+        return calculateChargeAmount(targetPrice);
       }
-      return totalBeforeFees; // Return 0 if basePrice is 0
+      return 0; // Return 0 if basePrice is 0
     }
 
     function updateTotalAmount() {
@@ -1565,12 +1575,13 @@
       if (quantityInput && quantityTotalAmount) {
         const quantity = parseFloat(quantityInput.value) || 1;
         const basePrice = parseFloat(document.getElementById("base-price-display").textContent.replace('$', '')) || 0;
-        const totalBeforeFees = basePrice * quantity;
-        const processingFee = (totalBeforeFees * 0.029) + 0.30;
-        const totalWithFees = totalBeforeFees + processingFee;
+        const targetPrice = basePrice * quantity;
+        
+        // Calculate the charge amount that will net us the target price after Stripe fees
+        const chargeAmount = calculateChargeAmount(targetPrice);
         
         // Update total amount
-        quantityTotalAmount.textContent = `$${totalWithFees.toFixed(2)}`;
+        quantityTotalAmount.textContent = `$${chargeAmount.toFixed(2)}`;
       }
     }
 
@@ -2797,8 +2808,10 @@
           }
         }
         
-        const stripeFee = (discountedSubtotal * 0.029) + 0.30;
-        const total = discountedSubtotal + stripeFee;
+        // Calculate the charge amount that will net us the discounted subtotal after Stripe fees
+        const chargeAmount = calculateChargeAmount(discountedSubtotal);
+        const stripeFee = chargeAmount - discountedSubtotal;
+        const total = chargeAmount;
         
         console.log(`💰 [Cart] Fee calculation - Subtotal: $${subtotal.toFixed(2)}, Discount: $${discountAmount.toFixed(2)}, After Discount: $${discountedSubtotal.toFixed(2)}, Fee: $${stripeFee.toFixed(2)}, Total: $${total.toFixed(2)}`);
         
@@ -2883,6 +2896,15 @@
         console.log('🔍 [Cart Checkout] Cart items:', cart);
         console.log('🔍 [Cart Checkout] State currentUser:', state.currentUser);
         
+        // Calculate the total target price from all cart items
+        const totalTargetPrice = cart.reduce((sum, item) => sum + parseFloat(item.planPrice || 0), 0);
+        
+        // Calculate the total charge amount that will net us the target price after Stripe fees
+        const totalChargeAmountForItems = calculateChargeAmount(totalTargetPrice);
+        
+        // Calculate the fee adjustment factor
+        const feeAdjustmentFactor = totalTargetPrice > 0 ? totalChargeAmountForItems / totalTargetPrice : 1;
+        
         // Create a combined checkout session for all cart items
         const lineItems = cart.map(item => {
           const originalQuantity = item.quantity || 1;
@@ -2905,7 +2927,9 @@
             unitPrice = originalPrice / originalQuantity;
           }
           
-          const unitAmount = Math.round(unitPrice * 100);
+          // Apply the fee adjustment factor to the unit price
+          const adjustedUnitPrice = unitPrice * feeAdjustmentFactor;
+          const unitAmount = Math.round(adjustedUnitPrice * 100);
           const productId = getProductId(item.program, item.packageName);
           
           console.log('🔍 [DEBUG] Cart item:', {
@@ -2916,6 +2940,8 @@
             originalQuantity: originalQuantity,
             stripeQuantity: stripeQuantity,
             calculatedUnitPrice: unitPrice,
+            adjustedUnitPrice: adjustedUnitPrice,
+            feeAdjustmentFactor: feeAdjustmentFactor,
             unitAmount: unitAmount,
             productId: productId
           });
@@ -2947,26 +2973,17 @@
           }
         }); // No longer filter out items - handle all items
         
-        // Calculate the subtotal
+        // Calculate the subtotal (target price we want to net)
         const subtotal = cart.reduce((sum, item) => sum + parseFloat(item.planPrice || 0), 0);
         
-        // Calculate the processing fee
-        const stripeFee = Math.round((subtotal * 0.029 + 0.30) * 100); // Convert to cents
+        // Calculate the total charge amount that will net us the subtotal after Stripe fees
+        const totalChargeAmount = calculateChargeAmount(subtotal);
+        const totalStripeFee = totalChargeAmount - subtotal;
         
-        // Add processing fee as a separate line item
-        if (stripeFee > 0) {
-          lineItems.push({
-            price_data: {
-              currency: 'usd',
-              product_data: {
-                name: 'Processing Fee',
-                description: 'Stripe processing fee (2.9% + $0.30)'
-              },
-              unit_amount: stripeFee
-            },
-            quantity: 1
-          });
-        }
+        console.log(`💰 [Cart Checkout] Fee calculation - Target Price: $${subtotal.toFixed(2)}, Charge Amount: $${totalChargeAmount.toFixed(2)}, Stripe Fee: $${totalStripeFee.toFixed(2)}`);
+        
+        // Note: Processing fee is now incorporated into the item prices above
+        // No need to add a separate processing fee line item
         
         console.log('🔍 [Cart Checkout] Line items:', lineItems);
         

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fee Calculation Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-case { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .result { font-weight: bold; color: #2c5aa0; }
+        .formula { background: #f5f5f5; padding: 10px; border-radius: 3px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <h1>Stripe Fee Calculation Test</h1>
+    <p>This test demonstrates the new fee calculation formula that ensures you net the exact target price after Stripe fees.</p>
+    
+    <div class="formula">
+        <strong>Formula:</strong> chargeAmount = (targetPrice + 0.30) / 0.971<br>
+        <strong>Stripe Fee:</strong> 2.9% + $0.30
+    </div>
+
+    <div id="test-results"></div>
+
+    <script>
+        // New function to calculate the correct charge amount to net the target price after Stripe fees
+        function calculateChargeAmount(targetPrice) {
+            if (targetPrice <= 0) return 0;
+            
+            // Formula: chargeAmount = (targetPrice + 0.30) / 0.971
+            // This ensures that after Stripe takes 2.9% + $0.30, we net exactly the target price
+            const chargeAmount = (targetPrice + 0.30) / 0.971;
+            return Math.round(chargeAmount * 100) / 100; // Round to 2 decimal places
+        }
+
+        // Test cases
+        const testCases = [
+            { name: "Single $25 item", targetPrice: 25 },
+            { name: "Two $25 items", targetPrice: 50 },
+            { name: "High Performance 5 Credits", targetPrice: 125 },
+            { name: "Private Lesson", targetPrice: 80 },
+            { name: "Covenant Christian Academy", targetPrice: 700 },
+            { name: "Small amount", targetPrice: 5 },
+            { name: "Large amount", targetPrice: 1000 }
+        ];
+
+        function runTests() {
+            const resultsDiv = document.getElementById('test-results');
+            
+            testCases.forEach(testCase => {
+                const chargeAmount = calculateChargeAmount(testCase.targetPrice);
+                const stripeFee = chargeAmount - testCase.targetPrice;
+                const actualStripeFee = (chargeAmount * 0.029) + 0.30;
+                const netAmount = chargeAmount - actualStripeFee;
+                
+                const testDiv = document.createElement('div');
+                testDiv.className = 'test-case';
+                testDiv.innerHTML = `
+                    <h3>${testCase.name}</h3>
+                    <p><strong>Target Price (what you want to net):</strong> $${testCase.targetPrice.toFixed(2)}</p>
+                    <p><strong>Charge Amount (what customer pays):</strong> <span class="result">$${chargeAmount.toFixed(2)}</span></p>
+                    <p><strong>Stripe Fee (2.9% + $0.30):</strong> $${actualStripeFee.toFixed(2)}</p>
+                    <p><strong>Net Amount (what you receive):</strong> <span class="result">$${netAmount.toFixed(2)}</span></p>
+                    <p><strong>Difference from target:</strong> $${(netAmount - testCase.targetPrice).toFixed(2)}</p>
+                `;
+                resultsDiv.appendChild(testDiv);
+            });
+        }
+
+        // Run tests when page loads
+        runTests();
+    </script>
+</body>
+</html>

@@ -13439,6 +13439,22 @@ app.post('/api/create-cart-checkout-session', async (req, res) => {
       payment_method_types: ['card'],
       line_items: lineItems,
       mode: 'payment',
+      payment_intent_data: {
+        setup_future_usage: 'off_session', // Enable card saving for future charges
+        metadata: {
+          source: 'cart_checkout',
+          email: email,
+          phone: phone,
+          cart_items: JSON.stringify(cartItems).length > 400 ? 
+            JSON.stringify(cartItems.map(item => ({
+              p: item.program,
+              n: item.packageName,
+              pr: item.planPrice,
+              t: item.totalLessons,
+              s: item.studentName
+            }))) : JSON.stringify(cartItems)
+        }
+      },
       success_url: `${req.protocol}://${req.get('host')}/parent_portal.html?payment_success=true&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${req.protocol}://${req.get('host')}/pricing.html`,
       allow_promotion_codes: true, // Enable Stripe's built-in coupon functionality
