@@ -2246,8 +2246,9 @@
       const modalClassesList = document.getElementById('modal-classes-list');
       const modalSummary = document.getElementById('modal-summary');
       
-      // Format date for display
-      const date = new Date(dateStr);
+      // Format date for display - parse dateStr to avoid timezone offset issues
+      const [year, month, day] = dateStr.split('-').map(Number);
+      const date = new Date(year, month - 1, day); // month is 0-indexed in Date constructor
       const formattedDate = date.toLocaleDateString('en-US', { 
         weekday: 'long', 
         year: 'numeric', 

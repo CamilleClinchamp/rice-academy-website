@@ -334,7 +334,9 @@
   <!-- Sidebar -->
   <aside id="sidebar" class="fixed inset-y-0 left-0 z-30 w-64 bg-[#0c3c78] text-white transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out flex flex-col">
     <div class="p-6 flex justify-between items-center flex-shrink-0">
-      <a href="index.html" class="portal-title-link"><h1 class="text-2xl font-bold">C2 Instructor Portal</h1></a>
+      <a href="index.html" class="portal-title-link">
+        <img src="images/pngwhite.png" alt="C2 Tennis Academy" class="w-auto transition-transform duration-300 hover:scale-110 hover:opacity-80" style="height: 58px;">
+      </a>
       <button onclick="toggleSidebar()" class="md:hidden text-white focus:outline-none" aria-label="Close sidebar">
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -347,42 +349,29 @@
     <nav class="flex-1 overflow-y-auto px-4 pb-4">
       <ul class="space-y-2">
         <li><button onclick="setActivePage('dashboard', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M3 9h18"/></svg>
+          <img src="images/dashboard.png" alt="Dashboard" class="w-5 h-5 object-contain brightness-0 invert">
           <span class="ml-3">Dashboard</span></button></li>
 
 
-        <li><button onclick="setActivePage('create', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 6v12M6 12h12"/></svg>
-          <span class="ml-3">Create Lesson</span></button></li>
 
         <li><button onclick="setActivePage('create-drill', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-          </svg>
+          <img src="images/writing.png" alt="Create Drill" class="w-5 h-5 object-contain brightness-0 invert">
           <span class="ml-3">Create Drill</span></button></li>
 
         <li><button onclick="setActivePage('drills', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 4V2M12 22v-2M4 12H2M22 12h-2M12 4a8 8 0 100 16 8 8 0 000-16z"/></svg>
+          <img src="images/bookmark.png" alt="Saved Drills" class="w-5 h-5 object-contain brightness-0 invert">
           <span class="ml-3">Saved Drills</span></button></li>
 
-        <li><button onclick="setActivePage('finances', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-          <span class="ml-3">Finances</span></button></li>
 
         <li><button onclick="setActivePage('users', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
           <span class="ml-3">Users</span></button></li>
 
-        <li><button onclick="setActivePage('history', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-          <span class="ml-3">History</span></button></li>
+        <li><button onclick="setActivePage('coaches', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+          <img src="images/coach.png" alt="Coaches" class="w-5 h-5 object-contain brightness-0 invert">
+          <span class="ml-3">Coaches</span></button></li>
+
 
         <li><button onclick="setActivePage('packages', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -390,105 +379,50 @@
           </svg>
           <span class="ml-3">Packages</span></button></li>
 
-        <li><button onclick="setActivePage('privates', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+        <li><button onclick="setActivePage('programs', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M9 12l2 2 4-4"></path>
-            <path d="M21 12c-1 0-3-1-3-3s2-3 3-3 3 1 3 3-2 3-3 3"></path>
-            <path d="M3 12c1 0 3-1 3-3s-2-3-3-3-3 1-3 3 2 3 3 3"></path>
-            <path d="M12 3c0 1-1 3-3 3s-3-2-3-3 1-3 3-3 3 2 3 3"></path>
-            <path d="M12 21c0-1 1-3 3-3s3 2 3 3-1 3-3 3-3-2-3-3"></path>
+            <path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
           </svg>
+          <span class="ml-3">Programs</span></button></li>
+
+        <li><button onclick="setActivePage('privates', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
+          <img src="images/privacy-policy.png" alt="Privates" class="w-5 h-5 object-contain brightness-0 invert">
           <span class="ml-3">Privates</span></button></li>
 
-        <li><button onclick="setActivePage('attendance', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
-            <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
-            <line x1="12" y1="10" x2="12" y2="16"></line>
-            <line x1="9" y1="13" x2="15" y2="13"></line>
-          </svg>
-          <span class="ml-3">Attendance</span></button></li>
 
         <li><button onclick="setActivePage('attendance-1', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
-            <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
-            <line x1="12" y1="10" x2="12" y2="16"></line>
-            <line x1="9" y1="13" x2="15" y2="13"></line>
-          </svg>
-          <span class="ml-3">Attendance 1</span></button></li>
+          <img src="images/check.png" alt="Attendance" class="w-5 h-5 object-contain brightness-0 invert">
+          <span class="ml-3">Attendance</span></button></li>
 
 
 
-        <li><button onclick="setActivePage('coach-scheduler', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-            <line x1="16" y1="2" x2="16" y2="6"></line>
-            <line x1="8" y1="2" x2="8" y2="6"></line>
-            <line x1="3" y1="10" x2="21" y2="10"></line>
-          </svg>
-          <span class="ml-3">Coach Scheduler</span></button></li>
 
         <li><button onclick="window.location.href='notification_management.html'" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-          </svg>
+          <img src="images/notification.png" alt="Notifications" class="w-5 h-5 object-contain brightness-0 invert">
           <span class="ml-3">Notifications</span></button></li>
 
         <li><button onclick="window.location.href='coach_pay.html'" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 3v18M17 5a5 5 0 0 0-10 0c0 2.5 2 4 5 4s5 1.5 5 4a5 5 0 0 1-10 0"/>
-          </svg>
+          <img src="images/dollar-symbol.png" alt="Coach Pay" class="w-5 h-5 object-contain brightness-0 invert">
           <span class="ml-3">Coach Pay</span></button></li>
 
         <li><button onclick="setActivePage('payroll', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
-          </svg>
+          <img src="images/salary.png" alt="Payroll" class="w-5 h-5 object-contain brightness-0 invert">
           <span class="ml-3">Payroll</span></button></li>
 
         <li><button onclick="setActivePage('credits', this)" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 2v20m8-5a5 5 0 1 1-10 0 5 5 0 0 1 10 0zM4 7a5 5 0 1 1 10 0 5 5 0 0 1-10 0z"/>
-          </svg>
+          <img src="images/credit-card.png" alt="Credits" class="w-5 h-5 object-contain brightness-0 invert">
           <span class="ml-3">Credits</span></button></li>
 
 
 
 
         <li><button onclick="window.location.href='calendar.html'" class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-            <line x1="16" y1="2" x2="16" y2="6"></line>
-            <line x1="8" y1="2" x2="8" y2="6"></line>
-            <line x1="3" y1="10" x2="21" y2="10"></line>
-          </svg>
-          <span class="ml-3">Schedule</span></button></li>
+          <img src="images/calendar.png" alt="Calendar" class="w-5 h-5 object-contain brightness-0 invert">
+          <span class="ml-3">Calendar</span></button></li>
 
 
 
 
-        <li class="relative group">
-          <button class="nav-button flex items-center w-full p-3 rounded-lg hover:bg-[#1252a8]/20 transition-colors">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <!-- Using a generic home/app icon, adjust if a specific one is preferred -->
-              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-              <polyline points="9 22 9 12 15 12 15 22"></polyline>
-            </svg>
-            <span class="ml-3">Home Apps</span>
-            <!-- Dropdown arrow -->
-            <svg class="w-4 h-4 ml-auto transform group-hover:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-            </svg>
-          </button>
-          <div class="absolute left-0 mt-0 w-full bg-white rounded-md shadow-lg z-50 opacity-0 group-hover:opacity-100 transition-opacity duration-200 transform scale-95 group-hover:scale-100 origin-top-left pointer-events-none group-hover:pointer-events-auto group-hover:mt-[-1px] pt-1">
-            <a href="index.html" class="block px-4 py-2 text-sm text-black hover:bg-gray-100">Home</a>
-            <a href="programs.html" class="block px-4 py-2 text-sm text-black hover:bg-gray-100">Programs</a>
-            <a href="schedule.html" class="block px-4 py-2 text-sm text-black hover:bg-gray-100">Schedule</a>
-            <a href="contact.html" class="block px-4 py-2 text-sm text-black hover:bg-gray-100">Contacts</a>
-          </div>
-        </li>
       </ul>
     </nav>
   </aside>
@@ -506,7 +440,6 @@
         </button>
         <div class="flex items-center space-x-4 w-full justify-between">
           <div class="flex items-center space-x-2">
-            <span>Hi, Admin!</span>
           </div>
           <button onclick="handleLogout()" class="ml-4 px-3 py-1.5 text-sm text-white bg-red-500 hover:bg-red-600 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-opacity-50 transition-colors">
             Logout
@@ -529,7 +462,7 @@
           <!-- Calendar Card -->
           <div class="bg-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 cursor-pointer group" onclick="window.open('calendar.html', '_blank')">
             <div class="p-6">
-              <div class="flex items-center justify-center w-16 h-16 bg-blue-300 rounded-full mb-4 group-hover:bg-blue-400 transition-colors">
+              <div class="flex items-center justify-center w-16 h-16 bg-blue-500 rounded-full mb-4 group-hover:bg-blue-600 transition-colors">
                 <img src="images/calendar.png" alt="Calendar" class="w-8 h-8 brightness-0 invert">
               </div>
               <h3 class="text-xl font-semibold text-gray-900 mb-2">Calendar</h3>
@@ -540,7 +473,7 @@
           <!-- Packages Card -->
           <div class="bg-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 cursor-pointer group" onclick="setActivePage('packages', this)">
             <div class="p-6">
-              <div class="flex items-center justify-center w-16 h-16 bg-green-300 rounded-full mb-4 group-hover:bg-green-400 transition-colors">
+              <div class="flex items-center justify-center w-16 h-16 bg-green-500 rounded-full mb-4 group-hover:bg-green-600 transition-colors">
                 <img src="images/box.png" alt="Packages" class="w-8 h-8 object-contain brightness-0 invert">
               </div>
               <h3 class="text-xl font-semibold text-gray-900 mb-2">Packages</h3>
@@ -551,7 +484,7 @@
           <!-- Credits Card -->
           <div class="bg-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 cursor-pointer group" onclick="setActivePage('credits', this)">
             <div class="p-6">
-              <div class="flex items-center justify-center w-16 h-16 bg-purple-300 rounded-full mb-4 group-hover:bg-purple-400 transition-colors">
+              <div class="flex items-center justify-center w-16 h-16 bg-purple-500 rounded-full mb-4 group-hover:bg-purple-600 transition-colors">
                 <img src="images/credit-card.png" alt="Credits" class="w-8 h-8 object-contain brightness-0 invert">
               </div>
               <h3 class="text-xl font-semibold text-gray-900 mb-2">Credits</h3>
@@ -562,7 +495,7 @@
           <!-- Attendance Card -->
           <div class="bg-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 cursor-pointer group" onclick="setActivePage('attendance-1', this)">
             <div class="p-6">
-              <div class="flex items-center justify-center w-16 h-16 bg-orange-300 rounded-full mb-4 group-hover:bg-orange-400 transition-colors">
+              <div class="flex items-center justify-center w-16 h-16 bg-orange-500 rounded-full mb-4 group-hover:bg-orange-600 transition-colors">
                 <img src="images/check.png" alt="Attendance" class="w-8 h-8 brightness-0 invert">
               </div>
               <h3 class="text-xl font-semibold text-gray-900 mb-2">Attendance</h3>
@@ -573,7 +506,7 @@
           <!-- Users Card -->
           <div class="bg-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 cursor-pointer group" onclick="setActivePage('users', this)">
             <div class="p-6">
-              <div class="flex items-center justify-center w-16 h-16 bg-indigo-300 rounded-full mb-4 group-hover:bg-indigo-400 transition-colors">
+              <div class="flex items-center justify-center w-16 h-16 bg-indigo-500 rounded-full mb-4 group-hover:bg-indigo-600 transition-colors">
                 <img src="images/user.png" alt="Users" class="w-8 h-8 object-contain brightness-0 invert">
               </div>
               <h3 class="text-xl font-semibold text-gray-900 mb-2">Users</h3>
@@ -581,22 +514,34 @@
             </div>
           </div>
 
-          <!-- Finances Card -->
-          <div class="bg-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 cursor-pointer group" onclick="setActivePage('finances', this)">
+          <!-- Coaches Card -->
+          <div class="bg-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 cursor-pointer group" onclick="setActivePage('coaches', this)">
             <div class="p-6">
-              <div class="flex items-center justify-center w-16 h-16 bg-emerald-300 rounded-full mb-4 group-hover:bg-emerald-400 transition-colors">
-                <img src="images/money.png" alt="Finances" class="w-8 h-8 object-contain brightness-0 invert">
+              <div class="flex items-center justify-center w-16 h-16 bg-blue-500 rounded-full mb-4 group-hover:bg-blue-600 transition-colors">
+                <img src="images/coach.png" alt="Coaches" class="w-8 h-8 object-contain brightness-0 invert">
               </div>
-              <h3 class="text-xl font-semibold text-gray-900 mb-2">Finances</h3>
-              <p class="text-gray-600 text-sm">View financial reports and data</p>
+              <h3 class="text-xl font-semibold text-gray-900 mb-2">Coaches</h3>
+              <p class="text-gray-600 text-sm">Manage tennis academy coaches</p>
             </div>
           </div>
+
+          <!-- Privates Card -->
+          <div class="bg-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 cursor-pointer group" onclick="setActivePage('privates', this)">
+            <div class="p-6">
+              <div class="flex items-center justify-center w-16 h-16 bg-purple-500 rounded-full mb-4 group-hover:bg-purple-600 transition-colors">
+                <img src="images/privacy-policy.png" alt="Privates" class="w-8 h-8 object-contain brightness-0 invert">
+              </div>
+              <h3 class="text-xl font-semibold text-gray-900 mb-2">Privates</h3>
+              <p class="text-gray-600 text-sm">Manage private lessons and sessions</p>
+            </div>
+          </div>
+
 
 
           <!-- Payroll Card -->
           <div class="bg-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 cursor-pointer group" onclick="setActivePage('payroll', this)">
             <div class="p-6">
-              <div class="flex items-center justify-center w-16 h-16 bg-yellow-300 rounded-full mb-4 group-hover:bg-yellow-400 transition-colors">
+              <div class="flex items-center justify-center w-16 h-16 bg-yellow-500 rounded-full mb-4 group-hover:bg-yellow-600 transition-colors">
                 <img src="images/salary.png" alt="Payroll" class="w-8 h-8 brightness-0 invert">
               </div>
               <h3 class="text-xl font-semibold text-gray-900 mb-2">Payroll</h3>
@@ -605,9 +550,9 @@
           </div>
 
           <!-- Notifications Card -->
-          <div class="bg-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 cursor-pointer group" onclick="window.open('notification_management.html', '_blank')">
+          <div class="bg-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 cursor-pointer group" onclick="window.location.href='notification_management.html'">
             <div class="p-6">
-              <div class="flex items-center justify-center w-16 h-16 bg-purple-300 rounded-full mb-4 group-hover:bg-purple-400 transition-colors">
+              <div class="flex items-center justify-center w-16 h-16 bg-purple-500 rounded-full mb-4 group-hover:bg-purple-600 transition-colors">
                 <img src="images/notification.png" alt="Notifications" class="w-8 h-8 object-contain brightness-0 invert">
               </div>
               <h3 class="text-xl font-semibold text-gray-900 mb-2">Notifications</h3>
@@ -647,64 +592,6 @@
         </div>
       </div>
 
-      <div id="create" class="hidden max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8"> <!-- Adjusted max-width and padding -->
-        <div class="flex justify-between items-center mb-8">
-          <h2 class="text-3xl font-bold textll any-gray-900">Create New Lesson</h2>
-          <button onclick="window.location.href='finances.html'" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors">
-            View Finances
-          </button>
-        </div>
-        <!-- Form View from admin.html, adjusted for instructor portal context -->
-        <div id="form-view"> <!-- Removed hidden class, visibility controlled by parent #create -->
-          <form id="lesson-form" class="bg-white shadow-lg rounded-lg p-6 space-y-6">
-            <!-- Lesson Type Selection -->
-            <div class="space-y-4">
-              <label class="block text-lg font-medium text-gray-700">Lesson Type</label>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="lesson-type-buttons">
-                <!-- Filled dynamically by JS -->
-              </div>
-            </div>
-
-            <!-- Coach Selection -->
-            <div id="coach-selection" class="space-y-4 hidden">
-              <label class="block text-lg font-medium text-gray-700" id="coach-label">Select Coach(es)</label>
-              <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="coach-buttons">
-                <!-- Filled dynamically by JS -->
-              </div>
-            </div>
-
-            <!-- Date and Time -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div class="space-y-4">
-                <label class="block text-lg font-medium text-gray-700">Select Date</label>
-                <input type="date" id="lesson-date" class="w-full p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" required/>
-              </div>
-
-              <div class="space-y-4">
-                <label class="block text-lg font-medium text-gray-700">Select Time</label>
-                <select id="lesson-time" class="w-full p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" required>
-                  <option value="">-- Choose a Time --</option>
-                  <!-- Filled dynamically by JS -->
-                </select>
-              </div>
-            </div>
-
-            <!-- Student Info -->
-            <div class="space-y-4">
-              <label class="block text-lg font-medium text-gray-700">Add Students</label>
-              <div id="student-list">
-                <!-- Filled dynamically by JS -->
-              </div>
-              <button type="button" onclick="addStudentRow()" class="mt-2 px-4 py-2 bg-blue-50 text-blue-600 rounded-md hover:bg-blue-100 transition-colors">+ Add Another Student</button>
-            </div>
-
-            <!-- Submit Button -->
-            <div class="pt-6">
-              <button type="submit" class="w-full py-3 px-4 rounded-md text-white font-medium bg-blue-600 hover:bg-blue-700">Add Lesson</button>
-            </div>
-          </form>
-        </div>
-      </div>
 
       <div id="drills" class="hidden space-y-6">
         <h2 class="text-2xl font-bold mb-4">Saved Drills</h2>
@@ -716,9 +603,6 @@
         <iframe src="oldpages/create_lesson_plan.html" style="width:100%;height:800px;border:none;" title="Lesson Plan Builder"></iframe>
       </div>
 
-      <div id="finances" class="hidden space-y-6">
-        <iframe src="finances_standalone.html" style="width:100%;height:80vh;border:none;" title="Finance Dashboard"></iframe>
-      </div>
 
       <div id="students" class="hidden space-y-6">
         <h2 class="text-2xl font-bold">Students</h2>
@@ -792,6 +676,18 @@
           </svg>
           <h3 class="mt-2 text-sm font-medium text-gray-900">No results found</h3>
           <p class="mt-1 text-sm text-gray-500">Try adjusting your search terms or filters.</p>
+        </div>
+      </div>
+
+      <div id="coaches" class="hidden">
+        <div class="bg-white rounded-lg shadow-md overflow-hidden">
+          <iframe 
+            src="coaches_management.html" 
+            class="w-full border-0"
+            style="height: 800px; min-height: 800px;"
+            title="Coaches Management"
+            onload="this.style.height = Math.max(800, this.contentWindow.document.body.scrollHeight + 50) + 'px';"
+          ></iframe>
         </div>
       </div>
 
@@ -906,77 +802,28 @@
         </div>
       </div>
 
-      <div id="history" class="hidden space-y-6">
-        <!-- Content from admin_history.html's <section> tag will be placed here -->
-        <h2 class="text-2xl font-bold">Past Lesson History</h2> <!-- Adapted H2 from admin_history.html -->
-        <div style="margin-bottom: 20px; margin-top: 10px;">
-          <label for="historySearchInput" style="margin-right: 10px; font-weight: bold;">Search Past Lessons:</label>
-          <input type="text" id="historySearchInput" placeholder="Enter keyword (student, program, coach, email, date)..." class="w-1/2 p-2 border border-gray-300 rounded-md"> <!-- Tailwind classes for input -->
-        </div>
-        <div id="category-filters-title" class="text-lg font-semibold text-gray-700 mt-4 mb-2">Filters:</div> <!-- Tailwind classes -->
-        <div id="category-filters" class="flex flex-wrap gap-2 mb-4"> <!-- Tailwind for layout -->
-          <button class="category-filter-button active-filter-button py-2 px-4 rounded-md border border-gray-300 bg-blue-500 text-white" data-category="All">All</button> <!-- Tailwind example -->
-          <button class="category-filter-button py-2 px-4 rounded-md border border-gray-300 hover:bg-gray-100" data-category="Privates">Private Lessons</button>
-          <button class="category-filter-button py-2 px-4 rounded-md border border-gray-300 hover:bg-gray-100" data-category="SummerCamp">Summer Camp</button>
-          <button class="category-filter-button py-2 px-4 rounded-md border border-gray-300 hover:bg-gray-100" data-category="KidsCamp">Kids Camp</button>
-          <button class="category-filter-button py-2 px-4 rounded-md border border-gray-300 hover:bg-gray-100" data-category="AdultClinics">Adult Clinics</button>
-        </div>
-
-        <div class="history-action-buttons-container flex gap-4 mb-4"> <!-- Tailwind for layout -->
-          <button id="enable-history-editing-btn" class="py-2 px-4 rounded-md bg-blue-600 text-white hover:bg-blue-700">Enable Editing</button>
-          <button id="save-history-btn" class="py-2 px-4 rounded-md bg-green-600 text-white hover:bg-green-700" disabled>Save All History Changes</button>
-        </div>
-
-        <div class="table-toggle-container flex gap-2 mt-4 mb-2"> <!-- Tailwind for layout -->
-          <button id="bookings-table-btn" class="category-filter-button active-filter-button py-2 px-4 rounded-md border border-gray-300 bg-blue-500 text-white">Bookings</button>
-          <button id="packages-table-btn" class="category-filter-button py-2 px-4 rounded-md border border-gray-300 hover:bg-gray-100">Packages</button>
-        </div>
-        
-        <div id="past-lessons-table-container" class="mt-4 bg-white p-0 rounded-lg shadow"> 
-          <!-- The single table of past lessons (Bookings) will be rendered here by JavaScript -->
-          <!-- Removed inline style, using Tailwind for bg, padding, shadow -->
-        </div>
-
-        <div id="packages-table-container" style="display: none;" class="mt-4 bg-white p-0 rounded-lg shadow">
-           <!-- The table-scroll-container and packages-table will be rendered here by JS or can be predefined if static parts exist -->
-        </div>
-        <!-- End of content from admin_history.html's <section> -->
-
-        <!-- View Contact Modal from admin_history.html -->
-        <!-- Using Tailwind CSS for modal styling, adapted from admin_history.html's modal -->
-        <div id="viewContactModal" class="fixed inset-0 bg-black bg-opacity-50 items-center justify-center p-4 hidden z-50">
-          <div class="modal-content bg-white rounded-lg shadow-lg max-w-md w-full p-0 mx-auto"> <!-- Tailwind for basic modal structure -->
-            <div class="modal-header bg-blue-600 text-white p-4 rounded-t-lg flex justify-between items-center"> <!-- Tailwind header -->
-              <h2 class="text-xl font-semibold">Contact Details</h2>
-              <button id="closeViewContactBtnFromHistory" class="text-white hover:text-gray-200 text-2xl">&times;</button>
-            </div>
-            <div class="modal-body p-6">
-              <div id="contact-details-container">
-                <!-- Contact details will be populated here by JS -->
-              </div>
-            </div>
-            <div class="modal-footer bg-gray-50 p-4 rounded-b-lg text-right"> <!-- Tailwind footer -->
-              <!-- Close button is now in header, footer might not be needed or can have other actions -->
-            </div>
-          </div>
-        </div>
-
-      </div>
 
       <div id="packages" class="hidden space-y-6">
         <iframe src="packages.html" style="width:100%;height:85vh;border:none;border-radius:8px;box-shadow:0 4px 6px -1px rgba(0, 0, 0, 0.1);"></iframe>
+      </div>
+
+      <div id="programs" class="hidden space-y-6">
+        <iframe 
+          id="programs-iframe"
+          src="program_management.html" 
+          style="width:100%;height:85vh;border:none;border-radius:8px;box-shadow:0 4px 6px -1px rgba(0, 0, 0, 0.1);"
+          onload="console.log('🔍 [IFRAME DEBUG] Programs iframe loaded successfully')"
+          onerror="console.error('❌ [IFRAME ERROR] Programs iframe failed to load')"
+          title="Program Management">
+        </iframe>
       </div>
 
       <div id="privates" class="hidden space-y-6">
         <iframe src="private_credit_admin.html" style="width:100%;height:85vh;border:none;border-radius:8px;box-shadow:0 4px 6px -1px rgba(0, 0, 0, 0.1);"></iframe>
       </div>
 
-      <div id="attendance" class="hidden space-y-6">
-        <iframe src="oldpages/admin_sidebar_shell.html" style="width:100%;height:80vh;border:none;"></iframe>
-      </div>
 
       <div id="attendance-1" class="hidden space-y-6">
-        <h2 class="text-2xl font-bold text-gray-800 mb-6">Attendance 1</h2>
         <div class="bg-white shadow-lg rounded-lg overflow-hidden">
           <div class="w-full h-[800px] relative">
             <iframe 
@@ -1090,8 +937,6 @@
 
       <div id="credits" class="hidden space-y-6">
         <div class="max-w-7xl mx-auto">
-          <h1 class="text-3xl font-bold text-gray-800 mb-6">Credits Dashboard</h1>
-          
           <div class="bg-white shadow-lg rounded-lg overflow-hidden">
             <div class="p-4 border-b border-gray-200">
               <div class="flex justify-between items-center">
@@ -1456,7 +1301,7 @@
 
   <!-- Script -->
   <script>
-    const pages = ['dashboard', 'lessons', 'create', 'create-drill', 'drills', 'finances', 'students', 'users', 'history', 'packages', 'privates', 'attendance', 'attendance-1', 'coach-scheduler', 'coach-pay', 'payroll', 'credits', 'schedule'];
+    const pages = ['dashboard', 'lessons', 'create-drill', 'drills', 'students', 'users', 'coaches', 'packages', 'programs', 'privates', 'attendance-1', 'coach-scheduler', 'coach-pay', 'payroll', 'credits', 'schedule'];
     let activePage = 'dashboard'; // Keep track of the content div
     let currentActiveButton = null; // Keep track of the active button
     let isReactAppInitialized = false; // Flag for lesson planner app
@@ -1563,6 +1408,26 @@
           // Initialize page-specific functionality after showing
           if (page === 'schedule') {
             setTimeout(() => refreshScheduleFrame(), 100);
+          }
+          
+          // Special handling for programs page
+          if (page === 'programs') {
+            console.log('🔍 [PROGRAMS DEBUG] Programs page activated, checking iframe...');
+            const iframe = document.getElementById('programs-iframe');
+            if (iframe) {
+              console.log('🔍 [PROGRAMS DEBUG] Iframe found, src:', iframe.src);
+              // Check if iframe is loaded
+              setTimeout(() => {
+                try {
+                  const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+                  console.log('🔍 [PROGRAMS DEBUG] Iframe document accessible:', !!iframeDoc);
+                } catch (e) {
+                  console.log('🔍 [PROGRAMS DEBUG] Iframe document not accessible (CORS):', e.message);
+                }
+              }, 1000);
+            } else {
+              console.error('❌ [PROGRAMS ERROR] Programs iframe not found');
+            }
           }
         } else {
           console.error('❌ [PAGE DEBUG] Target page element not found:', page, 'Retry count:', retryCount);

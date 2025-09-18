@@ -129,7 +129,7 @@
     <!-- Main Content -->
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <!-- Stats Cards -->
-        <div class="stats-grid grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <div class="stats-grid grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 justify-center max-w-2xl mx-auto">
             <div class="bg-white rounded-lg shadow-sm p-6 border border-gray-200">
                 <div class="flex items-center">
                     <div class="p-3 rounded-full bg-blue-100">
@@ -158,33 +158,6 @@
                 </div>
             </div>
             
-            <div class="bg-white rounded-lg shadow-sm p-6 border border-gray-200">
-                <div class="flex items-center">
-                    <div class="p-3 rounded-full bg-yellow-100">
-                        <svg class="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
-                        </svg>
-                    </div>
-                    <div class="ml-4">
-                        <p class="text-sm font-medium text-gray-600">Expiring Soon</p>
-                        <p class="text-2xl font-bold text-gray-900" id="expiring-packages">-</p>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="bg-white rounded-lg shadow-sm p-6 border border-gray-200">
-                <div class="flex items-center">
-                    <div class="p-3 rounded-full bg-red-100">
-                        <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
-                    </div>
-                    <div class="ml-4">
-                        <p class="text-sm font-medium text-gray-600">Expired</p>
-                        <p class="text-2xl font-bold text-gray-900" id="expired-packages">-</p>
-                    </div>
-                </div>
-            </div>
         </div>
 
         <!-- Search and Filters -->
@@ -215,12 +188,6 @@
                     </button>
                     <button onclick="setFilter('active')" class="filter-button px-4 py-2 rounded-lg text-sm font-medium" data-filter="active">
                         Active
-                    </button>
-                    <button onclick="setFilter('expiring')" class="filter-button px-4 py-2 rounded-lg text-sm font-medium" data-filter="expiring">
-                        Expiring Soon
-                    </button>
-                    <button onclick="setFilter('expired')" class="filter-button px-4 py-2 rounded-lg text-sm font-medium" data-filter="expired">
-                        Expired
                     </button>
                     <button onclick="setFilter('private')" class="filter-button px-4 py-2 rounded-lg text-sm font-medium" data-filter="private">
                         Private Lessons
@@ -380,21 +347,15 @@
                 const endDate = pkg.package_ends ? new Date(pkg.package_ends) : null;
                 if (!endDate) {
                     acc.active++;
-                } else if (endDate < now) {
-                    acc.expired++;
-                } else if (endDate <= thirtyDaysFromNow) {
-                    acc.expiring++;
-                } else {
+                } else if (endDate >= now) {
                     acc.active++;
                 }
                 
                 return acc;
-            }, { total: 0, active: 0, expiring: 0, expired: 0 });
+            }, { total: 0, active: 0 });
 
             document.getElementById('total-packages').textContent = stats.total;
             document.getElementById('active-packages').textContent = stats.active;
-            document.getElementById('expiring-packages').textContent = stats.expiring;
-            document.getElementById('expired-packages').textContent = stats.expired;
         }
 
         // Get package status
@@ -403,19 +364,16 @@
             
             const now = new Date();
             const endDate = new Date(pkg.package_ends);
-            const thirtyDaysFromNow = new Date(now.getTime() + (30 * 24 * 60 * 60 * 1000));
             
-            if (endDate < now) return 'expired';
-            if (endDate <= thirtyDaysFromNow) return 'expiring';
-            return 'active';
+            if (endDate >= now) return 'active';
+            return 'inactive';
         }
 
         // Get status badge HTML
         function getStatusBadge(status) {
             const badges = {
                 active: '<span class="status-badge status-active">Active</span>',
-                expiring: '<span class="status-badge status-expiring">Expiring Soon</span>',
-                expired: '<span class="status-badge status-expired">Expired</span>'
+                inactive: '<span class="status-badge status-expired">Inactive</span>'
             };
             return badges[status] || badges.active;
         }
@@ -535,8 +493,6 @@
                 
                 const status = getPackageStatus(pkg);
                 if (currentFilter === 'active' && status === 'active') return true;
-                if (currentFilter === 'expiring' && status === 'expiring') return true;
-                if (currentFilter === 'expired' && status === 'expired') return true;
                 
                 // Program filter
                 if (currentFilter === 'private' && pkg.program && pkg.program.toLowerCase().includes('private')) return true;

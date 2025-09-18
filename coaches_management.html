@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Coaches Management - Rice Academy</title>
+  <script src="https://unpkg.com/react@17/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@17/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      color: #1f2937;
+    }
+    
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+    
+    .header {
+      text-align: center;
+      margin-bottom: 3rem;
+      color: white;
+    }
+    
+    .header h1 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .header p {
+      font-size: 1.1rem;
+      opacity: 0.9;
+    }
+    
+    .main-content {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 2rem;
+      margin-bottom: 2rem;
+    }
+    
+    .card {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+      overflow: hidden;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+    }
+    
+    .card-header {
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+      color: white;
+      padding: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    
+    .card-header i {
+      font-size: 1.5rem;
+    }
+    
+    .card-header h2 {
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+    
+    .card-body {
+      padding: 2rem;
+    }
+    
+    .form-group {
+      margin-bottom: 1.5rem;
+    }
+    
+    .form-label {
+      display: block;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 0.5rem;
+      font-size: 0.875rem;
+    }
+    
+    .form-input {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border: 2px solid #e5e7eb;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .form-input:focus {
+      outline: none;
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+    }
+    
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.5rem;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-decoration: none;
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+      color: white;
+    }
+    
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.3);
+    }
+    
+    .btn-secondary {
+      background: #6b7280;
+      color: white;
+    }
+    
+    .btn-secondary:hover {
+      background: #4b5563;
+    }
+    
+    .btn-danger {
+      background: #ef4444;
+      color: white;
+    }
+    
+    .btn-danger:hover {
+      background: #dc2626;
+    }
+    
+    .btn-success {
+      background: #10b981;
+      color: white;
+    }
+    
+    .btn-success:hover {
+      background: #059669;
+    }
+    
+    .btn-sm {
+      padding: 0.5rem 1rem;
+      font-size: 0.75rem;
+    }
+    
+    .coaches-list {
+      max-height: 600px;
+      overflow-y: auto;
+    }
+    
+    .coach-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      margin-bottom: 0.75rem;
+      background: #f9fafb;
+      transition: all 0.3s ease;
+    }
+    
+    .coach-item:hover {
+      background: #f3f4f6;
+      border-color: #d1d5db;
+    }
+    
+    .coach-info {
+      flex: 1;
+    }
+    
+    .coach-name {
+      font-weight: 600;
+      color: #1f2937;
+      margin-bottom: 0.25rem;
+    }
+    
+    .coach-details {
+      font-size: 0.75rem;
+      color: #6b7280;
+      display: flex;
+      flex-direction: column;
+      gap: 0.125rem;
+    }
+    
+    .coach-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+    
+    .modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    
+    .modal-content {
+      background: white;
+      border-radius: 16px;
+      padding: 2rem;
+      max-width: 500px;
+      width: 90%;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+    
+    .modal-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: #1f2937;
+    }
+    
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      cursor: pointer;
+      color: #6b7280;
+    }
+    
+    .modal-actions {
+      display: flex;
+      gap: 1rem;
+      justify-content: flex-end;
+      margin-top: 2rem;
+    }
+    
+    .alert {
+      padding: 1rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      font-size: 0.875rem;
+    }
+    
+    .alert-success {
+      background: #d1fae5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+    
+    .alert-error {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+    
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      color: #6b7280;
+    }
+    
+    .spinner {
+      width: 20px;
+      height: 20px;
+      border: 2px solid #e5e7eb;
+      border-top: 2px solid #4f46e5;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-right: 0.5rem;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: #6b7280;
+    }
+    
+    .empty-state i {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+      opacity: 0.5;
+    }
+    
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    
+    .stat-card {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+      text-align: center;
+    }
+    
+    .stat-number {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #4f46e5;
+      margin-bottom: 0.5rem;
+    }
+    
+    .stat-label {
+      font-size: 0.875rem;
+      color: #6b7280;
+      font-weight: 500;
+    }
+    
+    @media (max-width: 768px) {
+      .main-content {
+        grid-template-columns: 1fr;
+      }
+      
+      .container {
+        padding: 1rem;
+      }
+      
+      .coach-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+      }
+      
+      .coach-actions {
+        width: 100%;
+        justify-content: flex-end;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const CoachesManagement = () => {
+      const [coaches, setCoaches] = useState([]);
+      const [loading, setLoading] = useState(true);
+      const [error, setError] = useState(null);
+      const [success, setSuccess] = useState(null);
+      const [showModal, setShowModal] = useState(false);
+      const [editingCoach, setEditingCoach] = useState(null);
+      const [formData, setFormData] = useState({
+        full_name: '',
+        username: '',
+        password: '',
+        phone: '',
+        email: '',
+        carrier_gateway: ''
+      });
+
+      // Load coaches on component mount
+      useEffect(() => {
+        loadCoaches();
+      }, []);
+
+      const loadCoaches = async () => {
+        try {
+          setLoading(true);
+          const response = await fetch('/api/admin/coaches', {
+            credentials: 'include'
+          });
+          
+          if (!response.ok) {
+            throw new Error('Failed to load coaches');
+          }
+          
+          const data = await response.json();
+          setCoaches(data);
+          setError(null);
+        } catch (err) {
+          setError(err.message);
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      const handleInputChange = (e) => {
+        const { name, value } = e.target;
+        setFormData(prev => ({
+          ...prev,
+          [name]: value
+        }));
+      };
+
+      const resetForm = () => {
+        setFormData({
+          full_name: '',
+          username: '',
+          password: '',
+          phone: '',
+          email: '',
+          carrier_gateway: ''
+        });
+        setEditingCoach(null);
+      };
+
+      const handleSubmit = async (e) => {
+        e.preventDefault();
+        
+        try {
+          setError(null);
+          setSuccess(null);
+          
+          const url = editingCoach 
+            ? `/api/admin/coaches/${editingCoach.id}`
+            : '/api/admin/coaches';
+          
+          const method = editingCoach ? 'PUT' : 'POST';
+          
+          const response = await fetch(url, {
+            method,
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            credentials: 'include',
+            body: JSON.stringify(formData)
+          });
+          
+          if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.message || 'Failed to save coach');
+          }
+          
+          const savedCoach = await response.json();
+          
+          if (editingCoach) {
+            setCoaches(prev => prev.map(coach => 
+              coach.id === editingCoach.id ? savedCoach : coach
+            ));
+            setSuccess('Coach updated successfully!');
+          } else {
+            setCoaches(prev => [...prev, savedCoach]);
+            setSuccess('Coach created successfully!');
+          }
+          
+          setShowModal(false);
+          resetForm();
+          
+        } catch (err) {
+          setError(err.message);
+        }
+      };
+
+      const handleEdit = (coach) => {
+        setEditingCoach(coach);
+        setFormData({
+          full_name: coach.full_name,
+          username: coach.username,
+          password: '', // Don't pre-fill password
+          phone: coach.phone || '',
+          email: coach.email || '',
+          carrier_gateway: coach.carrier_gateway || ''
+        });
+        setShowModal(true);
+      };
+
+      const handleDelete = async (coach) => {
+        if (!window.confirm(`Are you sure you want to delete ${coach.full_name}? This action cannot be undone.`)) {
+          return;
+        }
+        
+        try {
+          setError(null);
+          setSuccess(null);
+          
+          const response = await fetch(`/api/admin/coaches/${coach.id}`, {
+            method: 'DELETE',
+            credentials: 'include'
+          });
+          
+          if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.message || 'Failed to delete coach');
+          }
+          
+          setCoaches(prev => prev.filter(c => c.id !== coach.id));
+          setSuccess('Coach deleted successfully!');
+          
+        } catch (err) {
+          setError(err.message);
+        }
+      };
+
+      const openAddModal = () => {
+        resetForm();
+        setShowModal(true);
+      };
+
+      const closeModal = () => {
+        setShowModal(false);
+        resetForm();
+        setError(null);
+        setSuccess(null);
+      };
+
+      // Clear success/error messages after 5 seconds
+      useEffect(() => {
+        if (success || error) {
+          const timer = setTimeout(() => {
+            setSuccess(null);
+            setError(null);
+          }, 5000);
+          return () => clearTimeout(timer);
+        }
+      }, [success, error]);
+
+      const formatPhone = (phone) => {
+        if (!phone) return 'N/A';
+        return phone;
+      };
+
+      const formatDate = (dateString) => {
+        if (!dateString) return 'N/A';
+        return new Date(dateString).toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric'
+        });
+      };
+
+      return (
+        <div className="container">
+          <div className="header">
+            <h1><i className="fas fa-users"></i> Coaches Management</h1>
+            <p>Manage your tennis academy coaches</p>
+          </div>
+
+          {/* Stats Cards */}
+          <div className="stats-grid">
+            <div className="stat-card">
+              <div className="stat-number">{coaches.length}</div>
+              <div className="stat-label">Total Coaches</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-number">{coaches.filter(c => c.phone).length}</div>
+              <div className="stat-label">With Phone Numbers</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-number">{coaches.filter(c => c.email).length}</div>
+              <div className="stat-label">With Email Addresses</div>
+            </div>
+          </div>
+
+          {/* Success/Error Messages */}
+          {success && (
+            <div className="alert alert-success">
+              <i className="fas fa-check-circle"></i> {success}
+            </div>
+          )}
+          
+          {error && (
+            <div className="alert alert-error">
+              <i className="fas fa-exclamation-circle"></i> {error}
+            </div>
+          )}
+
+          <div className="main-content">
+            {/* Add Coach Form */}
+            <div className="card">
+              <div className="card-header">
+                <i className="fas fa-user-plus"></i>
+                <h2>{editingCoach ? 'Edit Coach' : 'Add New Coach'}</h2>
+              </div>
+              <div className="card-body">
+                <button 
+                  className="btn btn-primary" 
+                  onClick={openAddModal}
+                  style={{ width: '100%' }}
+                >
+                  <i className="fas fa-plus"></i>
+                  Add New Coach
+                </button>
+              </div>
+            </div>
+
+            {/* Coaches List */}
+            <div className="card">
+              <div className="card-header">
+                <i className="fas fa-list"></i>
+                <h2>Coaches List</h2>
+              </div>
+              <div className="card-body">
+                {loading ? (
+                  <div className="loading">
+                    <div className="spinner"></div>
+                    Loading coaches...
+                  </div>
+                ) : coaches.length === 0 ? (
+                  <div className="empty-state">
+                    <i className="fas fa-users"></i>
+                    <h3>No coaches found</h3>
+                    <p>Add your first coach to get started</p>
+                  </div>
+                ) : (
+                  <div className="coaches-list">
+                    {coaches.map(coach => (
+                      <div key={coach.id} className="coach-item">
+                        <div className="coach-info">
+                          <div className="coach-name">{coach.full_name}</div>
+                          <div className="coach-details">
+                            <div><strong>Username:</strong> {coach.username}</div>
+                            <div><strong>Phone:</strong> {formatPhone(coach.phone)}</div>
+                            <div><strong>Email:</strong> {coach.email || 'N/A'}</div>
+                            <div><strong>Carrier:</strong> {coach.carrier_gateway || 'N/A'}</div>
+                            <div><strong>Created:</strong> {formatDate(coach.created_at)}</div>
+                          </div>
+                        </div>
+                        <div className="coach-actions">
+                          <button 
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => handleEdit(coach)}
+                          >
+                            <i className="fas fa-edit"></i>
+                            Edit
+                          </button>
+                          <button 
+                            className="btn btn-danger btn-sm"
+                            onClick={() => handleDelete(coach)}
+                          >
+                            <i className="fas fa-trash"></i>
+                            Delete
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Modal */}
+          {showModal && (
+            <div className="modal">
+              <div className="modal-content">
+                <div className="modal-header">
+                  <h3 className="modal-title">
+                    {editingCoach ? 'Edit Coach' : 'Add New Coach'}
+                  </h3>
+                  <button className="close-btn" onClick={closeModal}>
+                    <i className="fas fa-times"></i>
+                  </button>
+                </div>
+                
+                <form onSubmit={handleSubmit}>
+                  <div className="form-group">
+                    <label className="form-label">Full Name *</label>
+                    <input
+                      type="text"
+                      name="full_name"
+                      value={formData.full_name}
+                      onChange={handleInputChange}
+                      className="form-input"
+                      required
+                      placeholder="Enter full name"
+                    />
+                  </div>
+                  
+                  <div className="form-group">
+                    <label className="form-label">Username *</label>
+                    <input
+                      type="text"
+                      name="username"
+                      value={formData.username}
+                      onChange={handleInputChange}
+                      className="form-input"
+                      required
+                      placeholder="Enter username"
+                    />
+                  </div>
+                  
+                  <div className="form-group">
+                    <label className="form-label">
+                      Password {editingCoach ? '(leave blank to keep current)' : '*'}
+                    </label>
+                    <input
+                      type="password"
+                      name="password"
+                      value={formData.password}
+                      onChange={handleInputChange}
+                      className="form-input"
+                      required={!editingCoach}
+                      placeholder={editingCoach ? 'Enter new password (optional)' : 'Enter password'}
+                    />
+                  </div>
+                  
+                  <div className="form-group">
+                    <label className="form-label">Phone Number</label>
+                    <input
+                      type="tel"
+                      name="phone"
+                      value={formData.phone}
+                      onChange={handleInputChange}
+                      className="form-input"
+                      placeholder="Enter phone number"
+                    />
+                  </div>
+                  
+                  <div className="form-group">
+                    <label className="form-label">Email Address</label>
+                    <input
+                      type="email"
+                      name="email"
+                      value={formData.email}
+                      onChange={handleInputChange}
+                      className="form-input"
+                      placeholder="Enter email address"
+                    />
+                  </div>
+                  
+                  <div className="form-group">
+                    <label className="form-label">Carrier Gateway</label>
+                    <input
+                      type="text"
+                      name="carrier_gateway"
+                      value={formData.carrier_gateway}
+                      onChange={handleInputChange}
+                      className="form-input"
+                      placeholder="e.g., vtext.com, txt.att.net"
+                    />
+                  </div>
+                  
+                  <div className="modal-actions">
+                    <button 
+                      type="button" 
+                      className="btn btn-secondary"
+                      onClick={closeModal}
+                    >
+                      Cancel
+                    </button>
+                    <button 
+                      type="submit" 
+                      className="btn btn-primary"
+                    >
+                      <i className="fas fa-save"></i>
+                      {editingCoach ? 'Update Coach' : 'Create Coach'}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    ReactDOM.render(<CoachesManagement />, document.getElementById('root'));
+  </script>
+</body>
+</html>

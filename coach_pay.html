@@ -1074,7 +1074,18 @@
       return (
         <div className="container">
           <div className="header">
-            <h1><i className="fas fa-dollar-sign"></i> Coach Compensation Manager</h1>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+              <div></div>
+              <button
+                onClick={() => window.location.href = 'admin.html'}
+                className="btn btn-secondary"
+                style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+              >
+                <i className="fas fa-arrow-left"></i>
+                Go Back to Admin
+              </button>
+            </div>
+            <h1><img src="images/dollar-symbol.png" alt="Dollar" className="inline-block w-8 h-8 mr-3" /> Coach Compensation Manager</h1>
             <p>Manage coach payment rates and compensation structures</p>
           </div>
           
@@ -1243,98 +1254,6 @@
             </div>
           </div>
           
-          {/* Coach Management Section */}
-          <div className="card" style={{ marginBottom: '2rem' }}>
-            <div className="card-header">
-              <i className="fas fa-users-cog"></i>
-              <h2>Coach Management</h2>
-            </div>
-            <div className="card-body">
-              <div className="coach-management-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>
-                {/* Add Coach Form */}
-                <div>
-                  <h3 style={{ marginBottom: '1rem', color: '#374151', fontSize: '1.125rem' }}>Add New Coach</h3>
-                  <div className="form-group">
-                    <label className="form-label">First Name</label>
-                    <input
-                      type="text"
-                      value={newCoach.firstName}
-                      onChange={(e) => setNewCoach({...newCoach, firstName: e.target.value})}
-                      className="form-input"
-                      placeholder="Enter first name"
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label className="form-label">Last Name</label>
-                    <input
-                      type="text"
-                      value={newCoach.lastName}
-                      onChange={(e) => setNewCoach({...newCoach, lastName: e.target.value})}
-                      className="form-input"
-                      placeholder="Enter last name"
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label className="form-label">Email</label>
-                    <input
-                      type="email"
-                      value={newCoach.email}
-                      onChange={(e) => setNewCoach({...newCoach, email: e.target.value})}
-                      className="form-input"
-                      placeholder="Enter email address"
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label className="form-label">Phone</label>
-                    <input
-                      type="tel"
-                      value={newCoach.phone}
-                      onChange={(e) => setNewCoach({...newCoach, phone: e.target.value})}
-                      className="form-input"
-                      placeholder="Enter phone number"
-                    />
-                  </div>
-                  <button
-                    onClick={handleAddCoach}
-                    className="btn btn-primary"
-                    disabled={addingCoach}
-                  >
-                    <i className="fas fa-plus"></i>
-                    {addingCoach ? 'Adding...' : 'Add Coach'}
-                  </button>
-                </div>
-                
-                {/* Coach List */}
-                <div>
-                  <h3 style={{ marginBottom: '1rem', color: '#374151', fontSize: '1.125rem' }}>Current Coaches</h3>
-                  <div className="coaches-list">
-                    {coaches.map((coach) => (
-                      <div key={coach.id} className="coach-list-item">
-                        <div className="coach-list-info">
-                          <div className="coach-list-name">{coach.full_name}</div>
-                          <div className="coach-list-email">{coach.email}</div>
-                        </div>
-                        <button
-                          onClick={() => handleDeleteCoach(coach.id)}
-                          className="btn btn-danger btn-sm"
-                          disabled={deletingCoach === coach.id}
-                          title="Delete coach"
-                        >
-                          <i className="fas fa-trash"></i>
-                        </button>
-                      </div>
-                    ))}
-                    {coaches.length === 0 && (
-                      <div style={{ textAlign: 'center', color: '#6b7280', padding: '2rem' }}>
-                        <i className="fas fa-user-plus" style={{ fontSize: '2rem', marginBottom: '0.5rem', opacity: 0.5 }}></i>
-                        <div>No coaches added yet</div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
           
           {/* Saved Rates Section */}
           <div className="table-container">

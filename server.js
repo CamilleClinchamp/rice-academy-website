@@ -974,6 +974,118 @@ ensureStudentsTable().catch(err => {
   // process.exit(1); // Optionally exit if schema setup is critical
 });
 
+// Function to ensure 'offer_classes' table exists
+async function ensureOfferClassesTable() {
+  let client;
+  try {
+    client = await pool.connect();
+    const createOfferClassesTableQuery = `
+      CREATE TABLE IF NOT EXISTS offer_classes (
+          id SERIAL PRIMARY KEY,
+          class_name VARCHAR(255) NOT NULL,
+          price DECIMAL(10,2) NOT NULL,
+          description TEXT,
+          active BOOLEAN DEFAULT true,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+    `;
+    
+    await client.query(createOfferClassesTableQuery);
+    console.log('✅ offer_classes table is ready (created if it did not exist)');
+    
+    // Create an index on class_name for better performance
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS idx_offer_classes_class_name ON offer_classes(class_name);
+    `);
+    
+    // Add missing columns if they don't exist
+    try {
+      await client.query(`
+        ALTER TABLE offer_classes 
+        ADD COLUMN IF NOT EXISTS description TEXT
+      `);
+      console.log('✅ Added description column if missing');
+    } catch (err) {
+      console.log('ℹ️ Description column already exists or error adding it:', err.message);
+    }
+    
+    try {
+      await client.query(`
+        ALTER TABLE offer_classes 
+        ADD COLUMN IF NOT EXISTS active BOOLEAN DEFAULT true
+      `);
+      console.log('✅ Added active column if missing');
+    } catch (err) {
+      console.log('ℹ️ Active column already exists or error adding it:', err.message);
+    }
+    
+    try {
+      await client.query(`
+        ALTER TABLE offer_classes 
+        ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      `);
+      console.log('✅ Added created_at column if missing');
+    } catch (err) {
+      console.log('ℹ️ Created_at column already exists or error adding it:', err.message);
+    }
+    
+    try {
+      await client.query(`
+        ALTER TABLE offer_classes 
+        ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      `);
+      console.log('✅ Added updated_at column if missing');
+    } catch (err) {
+      console.log('ℹ️ Updated_at column already exists or error adding it:', err.message);
+    }
+    
+    // Update existing records that have NULL active values to true
+    await client.query(`
+      UPDATE offer_classes 
+      SET active = true 
+      WHERE active IS NULL
+    `);
+    console.log('✅ Updated existing programs to active status');
+    
+    // Insert some default programs if the table is empty
+    const countResult = await client.query('SELECT COUNT(*) FROM offer_classes');
+    const count = parseInt(countResult.rows[0].count);
+    
+    if (count === 0) {
+      console.log('🔧 Inserting default programs...');
+      const defaultPrograms = [
+        { class_name: 'High Performance', price: 40.00, description: 'Elite training for advanced players' },
+        { class_name: 'Red Ball', price: 25.00, description: 'Red ball tennis for young beginners' },
+        { class_name: 'Privates', price: 80.00, description: 'Private lesson with a certified coach' },
+        { class_name: 'Adult Clinic', price: 30.00, description: 'Group clinic for adults' },
+        { class_name: 'Kids Camp', price: 35.00, description: 'Children\'s camp program' },
+        { class_name: 'Covenant Christian Academy', price: 700.00, description: 'Covenant Christian Academy tennis program' }
+      ];
+      
+      for (const program of defaultPrograms) {
+        await client.query(
+          'INSERT INTO offer_classes (class_name, price, description, active) VALUES ($1, $2, $3, $4)',
+          [program.class_name, program.price, program.description, true]
+        );
+      }
+      console.log('✅ Default programs inserted');
+    }
+    
+  } catch (err) {
+    console.error('Error ensuring offer_classes table:', err.stack);
+  } finally {
+    if (client) {
+      client.release();
+    }
+  }
+}
+
+ensureOfferClassesTable().catch(err => {
+  console.error('Failed to ensure offer_classes schema:', err.stack);
+  // process.exit(1); // Optionally exit if schema setup is critical
+});
+
 fixStudentsTableConstraints().catch(err => {
   console.error('Failed to fix students table constraints:', err.stack);
   // process.exit(1); // Optionally exit if schema setup is critical
@@ -18962,15 +19074,131 @@ app.post('/api/submit-private-credit-request', async (req, res) => {
   }
 });
 
+// Simple test endpoint
+app.get('/api/test-programs', (req, res) => {
+  res.json({ 
+    message: 'Programs API is working', 
+    timestamp: new Date().toISOString(),
+    status: 'ok'
+  });
+});
+
 // API endpoint to fetch offer classes
 app.get('/api/offer-classes', async (req, res) => {
+  console.log('🔍 [API DEBUG] /api/offer-classes endpoint called');
   try {
+    // First check if the table exists
+    const tableCheck = await pool.query(`
+      SELECT EXISTS (
+        SELECT FROM information_schema.tables 
+        WHERE table_schema = 'public' 
+        AND table_name = 'offer_classes'
+      );
+    `);
+    
+    console.log('🔍 [API DEBUG] Table exists check:', tableCheck.rows[0].exists);
+    
+    if (!tableCheck.rows[0].exists) {
+      console.log('🔍 [API DEBUG] Table does not exist, creating it...');
+      // Try to create the table
+      await ensureOfferClassesTable();
+    }
+    
+    // Use a basic query that should work with existing table structure
     const result = await pool.query('SELECT id, class_name, price FROM offer_classes ORDER BY id');
-    console.log('🔍 [API DEBUG] Offer classes fetched:', result.rows);
+    
+    // Add default values for missing columns
+    result.rows = result.rows.map(row => ({
+      ...row,
+      description: null,
+      active: true,
+      created_at: null,
+      updated_at: null
+    }));
+    console.log('🔍 [API DEBUG] Offer classes fetched:', result.rows.length, 'records');
+    console.log('🔍 [API DEBUG] Sample data:', result.rows.slice(0, 2));
     res.json(result.rows);
   } catch (err) {
-    console.error('Error fetching offer classes:', err);
-    res.status(500).json({ error: 'Failed to fetch offer classes' });
+    console.error('❌ [API ERROR] Error fetching offer classes:', err);
+    console.error('❌ [API ERROR] Error details:', {
+      message: err.message,
+      code: err.code,
+      detail: err.detail,
+      hint: err.hint
+    });
+    res.status(500).json({ 
+      error: 'Failed to fetch offer classes',
+      details: err.message,
+      code: err.code
+    });
+  }
+});
+
+// API endpoint to create a new offer class
+app.post('/api/offer-classes', async (req, res) => {
+  try {
+    const { class_name, price, description, active } = req.body;
+    
+    if (!class_name || price === undefined) {
+      return res.status(400).json({ error: 'Class name and price are required' });
+    }
+
+    const result = await pool.query(
+      'INSERT INTO offer_classes (class_name, price, description, active) VALUES ($1, $2, $3, $4) RETURNING *',
+      [class_name, price, description || null, active !== false]
+    );
+    
+    console.log('🔍 [API DEBUG] New offer class created:', result.rows[0]);
+    res.status(201).json(result.rows[0]);
+  } catch (err) {
+    console.error('Error creating offer class:', err);
+    res.status(500).json({ error: 'Failed to create offer class' });
+  }
+});
+
+// API endpoint to update an offer class
+app.put('/api/offer-classes/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { class_name, price, description, active } = req.body;
+    
+    if (!class_name || price === undefined) {
+      return res.status(400).json({ error: 'Class name and price are required' });
+    }
+
+    const result = await pool.query(
+      'UPDATE offer_classes SET class_name = $1, price = $2, description = $3, active = $4 WHERE id = $5 RETURNING *',
+      [class_name, price, description || null, active !== false, id]
+    );
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Offer class not found' });
+    }
+    
+    console.log('🔍 [API DEBUG] Offer class updated:', result.rows[0]);
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error('Error updating offer class:', err);
+    res.status(500).json({ error: 'Failed to update offer class' });
+  }
+});
+
+// API endpoint to delete an offer class
+app.delete('/api/offer-classes/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    const result = await pool.query('DELETE FROM offer_classes WHERE id = $1 RETURNING *', [id]);
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Offer class not found' });
+    }
+    
+    console.log('🔍 [API DEBUG] Offer class deleted:', result.rows[0]);
+    res.json({ message: 'Offer class deleted successfully', deleted: result.rows[0] });
+  } catch (err) {
+    console.error('Error deleting offer class:', err);
+    res.status(500).json({ error: 'Failed to delete offer class' });
   }
 });
 
